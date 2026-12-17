@@ -62,8 +62,8 @@ proposed unless the design found something better.
   phone can push its whole copy back after the server restores a backup
   without overwriting anything newer.
 - **Safe guesses:** a phone creating an item can write its guesses at the
-  lowest clock, so they never overwrite what another phone already set for
-  that item.
+  lowest clock, so they never overwrite an edit another phone made to that
+  item.
 
 **Tradeoff:** every field stores a clock, and among truly concurrent edits a
 phone whose clock runs fast wins within its error. iPhones set their time
@@ -154,8 +154,10 @@ Phones make every ID:
   and a store order's is `storeOrder:<list ID>:<store ID>`, with UUIDs in
   uppercase.
 
-Derived IDs give two phones that make the same thing offline the same record,
-and since they are hashes, IDs carry no list content and may appear in logs.
+Derived IDs give two phones that make the same thing offline the same record.
+A derived item ID doesn't spell out its name, but anyone holding its list ID
+can confirm a guessed name against it, so Sentry reports, which carry no list
+content, leave derived IDs out too.
 The shared package implements SHA-256 itself against published test vectors,
 so it needs no crypto dependency on Linux.
 
@@ -173,9 +175,10 @@ package owns it, and its tests show the same results on macOS and Linux.
 - **First-seen guesses:** a phone adding a name it has no record of writes the
   item's `name` and any suggested `sectionID` with the zero clock, and
   `deleted: false` with a real clock. If another phone already has the item,
-  its display name and section win, and the note, stores, and photo, which a
-  creation leaves absent, are untouched. Between two first-seen guesses the
-  higher member ID wins.
+  a name or section written there with a real clock, as by an edit, wins, and
+  the note, stores, and photo, which a creation leaves absent, are untouched.
+  Between two first-seen guesses the higher member ID wins, even when one was
+  made long before the other.
 - **Adding:** an add, unless the item is already on the list unchecked,
   writes the item's `deleted: false` and the entry's `deleted: false`,
   `checked: false`, `addedBy`, and `addedAt`, so an add later than a forget
@@ -186,11 +189,12 @@ package owns it, and its tests show the same results on macOS and Linux.
   real clock.
 - **Renaming:** a rename that keeps the normalized name only writes `name`.
   One that changes it moves the item: the phone writes the new name's item
-  with the old item's section, stores, note, and photo, moves its entry to the
-  new item, and deletes the old item and entry. If the new name is already an
-  item, the moved fields overwrite its own, so the app confirms that merge
-  first. An edit another phone makes to
-  the old item during the move stays on the deleted item.
+  with that name, `deleted: false`, and the old item's section, stores, note,
+  and photo, writes its entry's fields with `deleted: false` to the new
+  item's entry, and deletes the old item and entry. If the new name is
+  already a live item, the moved fields overwrite its own, so the app confirms
+  that merge first; a forgotten one comes back holding them. An edit another
+  phone makes to the old item during the move stays on the deleted item.
 
 The server checks that each item's ID derives from its list and name, so
 every live item in a list has a distinct normalized name.
@@ -326,9 +330,13 @@ A record on the wire:
   like any member record, so a retry is harmless. Later name changes are
   ordinary member records in a push. A 403 for an unregistered member, as
   after a restore, makes the phone register again and retry.
-- **Push:** `{"records": [...]}`, at most 500 records and 1 MiB. The server
-  validates each record and merges the valid ones in one transaction. It
-  rejects a record, not the request, for an unknown type or field, a wrong
+- **Push:** `{"cursor": "...", "records": [...]}`, at most 500 records and
+  1 MiB. `cursor` is the phone's pull cursor, left out before its first pull
+  and while it [reconciles](#reconciling). A cursor a pull would answer with
+  410 gets 410 here too, before anything merges, so after a restore a phone
+  reconciles before it pushes edits to records the restored server lacks. The
+  server validates each record and merges the valid ones in one transaction.
+  It rejects a record, not the request, for an unknown type or field, a wrong
   value type or malformed clock, a name or note outside the
   [limits](#limits), a changed immutable field, an ID that doesn't derive from
   its list and name or store, or a photo it doesn't hold, with reason
@@ -337,9 +345,12 @@ A record on the wire:
   or `null`.
 - **Pull:** without `after`, the pull starts from the beginning. The response
   is `{"changes": [...], "cursor": "...", "more": true|false}`, with at most
-  500 records. When `more` is false, the cursor names `head`. A cursor from
-  another feed, or past `head`, gets 410.
-- **Polling:** every 200 from the pull carries `ETag: "<feed ID>:<head>"`.
+  500 records. When `more` is false, the cursor names `head` as read in the
+  page's own database transaction, never a newer value, which would skip a
+  push that committed after the page's read. A cursor from another feed, or
+  past `head`, gets 410.
+- **Polling:** every 200 from the pull carries `ETag: "<feed ID>:<head>"`,
+  with the `head` its page's transaction read.
   A phone that has caught up sends it back in `If-None-Match`, and while
   nothing has changed the server answers 304 from the `head` it keeps in
   memory, without running the feed query, as Screenr's polls do.
@@ -448,10 +459,11 @@ builds this in the app's package:
 ### Reconciling
 
 A 410 means the server's feed restarted, as after
-[restoring a backup](#restoring-a-backup). The phone pushes every record it
-holds, whole and with its clocks, then pulls from the beginning, keeping its
-outbox. The merge keeps whichever side's writes are newer, so writes the
-backup lacked return to the server, and nothing newer is overwritten.
+[restoring a backup](#restoring-a-backup). The phone drops its cursor, pushes
+every record it holds, whole and with its clocks, then pulls from the
+beginning, keeping its outbox. The merge keeps whichever side's writes are
+newer, so writes the backup lacked return to the server, and nothing newer is
+overwritten.
 
 ## The server
 
@@ -529,7 +541,8 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - Offline edits on both phones, then reconnecting.
 - A push repeated after a lost response.
 - Registration while offline, and again after a 403.
-- Reconciling after a feed reset, with writes the server lost restored.
+- Reconciling after a feed reset, with writes the server lost restored,
+  including an edit queued to a record it lost.
 - A photo uploaded on one phone and shown on the other.
 - A 426 stopping sync until the build is updated.
 
