@@ -26,36 +26,55 @@ it before running `direnv allow`; search does not need it.
 ## Checks
 
 Follow the [check schedule](foundation/engineering-policy.md#checks).
-`bin/check --full` runs the foundation checks, then `bin/check-application`.
-On a Mac with Xcode, that checks the [iPhone app](ios-app.md) and fails on any
-warning, from the compiler, linker, or tools:
+`bin/check --full` runs the foundation checks, then `bin/check-application`,
+which needs Swift and fails on any warning, from the compiler, linker, or
+tools. On a Mac with Xcode, it runs every step; elsewhere, such as in GitHub
+Actions on Linux, only the shared package's tests:
 
-1. Its Swift formatting, with `bin/format-swift --check`.
-2. GroceriesKit's tests on the Mac, with `swift test`.
-3. A Release build for the Simulator.
-4. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
+1. The Swift formatting of `ios/` and `shared/`, with
+   `bin/format-swift --check`.
+2. The [shared sync package](#shared-sync-package)'s tests, with `swift test`.
+3. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, with
+   `swift test`.
+4. A Release build of the app for the Simulator.
+5. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
    tests, and the UI tests, in an iPhone Simulator that it creates on the
    newest iOS runtime and deletes afterward. A failed or skipped test, or a
    run with none passed, fails it.
 
 Each step has a time limit, and a run in one checkout waits for another
 there to finish. A run first deletes the Simulators that ended runs left
-behind. Logs and result bundles from the last run are in `ios/build/check/`.
-Elsewhere, such as in GitHub Actions on Linux, `bin/check-application` skips
-the app, so hosted CI doesn't check it: run `bin/check --full` on a Mac before
-pushing a change to `ios/` or `bin/format-swift`. Project Starter's `ios-app`
-bundle replaces these checks when
+behind. Logs and result bundles from the last run are in `build/check/`.
+Hosted CI runs `bin/check --full` in the `swift:latest` container, so it
+checks neither formatting, since Xcode's `swift-format` is the reference, nor
+the app: run `bin/check --full` on a Mac before pushing a change to `ios/`,
+`shared/`, or `bin/format-swift`. Project Starter's `ios-app` bundle replaces
+these checks when
 [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
 adopts it.
+
+## Shared sync package
+
+`shared/` is the GroceriesSync library, which implements the
+[sync design](sync-design.md)'s records, clocks, merge, validation, name
+normalization, derived IDs, and wire types for the app and the server. Run its
+tests, or one suite with `--filter`, from the repository root:
+
+```sh
+swift test --package-path shared --scratch-path build/shared \
+  --filter MergeOutcomeTests
+```
 
 ## Runtime and toolchain versions
 
 Follow the
 [version policy](foundation/engineering-policy.md#runtime-and-toolchain-versions).
-Beside the foundation tools under [Setup](#setup), the iPhone app needs:
+Beside the foundation tools under [Setup](#setup), the app and the shared
+package need:
 
-- **Xcode 27** or later on macOS 27, with Swift 6.4: GroceriesKit's
-  `Package.swift` declares `swift-tools-version: 6.4`.
+- **Swift 6.4** or later: both `Package.swift` files declare
+  `swift-tools-version: 6.4`. On a Mac it comes with **Xcode 27** or later on
+  macOS 27, and CI's `swift:latest` container has the newest release.
 - **iOS 27:** `IPHONEOS_DEPLOYMENT_TARGET` in `ios/Config/Base.xcconfig` and
   the package's platforms. `bin/check-application` requires an iOS 27 or
   later Simulator runtime.

@@ -22,16 +22,15 @@ Simulator runtime, which `xcodebuild -downloadPlatform iOS` installs.
 | `ios/GroceriesAppTests/` | Hosted tests, which run inside Groceries Dev. |
 | `ios/GroceriesUITests/` | XCUITest UI tests. |
 | `ios/GroceriesKit/` | A local Swift package of the app's logic: `Sources/GroceriesKit` and `Tests/GroceriesKitTests`. |
-| `ios/build/` | Build output, check logs, and result bundles. Git ignores it. |
+| `ios/build/` | Build output. Git ignores it. |
 
 `Groceries/`, `GroceriesAppTests/`, and `GroceriesUITests/` are synchronized
 folders: a file added on disk joins its target with no `project.pbxproj`
 change. The Groceries scheme builds the app and tests GroceriesKit, the
 hosted tests, and the UI tests. GroceriesKit builds for macOS as well as iOS,
 so `swift test` runs its tests on the Mac and a two-phone test harness can
-run it beside the server. The shared sync package will sit at the
-repository root in `shared/`, and GroceriesKit will depend on it as
-`../../shared`.
+run it beside the server. The shared sync package sits at the repository root
+in `shared/`, and GroceriesKit will depend on it as `../../shared`.
 
 ## Variants
 
@@ -96,7 +95,8 @@ temporary directory.
 `bin/check --full` runs `bin/check-application`, which on a Mac with Xcode
 checks the app and fails on any warning, failed test, or skipped test; see
 [checks](development-workflow.md#checks). Run `bin/check-application` alone to
-check only the app. Its logs and result bundles are in `ios/build/check/`.
+check the app and the shared package. Its logs and result bundles are in
+`build/check/`.
 
 ## Run one test
 
@@ -143,8 +143,8 @@ xcrun simctl launch "$udid" com.artisanalsoftware.Groceries.dev
 
 ## Formatting
 
-`bin/format-swift` formats every Swift file under `ios/` with the
-`swift-format` in Xcode and the rules in `ios/.swift-format`, which match
+`bin/format-swift` formats every Swift file under `ios/` and `shared/` with
+the `swift-format` in Xcode and the rules in `ios/.swift-format`, which match
 Screenr's and PodHaven's. `bin/format-swift --check` changes no files: it
 reports differences, and rule violations that formatting can't fix, so run it
 after formatting. The app target's build phase runs it, so either fails the
