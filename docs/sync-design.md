@@ -352,10 +352,12 @@ A record on the wire:
   push that committed after the page's read. A cursor from another feed, or
   past `head`, gets 410.
 - **Polling:** every 200 from the pull carries `ETag: "<feed ID>:<head>"`,
-  with the `head` its page's transaction read.
-  A phone that has caught up sends it back in `If-None-Match`, and while
-  nothing has changed the server answers 304 from the `head` it keeps in
-  memory, without running the feed query, as Screenr's polls do.
+  with the `head` its page's transaction read. A phone that has caught up
+  sends it back in `If-None-Match`. On every poll the server reads the feed
+  ID and `head` from the metadata table, as Screenr's polls read their change
+  mark, and while they match that ETag it answers 304 without running the
+  feed query. A `head` kept in memory could be set back by a push that
+  finishes late, hiding a newer push from polls.
 
 ### Errors
 
