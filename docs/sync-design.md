@@ -225,7 +225,7 @@ points to it, readers apply these rules, which also cover writes made while
 the delete was in flight:
 
 - A section, store order, item, or entry of a deleted list counts as deleted.
-- An entry whose item is deleted counts as deleted.
+- An entry whose item is deleted or unknown counts as deleted.
 - A `sectionID` naming a deleted, unknown, or other list's section means
   Unsorted.
 - An item's effective stores leave out deleted and unknown stores, and an
