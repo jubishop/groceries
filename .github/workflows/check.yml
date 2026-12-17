@@ -19,9 +19,9 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    # The newest Swift release, for the shared sync package's tests.
+    # The newest Swift release, for the shared sync package's and the server's tests.
     container: swift:latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,3 +37,24 @@ jobs:
           # The checkout belongs to the runner's user rather than the container's root, which Git otherwise refuses.
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           bin/check --full
+
+  server-binary:
+    runs-on: ubuntu-latest
+    # The newest Swift release, whose Static Linux SDK bin/build-server installs.
+    container: swift:latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Python
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: apt-get update && apt-get install --yes --no-install-recommends python3
+      - name: Build the static server binary
+        run: |
+          # The checkout belongs to the runner's user rather than the container's root, which Git otherwise refuses.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bin/build-server
+      - name: Serve the API from the static binary
+        run: bin/smoke-server
