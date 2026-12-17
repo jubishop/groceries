@@ -1,0 +1,25 @@
+// The Groceries app target in both variants. The GROCERIES_ values come from
+// Dev.xcconfig or Release.xcconfig.
+PRODUCT_NAME = Groceries
+PRODUCT_BUNDLE_IDENTIFIER = $(GROCERIES_BUNDLE_IDENTIFIER)
+INFOPLIST_KEY_CFBundleDisplayName = $(GROCERIES_DISPLAY_NAME)
+ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor
+
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_FILE = Groceries/Info.plist
+// Groceries/Info.plist keeps Dev-only keys in #if blocks. Traditional mode
+// keeps URLs in its text intact.
+INFOPLIST_PREPROCESS = YES
+INFOPLIST_OTHER_PREPROCESSOR_FLAGS = -traditional-cpp -Wno-invalid-pp-token
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
+INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait
+// The app uses only the system's HTTPS, which is exempt from export compliance.
+INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO
+
+SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
+LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
+// The swift-format build phase reads every Swift file under ios/.
+ENABLE_USER_SCRIPT_SANDBOXING = NO

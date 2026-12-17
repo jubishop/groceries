@@ -38,8 +38,11 @@ household, offline-first, with a sync server on the VPS `bishop`. Read the
 
 - **Stack:** a Swift iPhone app on Screenr's structure plus GRDB, a Swift
   Hummingbird server with SQLite, and a shared Swift package of sync types and
-  merge rules that both use. No application code exists yet; record its
-  commands here and in the
+  merge rules that both use. The app is in `ios/`, with its own
+  [rules](ios/AGENTS.md) and [guide](docs/ios-app.md); the server and shared
+  package don't exist yet. `bin/format-swift` formats the app's Swift, and
+  `bin/check-application`, which `bin/check --full` runs, checks it on a Mac.
+  Record new commands here and in the
   [development workflow](docs/development-workflow.md) as they arrive.
 - **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
   improvement found in one to all three, except where an app's differences

@@ -25,18 +25,42 @@ it before running `direnv allow`; search does not need it.
 
 ## Checks
 
-Follow the [check schedule](foundation/engineering-policy.md#checks). This
-project has no application yet, so it has no `bin/check-application`, and
-`bin/check --full` runs only the foundation checks. When application code
-arrives, add `bin/check-application` and describe what it runs here.
+Follow the [check schedule](foundation/engineering-policy.md#checks).
+`bin/check --full` runs the foundation checks, then `bin/check-application`.
+On a Mac with Xcode, that checks the [iPhone app](ios-app.md) and fails on any
+warning, from the compiler, linker, or tools:
+
+1. Its Swift formatting, with `bin/format-swift --check`.
+2. GroceriesKit's tests on the Mac, with `swift test`.
+3. A Release build for the Simulator.
+4. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
+   tests, and the UI tests, in an iPhone Simulator that it creates on the
+   newest iOS runtime and deletes afterward. A failed or skipped test, or a
+   run with none passed, fails it.
+
+Each step has a time limit, and a run in one checkout waits for another
+there to finish. A run first deletes the Simulators that ended runs left
+behind. Logs and result bundles from the last run are in `ios/build/check/`.
+Elsewhere, such as in GitHub Actions on Linux, `bin/check-application` skips
+the app, so hosted CI doesn't check it: run `bin/check --full` on a Mac before
+pushing a change to `ios/` or `bin/format-swift`. Project Starter's `ios-app`
+bundle replaces these checks when
+[jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
+adopts it.
 
 ## Runtime and toolchain versions
 
-No application runtime is declared yet; the foundation tools under
-[Setup](#setup) are the only requirements. When the project adds a runtime or
-toolchain, list its minimum supported version and where it is declared,
-following the
+Follow the
 [version policy](foundation/engineering-policy.md#runtime-and-toolchain-versions).
+Beside the foundation tools under [Setup](#setup), the iPhone app needs:
+
+- **Xcode 27** or later on macOS 27, with Swift 6.4: GroceriesKit's
+  `Package.swift` declares `swift-tools-version: 6.4`.
+- **iOS 27:** `IPHONEOS_DEPLOYMENT_TARGET` in `ios/Config/Base.xcconfig` and
+  the package's platforms. `bin/check-application` requires an iOS 27 or
+  later Simulator runtime.
+- **GRDB 7.12.1** or later: `ios/GroceriesKit/Package.swift`, with the
+  resolved version in `ios/GroceriesKit/Package.resolved`.
 
 ## Deployment
 

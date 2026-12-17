@@ -1,0 +1,263 @@
+#!/usr/bin/env python3
+"""Run Groceries' application checks; bin/check --full calls this after the foundation checks.
+
+On a Mac with Xcode, it checks the iPhone app in ios/ and fails on any warning:
+
+1. Its Swift formatting, with bin/format-swift --check.
+2. GroceriesKit's tests on the Mac, with swift test.
+3. A Release build for the Simulator.
+4. The Groceries scheme's tests, which run GroceriesKit's tests again, the hosted tests, and the UI tests, in an
+   iPhone Simulator it creates on the newest iOS runtime and deletes afterward. A failed or skipped test fails it.
+
+Elsewhere, such as in GitHub Actions on Linux, it skips them. Logs and result bundles from the last run are in
+ios/build/check/. See docs/development-workflow.md#checks.
+"""
+
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "ios/build"
+OUTPUT = BUILD / "check"
+MINIMUM_IOS = 27
+# The minutes each step may take before the check stops it, and the seconds for each Simulator or result tool call.
+STEP_MINUTES = {"Formatting": 5, "Package tests": 30, "Release build": 30, "Simulator tests": 60}
+TOOL_SECONDS = 300
+SIMULATOR_NAME = re.compile(r"groceries-check-(\d+)")
+WARNING = re.compile(r"warning:", re.IGNORECASE)
+# The App Intents extractor prints this for targets that do not link App Intents. It is not a build diagnostic,
+# and result bundles do not count it.
+NOT_A_WARNING = re.compile(r"appintentsmetadataprocessor\[\d+:\d+\] warning: Metadata extraction skipped, "
+                           r"no AppIntents\.framework dependency found$")
+# A macOS SDKROOT that a shell profile exports reaches clang through xcodebuild, which then warns while linking
+# Simulator test bundles, and Git's repository variables, such as the GIT_DIR Git exports to hooks, would send
+# SwiftPM's package checkouts to this repository.
+ENVIRONMENT = {key: value for key, value in os.environ.items() if key != "SDKROOT" and not key.startswith("GIT_")}
+XCODEBUILD = ["xcodebuild", "-hideShellScriptEnvironment", "-project", "ios/Groceries.xcodeproj",
+              "-scheme", "Groceries", "-derivedDataPath", str(BUILD / "DerivedData")]
+
+
+class CheckFailure(Exception):
+    pass
+
+
+def tool(*command):
+    """Return a tool's output, failing the check when it fails or outlasts TOOL_SECONDS."""
+    try:
+        result = subprocess.run(command, cwd=ROOT, env=ENVIRONMENT, capture_output=True, text=True,
+                                timeout=TOOL_SECONDS)
+    except subprocess.TimeoutExpired:
+        raise CheckFailure(f"{shlex.join(command)} did not finish within {TOOL_SECONDS} seconds.") from None
+    if result.returncode:
+        raise CheckFailure(f"{shlex.join(command)} failed with status {result.returncode}:\n{result.stderr}")
+    return result.stdout
+
+
+def stop(process):
+    """Stop a step and every process in its group: SIGTERM, then SIGKILL after 5 seconds."""
+    for sent in (signal.SIGTERM, signal.SIGKILL):
+        try:
+            os.killpg(process.pid, sent)
+        except ProcessLookupError:
+            return
+        try:
+            process.wait(timeout=5)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+
+
+def run(label, command):
+    """Run a step with its output in a log, and fail on an error status, a warning line, or its time limit."""
+    print(f"==> {label}", flush=True)
+    log = OUTPUT / (label.lower().replace(" ", "-") + ".log")
+    minutes = STEP_MINUTES[label]
+    warnings = []
+    expired = threading.Event()
+    with log.open("w", buffering=1) as stream:
+        process = subprocess.Popen(command, cwd=ROOT, env=ENVIRONMENT, stdout=subprocess.PIPE,
+                                   stderr=subprocess.STDOUT, text=True, start_new_session=True)
+
+        def expire():
+            expired.set()
+            stop(process)
+        watchdog = threading.Timer(minutes * 60, expire)
+        watchdog.daemon = True
+        watchdog.start()
+        try:
+            for line in process.stdout:
+                stream.write(line)
+                if WARNING.search(line) and not NOT_A_WARNING.search(line.rstrip()):
+                    warnings.append(line.rstrip())
+            status = process.wait()
+        except BaseException:
+            stop(process)
+            raise
+        finally:
+            watchdog.cancel()
+    tail = "\n".join(log.read_text().splitlines()[-40:])
+    if expired.is_set():
+        raise CheckFailure(f"{tail}\n{label} stopped after {minutes} minutes without finishing; see {log}")
+    if status:
+        raise CheckFailure(f"{tail}\n{label} failed with status {status}; see {log}")
+    if warnings:
+        raise CheckFailure("\n".join([*warnings, f"{label} reported {len(warnings)} warning(s); see {log}"]))
+
+
+def check_results(label, bundle, tests):
+    """Require a result bundle with no errors or warnings, and for tests, at least one passed and none failed or
+    skipped."""
+    build = json.loads(tool("xcrun", "xcresulttool", "get", "build-results", "--path", str(bundle)))
+    problems = [f"{key} is {build.get(key)}" for key in ("errorCount", "warningCount", "analyzerWarningCount")
+                if build.get(key) != 0]
+    if tests:
+        summary = json.loads(tool("xcrun", "xcresulttool", "get", "test-results", "summary", "--path", str(bundle)))
+        if summary.get("result") != "Passed" or summary.get("failedTests") != 0:
+            problems.append(f"the result is {summary.get('result')} with {summary.get('failedTests')} failed test(s)")
+        if summary.get("skippedTests") != 0:
+            problems.append(f"{summary.get('skippedTests')} test(s) were skipped")
+        if not summary.get("passedTests"):
+            problems.append("no tests passed")
+    if problems:
+        raise CheckFailure(f"{label}: " + "; ".join(problems) + f"; see {bundle}")
+
+
+def simulators():
+    """Return the name, UDID, and state of each Simulator in the default set."""
+    listing = json.loads(tool("xcrun", "simctl", "list", "--json", "devices"))
+    return [(device["name"], device["udid"], device.get("state"))
+            for devices in listing.get("devices", {}).values() for device in devices]
+
+
+def running(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def delete_simulator(udid):
+    """Shut down and delete a Simulator, reporting rather than raising a failure, which never fails the check."""
+    try:
+        if any(found == udid and state != "Shutdown" for _, found, state in simulators()):
+            tool("xcrun", "simctl", "shutdown", udid)
+        tool("xcrun", "simctl", "delete", udid)
+    except (CheckFailure, ValueError) as error:
+        print(f"Could not delete Simulator {udid}; delete it with: xcrun simctl delete {udid}\n{error}",
+              file=sys.stderr, flush=True)
+
+
+def create_simulator():
+    """Create an iPhone Simulator on the newest iOS runtime, named for this process, boot it, and return its UDID.
+
+    It first deletes the Simulators that checks which have since ended left behind, as one stopped with SIGKILL does.
+    """
+    for name, udid, _ in simulators():
+        match = SIMULATOR_NAME.fullmatch(name)
+        if match and not running(int(match[1])):
+            print(f"Deleting Simulator {name} ({udid}), which an ended check left behind.", flush=True)
+            delete_simulator(udid)
+    listing = json.loads(tool("xcrun", "simctl", "list", "--json", "runtimes"))
+    runtimes = [runtime for runtime in listing.get("runtimes", [])
+                if runtime.get("platform") == "iOS" and runtime.get("isAvailable")]
+
+    def version(runtime):
+        return tuple(int(part) for part in runtime["version"].split("."))
+    runtime = max(runtimes, key=version, default=None)
+    if runtime is None or version(runtime)[0] < MINIMUM_IOS:
+        raise CheckFailure(f"An iOS {MINIMUM_IOS} or later Simulator runtime is required. "
+                           "Install one with: xcodebuild -downloadPlatform iOS")
+    devices = [kind for kind in runtime.get("supportedDeviceTypes", []) if kind.get("productFamily") == "iPhone"]
+    if not devices:
+        raise CheckFailure(f"{runtime['name']} supports no iPhone Simulator.")
+    name = f"groceries-check-{os.getpid()}"
+    udid = tool("xcrun", "simctl", "create", name, devices[0]["identifier"], runtime["identifier"]).strip()
+    print(f"Created {devices[0]['name']} Simulator {name} ({udid}) on {runtime['name']}.", flush=True)
+    try:
+        # A new Simulator's first boot can outlast a UI test's launch timeout.
+        tool("xcrun", "simctl", "bootstatus", udid, "-b")
+        # The keyboard's slide-to-type introduction covers the keyboard at its first appearance, where a UI test's
+        # tap would land.
+        tool("xcrun", "simctl", "spawn", udid, "defaults", "write", "com.apple.keyboard.preferences",
+             "DidShowContinuousPathIntroduction", "-bool", "true")
+    except BaseException:
+        delete_simulator(udid)
+        raise
+    return udid
+
+
+def lock_checkout():
+    """Hold this checkout's check lock until the process exits, waiting while another check holds it, since each
+    replaces ios/build/check/ and builds in ios/build/."""
+    BUILD.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(BUILD / "check.lock", os.O_RDWR | os.O_CREAT, 0o644)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("Waiting for another bin/check-application run in this checkout to finish.", flush=True)
+        fcntl.flock(descriptor, fcntl.LOCK_EX)
+    return descriptor
+
+
+def check_ios():
+    # Otherwise Simulator tools run Xcode's first-launch install themselves, which waits for a password.
+    if subprocess.run(["xcodebuild", "-checkFirstLaunchStatus"], cwd=ROOT, env=ENVIRONMENT, capture_output=True,
+                      timeout=TOOL_SECONDS).returncode:
+        raise CheckFailure("Xcode's first-launch install is pending. Run: sudo xcodebuild -runFirstLaunch")
+    lock_checkout()
+    shutil.rmtree(OUTPUT, ignore_errors=True)
+    OUTPUT.mkdir(parents=True)
+    run("Formatting", [str(ROOT / "bin/format-swift"), "--check"])
+    run("Package tests", ["swift", "test", "--package-path", "ios/GroceriesKit",
+                          "--scratch-path", str(BUILD / "GroceriesKit")])
+    release = OUTPUT / "release-build.xcresult"
+    run("Release build", [*XCODEBUILD, "-configuration", "Release", "-destination", "generic/platform=iOS Simulator",
+                          "-resultBundlePath", str(release), "build"])
+    check_results("Release build", release, tests=False)
+    udid = create_simulator()
+    try:
+        tests = OUTPUT / "tests.xcresult"
+        run("Simulator tests", [*XCODEBUILD, "-configuration", "Debug", "-destination", f"id={udid}",
+                                "-resultBundlePath", str(tests), "-collect-test-diagnostics", "never",
+                                "-parallel-testing-enabled", "NO", "test"])
+        check_results("Simulator tests", tests, tests=True)
+    finally:
+        delete_simulator(udid)
+    print(f"The iPhone app's checks passed with no warnings. Logs and result bundles are in {OUTPUT}.", flush=True)
+
+
+def main():
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if sys.argv[1:]:
+        print("Usage: bin/check-application", file=sys.stderr)
+        return 2
+    if sys.platform != "darwin" or not shutil.which("xcodebuild"):
+        print("Skipping the iPhone app's checks: they need macOS with Xcode.", flush=True)
+        return 0
+    # Stopped with SIGTERM, the check still stops its step and deletes its Simulator.
+    signal.signal(signal.SIGTERM, lambda number, frame: sys.exit(128 + number))
+    try:
+        check_ios()
+    except (CheckFailure, OSError, ValueError, subprocess.SubprocessError) as error:
+        print(error, file=sys.stderr, flush=True)
+        return 1
+    print("Application checks passed.", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -57,6 +57,8 @@ hand-written pages to bypass failed checks.
   product decisions.
 - [Architecture](architecture.md): the stack, the API gate, and parity with
   PodHaven and Screenr.
+- [iPhone app guide](ios-app.md): the app's layout, variants, app key, and
+  commands.
 - [Project Starter foundation](foundation/README.md): shared engineering
   and knowledge search policy.
 - [Development workflow](development-workflow.md): this project's setup,

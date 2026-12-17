@@ -1,0 +1,21 @@
+// Groceries, which the Release configuration builds: the TestFlight variant.
+// It talks only to https://groceries.jubishop.com.
+#include "Base.xcconfig"
+
+GROCERIES_VARIANT = release
+GROCERIES_BUNDLE_IDENTIFIER = com.artisanalsoftware.Groceries
+GROCERIES_DISPLAY_NAME = Groceries
+// An xcconfig comment starts at two slashes, so $() keeps them apart.
+GROCERIES_SERVER_URL = https:/$()/groceries.jubishop.com
+// The production server's app key, which this public repository never holds:
+// AppKey.xcconfig, which Git ignores, sets GROCERIES_APP_KEY, as a setting on
+// the xcodebuild command line can. Without it, an archive fails.
+GROCERIES_APP_KEY =
+#include? "AppKey.xcconfig"
+
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+SWIFT_COMPILATION_MODE = wholemodule
+SWIFT_OPTIMIZATION_LEVEL = -O
+ENABLE_NS_ASSERTIONS = NO
+VALIDATE_PRODUCT = YES
+MTL_ENABLE_DEBUG_INFO = NO
