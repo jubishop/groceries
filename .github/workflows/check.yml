@@ -33,4 +33,7 @@ jobs:
           DEBIAN_FRONTEND: noninteractive
         run: apt-get update && apt-get install --yes --no-install-recommends python3 shellcheck
       - name: Check repository
-        run: bin/check --full
+        run: |
+          # The checkout belongs to the runner's user rather than the container's root, which Git otherwise refuses.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bin/check --full
