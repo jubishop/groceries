@@ -18,9 +18,10 @@ Every record belongs to Apple developer team `34TKMKM889`.
 | App ID `com.artisanalsoftware.Groceries`, named "Groceries", resource ID `N32A7KHYW2` | The Release app |
 | App ID `com.artisanalsoftware.Groceries.dev`, named "Groceries Dev", resource ID `UNZ55RNZQ6` | The Dev variant, which runs only in the Simulator |
 
-Neither App ID has a capability, since v1 has no sign-in, push
-notifications, or extensions. Both were registered through the App Store
-Connect API's `bundleIds` with the "Agents" key below.
+Neither App ID has a capability beyond In-App Purchase, which Apple turns on
+for every explicit App ID, since v1 has no sign-in, push notifications, or
+extensions. Both were registered through the App Store Connect API's
+`bundleIds` with the "Agents" key below.
 
 ## App Store Connect
 
