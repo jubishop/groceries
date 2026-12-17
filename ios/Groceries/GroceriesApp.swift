@@ -12,9 +12,14 @@ struct GroceriesApp: App {
     } catch {
       fatalError("The build's Groceries settings are invalid: \(error)")
     }
+    let test = TestLaunch(
+      environment: ProcessInfo.processInfo.environment,
+      variant: configuration.variant
+    )
     do {
       let directory = URL.applicationSupportDirectory.appending(path: "Database")
-      launch = .ready(try AppDatabase(directory: directory))
+      let database = try test.openDatabase(in: directory)
+      launch = .ready(AppModel(household: Household(database: database, time: test.time)))
     } catch {
       launch = .failed(error.localizedDescription)
     }
@@ -27,9 +32,9 @@ struct GroceriesApp: App {
   }
 }
 
-// What the app has to show once it starts: its local database, or why that
+// What the app has to show once it starts: the household on its local database, or why that
 // database didn't open.
 enum Launch {
-  case ready(AppDatabase)
+  case ready(AppModel)
   case failed(String)
 }

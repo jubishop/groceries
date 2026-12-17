@@ -71,6 +71,10 @@ for the layout, variants, and commands, and the
   support Dynamic Type without clipping text, and keep hit regions large
   enough to tap. UI tests audit the screens they reach for those four with
   `performGroceriesAudit()`, never `performAccessibilityAudit` directly.
+  The audit fails the system's secondary text, Form section headers, red
+  text, and text toolbar buttons, so use `.muted` and `.danger` from
+  `Groceries/TextColors.swift`, as Screenr does, and give toolbar buttons an
+  SF Symbol, with `role: .confirm` for a confirmation.
 - **Views:** keep views declarative. Put behavior in GroceriesKit view models.
 - **Keyboards:** never bring a keyboard back during a transition: end
   editing before a sheet opens or a screen is pushed, and give a text field

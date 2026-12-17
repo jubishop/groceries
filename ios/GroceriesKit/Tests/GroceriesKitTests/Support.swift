@@ -1,0 +1,122 @@
+import Foundation
+import GRDB
+import GroceriesSync
+import Synchronization
+import Testing
+
+@testable import GroceriesKit
+
+// A time source the test sets.
+final class FakeTime: Sendable {
+  private let date: Mutex<Date>
+
+  init(_ date: Date = Date(timeIntervalSince1970: 1_765_931_234)) {
+    self.date = Mutex(date)
+  }
+
+  var source: TimeSource { TimeSource { [self] in date.withLock { $0 } } }
+
+  var now: Date { date.withLock { $0 } }
+
+  func advance(by seconds: TimeInterval) {
+    date.withLock { $0 += seconds }
+  }
+}
+
+// Runs `body` with a directory that it removes afterward.
+@discardableResult
+func withTemporaryDirectory<Result>(_ body: (URL) throws -> Result) throws -> Result {
+  let directory = temporaryDirectory()
+  defer { remove(directory) }
+  return try body(directory)
+}
+
+@discardableResult
+func withAsyncTemporaryDirectory<Result>(
+  _ body: (URL) async throws -> Result
+) async throws -> Result {
+  let directory = temporaryDirectory()
+  defer { remove(directory) }
+  return try await body(directory)
+}
+
+private func temporaryDirectory() -> URL {
+  URL.temporaryDirectory.appending(path: "GroceriesKitTests-\(UUID().uuidString)")
+}
+
+private func remove(_ directory: URL) {
+  guard FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)) else {
+    return
+  }
+  do {
+    try FileManager.default.removeItem(at: directory)
+  } catch {
+    Issue.record(error, "Could not remove \(directory)")
+  }
+}
+
+// Runs `body` with a household on a fresh database, whose member is named Alex unless `named`
+// is false.
+@discardableResult
+func withHousehold<Result>(
+  named: Bool = true,
+  _ body: (Household, FakeTime) throws -> Result
+) throws -> Result {
+  try withTemporaryDirectory { directory in
+    let time = FakeTime()
+    let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+    if named { try household.setName("Alex") }
+    return try body(household, time)
+  }
+}
+
+// Another phone's member, whose records arrive as sync would merge them.
+let otherMember = uuid("2B000000-0000-4000-8000-000000000000")
+
+func uuid(_ text: String) -> UUID {
+  guard let id = UUID(uuidString: text) else { fatalError("\(text) is not a UUID") }
+  return id
+}
+
+extension Household {
+  // Merges records as if another phone's writes had arrived, raising `latest` as sync does.
+  func receive(_ records: SyncRecord...) throws {
+    try database.writer.write { db in
+      var state = try SyncState.fetch(db)
+      for record in records {
+        try RecordColumns.merge(record, in: db)
+        state?.latest.observe(record)
+      }
+      try state?.save(db)
+    }
+  }
+
+  func record(_ type: RecordType, _ id: UUID) throws -> SyncRecord? {
+    try read { db in try RecordColumns.fetch(type, id: id, in: db) }
+  }
+
+  func syncState() throws -> SyncState? {
+    try read { db in try SyncState.fetch(db) }
+  }
+
+  func memberName() throws -> String? {
+    try read { db in try Household.memberName(db) }
+  }
+
+  func lists() throws -> [GroceryList] {
+    try read { db in try Household.lists(db) }
+  }
+
+  func contents(of listID: UUID) throws -> ListContents? {
+    try read { db in try Household.contents(of: listID, in: db) }
+  }
+}
+
+func record(
+  _ type: RecordType,
+  _ id: UUID,
+  _ clock: SyncClock,
+  _ values: [FieldName: FieldValue]
+) -> SyncRecord {
+  SyncRecord(type: type, id: id, fields: values.mapValues { SyncField($0, clock: clock) })
+}

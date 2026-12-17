@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import GroceriesSync
 import Testing
 
 @testable import GroceriesKit
@@ -24,17 +25,21 @@ struct AppDatabaseTests {
     }
   }
 
-  private func withTemporaryDirectory(_ body: (URL) throws -> Void) throws {
-    let directory = URL.temporaryDirectory.appending(path: "GroceriesKitTests-\(UUID().uuidString)")
-    defer {
-      if FileManager.default.fileExists(atPath: directory.path(percentEncoded: false)) {
-        do {
-          try FileManager.default.removeItem(at: directory)
-        } catch {
-          Issue.record(error, "Could not remove \(directory)")
+  // The migration's tables are frozen SQL, so a field added to the record columns without a
+  // migration fails here rather than on a phone.
+  @Test func hasATableForEachRecordTypeWithItsColumns() throws {
+    try withTemporaryDirectory { directory in
+      let database = try AppDatabase(directory: directory)
+      try database.writer.read { db in
+        for type in RecordType.allCases {
+          let columns = try db.columns(in: RecordColumns.table(type)).map(\.name)
+          var expected = ["id"]
+          for (field, _) in RecordColumns.fields(type) {
+            expected += [field.rawValue, RecordColumns.clock(field)]
+          }
+          #expect(Set(columns) == Set(expected), "\(type)")
         }
       }
     }
-    try body(directory)
   }
 }
