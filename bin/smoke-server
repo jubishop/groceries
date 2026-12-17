@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""Check that a built groceries-server serves the sync API against a temporary database.
+
+Usage: bin/smoke-server [BINARY]
+
+It starts BINARY, build/groceries-server/groceries-server by default, on a free loopback port with a temporary data
+directory, and drives one phone through it: the health check, the app key and member checks, registration, a photo
+upload and download, a push, a pull, and an unchanged poll. It then stops the server, which must exit cleanly, rotates
+the feed, and checks that a restarted server kept every record and answers the old cursor with 410.
+
+The server's own tests cover each route in detail; this proves the binary itself runs. See
+docs/development-workflow.md#static-linux-binary.
+"""
+
+import hashlib
+import json
+from pathlib import Path
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+APP_KEY = "smoke-test-key"
+MEMBER = str(uuid.uuid4()).upper()
+LIST = str(uuid.uuid4()).upper()
+CLIENT = "ios/1.0.0/1"
+
+
+class SmokeFailure(Exception):
+    pass
+
+
+def jpeg():
+    """The markers of a 640 by 480 JPEG up to its frame header, which is all the server reads."""
+    return (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+            b"\xff\xc0\x00\x11\x08\x01\xe0\x02\x80\x03\x01\x22\x00\x02\x11\x01\x03\x11\x01"
+            b"\xff\xda\x00\x02" + b"\x2a" * 16 + b"\xff\xd9")
+
+
+def clock(time_ms):
+    return f"{time_ms}:0:{MEMBER}"
+
+
+class Server:
+    def __init__(self, binary, data):
+        self.binary = binary
+        self.data = data
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            self.port = probe.getsockname()[1]
+        self.log = open(data / f"server-{self.port}.log", "w")
+        self.process = subprocess.Popen([str(binary)], env=self.environment(), stdout=self.log,
+                                        stderr=subprocess.STDOUT)
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                if self.request("GET", "/health", headers={})[1] == b"ok":
+                    return
+            except (OSError, urllib.error.URLError):
+                pass
+            if self.process.poll() is not None or time.monotonic() > deadline:
+                self.kill()
+                raise SmokeFailure(f"The server didn't start; its log:\n{self.output()}")
+            time.sleep(0.2)
+
+    def environment(self):
+        return {"GROCERIES_DATA_DIRECTORY": str(self.data / "data"), "GROCERIES_APP_KEY": APP_KEY,
+                "GROCERIES_PORT": str(self.port), "GROCERIES_IOS_MINIMUM_BUILD": "1", "PATH": "/usr/bin:/bin"}
+
+    def request(self, method, path, body=None, headers=None, extra=None):
+        """Return the status, body, and headers of a request with a phone's headers, or `headers` instead."""
+        if headers is None:
+            headers = {"Groceries-App-Key": APP_KEY, "Groceries-Client": CLIENT, "Groceries-Member": MEMBER}
+        headers = {**headers, **(extra or {})}
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body).encode()
+            headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=body, method=method,
+                                         headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return response.status, response.read(), response.headers
+        except urllib.error.HTTPError as error:
+            return error.code, error.read(), error.headers
+
+    def expect(self, status, method, path, body=None, **options):
+        got, content, headers = self.request(method, path, body, **options)
+        if got != status:
+            raise SmokeFailure(f"{method} {path} answered {got}, not {status}: {content[:500]!r}")
+        return content, headers
+
+    def stop(self):
+        """Stop the server with SIGTERM, as systemd does, requiring a clean exit within 10 seconds."""
+        if self.process.poll() is None:
+            self.process.send_signal(signal.SIGTERM)
+            try:
+                self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                self.kill()
+                raise SmokeFailure(f"The server didn't stop within 10 seconds of SIGTERM; its log:\n{self.output()}")
+        self.log.close()
+        if self.process.returncode != 0:
+            raise SmokeFailure(f"The server exited with status {self.process.returncode}; its log:\n{self.output()}")
+
+    def kill(self):
+        """Stop the server after a failure, which its stop would hide."""
+        if self.process.poll() is None:
+            self.process.kill()
+            self.process.wait()
+        self.log.close()
+
+    def output(self):
+        if not self.log.closed:
+            self.log.flush()
+        return Path(self.log.name).read_text()
+
+
+def first_run(server):
+    server.expect(401, "GET", "/v1/changes", extra={"Groceries-App-Key": "wrong"})
+    server.expect(403, "GET", "/v1/changes")
+    server.expect(200, "PUT", f"/v1/members/{MEMBER}", {"fields": {"name": {"value": "Smoke", "clock": clock(1000)}}})
+
+    photo = jpeg()
+    address = hashlib.sha256(photo).hexdigest()
+    server.expect(204, "PUT", f"/v1/photos/{address}", photo, extra={"Content-Type": "image/jpeg"})
+    content, _ = server.expect(200, "GET", f"/v1/photos/{address}")
+    if content != photo:
+        raise SmokeFailure("The downloaded photo differs from the upload.")
+
+    records = [{"type": "list", "id": LIST, "fields": {"name": {"value": "Groceries", "clock": clock(2000)}}}]
+    content, _ = server.expect(200, "POST", "/v1/records", {"records": records})
+    if json.loads(content) != {"rejections": []}:
+        raise SmokeFailure(f"The push was rejected: {content!r}")
+
+    content, headers = server.expect(200, "GET", "/v1/changes")
+    page = json.loads(content)
+    if [change["type"] for change in page["changes"]] != ["member", "list"] or page["more"]:
+        raise SmokeFailure(f"The pull returned {content!r}")
+    server.expect(304, "GET", f"/v1/changes?after={page['cursor']}", extra={"If-None-Match": headers["ETag"]})
+    return page["cursor"]
+
+
+def second_run(server, cursor):
+    server.expect(410, "GET", f"/v1/changes?after={cursor}")
+    content, _ = server.expect(200, "GET", "/v1/changes")
+    if [change["type"] for change in json.loads(content)["changes"]] != ["member", "list"]:
+        raise SmokeFailure(f"The restarted server's pull returned {content!r}")
+
+
+def smoke(binary):
+    with tempfile.TemporaryDirectory(prefix="groceries-smoke-") as directory:
+        data = Path(directory)
+        server = Server(binary, data)
+        try:
+            cursor = first_run(server)
+        except BaseException:
+            server.kill()
+            raise
+        server.stop()
+        print(f"Served registration, photos, a push, a pull, and a poll on port {server.port}.", flush=True)
+
+        rotation = subprocess.run([str(binary), "rotate-feed"], env=server.environment(), capture_output=True,
+                                  text=True, timeout=30)
+        if rotation.returncode:
+            raise SmokeFailure(f"rotate-feed failed with status {rotation.returncode}:\n{rotation.stderr}")
+        print(rotation.stdout.strip(), flush=True)
+
+        server = Server(binary, data)
+        try:
+            second_run(server, cursor)
+        except BaseException:
+            server.kill()
+            raise
+        server.stop()
+        print("After rotating the feed, a restarted server kept every record and answered the old cursor with 410.",
+              flush=True)
+
+
+def main():
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if len(sys.argv) > 2:
+        print("Usage: bin/smoke-server [BINARY]", file=sys.stderr)
+        return 2
+    binary = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else ROOT / "build/groceries-server/groceries-server"
+    if not binary.is_file():
+        print(f"{binary} doesn't exist; build it with bin/build-server.", file=sys.stderr)
+        return 1
+    try:
+        smoke(binary)
+    except (SmokeFailure, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        print(error, file=sys.stderr, flush=True)
+        return 1
+    print("The server binary passed its smoke test.", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -19,6 +19,8 @@ worktrees/
 /ios/GroceriesKit/.swiftpm/
 /shared/.build/
 /shared/.swiftpm/
+/server/.build/
+/server/.swiftpm/
 xcuserdata/
 # SourceKit-LSP's index build, from a language server started here
 /.build/

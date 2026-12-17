@@ -29,11 +29,12 @@ Follow the [check schedule](foundation/engineering-policy.md#checks).
 `bin/check --full` runs the foundation checks, then `bin/check-application`,
 which needs Swift and fails on any warning, from the compiler, linker, or
 tools. On a Mac with Xcode, it runs every step; elsewhere, such as in GitHub
-Actions on Linux, only the shared package's tests:
+Actions on Linux, only the shared package's and the server's tests:
 
-1. The Swift formatting of `ios/` and `shared/`, with
+1. The Swift formatting of `ios/`, `shared/`, and `server/`, with
    `bin/format-swift --check`.
-2. The [shared sync package](#shared-sync-package)'s tests, with `swift test`.
+2. The [shared sync package](#shared-sync-package)'s tests, then the
+   [sync server](#sync-server)'s, with `swift test`.
 3. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, with
    `swift test`.
 4. A Release build of the app for the Simulator.
@@ -47,7 +48,9 @@ there to finish. A run first deletes the Simulators that ended runs left
 behind. Logs and result bundles from the last run are in `build/check/`.
 Hosted CI runs `bin/check --full` in the `swift:latest` container, so it
 checks neither formatting, since Xcode's `swift-format` is the reference, nor
-the app: run `bin/check --full` on a Mac before pushing a change to `ios/`,
+the app, and its `server-binary` job builds the server's
+[static binary](#static-linux-binary) and runs `bin/smoke-server` on it.
+Run `bin/check --full` on a Mac before pushing a change to `server/`, `ios/`,
 `shared/`, or `bin/format-swift`. Project Starter's `ios-app` bundle replaces
 these checks when
 [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
@@ -65,14 +68,66 @@ swift test --package-path shared --scratch-path build/shared \
   --filter MergeOutcomeTests
 ```
 
+## Sync server
+
+`server/` is the GroceriesServer library and the `groceries-server`
+executable, which serve the [sync design](sync-design.md)'s requests from
+SQLite with Hummingbird and SQLiteNIO. Run its tests, or one suite with
+`--filter`, from the repository root:
+
+```sh
+swift test --package-path server --scratch-path build/server --filter PushTests
+```
+
+For the Dev app in the Simulator, run it with the development
+[app key](ios-app.md#app-key); it listens on `127.0.0.1:8080`:
+
+```sh
+GROCERIES_DATA_DIRECTORY=build/server-data \
+  GROCERIES_APP_KEY=groceries-local-development-key \
+  swift run --package-path server --scratch-path build/server groceries-server
+```
+
+| Variable | Setting |
+| --- | --- |
+| `GROCERIES_DATA_DIRECTORY` | Required: holds `groceries.sqlite` and `photos/` |
+| `GROCERIES_APP_KEY` | Required to serve: the key every request must send |
+| `GROCERIES_IOS_MINIMUM_BUILD` | The oldest build served; unset or empty serves every build |
+| `GROCERIES_HOST`, `GROCERIES_PORT` | The listening address, `127.0.0.1` and `8080` by default |
+| `SENTRY_DSN` | Where failures go; unset sends none |
+| `SENTRY_ENVIRONMENT` | The reports' environment, `production` by default |
+
+`groceries-server rotate-feed` gives the database a new feed ID, as
+[restoring a backup](sync-design.md#restoring-a-backup) requires. Each failure
+prints one JSON line on standard error, without list content or error
+messages, and with `SENTRY_DSN` set goes to the `groceries-server` Sentry
+project as Screenr's server failures do: the first of a kind at once, then at
+most one more an hour carrying how many the hour folded. Reports name the
+Git revision in a `REVISION` file beside the executable as their release.
+
+Every migration in `server/Sources/GroceriesServer/Migrations.swift` is
+immutable once a deployed server has run it; change the schema with a new one.
+
+### Static Linux binary
+
+`bin/build-server` builds `build/groceries-server/groceries-server`, a fully
+static binary for `bishop`'s x86-64 CPU, with the Swift Static Linux SDK, and
+writes the checkout's revision beside it in `REVISION`. It installs the SDK
+release that matches the toolchain from swift.org's release index when none
+is installed. The SDK needs an open-source toolchain, such as the
+`swift` Docker image's or one from swift.org, not Xcode's.
+`bin/smoke-server` then starts that binary, or one it is given, on a
+temporary data directory and drives registration, photos, a push, a pull, a
+poll, a clean stop, and `rotate-feed` through it.
+
 ## Runtime and toolchain versions
 
 Follow the
 [version policy](foundation/engineering-policy.md#runtime-and-toolchain-versions).
-Beside the foundation tools under [Setup](#setup), the app and the shared
-package need:
+Beside the foundation tools under [Setup](#setup), the app, the shared
+package, and the server need:
 
-- **Swift 6.4** or later: both `Package.swift` files declare
+- **Swift 6.4** or later: every `Package.swift` declares
   `swift-tools-version: 6.4`. On a Mac it comes with **Xcode 27** or later on
   macOS 27, and CI's `swift:latest` container has the newest release.
 - **iOS 27:** `IPHONEOS_DEPLOYMENT_TARGET` in `ios/Config/Base.xcconfig` and
@@ -80,12 +135,19 @@ package need:
   later Simulator runtime.
 - **GRDB 7.12.1** or later: `ios/GroceriesKit/Package.swift`, with the
   resolved version in `ios/GroceriesKit/Package.resolved`.
+- **Hummingbird 2.29.0** and **SQLiteNIO 1.13.3** or later:
+  `server/Package.swift`, with the resolved versions in
+  `server/Package.resolved`. The server's static binary uses the Static Linux
+  SDK of the toolchain's own release.
 
 ## Deployment
 
-Nothing deploys yet. When the project first deploys, describe how it deploys,
-how nonfunctional changes skip deployment, and the manual override, following
-the [deployment policy](foundation/engineering-policy.md#deployment-decisions).
+Nothing deploys yet;
+[jubishop/groceries#13](https://github.com/jubishop/groceries/issues/13)
+deploys the server's static binary to `bishop`. When the project first
+deploys, describe how it deploys, how nonfunctional changes skip deployment,
+and the manual override, following the
+[deployment policy](foundation/engineering-policy.md#deployment-decisions).
 
 ## Project Starter
 

@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Build the Groceries server as a static Linux binary for bishop, an x86-64 VPS.
+
+It builds server/'s groceries-server in release mode with the Swift Static Linux SDK, installing the SDK that matches
+the Swift toolchain from swift.org first when it is missing, and fails on any warning. The binary and a REVISION file
+naming the checkout's Git revision, which its Sentry reports give as their release, go to build/groceries-server/.
+
+The SDK needs an open-source Swift toolchain, such as one from swift.org or the swift Docker image's, never Xcode's.
+See docs/development-workflow.md#static-linux-binary.
+"""
+
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "build/groceries-server"
+SCRATCH = ROOT / "build/server-static"
+TARGET = "x86_64-swift-linux-musl"
+RELEASES = "https://www.swift.org/api/v1/install/releases.json"
+WARNING = re.compile(r"warning:", re.IGNORECASE)
+
+
+class BuildFailure(Exception):
+    pass
+
+
+def output(*command):
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    if result.returncode:
+        raise BuildFailure(f"{' '.join(command)} failed with status {result.returncode}:\n{result.stderr}")
+    return result.stdout
+
+
+def toolchain():
+    """Return the toolchain's release tag, such as swift-6.4.4-RELEASE, refusing Xcode's."""
+    version = output("swift", "--version")
+    if "Apple Swift" in version:
+        raise BuildFailure("The Static Linux SDK needs an open-source Swift toolchain, such as one from swift.org "
+                           "or the swift Docker image's, not Xcode's.")
+    match = re.search(r"\((swift-[0-9.]+-RELEASE)\)", version)
+    if not match:
+        raise BuildFailure(f"This builds only with a Swift release toolchain, not:\n{version}")
+    return match[1]
+
+
+def install_sdk(tag):
+    """Install the Static Linux SDK of release `tag` when no SDK of that release is installed."""
+    if any(line.startswith(f"{tag}_static-linux") for line in output("swift", "sdk", "list").splitlines()):
+        return
+    with urllib.request.urlopen(RELEASES, timeout=60) as response:
+        releases = json.load(response)
+    release = next((release for release in releases if release.get("tag") == tag), None)
+    sdk = next((platform for platform in (release or {}).get("platforms", [])
+                if platform.get("platform") == "static-sdk"), None)
+    if not sdk or not sdk.get("version") or not sdk.get("checksum"):
+        raise BuildFailure(f"swift.org lists no Static Linux SDK for {tag}.")
+    name = tag.removeprefix("swift-").removesuffix("-RELEASE")
+    url = (f"https://download.swift.org/swift-{name}-release/static-sdk/{tag}/"
+           f"{tag}_static-linux-{sdk['version']}.artifactbundle.tar.gz")
+    print(f"==> Installing the Static Linux SDK for {tag}", flush=True)
+    if subprocess.run(["swift", "sdk", "install", url, "--checksum", sdk["checksum"]], cwd=ROOT).returncode:
+        raise BuildFailure(f"Installing {url} failed.")
+
+
+def build():
+    print(f"==> Building groceries-server for {TARGET}", flush=True)
+    # Leaving out the debug information shrinks the binary several times over, and its symbols still name the
+    # functions in a crash's backtrace.
+    command = ["swift", "build", "--package-path", "server", "--scratch-path", str(SCRATCH), "--swift-sdk", TARGET,
+               "--configuration", "release", "--product", "groceries-server", "-Xlinker", "--strip-debug"]
+    process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    warnings = []
+    for line in process.stdout:
+        sys.stdout.write(line)
+        if WARNING.search(line):
+            warnings.append(line.rstrip())
+    if process.wait():
+        raise BuildFailure(f"The build failed with status {process.returncode}.")
+    if warnings:
+        raise BuildFailure("\n".join([*warnings, f"The build reported {len(warnings)} warning(s)."]))
+    binary = Path(output("swift", "build", "--package-path", "server", "--scratch-path", str(SCRATCH),
+                         "--swift-sdk", TARGET, "--configuration", "release", "--show-bin-path").strip())
+    shutil.rmtree(OUTPUT, ignore_errors=True)
+    OUTPUT.mkdir(parents=True)
+    shutil.copy2(binary / "groceries-server", OUTPUT / "groceries-server")
+    revision = output("git", "rev-parse", "HEAD").strip()
+    if output("git", "status", "--porcelain"):
+        revision += "-dirty"
+    (OUTPUT / "REVISION").write_text(revision + "\n")
+    print(f"Built {OUTPUT / 'groceries-server'} at revision {revision}.", flush=True)
+
+
+def main():
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if sys.argv[1:]:
+        print("Usage: bin/build-server", file=sys.stderr)
+        return 2
+    try:
+        if not shutil.which("swift"):
+            raise BuildFailure("Swift is required; see https://www.swift.org/install/.")
+        install_sdk(toolchain())
+        build()
+    except (BuildFailure, OSError, ValueError) as error:
+        print(error, file=sys.stderr, flush=True)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

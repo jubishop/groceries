@@ -39,14 +39,18 @@ household, offline-first, with a sync server on the VPS `bishop`. Read the
 - **Stack:** a Swift iPhone app on Screenr's structure plus GRDB, a Swift
   Hummingbird server with SQLite, and a shared Swift package of sync types and
   merge rules that both use. The app is in `ios/`, with its own
-  [rules](ios/AGENTS.md) and [guide](docs/ios-app.md), and the shared package
-  is in `shared/`, which follows the app's [Swift](ios/AGENTS.md#swift) and
-  [test](ios/AGENTS.md#tests) rules and has no dependencies; the server
-  doesn't exist yet. `bin/format-swift` formats the Swift in both, and
-  `bin/check-application`, which `bin/check --full` runs, tests the shared
-  package on any platform and checks the app on a Mac; see
-  [checks](docs/development-workflow.md#checks). Record new commands here and
-  in the [development workflow](docs/development-workflow.md) as they arrive.
+  [rules](ios/AGENTS.md) and [guide](docs/ios-app.md). The shared package,
+  which has no dependencies, is in `shared/`, and the server is in `server/`;
+  both follow the app's [Swift](ios/AGENTS.md#swift) and
+  [test](ios/AGENTS.md#tests) rules. `bin/format-swift` formats the Swift in
+  all three, and `bin/check-application`, which `bin/check --full` runs, tests
+  the shared package and the server on any platform and checks the app on a
+  Mac; see [checks](docs/development-workflow.md#checks). `bin/build-server`
+  builds the server's static Linux binary, and `bin/smoke-server` serves the
+  API from it; see the
+  [static binary](docs/development-workflow.md#static-linux-binary). Record
+  new commands here and in the
+  [development workflow](docs/development-workflow.md) as they arrive.
 - **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
   improvement found in one to all three, except where an app's differences
   call for its own approach. See
