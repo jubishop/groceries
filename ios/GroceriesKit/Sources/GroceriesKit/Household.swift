@@ -68,7 +68,9 @@ public struct Household: Sendable {
   }
 
   // Runs one user action in one transaction: it stamps a new clock, lets `body` read the database
-  // and make the action's writes, merges them into the record tables, and raises `latest`.
+  // and make the action's writes, merges them into the record tables, appends them to the outbox
+  // for sync to push, and raises `latest`. Every local edit, of any record type, goes through here,
+  // so each reaches the server.
   @discardableResult
   func edit<Result>(
     makingMember: Bool = false,
@@ -87,11 +89,13 @@ public struct Household: Sendable {
       let clock = state.latest.next(now: now, member: state.memberID)
       var edit = Edit(db: db, clock: clock, member: state.memberID, now: now)
       let result = try body(&edit)
-      for write in edit.writes {
+      let writes = edit.writes
+      for write in writes {
         try RecordColumns.merge(write, in: db)
         state.latest.observe(write)
       }
-      if !edit.writes.isEmpty { try state.save(db) }
+      if !writes.isEmpty { try state.save(db) }
+      try Outbox.append(writes, in: db)
       return result
     }
   }

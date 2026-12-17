@@ -6,10 +6,35 @@ struct RootView: View {
 
   var body: some View {
     switch launch {
-    case .ready(let app):
-      PhaseView(app: app)
+    case .ready(let app, let sync):
+      SyncedView(app: app, sync: sync)
     case .failed(let reason):
       FailureView(reason: reason)
+    }
+  }
+}
+
+// The household, synced while the app is active, until the server requires an update.
+private struct SyncedView: View {
+  let app: AppModel
+  let sync: SyncModel
+  @Environment(\.scenePhase) private var scenePhase
+
+  var body: some View {
+    Group {
+      if sync.status == .updateRequired {
+        RequiredUpdateView()
+      } else {
+        PhaseView(app: app, sync: sync)
+      }
+    }
+    .onChange(of: scenePhase, initial: true) { _, phase in
+      sync.start()
+      switch phase {
+      case .active: sync.setActive(true)
+      case .background: sync.enterBackground()
+      default: sync.setActive(false)
+      }
     }
   }
 }
@@ -17,6 +42,7 @@ struct RootView: View {
 // First launch's name entry, then the household's lists.
 private struct PhaseView: View {
   let app: AppModel
+  let sync: SyncModel
 
   var body: some View {
     switch app.phase {
@@ -26,6 +52,11 @@ private struct PhaseView: View {
       WelcomeView(household: app.household)
     case .named(let name):
       HomeView(household: app.household, memberName: name)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          if let notice = sync.notice {
+            SyncNoticeBar(notice: notice)
+          }
+        }
     case .failed(let reason):
       FailureView(reason: reason)
     }

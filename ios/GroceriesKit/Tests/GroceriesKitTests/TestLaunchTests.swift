@@ -4,19 +4,32 @@ import Testing
 @testable import GroceriesKit
 
 struct TestLaunchTests {
-  private let environment = ["GROCERIES_FRESH_DATA": "1", "GROCERIES_NOW": "1765931234567"]
+  private let environment = [
+    "GROCERIES_FRESH_DATA": "1", "GROCERIES_NOW": "1765931234567", "GROCERIES_FAKE_SERVER": "offline",
+  ]
 
   @Test func devReadsTheEnvironment() {
     let launch = TestLaunch(environment: environment, variant: .dev)
     #expect(launch.freshData)
     #expect(launch.now == Date(timeIntervalSince1970: 1_765_931_234.567))
     #expect(launch.time.now() == Date(timeIntervalSince1970: 1_765_931_234.567))
+    #expect(launch.fakeServer == .offline)
+    #expect(launch.transport is FakeServerTransport)
+  }
+
+  @Test func devSyncsOverTheNetworkWithoutAKnownFakeServer() {
+    for environment in [[:], ["GROCERIES_FAKE_SERVER": "flaky"]] {
+      let launch = TestLaunch(environment: environment, variant: .dev)
+      #expect(launch.fakeServer == nil)
+      #expect(launch.transport is URLSessionTransport)
+    }
   }
 
   @Test func releaseIgnoresIt() {
     let launch = TestLaunch(environment: environment, variant: .release)
     #expect(!launch.freshData)
     #expect(launch.now == nil)
+    #expect(launch.fakeServer == nil)
   }
 
   @Test func freshDataEmptiesTheDatabase() throws {

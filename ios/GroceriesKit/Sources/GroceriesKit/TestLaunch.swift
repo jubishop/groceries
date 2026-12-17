@@ -7,11 +7,15 @@ public struct TestLaunch: Equatable, Sendable {
   public let freshData: Bool
   // `GROCERIES_NOW=<milliseconds since the Unix epoch>`: the app's fixed time.
   public let now: Date?
+  // `GROCERIES_FAKE_SERVER=<accepting, offline, or update-required>`: sync with an in-process fake
+  // server instead of the network.
+  public let fakeServer: FakeServer?
 
   public init(environment: [String: String], variant: AppConfiguration.Variant) {
     guard variant == .dev else {
       freshData = false
       now = nil
+      fakeServer = nil
       return
     }
     freshData = environment["GROCERIES_FRESH_DATA"] == "1"
@@ -20,11 +24,22 @@ public struct TestLaunch: Equatable, Sendable {
     } else {
       now = nil
     }
+    if let name = environment["GROCERIES_FAKE_SERVER"] {
+      fakeServer = FakeServer(rawValue: name)
+    } else {
+      fakeServer = nil
+    }
   }
 
   public var time: TimeSource {
     guard let now else { return .system }
     return .fixed(now)
+  }
+
+  // The fake server's transport, or the network's.
+  public var transport: any HTTPTransport {
+    guard let fakeServer else { return URLSessionTransport() }
+    return fakeServer.transport
   }
 
   // Opens the app's database in `directory`, emptying it first for fresh data.

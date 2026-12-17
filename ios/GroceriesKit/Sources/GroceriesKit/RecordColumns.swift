@@ -82,6 +82,13 @@ enum RecordColumns {
     return true
   }
 
+  static func delete(_ type: RecordType, id: UUID, in db: Database) throws {
+    try db.execute(
+      sql: "DELETE FROM \(table(type).quotedDatabaseIdentifier) WHERE id = ?",
+      arguments: [id.uuidString]
+    )
+  }
+
   static func save(_ record: SyncRecord, in db: Database) throws {
     var columns = ["id"]
     var values: [(any DatabaseValueConvertible)?] = [record.id.uuidString]
