@@ -9,7 +9,8 @@ GROCERIES_DISPLAY_NAME = Groceries
 GROCERIES_SERVER_URL = https:/$()/groceries.jubishop.com
 // The production server's app key, which this public repository never holds:
 // AppKey.xcconfig, which Git ignores, sets GROCERIES_APP_KEY, as a setting on
-// the xcodebuild command line can. Without it, an archive fails.
+// the xcodebuild command line can. Without it, or with a character other than
+// letters, digits, and -._~, an archive fails.
 GROCERIES_APP_KEY =
 #include? "AppKey.xcconfig"
 

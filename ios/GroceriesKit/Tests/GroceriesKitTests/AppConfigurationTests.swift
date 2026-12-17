@@ -17,7 +17,7 @@ struct AppConfigurationTests {
     [
       "GroceriesVariant": "release",
       "GroceriesServerURL": "https://groceries.jubishop.com",
-      "GroceriesAppKey": "Zm9vYmFy-_.~+/=",
+      "GroceriesAppKey": "Zm9vYmFy-_.~",
       "CFBundleShortVersionString": "1.0.1",
       "CFBundleVersion": "42",
     ]
@@ -37,7 +37,7 @@ struct AppConfigurationTests {
     let configuration = try AppConfiguration(infoDictionary: Self.release())
     #expect(configuration.variant == .release)
     #expect(configuration.serverURL == URL(string: "https://groceries.jubishop.com"))
-    #expect(configuration.appKey == "Zm9vYmFy-_.~+/=")
+    #expect(configuration.appKey == "Zm9vYmFy-_.~")
     #expect(configuration.version == "1.0.1")
     #expect(configuration.build == 42)
   }
@@ -50,15 +50,21 @@ struct AppConfigurationTests {
     }
   }
 
-  // A Release build without the ignored app key setting gets an empty key.
-  @Test(arguments: ["", "has space", "line\nbreak"])
+  // A Release build without the ignored app key setting gets an empty key. An .xcconfig value
+  // ends at two slashes, so a key from base64's alphabet could arrive cut short.
+  @Test(arguments: ["", "has space", "line\nbreak", "has/slash", "has+plus", "padded="])
   func rejectsAnUnusableAppKey(_ key: String) {
     #expect(throws: AppConfiguration.Failure.invalidValue(key: "GroceriesAppKey")) {
       try AppConfiguration(infoDictionary: Self.release(["GroceriesAppKey": key]))
     }
   }
 
-  @Test(arguments: ["GroceriesVariant", "GroceriesServerURL", "GroceriesAppKey", "CFBundleVersion"])
+  @Test(
+    arguments: [
+      "GroceriesVariant", "GroceriesServerURL", "GroceriesAppKey", "CFBundleShortVersionString",
+      "CFBundleVersion",
+    ]
+  )
   func needsEachSetting(_ key: String) {
     var info = Self.release()
     info.removeValue(forKey: key)

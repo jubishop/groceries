@@ -33,8 +33,10 @@ public struct AppConfiguration: Equatable, Sendable {
       default: return nil
       }
     }
+    // Only URL-safe characters, which an .xcconfig file keeps intact: it ends a value at two
+    // slashes. The archive's Check App Key build phase allows the same ones.
     appKey = try Self.value(for: "GroceriesAppKey", in: infoDictionary) { text in
-      Self.matches(text, allowed: Self.digits + Self.letters + "-_.~+/=") ? text : nil
+      Self.matches(text, allowed: Self.digits + Self.letters + "-._~") ? text : nil
     }
     version = try Self.value(for: "CFBundleShortVersionString", in: infoDictionary) { text in
       Self.matches(text, allowed: Self.digits + ".") ? text : nil

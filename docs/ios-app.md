@@ -74,9 +74,13 @@ The key itself lives in `~/.config/groceries`, where the server's deployment,
 [jubishop/groceries#13](https://github.com/jubishop/groceries/issues/13),
 keeps a copy for the release command that
 [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
-adopts. The app target's Check App Key build phase runs only when archiving,
-and fails the archive when the key is empty, so no build for testers lacks
-it. Release builds for the Simulator, such as the checks', need no key.
+adopts. The key uses only letters, digits, and `-._~`, as
+`openssl rand -hex 32` makes one: an `.xcconfig` file ends a value at two
+slashes, so a key in base64's alphabet could arrive cut short. The app target's
+Check App Key build phase runs only when archiving, and fails the archive when
+the key is empty or has any other character, which `AppConfiguration` would
+reject at launch, so no build for testers lacks a usable key. Release builds
+for the Simulator, such as the checks', need no key.
 
 ## Local database
 
