@@ -7,9 +7,8 @@ status: current
 Groceries is a Swift iPhone app and a Swift sync server on the VPS `bishop`,
 which share one package of sync types and merge rules. The
 [product brief](product-brief.md) defines what it does.
-[jubishop/groceries#3](https://github.com/jubishop/groceries/issues/3) designs
-the data model, wire protocol, merge rules, and repository layout these
-decisions leave open.
+The [sync design](sync-design.md) defines the data model, wire protocol,
+merge rules, and repository layout these decisions leave open.
 
 The owner made these decisions on 2026-12-16 in a design interview, except
 those marked as the agent's routine choices. Where the reason was the agent's

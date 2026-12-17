@@ -57,6 +57,8 @@ hand-written pages to bypass failed checks.
   product decisions.
 - [Architecture](architecture.md): the stack, the API gate, and parity with
   PodHaven and Screenr.
+- [Sync design](sync-design.md): records, clocks, merge rules, the change
+  feed, requests, photos, the repository layout, and the two-phone harness.
 - [iPhone app guide](ios-app.md): the app's layout, variants, app key, and
   commands.
 - [Project Starter foundation](foundation/README.md): shared engineering

@@ -1,0 +1,552 @@
+---
+status: current
+---
+
+# Sync design
+
+This page defines how every phone's full copy of the household's lists stays
+in step through the server: the records and their fields, the clocks and merge
+rules that settle concurrent edits, the change feed and requests, photos, the
+repository layout, and the harness that tests two phones against the server.
+It implements the [offline-first sync](product-brief.md#offline-first-sync--2026-12-16)
+decision on the [architecture](architecture.md) the owner chose. The shared
+package ([jubishop/groceries#4](https://github.com/jubishop/groceries/issues/4)),
+the server ([jubishop/groceries#5](https://github.com/jubishop/groceries/issues/5)),
+and the app's sync
+([jubishop/groceries#10](https://github.com/jubishop/groceries/issues/10)) build
+it.
+
+The agent wrote this design on 2026-12-16 for
+[jubishop/groceries#3](https://github.com/jubishop/groceries/issues/3). Every
+choice here is the agent's; the owner's decisions it rests on are in the
+[product brief](product-brief.md) and the [architecture](architecture.md).
+
+## How sync works
+
+- Each phone and the server hold the same records. A record is a typed set of
+  fields, and each field holds its value and the clock of the write that set
+  it.
+- A phone applies an edit to its own database at once, stamps the changed
+  fields with its clock, and queues them as a mutation: a partial record
+  holding only those fields. When it can reach the server, it pushes the
+  queue.
+- The server merges each pushed record into its copy with the shared merge
+  rule: per field, the later clock wins. A merge that changes anything gives
+  the record the feed's next sequence number.
+- Each phone pulls the records changed after its cursor and merges them with
+  the same rule.
+
+Two orderings stay separate: clocks decide which write wins, and feed
+sequence numbers only tell a phone what is new.
+
+## Clocks
+
+### Hybrid logical clocks — 2026-12-16
+
+**Decision (agent):** Field-level last-writer-wins uses hybrid logical clocks
+stamped on the phone, not server receive order, which
+[jubishop/groceries#3](https://github.com/jubishop/groceries/issues/3)
+proposed unless the design found something better.
+
+**Why:**
+
+- **Latest edit wins:** the product brief says the latest edit wins. Under
+  receive order, an edit made offline in the morning and pushed in the
+  afternoon beats one made at noon. Under phone clocks it doesn't.
+- **Idempotent writes:** merging the same write twice changes nothing, so a
+  push retried after a lost response needs no server record of applied
+  mutations. Under receive order the retry would land as a new, later write
+  and could undo someone else's edit.
+- **One merge everywhere:** the merge is commutative, so the server and the
+  phones run one function from the shared package, in any delivery order. A
+  phone can push its whole copy back after the server restores a backup
+  without overwriting anything newer.
+- **Safe guesses:** a phone creating an item can write its guesses at the
+  lowest clock, so they never overwrite what another phone already set for
+  that item.
+
+**Tradeoff:** every field stores a clock, and among truly concurrent edits a
+phone whose clock runs fast wins within its error. iPhones set their time
+automatically, and a phone's new edit never loses to an edit it has already
+seen, whatever its clock says.
+
+**Rejected alternatives:**
+
+- Server receive order, for the reasons above.
+- Record-level last-writer-wins, which loses one of two concurrent edits to
+  different fields, contrary to the brief's field-by-field merge.
+- A CRDT library, which adds a dependency where last-writer-wins registers
+  cover every field.
+
+### Clock rules
+
+- **Form:** a clock is a time in milliseconds since the Unix epoch, a counter,
+  and the member ID of the phone that made it. Clocks compare by time, then
+  counter, then member ID as its uppercase string. On the wire a clock is
+  `"<time>:<counter>:<member ID>"`, such as
+  `"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718"`.
+- **New writes:** each phone keeps `latest`, the greatest time and counter it
+  has made or merged, in the same database transaction as its records. A new
+  clock takes time `max(now, latest.time)`, with counter `latest.counter + 1`
+  when that time equals `latest.time` and 0 otherwise. One user action, such as
+  creating a list with its default sections, stamps all its writes with one
+  clock.
+- **Merging:** merging any record raises `latest` to the greatest clock in it.
+- **Zero clock:** `"0:0:<member ID>"` ranks below every real clock. It is used
+  only as [Item identity](#item-identity) describes, and for immutable fields.
+- **Server:** the server never makes clocks. It reports to Sentry, at most
+  once an hour, a clock more than an hour ahead of its own time.
+
+## Data model
+
+### Records
+
+Every record has a type and a UUID, and fields that follow these rules:
+
+- **Absent fields:** a field never written has no clock and loses to any
+  write. A creation writes only the fields it sets, and readers take an absent
+  field as empty: `""`, `[]`, `false`, or `null`.
+- **Immutable fields:** fields marked immutable below are set at creation and
+  never change value. Phones write them with the zero clock, and the server
+  rejects a write that changes one.
+- **Deletion:** `deleted` is an ordinary field. Deleting writes `true`, and
+  the record stays as a tombstone. Lists, sections, and stores are never
+  undeleted. Items, entries, and store orders, whose IDs derive from what they
+  are, come back when a later write sets `deleted` to `false`.
+
+| Type | ID | Fields |
+| --- | --- | --- |
+| `member` | Random, made at first launch | `name` |
+| `household` | Fixed: `00000000-0000-0000-0000-000000000000` | `listOrder` |
+| `list` | Random | `name`, `sectionOrder`, `deleted` |
+| `section` | Random | `listID` (immutable), `name`, `deleted` |
+| `store` | Random | `name`, `deleted` |
+| `storeOrder` | Derived from list and store | `listID`, `storeID` (both immutable), `sectionOrder`, `deleted` |
+| `item` | Derived from list and name | `listID` (immutable), `name`, `sectionID`, `stores`, `note`, `photo`, `deleted` |
+| `entry` | Its item's ID | `listID` (immutable), `checked`, `addedBy`, `addedAt`, `deleted` |
+
+- **Member:** one per app install, as the brief's
+  [no sign-in decision](product-brief.md#one-household-no-sign-in--2026-12-16)
+  implies, so reinstalling makes a new member with the name entered again.
+  Members aren't deleted.
+- **Item:** a remembered item of one list. `sectionID` is a section or `null`
+  for Unsorted, `stores` is a set of store IDs, sent sorted, where an empty
+  set means available anywhere, and `photo` is a
+  [photo address](#photos) or `null`.
+- **Entry:** an item's place on its list. An item has at most one entry, so
+  the entry shares its ID. `addedBy` is a member ID and `addedAt` is
+  milliseconds since the epoch on the adding phone. Clear cart deletes the
+  entries it clears, and adding the item again brings its entry back.
+- **Orders:** `listOrder` and each `sectionOrder` are arrays of IDs, replaced
+  whole by a reorder, as [Orders](#orders) describes.
+
+Field values are JSON: strings, booleans, integers, `null`, and arrays of
+UUID strings.
+
+### IDs
+
+Phones make every ID:
+
+- **Random IDs** are version 4 UUIDs.
+- **Derived IDs** are version 8 UUIDs, which RFC 9562 allows to carry a
+  hash: the first 16 bytes of the SHA-256 of a UTF-8 key, with the version
+  and variant bits set. An item's key is `item:<list ID>:<normalized name>`
+  and a store order's is `storeOrder:<list ID>:<store ID>`, with UUIDs in
+  uppercase.
+
+Derived IDs give two phones that make the same thing offline the same record,
+and since they are hashes, IDs carry no list content and may appear in logs.
+The shared package implements SHA-256 itself against published test vectors,
+so it needs no crypto dependency on Linux.
+
+### Item identity
+
+Item names match within a list regardless of case and surrounding whitespace.
+The normalized name trims leading and trailing Unicode whitespace and
+newlines, puts the result in Unicode Normalization Form C, and lowercases it
+with Unicode's default case mapping, independent of locale. The shared
+package owns it, and its tests show the same results on macOS and Linux.
+
+- **Same name on two phones:** two phones that add `Milk` and `milk ` to a
+  list while offline derive the same item ID, so their writes merge into one
+  item and one entry by the ordinary merge rule, with no special case.
+- **First-seen guesses:** a phone adding a name it has no record of writes the
+  item's `name` and any suggested `sectionID` with the zero clock, and
+  `deleted: false` with a real clock. If another phone already has the item,
+  its display name and section win, and the note, stores, and photo, which a
+  creation leaves absent, are untouched. Between two first-seen guesses the
+  higher member ID wins.
+- **Adding:** an add, unless the item is already on the list unchecked,
+  writes the item's `deleted: false` and the entry's `deleted: false`,
+  `checked: false`, `addedBy`, and `addedAt`, so an add later than a forget
+  brings the item back.
+- **Forgetting and adding again:** forgetting deletes the item and its entry.
+  A phone that adds a name it holds as forgotten starts fresh: it writes the
+  item's name, suggested section, empty stores and note, and no photo, with a
+  real clock.
+- **Renaming:** a rename that keeps the normalized name only writes `name`.
+  One that changes it moves the item: the phone writes the new name's item
+  with the old item's section, stores, note, and photo, moves its entry to the
+  new item, and deletes the old item and entry. If the new name is already an
+  item, the moved fields overwrite its own, so the app confirms that merge
+  first. An edit another phone makes to
+  the old item during the move stays on the deleted item.
+
+The server checks that each item's ID derives from its list and name, so
+every live item in a list has a distinct normalized name.
+
+### Orders
+
+An order is an array of IDs that a reorder replaces whole. Creating a list or
+section appends it to the order in the same action. An order may name deleted
+or unknown records, which readers skip and the next reorder drops.
+
+- **Lists:** `household.listOrder`, then lists missing from it by name.
+- **A list's sections:** the list's `sectionOrder`, then its other sections by
+  name. Unsorted is always first.
+- **A store view's sections:** the live `storeOrder` for that list and store,
+  then the list's other sections in the default order. Without one, the
+  default order. Resetting deletes the store order.
+- **Stores:** by name.
+
+A section added while someone else reorders is missing from the winning
+order, so it shows after it.
+
+### References and deletion
+
+Deleting writes only the deleted record. Instead of the delete rewriting what
+points to it, readers apply these rules, which also cover writes made while
+the delete was in flight:
+
+- A section, store order, item, or entry of a deleted list counts as deleted.
+- An entry whose item is deleted counts as deleted.
+- A `sectionID` naming a deleted, unknown, or other list's section means
+  Unsorted.
+- An item's effective stores leave out deleted and unknown stores, and an
+  item left with none is available anywhere. A store order for a deleted store
+  counts as deleted.
+- A store view shows the entries whose item is available anywhere or at that
+  store.
+- An `addedBy` naming an unknown member shows as Someone.
+
+## Merge rules
+
+The shared package's merge takes a record and an incoming copy, which may hold
+only some fields. For each incoming field, it keeps the incoming value when
+the record has no clock for that field or the incoming clock is later.
+Otherwise the record's own value stays, including when the clocks are equal,
+since a clock names a single write. The merge reports whether anything
+changed. It is commutative, associative, and idempotent, and the shared
+package's tests show that on generated writes.
+
+Every write is therefore idempotent and order-free: the server and phones
+apply the same records in any order and converge.
+
+| Situation | Outcome |
+| --- | --- |
+| Two phones change the same field | The later clock's value |
+| Two phones change different fields of one record | Both changes |
+| Both add the same name to a list offline | One item and one entry, credited to the later add |
+| An item's note or section edited during a forget | The item stays forgotten, holding the edit |
+| An add later than a forget | The item returns with the fields it kept |
+| An uncheck after Clear cart cleared the entry | The entry stays cleared |
+| A list deleted while another phone edits in it | The list and everything in it stay deleted |
+| A section deleted while another phone moves an item into it | The item shows in Unsorted |
+| A store deleted while another phone marks an item with it or orders it | Ignored; the item is available anywhere if no other store remains |
+| Two reorders of one order | The later order; sections added meanwhile follow it |
+| A list renamed while another phone deletes it | The list stays deleted |
+| The same list, section, or store name created on two phones | Two records; only items have name identity |
+
+## Change feed
+
+- **Sequence:** the server keeps `head`, the last sequence number it gave. A
+  merge that changes a record sets the record's `seq` to `head + 1` inside the
+  push's write transaction. SQLite runs one write transaction at a time, so a
+  reader never sees a later number before an earlier one.
+- **Feed ID:** a random UUID made with the database. A cursor is
+  `<feed ID>:<seq>`, and a phone treats it as opaque.
+- **Pull:** a pull returns whole records, every field with its clock, whose
+  `seq` is after the cursor, in `seq` order. A record changed several times
+  appears once, with its current fields.
+- **Tombstones:** deleted records stay forever, so a stale write can't revive
+  them and a new phone learns every deletion. A household's records number in
+  the thousands; revisit this if a pull from the start passes 5 MB.
+
+## Requests
+
+The server serves JSON over HTTPS at `groceries.jubishop.com`. The shared
+package defines every path, header name, and body type.
+
+### Headers and checks
+
+The server checks every request except `GET /health`, in this order, before
+the route runs:
+
+1. **`Groceries-App-Key`:** the build's
+   [app key](architecture.md#app-key-gate--2026-12-16), compared in constant
+   time; otherwise 401.
+2. **`Groceries-Client: ios/<version>/<build>`:** as in
+   [Screenr's client headers](https://github.com/jubishop/screenr/blob/main/docs/data-and-access.md#client-headers),
+   a missing or malformed value gets 400. When the server's environment sets
+   `GROCERIES_IOS_MINIMUM_BUILD`, an older build gets 426.
+3. **`Groceries-Member`:** the phone's member ID, which must be registered;
+   otherwise 403. Registration itself names the member in its path instead.
+
+A phone may send `Groceries-Request-Id`, 1 to 64 letters, digits,
+underscores, or hyphens, and the server makes a UUID otherwise. Every response
+echoes it, and the server's logs and Sentry reports carry it.
+
+### Endpoints
+
+| Request | Purpose | Success |
+| --- | --- | --- |
+| `GET /health` | Uptime check; needs no headers | 200 `ok` |
+| `PUT /v1/members/<member ID>` | Registration | 200 `{}` |
+| `POST /v1/records` | Push | 200 with rejections |
+| `GET /v1/changes?after=<cursor>` | Pull | 200, or 304 |
+| `PUT /v1/photos/<address>` | Photo upload | 204 |
+| `GET /v1/photos/<address>` | Photo download | 200 |
+
+A record on the wire:
+
+```json
+{
+  "type": "entry",
+  "id": "3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C",
+  "fields": {
+    "checked": {"value": true, "clock": "1765931234567:2:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718"}
+  }
+}
+```
+
+- **Registration:** at first launch the phone makes its member ID and stores
+  it with the entered name, then queues
+  `{"fields": {"name": {"value": …, "clock": …}}}` as its first request,
+  sent before anything else once the phone is online. The server merges it
+  like any member record, so a retry is harmless. Later name changes are
+  ordinary member records in a push. A 403 for an unregistered member, as
+  after a restore, makes the phone register again and retry.
+- **Push:** `{"records": [...]}`, at most 500 records and 1 MiB. The server
+  validates each record and merges the valid ones in one transaction. It
+  rejects a record, not the request, for an unknown type or field, a wrong
+  value type or malformed clock, a name or note outside the
+  [limits](#limits), a changed immutable field, an ID that doesn't derive from
+  its list and name or store, or a photo it doesn't hold, with reason
+  `PHOTO_MISSING`. The response lists each rejection as
+  `{"type", "id", "reason", "current"}`, where `current` is the server's copy
+  or `null`.
+- **Pull:** without `after`, the pull starts from the beginning. The response
+  is `{"changes": [...], "cursor": "...", "more": true|false}`, with at most
+  500 records. When `more` is false, the cursor names `head`. A cursor from
+  another feed, or past `head`, gets 410.
+- **Polling:** every 200 from the pull carries `ETag: "<feed ID>:<head>"`.
+  A phone that has caught up sends it back in `If-None-Match`, and while
+  nothing has changed the server answers 304 from the `head` it keeps in
+  memory, without running the feed query, as Screenr's polls do.
+
+### Errors
+
+Errors return `{"error": "<message>", "code": "<code>"}`:
+
+| Status | Code | The phone |
+| --- | --- | --- |
+| 400 | `BAD_REQUEST` | Reports it to Sentry once per launch and backs off |
+| 401 | `APP_KEY_INVALID` | Reports it to Sentry once per launch and backs off |
+| 403 | `MEMBER_NOT_REGISTERED` | Registers, then retries |
+| 404 | `NOT_FOUND` | Retries a missing photo on a later sync |
+| 410 | `FEED_RESET` | [Reconciles](#reconciling) |
+| 413 | `TOO_LARGE` | Reports it to Sentry; its batches stay under the limits |
+| 426 | `UPDATE_REQUIRED` | Shows the required-update screen |
+| 5xx | — | Retries with backoff |
+
+### Minimum build
+
+This follows
+[Screenr's minimum build](https://github.com/jubishop/screenr/blob/main/docs/ios-app.md#additive-payloads-and-a-minimum-build--2026-10-13).
+A 426 body adds the build required:
+
+```json
+{"error": "Update Groceries to continue.", "code": "UPDATE_REQUIRED", "minimumBuild": 12}
+```
+
+The app answers any 426 with its required-update screen, which links to
+TestFlight and keeps the phone's records and queue for the updated build to
+push. An unset or empty minimum serves every build.
+
+### Schema changes
+
+Keep sync changes additive, as Screenr keeps its payloads:
+
+- **Additive:** add a record type or field to the shared package, deploy the
+  server, then ship the app. A phone ignores types and fields it doesn't know
+  and never writes them, so older builds lose nothing. A build that adds one
+  to its database pulls from the beginning once, since earlier builds skipped
+  it.
+- **Breaking:** removing, renaming, or retyping a field, or changing a merge
+  rule, needs the server and every phone to agree. First ship a build that
+  handles both forms, then raise `GROCERIES_IOS_MINIMUM_BUILD` with the
+  change.
+
+## Photos
+
+Photos travel outside the change feed:
+
+- **Format:** the phone downscales a photo to at most 1,600 pixels on its long
+  edge and encodes a JPEG of at most 1 MiB, lowering its quality until it
+  fits.
+- **Address:** the lowercase hex SHA-256 of the JPEG's bytes. An item's
+  `photo` field holds it, so changing a photo is an ordinary field write and
+  identical photos are stored once.
+- **Upload:** a phone uploads a photo before pushing the record that names it.
+  The server checks that the body's hash matches the address, that it is a
+  JPEG, and that it fits the limit, answering 400 or 413 otherwise. An upload
+  of a photo it holds answers 204 without rewriting it. The server rejects a
+  record naming a photo it doesn't hold, so no phone is sent an address it
+  can't fetch. The phone then uploads the photo again and retries the record,
+  or, without the photo's bytes, retries it without the `photo` field.
+- **Download:** responses carry `ETag` with the address and
+  `Cache-Control: private, max-age=31536000, immutable`. A phone fetches every
+  photo its live items name, so photos work offline, keeps them in Application
+  Support, and deletes the ones no item names.
+- **Server storage:** each photo is
+  `<data directory>/photos/<first two hex digits>/<address>.jpg`, which the
+  backups include. A daily sweep deletes photos that no item
+  record, live or deleted, names and that are more than 7 days old, so a phone
+  that uploaded and then lost its connection has a week to push.
+
+## The phone's sync engine
+
+[jubishop/groceries#10](https://github.com/jubishop/groceries/issues/10)
+builds this in the app's package:
+
+- **Database:** a GRDB table per record type, with a value column and a clock
+  column per field, plus an append-only outbox of writes to push, a photo
+  upload queue, and sync state: the member ID, registration, the cursor,
+  and `latest`.
+- **Local edits:** one transaction stamps the clock, merges the writes into
+  the tables with the shared merge, appends them to the outbox, and raises
+  `latest`.
+- **Sync cycle:** one at a time, it registers if needed, uploads queued
+  photos, pushes the outbox oldest first in batches, merging rows for the same
+  record into one, and deletes each pushed row once the push succeeds. Then it
+  pulls pages until `more` is false, merging each page with the cursor and
+  `latest` in one transaction, and fetches missing photos.
+- **Rejections:** the server's current copy replaces the phone's, or removes
+  it when there is none, and the phone reports the type and reason to Sentry,
+  never the content. A `PHOTO_MISSING` rejection is retried as
+  [Photos](#photos) describes instead.
+- **When:** on launch, on returning to the foreground, every 3 seconds while
+  the app is active, half a second after a local edit, and when the network
+  path becomes available. Polling stops in the background, and on leaving the
+  foreground the phone asks for background time to push its outbox.
+- **Failures:** requests time out after 10 seconds. Without a network path
+  the engine waits for one; after a server error or timeout it backs off from
+  3 seconds, doubling to 60.
+- **State shown:** the app shows when the phone is offline and how many edits
+  wait to sync.
+
+### Reconciling
+
+A 410 means the server's feed restarted, as after
+[restoring a backup](#restoring-a-backup). The phone pushes every record it
+holds, whole and with its clocks, then pulls from the beginning, keeping its
+outbox. The merge keeps whichever side's writes are newer, so writes the
+backup lacked return to the server, and nothing newer is overwritten.
+
+## The server
+
+- **Storage:** one `records` table keyed by type and ID, holding each record's
+  fields with their clocks as JSON and its `seq`, indexed for the feed, and a
+  metadata table with the feed ID and `head`. The server reads records by key
+  and queries a field only for the photo sweep, so new fields need no
+  migration.
+- **Application:** the server package makes its Hummingbird application from a
+  configuration of database path, photos directory, app key, minimum build,
+  and time source, so tests run it in process on a temporary directory.
+
+### Restoring a backup
+
+Restoring the database to an earlier copy loses writes that phones already
+pulled, and lets new sequence numbers repeat ones phones passed. Before
+starting the service on a restored database, the restore runs
+`groceries-server rotate-feed`, which gives it a new feed ID, so every phone
+[reconciles](#reconciling). A cursor past `head` also gets 410, which catches
+a restore that skipped the rotation, until new writes pass the old `head`.
+
+## Repository layout
+
+```text
+shared/        Swift package: the GroceriesSync library
+server/        Swift package: the GroceriesServer library and groceries-server executable
+ios/           Xcode project, thin app target, and the GroceriesKit package
+harness/       Swift package of the two-phone tests
+```
+
+- **`shared/`:** record types, clocks, the merge, validation, name
+  normalization, derived IDs, SHA-256, and the wire types, paths, and headers.
+  It has no dependencies, and its tests run on macOS and Linux.
+- **`server/`:** depends on `../shared`, Hummingbird, and SQLiteNIO. The
+  library holds the application, routes, and storage, and the executable reads
+  the environment and runs it, or `rotate-feed`. Its tests run on macOS and
+  Linux.
+- **`ios/`:** [jubishop/groceries#6](https://github.com/jubishop/groceries/issues/6)
+  scaffolds it. `ios/GroceriesKit/Package.swift` depends on `../../shared` and
+  GRDB. Like Screenr's ScreenrKit, GroceriesKit builds for macOS as well as
+  iOS and its tests run with `swift test` on the Mac. Its sync engine takes
+  its database, HTTP transport, and time source as parameters and uses no
+  UIKit or SwiftUI.
+- **`harness/`:** depends on `../shared`, `../server`, `../ios/GroceriesKit`,
+  and Hummingbird for its testing library. It runs only on the Mac, with
+  `swift test --package-path harness`.
+
+The harness has its own package so that neither product carries the other's
+dependencies: in GroceriesKit, the server's packages would join the app's
+Xcode dependency graph, and in the server, GRDB would have to build on Linux.
+
+## Two-phone harness
+
+One `swift test` in `harness/` runs two phones against the server, as
+[jubishop/groceries#10](https://github.com/jubishop/groceries/issues/10)
+requires:
+
+- **Server:** GroceriesServer's application on a fresh database and photos
+  directory in a temporary directory, driven through Hummingbird's
+  `app.test(.router)`, which runs each request through the full middleware
+  and routes without a socket.
+- **Phones:** two GroceriesKit sync engines, each with its own GRDB database
+  in a temporary directory and its own member, and a transport that sends
+  each request through that test client.
+- **Control:** each phone has a fake time source, so tests set clocks and
+  skew, and tests run each engine's sync cycle directly instead of waiting on
+  timers. Each phone's transport can go offline, lose a response after the
+  server handled the request, or answer with a chosen status.
+- **Convergence:** once the first phone, the second, and the first again have
+  synced, both phones' visible lists match each other and the server's
+  records.
+
+Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
+
+- Offline edits on both phones, then reconnecting.
+- A push repeated after a lost response.
+- Registration while offline, and again after a 403.
+- Reconciling after a feed reset, with writes the server lost restored.
+- A photo uploaded on one phone and shown on the other.
+- A 426 stopping sync until the build is updated.
+
+The shared package's own tests cover the merge, clocks, normalization, and
+derived IDs on both platforms, and the server's tests cover its routes,
+checks, and storage.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Push | 500 records and 1 MiB |
+| Pull page | 500 records |
+| Photo | JPEG, 1 MiB, 1,600 pixels on the long edge |
+| Member name | 1 to 40 characters after trimming |
+| List, section, and store names | 1 to 60 characters after trimming |
+| Item name | 1 to 100 characters after trimming |
+| Note | 1,000 characters |
+| Request timeout | 10 seconds |
+| Polling while active | Every 3 seconds |
