@@ -13,6 +13,9 @@ struct BuildSettingsTests {
     #expect(info["GroceriesAppKey"] as? String == "groceries-local-development-key")
     let security = info["NSAppTransportSecurity"] as? [String: Any]
     #expect(security?["NSAllowsLocalNetworking"] as? Bool == true)
+    let icons = info["CFBundleIcons"] as? [String: Any]
+    let primaryIcon = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+    #expect(primaryIcon?["CFBundleIconName"] as? String == "DevAppIcon")
   }
 
   @Test func runsOnIPhoneInPortraitOnly() {
