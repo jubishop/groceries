@@ -5,6 +5,7 @@
 GROCERIES_VARIANT = release
 GROCERIES_BUNDLE_IDENTIFIER = com.artisanalsoftware.Groceries
 GROCERIES_DISPLAY_NAME = Groceries
+GROCERIES_APP_ICON = AppIcon
 // An xcconfig comment starts at two slashes, so $() keeps them apart.
 GROCERIES_SERVER_URL = https:/$()/groceries.jubishop.com
 // The production server's app key, which this public repository never holds:

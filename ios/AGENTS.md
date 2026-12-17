@@ -65,7 +65,8 @@ for the layout, variants, and commands, and the
 - **Look:** use standard iOS 27 components, system fonts with Dynamic Type,
   and the `AccentColor` tint.
 - **Icons:** SF Symbols only, through `Image(systemName:)` or
-  `Label(_:systemImage:)`. Add no icon images or icon catalogs.
+  `Label(_:systemImage:)`. Add no icon images or icon catalogs besides the
+  [app icons](../docs/ios-app.md#app-icons).
 - **Accessibility:** required for every UI change. Keep text contrast,
   support Dynamic Type without clipping text, and keep hit regions large
   enough to tap. UI tests audit the screens they reach for those four with
