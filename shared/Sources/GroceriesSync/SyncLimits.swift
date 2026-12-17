@@ -1,0 +1,15 @@
+public enum SyncLimits {
+  public static let pushRecords = 500
+  public static let pushBytes = 1_048_576
+  public static let pullRecords = 500
+  public static let photoBytes = 1_048_576
+  // The most pixels on a photo's long edge.
+  public static let photoEdge = 1_600
+  // Characters after trimming.
+  public static let memberName = 1...40
+  // Characters after trimming, for lists, sections, and stores.
+  public static let name = 1...60
+  // Characters after trimming.
+  public static let itemName = 1...100
+  public static let note = 1_000
+}

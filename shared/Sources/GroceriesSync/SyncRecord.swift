@@ -1,0 +1,95 @@
+import Foundation
+
+public enum RecordType: String, CaseIterable, Hashable, Sendable {
+  case member
+  case household
+  case list
+  case section
+  case store
+  case storeOrder
+  case item
+  case entry
+}
+
+public enum FieldName: String, CaseIterable, Hashable, Sendable {
+  case name
+  case listOrder
+  case sectionOrder
+  case deleted
+  case listID
+  case storeID
+  case sectionID
+  case stores
+  case note
+  case photo
+  case checked
+  case addedBy
+  case addedAt
+}
+
+// A field's value. IDs are UUIDs on the phone and server, and uppercase UUID strings on the wire.
+public enum FieldValue: Hashable, Sendable {
+  case null
+  case bool(Bool)
+  case integer(Int)
+  case string(String)
+  case id(UUID)
+  case ids([UUID])
+}
+
+// A field's value and the clock of the write that set it.
+public struct SyncField: Hashable, Sendable {
+  public var value: FieldValue
+  public var clock: SyncClock
+
+  public init(_ value: FieldValue, clock: SyncClock) {
+    self.value = value
+    self.clock = clock
+  }
+}
+
+// A typed set of fields under a UUID, whole or, as a write, only the fields it sets. A field never
+// written has no entry in `fields`.
+public struct SyncRecord: Hashable, Sendable {
+  public let type: RecordType
+  public let id: UUID
+  public var fields: [FieldName: SyncField]
+
+  public init(type: RecordType, id: UUID, fields: [FieldName: SyncField] = [:]) {
+    self.type = type
+    self.id = id
+    self.fields = fields
+  }
+
+  // The shared merge rule, for fields of a copy of this record. For each incoming field, it keeps
+  // the incoming value when this record has no clock for that field or the incoming clock is
+  // later. Otherwise this record's own value stays, including when the clocks are equal, since a
+  // clock names a single write. It returns whether anything changed.
+  @discardableResult
+  public mutating func merge(_ incoming: [FieldName: SyncField]) -> Bool {
+    var changed = false
+    for (name, field) in incoming {
+      if let own = fields[name], field.clock <= own.clock { continue }
+      fields[name] = field
+      changed = true
+    }
+    return changed
+  }
+
+  // A field's value, or for a field never written, its empty value: "", [], false, or null.
+  public func value(_ name: FieldName) -> FieldValue {
+    guard let field = fields[name] else { return name.empty }
+    return field.value
+  }
+}
+
+extension FieldName {
+  var empty: FieldValue {
+    switch self {
+    case .name, .note: .string("")
+    case .listOrder, .sectionOrder, .stores: .ids([])
+    case .deleted, .checked: .bool(false)
+    case .listID, .storeID, .sectionID, .photo, .addedBy, .addedAt: .null
+    }
+  }
+}

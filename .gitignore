@@ -11,10 +11,14 @@ __pycache__/
 worktrees/
 # project-starter:end
 
-# iPhone app build output, SwiftPM state, and per-user Xcode state
+# Check logs and package builds, the iPhone app's build output, SwiftPM state,
+# and per-user Xcode state
+/build/
 /ios/build/
 /ios/GroceriesKit/.build/
 /ios/GroceriesKit/.swiftpm/
+/shared/.build/
+/shared/.swiftpm/
 xcuserdata/
 # SourceKit-LSP's index build, from a language server started here
 /.build/
