@@ -43,8 +43,8 @@ for the layout, variants, and commands, and the
 - **Warnings:** warnings are errors. Every build and test run ends with zero
   warnings; `bin/check-application` enforces it.
 - **Formatting:** run `bin/format-swift`, which formats every Swift file in
-  `ios/`. The app's build phase fails on unformatted Swift: 2-space indents
-  and 100-column lines.
+  `ios/` and `shared/`. The app's build phase fails on unformatted Swift:
+  2-space indents and 100-column lines.
 - **Errors:** no `try?`; use `do`/`catch`. Catch where the code can recover or
   report the failure, and otherwise propagate. Never turn an error into a
   value that looks like success.
@@ -91,6 +91,6 @@ for the layout, variants, and commands, and the
 - **Simulators:** never use a shared booted Simulator. `bin/check-application`
   creates its own; for direct `xcodebuild` runs, create and delete one as the
   [guide](../docs/ios-app.md#run-the-dev-app) shows.
-- **Checks:** run `bin/check --full` before every push that changes `ios/`
-  or `bin/format-swift`. There is no iOS CI: GitHub Actions runs on Linux,
-  where `bin/check-application` skips the app.
+- **Checks:** run `bin/check --full` before every push that changes `ios/`,
+  `shared/`, or `bin/format-swift`. There is no iOS CI: GitHub Actions runs on
+  Linux, where `bin/check-application` skips formatting and the app.

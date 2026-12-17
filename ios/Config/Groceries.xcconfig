@@ -21,5 +21,5 @@ INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO
 
 SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/Frameworks
-// The swift-format build phase reads every Swift file under ios/.
+// The swift-format build phase reads every Swift file under ios/ and shared/.
 ENABLE_USER_SCRIPT_SANDBOXING = NO

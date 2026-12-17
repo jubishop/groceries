@@ -1,10 +1,11 @@
 #!/bin/sh
-# Format the iPhone app's Swift files with the swift-format that ships with
-# Xcode and the rules in ios/.swift-format. With --check, report differences
-# as errors without changing files; the Groceries target's build phase runs it.
+# Format the Swift files of the iPhone app and the shared sync package with
+# the swift-format that ships with Xcode and the rules in ios/.swift-format.
+# With --check, report differences as errors without changing files; the
+# Groceries target's build phase runs it.
 set -eu
 
-ios=$(CDPATH='' cd -- "$(dirname -- "$0")/../ios" && pwd)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 case "${1-}" in
   --check) mode=lint option=--strict ;;
   '') mode=format option=--in-place ;;
@@ -19,6 +20,7 @@ esac
 }
 
 # Generated build output and Xcode's package state hold no project sources.
-find "$ios" \( -name build -o -name .build -o -name .swiftpm -o -name '*.xcodeproj' \) -prune \
+find "$root/ios" "$root/shared" \
+  \( -name build -o -name .build -o -name .swiftpm -o -name '*.xcodeproj' \) -prune \
   -o -name '*.swift' -type f -exec xcrun swift-format "$mode" "$option" --parallel \
-  --configuration "$ios/.swift-format" {} +
+  --configuration "$root/ios/.swift-format" {} +

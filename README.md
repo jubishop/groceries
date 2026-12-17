@@ -6,8 +6,9 @@ server. It will ship only through TestFlight. See the
 [product brief](docs/product-brief.md) and the
 [architecture](docs/architecture.md).
 
-There is no application code yet, so the project has no entry points; this
-repository currently holds only its development setup and knowledge pages.
+The iPhone app is in `ios/`, as the [iPhone app guide](docs/ios-app.md)
+describes, and the shared sync package that the app and server use is in
+`shared/`. The server doesn't exist yet.
 
 ## Development
 

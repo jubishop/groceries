@@ -19,14 +19,21 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The newest Swift release, for the shared sync package's tests.
+    container: swift:latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           # bin/check reads whitespace in every commit since the pull request's base or the push's previous head.
           fetch-depth: 0
           persist-credentials: false
-      - name: Install ShellCheck
-        run: sudo apt-get update && sudo apt-get install --yes shellcheck
+      - name: Install Python and ShellCheck
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: apt-get update && apt-get install --yes --no-install-recommends python3 shellcheck
       - name: Check repository
-        run: bin/check --full
+        run: |
+          # The checkout belongs to the runner's user rather than the container's root, which Git otherwise refuses.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bin/check --full
