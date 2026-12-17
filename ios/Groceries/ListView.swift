@@ -36,7 +36,7 @@ struct ListView: View {
         addSection
         Section {
           ForEach(contents.onList) { entry in
-            EntryRow(entry: entry, day: model.day(of: entry), inCart: false) {
+            EntryRow(entry: entry, day: { model.day(of: entry) }, inCart: false) {
               model.setInCart(entry, true)
             }
           }
@@ -45,7 +45,7 @@ struct ListView: View {
           Section {
             DisclosureGroup(isExpanded: $cartExpanded) {
               ForEach(contents.inCart) { entry in
-                EntryRow(entry: entry, day: model.day(of: entry), inCart: true) {
+                EntryRow(entry: entry, day: { model.day(of: entry) }, inCart: true) {
                   model.setInCart(entry, false)
                 }
               }
@@ -96,11 +96,20 @@ struct ListView: View {
 // back.
 private struct EntryRow: View {
   let entry: Entry
-  let day: AddedDay
+  // The day it was added, as of now.
+  let day: () -> AddedDay
   let inCart: Bool
   let toggle: () -> Void
 
   var body: some View {
+    // An unchanged list doesn't render again, so the row reads the day each minute, as when the app
+    // returns after midnight.
+    TimelineView(.everyMinute) { _ in
+      row(day())
+    }
+  }
+
+  private func row(_ day: AddedDay) -> some View {
     Button(action: toggle) {
       HStack(alignment: .firstTextBaseline, spacing: 12) {
         Image(systemName: inCart ? "checkmark.circle.fill" : "circle")
@@ -114,7 +123,7 @@ private struct EntryRow: View {
               .font(.subheadline)
               .foregroundStyle(.muted)
           }
-          Text(added)
+          Text("\(entry.addedBy ?? "Someone") \u{00B7} \(day.text)")
             .font(.footnote)
             .foregroundStyle(.muted)
         }
@@ -125,16 +134,12 @@ private struct EntryRow: View {
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
     .accessibilityLabel(entry.name)
-    .accessibilityValue(details)
+    .accessibilityValue(details(day))
     .accessibilityAddTraits(inCart ? .isSelected : [])
     .accessibilityHint(inCart ? "Moves it back to the list." : "Moves it to the cart.")
   }
 
-  private var added: String {
-    "\(entry.addedBy ?? "Someone") \u{00B7} \(day.text)"
-  }
-
-  private var details: String {
+  private func details(_ day: AddedDay) -> String {
     let added = "Added by \(entry.addedBy ?? "someone"), \(day.text)"
     return entry.note.isEmpty ? added : "\(entry.note). \(added)"
   }
