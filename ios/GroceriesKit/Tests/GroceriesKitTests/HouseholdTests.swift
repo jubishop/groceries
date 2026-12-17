@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import GroceriesSync
 import Testing
 
@@ -73,6 +74,21 @@ struct ClockTests {
       let name = try #require(try household.record(.list, listID)?.fields[.name])
       #expect(name.value == .string("Ours"))
       #expect(name.clock > ahead)
+    }
+  }
+
+  // Sync adds its own columns to `syncState` in a later migration, which an edit keeps.
+  @Test func anEditKeepsTheSyncStateItDoesNotWrite() throws {
+    try withHousehold { household, _ in
+      try household.database.writer.write { db in
+        try db.execute(sql: "ALTER TABLE syncState ADD COLUMN cursor TEXT")
+        try db.execute(sql: "UPDATE syncState SET cursor = 'page 3'")
+      }
+      try household.createList(named: "Groceries")
+      let cursor = try household.read { db in
+        try String.fetchOne(db, sql: "SELECT cursor FROM syncState")
+      }
+      #expect(cursor == "page 3")
     }
   }
 }

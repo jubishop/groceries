@@ -24,11 +24,17 @@ struct SyncState: Equatable {
     )
   }
 
+  // Saves the member ID and `latest` only, keeping any column a later migration adds, such as
+  // sync's cursor, which a replaced row would lose.
   func save(_ db: Database) throws {
     try db.execute(
       sql: """
-        INSERT OR REPLACE INTO syncState (id, memberID, latestTime, latestCounter)
+        INSERT INTO syncState (id, memberID, latestTime, latestCounter)
         VALUES (1, ?, ?, ?)
+        ON CONFLICT (id) DO UPDATE SET
+          memberID = excluded.memberID,
+          latestTime = excluded.latestTime,
+          latestCounter = excluded.latestCounter
         """,
       arguments: [memberID.uuidString, latest.time, latest.counter]
     )
