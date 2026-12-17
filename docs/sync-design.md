@@ -190,11 +190,13 @@ package owns it, and its tests show the same results on macOS and Linux.
 - **Renaming:** a rename that keeps the normalized name only writes `name`.
   One that changes it moves the item: the phone writes the new name's item
   with that name, `deleted: false`, and the old item's section, stores, note,
-  and photo, writes its entry's fields with `deleted: false` to the new
-  item's entry, and deletes the old item and entry. If the new name is
-  already a live item, the moved fields overwrite its own, so the app confirms
-  that merge first; a forgotten one comes back holding them. An edit another
-  phone makes to the old item during the move stays on the deleted item.
+  and photo, and deletes the old item and entry. If the old item is on the
+  list, the phone also writes its entry's fields with `deleted: false` to the
+  new item's entry; otherwise it leaves that entry alone, so renaming an item
+  that isn't on the list doesn't put it there. If the new name is already a
+  live item, the moved fields overwrite its own, so the app confirms that
+  merge first; a forgotten one comes back holding them. An edit another phone
+  makes to the old item during the move stays on the deleted item.
 
 The server checks that each item's ID derives from its list and name, so
 every live item in a list has a distinct normalized name.
@@ -433,15 +435,16 @@ builds this in the app's package:
 - **Database:** a GRDB table per record type, with a value column and a clock
   column per field, plus an append-only outbox of writes to push, a photo
   upload queue, and sync state: the member ID, registration, the cursor,
-  and `latest`.
+  whether it is [reconciling](#reconciling), and `latest`.
 - **Local edits:** one transaction stamps the clock, merges the writes into
   the tables with the shared merge, appends them to the outbox, and raises
   `latest`.
 - **Sync cycle:** one at a time, it registers if needed, uploads queued
-  photos, pushes the outbox oldest first in batches, merging rows for the same
-  record into one, and deletes each pushed row once the push succeeds. Then it
-  pulls pages until `more` is false, merging each page with the cursor and
-  `latest` in one transaction, and fetches missing photos.
+  photos, pushes its whole copy while reconciling, then pushes the outbox
+  oldest first in batches, merging rows for the same record into one, and
+  deletes each pushed row once the push succeeds. Then it pulls pages until
+  `more` is false, merging each page with the cursor and `latest` in one
+  transaction, and fetches missing photos.
 - **Rejections:** the server's current copy replaces the phone's, or removes
   it when there is none, and the phone reports the type and reason to Sentry,
   never the content. A `PHOTO_MISSING` rejection is retried as
@@ -459,11 +462,14 @@ builds this in the app's package:
 ### Reconciling
 
 A 410 means the server's feed restarted, as after
-[restoring a backup](#restoring-a-backup). The phone drops its cursor, pushes
-every record it holds, whole and with its clocks, then pulls from the
-beginning, keeping its outbox. The merge keeps whichever side's writes are
-newer, so writes the backup lacked return to the server, and nothing newer is
-overwritten.
+[restoring a backup](#restoring-a-backup). In one transaction the phone drops
+its cursor and marks itself reconciling. While marked, each sync cycle pushes
+every record the phone holds, whole and with its clocks, before its outbox,
+and clears the mark once that push completes; the cycle then pulls from the
+beginning. An interrupted reconcile starts over at the next cycle, so the
+server gets every record the phone holds before any partial edit to it.
+The merge keeps whichever side's writes are newer, so writes the backup
+lacked return to the server, and nothing newer is overwritten.
 
 ## The server
 
@@ -542,7 +548,8 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - A push repeated after a lost response.
 - Registration while offline, and again after a 403.
 - Reconciling after a feed reset, with writes the server lost restored,
-  including an edit queued to a record it lost.
+  including an edit queued to a record it lost, and a reconcile interrupted
+  partway.
 - A photo uploaded on one phone and shown on the other.
 - A 426 stopping sync until the build is updated.
 
