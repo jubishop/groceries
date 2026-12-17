@@ -116,7 +116,7 @@ they read.
 `bin/check --full` runs `bin/check-application`, which on a Mac with Xcode
 checks the app and fails on any warning, failed test, or skipped test; see
 [checks](development-workflow.md#checks). Run `bin/check-application` alone to
-check the app and the shared package. Its logs and result bundles are in
+skip the foundation checks. Its logs and result bundles are in
 `build/check/`.
 
 ## Run one test

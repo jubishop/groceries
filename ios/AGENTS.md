@@ -96,6 +96,3 @@ for the layout, variants, and commands, and the
 - **Simulators:** never use a shared booted Simulator. `bin/check-application`
   creates its own; for direct `xcodebuild` runs, create and delete one as the
   [guide](../docs/ios-app.md#run-the-dev-app) shows.
-- **Checks:** run `bin/check --full` before every push that changes `ios/`,
-  `shared/`, or `bin/format-swift`. There is no iOS CI: GitHub Actions runs on
-  Linux, where `bin/check-application` skips formatting and the app.
