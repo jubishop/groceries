@@ -30,7 +30,7 @@ change. The Groceries scheme builds the app and tests GroceriesKit, the
 hosted tests, and the UI tests. GroceriesKit builds for macOS as well as iOS,
 so `swift test` runs its tests on the Mac and a two-phone test harness can
 run it beside the server. The shared sync package sits at the repository root
-in `shared/`, and GroceriesKit will depend on it as `../../shared`.
+in `shared/`, and GroceriesKit depends on it as `../../shared`.
 
 ## Variants
 
@@ -85,10 +85,29 @@ for the Simulator, such as the checks', need no key.
 
 GroceriesKit's `AppDatabase` opens a GRDB `DatabasePool` at
 `Application Support/Database/Groceries.sqlite` and runs its migrations at
-launch. It registers none yet: the record tables, the outbox, and the sync
-state arrive with the app's lists and sync. When the database can't open, the
-app shows why instead of its lists. Tests open their own database in a
-temporary directory.
+launch. When the database can't open, the app shows why instead of its lists.
+Tests open their own database in a temporary directory.
+
+Its `records` migration shapes the database as
+[the phone's sync engine](sync-design.md#the-phones-sync-engine) describes:
+
+- **Record tables:** a table per record type, named for it, with a value
+  column and a clock column, such as `name` and `nameClock`, per field. A
+  null clock means the field was never written. `RecordColumns` reads and
+  writes them as GroceriesSync's `SyncRecord`, and merges into them with its
+  merge. The migration's SQL is frozen, and a test fails when the columns and
+  the shared schema drift apart, so a new field needs a new migration.
+- **`syncState`:** one row, made when the person first enters a name, with the
+  member ID and `latest`.
+
+`Household` makes every edit as one user action: one transaction stamps a
+clock from `latest`, merges the action's writes into the record tables, and
+raises `latest`. The outbox, the cursor, and registration arrive with sync,
+which appends each action's writes to the outbox in that transaction. Views
+read through `ValueObservation`, so they follow writes from anywhere,
+sync's included, and apply the sync design's
+[reference and deletion rules](sync-design.md#references-and-deletion) as
+they read.
 
 ## Checks
 
@@ -106,6 +125,10 @@ GroceriesKit on the Mac, by suite or by test:
 swift test --package-path ios/GroceriesKit \
   --scratch-path ios/build/GroceriesKit --filter AppConfigurationTests
 ```
+
+UI tests launch Groceries Dev with environment settings that only Dev reads:
+`GROCERIES_FRESH_DATA=1` empties its database first, as at first launch, and
+`GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch.
 
 In the Simulator, name the target and suite with `-only-testing`, such as
 `GroceriesKitTests/AppConfigurationTests`, `GroceriesAppTests`, or
@@ -128,6 +151,9 @@ Use a Simulator of your own rather than one another checkout may have booted:
 udid=$(xcrun simctl create groceries-dev "iPhone 18 Pro" \
   com.apple.CoreSimulator.SimRuntime.iOS-27-0)
 xcrun simctl boot "$udid"
+# The keyboard's slide-to-type introduction would cover UI tests' taps.
+xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences \
+  DidShowContinuousPathIntroduction -bool true
 open -a Simulator
 env -u SDKROOT xcodebuild build -project ios/Groceries.xcodeproj \
   -scheme Groceries -configuration Debug \
@@ -167,4 +193,6 @@ build before Swift compiles.
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's
   [toolchain notes](https://github.com/jubishop/screenr/blob/main/ios/README.md#toolchain-notes)
-  give the evidence and the patterns that avoid it.
+  give the evidence and the patterns that avoid it. The app's
+  `keyboardSafeNavigation(_:)` and `keyboardSafeAlert(item:title:actions:message:)`
+  end editing before each new screen and each alert.

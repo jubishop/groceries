@@ -17,8 +17,77 @@ public struct AppDatabase: Sendable {
     writer = pool
   }
 
-  // The record tables, the outbox, and the sync state arrive with the app's lists and sync.
   private static var migrator: DatabaseMigrator {
-    DatabaseMigrator()
+    var migrator = DatabaseMigrator()
+    // A table per record type, named for it, with a value column and a clock column per field, as
+    // `RecordColumns` reads and writes them. A field never written has a null clock. `syncState`
+    // holds the phone's member ID and `latest` clock once the person enters a name.
+    migrator.registerMigration("records") { db in
+      try db.execute(
+        sql: """
+          CREATE TABLE "member" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "name" TEXT, "nameClock" TEXT
+          );
+          CREATE TABLE "household" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "listOrder" TEXT, "listOrderClock" TEXT
+          );
+          CREATE TABLE "list" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "name" TEXT, "nameClock" TEXT,
+            "sectionOrder" TEXT, "sectionOrderClock" TEXT,
+            "deleted" INTEGER, "deletedClock" TEXT
+          );
+          CREATE TABLE "section" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "listID" TEXT, "listIDClock" TEXT,
+            "name" TEXT, "nameClock" TEXT,
+            "deleted" INTEGER, "deletedClock" TEXT
+          );
+          CREATE INDEX "section_listID" ON "section"("listID");
+          CREATE TABLE "store" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "name" TEXT, "nameClock" TEXT,
+            "deleted" INTEGER, "deletedClock" TEXT
+          );
+          CREATE TABLE "storeOrder" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "listID" TEXT, "listIDClock" TEXT,
+            "storeID" TEXT, "storeIDClock" TEXT,
+            "sectionOrder" TEXT, "sectionOrderClock" TEXT,
+            "deleted" INTEGER, "deletedClock" TEXT
+          );
+          CREATE INDEX "storeOrder_listID" ON "storeOrder"("listID");
+          CREATE TABLE "item" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "listID" TEXT, "listIDClock" TEXT,
+            "name" TEXT, "nameClock" TEXT,
+            "sectionID" TEXT, "sectionIDClock" TEXT,
+            "stores" TEXT, "storesClock" TEXT,
+            "note" TEXT, "noteClock" TEXT,
+            "photo" TEXT, "photoClock" TEXT,
+            "deleted" INTEGER, "deletedClock" TEXT
+          );
+          CREATE INDEX "item_listID" ON "item"("listID");
+          CREATE TABLE "entry" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "listID" TEXT, "listIDClock" TEXT,
+            "checked" INTEGER, "checkedClock" TEXT,
+            "addedBy" TEXT, "addedByClock" TEXT,
+            "addedAt" INTEGER, "addedAtClock" TEXT,
+            "deleted" INTEGER, "deletedClock" TEXT
+          );
+          CREATE INDEX "entry_listID" ON "entry"("listID");
+          CREATE TABLE "syncState" (
+            "id" INTEGER PRIMARY KEY NOT NULL CHECK ("id" = 1),
+            "memberID" TEXT NOT NULL,
+            "latestTime" INTEGER NOT NULL,
+            "latestCounter" INTEGER NOT NULL
+          );
+          """
+      )
+    }
+    return migrator
   }
 }

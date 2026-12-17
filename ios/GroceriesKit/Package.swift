@@ -19,17 +19,25 @@ let package = Package(
     .library(name: "GroceriesKit", targets: ["GroceriesKit"])
   ],
   dependencies: [
-    .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1")
+    .package(path: "../../shared"),
+    .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
   ],
   targets: [
     .target(
       name: "GroceriesKit",
-      dependencies: [.product(name: "GRDB", package: "GRDB.swift")],
+      dependencies: [
+        .product(name: "GroceriesSync", package: "shared"),
+        .product(name: "GRDB", package: "GRDB.swift"),
+      ],
       swiftSettings: swiftSettings
     ),
     .testTarget(
       name: "GroceriesKitTests",
-      dependencies: ["GroceriesKit", .product(name: "GRDB", package: "GRDB.swift")],
+      dependencies: [
+        "GroceriesKit",
+        .product(name: "GroceriesSync", package: "shared"),
+        .product(name: "GRDB", package: "GRDB.swift"),
+      ],
       swiftSettings: swiftSettings
     ),
   ],
