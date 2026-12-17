@@ -22,6 +22,7 @@ Simulator runtime, which `xcodebuild -downloadPlatform iOS` installs.
 | `ios/GroceriesAppTests/` | Hosted tests, which run inside Groceries Dev. |
 | `ios/GroceriesUITests/` | XCUITest UI tests. |
 | `ios/GroceriesKit/` | A local Swift package of the app's logic: `Sources/GroceriesKit` and `Tests/GroceriesKitTests`. |
+| `ios/Icons/` | The script that draws the [app icons](#app-icons). |
 | `ios/build/` | Build output. Git ignores it. |
 
 `Groceries/`, `GroceriesAppTests/`, and `GroceriesUITests/` are synchronized
@@ -44,6 +45,7 @@ a configuration named Debug, so the names stay Debug and Release.
 | Runs on | The Simulator | iPhones, through TestFlight |
 | Server | `http://localhost:8080` | `https://groceries.jubishop.com` |
 | App key | The local server's development key | From `Config/AppKey.xcconfig`; see [app key](#app-key) |
+| Icon | `DevAppIcon`, light green | `AppIcon`, the accent green |
 
 `Config/Base.xcconfig` holds the shared settings, `Dev.xcconfig` and
 `Release.xcconfig` the variant values, and `Groceries.xcconfig`,
@@ -166,6 +168,17 @@ xcrun simctl launch "$udid" com.artisanalsoftware.Groceries.dev
 
 `xcrun simctl launch --console-pty` shows the app's output instead. Run
 `xcrun simctl delete "$udid"` when you are done.
+
+## App icons
+
+`swift ios/Icons/generate-app-icons.swift` draws both app icons into
+`Groceries/Assets.xcassets`: a white shopping cart on the accent green,
+`#1E7A34`, for Groceries, and on the lighter dark-mode accent, `#6FD883`, for
+Groceries Dev. After changing the drawing, run it and commit the images. Each
+is one opaque 1024-pixel PNG, since App Store Connect rejects an icon with an
+alpha channel, and iOS rounds the corners. `GROCERIES_APP_ICON` in each
+variant's `.xcconfig` file picks the variant's icon. The cart is drawn rather
+than an SF Symbol, since Apple's SF Symbols license excludes app icons.
 
 ## Formatting
 
