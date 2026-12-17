@@ -1,0 +1,67 @@
+---
+status: current
+---
+
+# Running Groceries
+
+This page lists the Apple and Sentry records Groceries runs on, which
+jubishop/groceries#12 created on 2026-12-16. App IDs, record IDs, key IDs,
+and the iOS DSN identify records and are not secret. Never put a private key,
+token, or the server DSN in this public repository, an issue, a PR, or a log.
+
+## Apple Developer
+
+Every record belongs to Apple developer team `34TKMKM889`.
+
+| Record | Purpose |
+| --- | --- |
+| App ID `com.artisanalsoftware.Groceries`, named "Groceries", resource ID `N32A7KHYW2` | The Release app |
+| App ID `com.artisanalsoftware.Groceries.dev`, named "Groceries Dev", resource ID `UNZ55RNZQ6` | The Dev variant, which runs only in the Simulator |
+
+Neither App ID has a capability beyond In-App Purchase, which Apple turns on
+for every explicit App ID, since v1 has no sign-in, push notifications, or
+extensions. Both were registered through the App Store Connect API's
+`bundleIds` with the "Agents" key below.
+
+## App Store Connect
+
+| Record | Purpose |
+| --- | --- |
+| App "Jubi Groceries", Apple ID `6848393426`, SKU `groceries-ios`, primary locale `en-US` | The app record for TestFlight, on the Release App ID |
+| TestFlight internal group "Groceries team", ID `85d651ef-badb-4141-976d-144d841cb085` | Internal testing, with access to every build |
+| API key "Agents", key ID `A9CMX47R79`, Admin role | The team key PodHaven and Screenr also use; its `.p8` file stays on the owner's Mac at the path in `ASC_KEY_PATH`, and the owner's shell exports `ASC_KEY_ID` and `ASC_ISSUER_ID` |
+
+**App name:** App Store Connect refused the name "Groceries" on 2026-12-16,
+because another account already uses it, so the record is "Jubi Groceries",
+after the team's "Jubi Health Bridge". The name only labels the record in
+App Store Connect and TestFlight; the app's home screen name comes from its
+build. Change it in the app's App Information while no version is live.
+
+**Creating the record:** the API refuses to create apps (`403`, "The resource
+'apps' does not allow 'CREATE'"), so the record came from the owner's
+signed-in Safari session, through App Store Connect's internal
+`POST /iris/v1/apps`, with the request body fastlane's `produce` sends.
+
+**Testers:** the owner is in the group. The second household member was
+invited on 2026-12-16 as a Marketing-role App Store Connect user with only
+Groceries visible, and joins the group once they accept, since App Store
+Connect adds only team users to an internal group
+(jubishop/groceries#16). The member's name and email stay in
+`~/.config/groceries/testflight.env`, outside this repository.
+
+## Sentry
+
+Both projects are in Sentry organization `artisanal-software`, under team
+`artisanal-software`, with data scrubbing and IP address scrubbing on, as
+Screenr's are.
+
+| Record | Purpose |
+| --- | --- |
+| Project `groceries-ios` (Apple iOS), ID `4512614188187648` | App crashes, errors, and feedback; its DSN is compiled into Release builds |
+| Project `groceries-server` (Other), ID `4512614188253184` | The Swift server's failure reports, which it posts as envelopes without a Sentry SDK; its DSN goes in production's `app.env` (jubishop/groceries#13) |
+
+The `groceries-ios` DSN is public, because the Release app contains it:
+
+```text
+https://7284b8eee32297cf41252591d515e352@o4508469263663104.ingest.us.sentry.io/4512614188187648
+```
