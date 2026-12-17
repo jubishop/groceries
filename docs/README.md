@@ -53,6 +53,10 @@ hand-written pages to bypass failed checks.
 
 ## Active pages
 
+- [Product brief](product-brief.md): what Groceries does, and the owner's
+  product decisions.
+- [Architecture](architecture.md): the stack, the API gate, and parity with
+  PodHaven and Screenr.
 - [Project Starter foundation](foundation/README.md): shared engineering
   and knowledge search policy.
 - [Development workflow](development-workflow.md): this project's setup,

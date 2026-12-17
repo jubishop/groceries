@@ -31,8 +31,23 @@ take precedence over this block and the foundation pages wherever they differ.
 
 ## Project
 
-Groceries is an app to manage grocery lists with others. It has no
-application code, stack, or project commands yet; the foundation commands
-above and the [development workflow](docs/development-workflow.md) are all
-there is. Record the stack and its commands here when application code
-arrives.
+Groceries is a native iPhone app for sharing grocery lists within a
+household, offline-first, with a sync server on the VPS `bishop`. Read the
+[product brief](docs/product-brief.md) before product work and the
+[architecture](docs/architecture.md) before technical work.
+
+- **Stack:** a Swift iPhone app on Screenr's structure plus GRDB, a Swift
+  Hummingbird server with SQLite, and a shared Swift package of sync types and
+  merge rules that both use. No application code exists yet; record its
+  commands here and in the
+  [development workflow](docs/development-workflow.md) as they arrive.
+- **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
+  improvement found in one to all three, except where an app's differences
+  call for its own approach. See
+  [parity](docs/architecture.md#parity-with-podhaven-and-screenr--2026-12-16).
+- **Bundled tooling:** improvements to tooling from Project Starter's
+  `ios-app` and `vps-service` bundles go to Project Starter, never into this
+  repository's copy.
+- **Secrets:** this repository is public. Keep secrets, such as the app key,
+  in `~/.config/groceries`, and household members' names and contact details
+  out of commits, docs, and issues.

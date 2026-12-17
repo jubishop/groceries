@@ -1,8 +1,13 @@
 # Groceries
 
-An app to manage grocery lists with others. There is no application yet, so
-the project has no entry points; this repository currently holds only its
-development setup and knowledge pages.
+A native iPhone app for sharing grocery lists within a household. Each phone
+keeps a full copy and works offline, and edits sync through a small Swift
+server. It will ship only through TestFlight. See the
+[product brief](docs/product-brief.md) and the
+[architecture](docs/architecture.md).
+
+There is no application code yet, so the project has no entry points; this
+repository currently holds only its development setup and knowledge pages.
 
 ## Development
 
