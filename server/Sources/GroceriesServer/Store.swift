@@ -1,0 +1,261 @@
+import Foundation
+import GroceriesSync
+import Logging
+import SQLiteNIO
+
+// The server's SQLite database: every record, keyed by type and ID, with its fields and clocks as
+// JSON and its feed sequence number, and a metadata row with the feed ID and `head`. One
+// connection serves every request, one transaction at a time.
+final class Store: Sendable {
+  private let connection: SQLiteConnection
+  private let lock = AsyncLock()
+
+  private init(connection: SQLiteConnection) {
+    self.connection = connection
+  }
+
+  // Opens the database at `path`, creating it if needed, and brings its schema up to date.
+  static func open(path: String) async throws -> Store {
+    let connection = try await SQLiteConnection.open(
+      storage: .file(path: path),
+      logger: Logger(label: "groceries-server.sqlite")
+    )
+    let store = Store(connection: connection)
+    do {
+      try await store.prepare()
+    } catch {
+      try await connection.close()
+      throw error
+    }
+    return store
+  }
+
+  func close() async throws {
+    try await connection.close()
+  }
+
+  // Runs `body` in a write transaction, which no other transaction overlaps, and commits it, or
+  // rolls it back when `body` throws.
+  func write<Value>(_ body: (Transaction) async throws -> Value) async throws -> Value {
+    try await transaction(begin: "BEGIN IMMEDIATE", body)
+  }
+
+  // Runs `body` in a read transaction, which sees one consistent copy of the database.
+  func read<Value>(_ body: (Transaction) async throws -> Value) async throws -> Value {
+    try await transaction(begin: "BEGIN", body)
+  }
+
+  // Gives the feed a new ID, so every phone's cursor gets 410 and the phone reconciles, as after
+  // restoring a backup.
+  func rotateFeed() async throws -> UUID {
+    let feedID = UUID()
+    try await write { transaction in
+      try await transaction.execute(
+        "UPDATE metadata SET feed_id = ? WHERE singleton = 1",
+        [.text(feedID.uuidString)]
+      )
+    }
+    return feedID
+  }
+
+  private func prepare() async throws {
+    // A write-ahead log lets backups read while the server writes, and FULL syncs each commit, so
+    // a push a phone saw succeed survives a power loss.
+    _ = try await connection.query("PRAGMA journal_mode = WAL")
+    _ = try await connection.query("PRAGMA synchronous = FULL")
+    _ = try await connection.query("PRAGMA busy_timeout = 5000")
+    let version = try await connection.query("PRAGMA user_version").first?.column("user_version")?
+      .integer
+    guard let version, version <= Migrations.all.count else {
+      throw StoreError.newerSchema(version)
+    }
+    for (index, statements) in Migrations.all.enumerated() where index >= version {
+      try await write { transaction in
+        for statement in statements {
+          try await transaction.execute(statement)
+        }
+        try await transaction.execute("PRAGMA user_version = \(index + 1)")
+      }
+    }
+    try await write { transaction in
+      try await transaction.execute(
+        "INSERT OR IGNORE INTO metadata (singleton, feed_id, head) VALUES (1, ?, 0)",
+        [.text(UUID().uuidString)]
+      )
+    }
+  }
+
+  private func transaction<Value>(
+    begin: String,
+    _ body: (Transaction) async throws -> Value
+  ) async throws -> Value {
+    try await lock.withLock {
+      _ = try await connection.query(begin)
+      let value: Value
+      do {
+        value = try await body(Transaction(connection: connection))
+        _ = try await connection.query("COMMIT")
+      } catch {
+        await rollBack()
+        throw error
+      }
+      return value
+    }
+  }
+
+  private func rollBack() async {
+    do {
+      _ = try await connection.query("ROLLBACK")
+    } catch {
+      // SQLite has already rolled the transaction back after some errors, such as a full disk,
+      // which fails this ROLLBACK. The error that ended the transaction is the one to report.
+    }
+  }
+}
+
+enum StoreError: Error {
+  // The database was made by a newer server, whose migrations this one doesn't know.
+  case newerSchema(Int?)
+  case missingMetadata
+  case unreadableRecord
+}
+
+// The feed's position: its ID and `head`, the last sequence number it gave.
+struct Feed {
+  let id: UUID
+  let head: Int
+
+  // The ETag of a pull whose page read this position.
+  var entityTag: String { FeedCursor(feedID: id, seq: head).entityTag }
+
+  // Whether a pull can continue from `cursor`, which it can't after the feed restarted or for a
+  // position past `head`, as after a restore that skipped rotating the feed.
+  func continues(_ cursor: FeedCursor) -> Bool {
+    cursor.feedID == id && cursor.seq <= head
+  }
+}
+
+// A record as the feed returns it, with its sequence number.
+struct FeedRecord {
+  let record: WireRecord
+  let seq: Int
+}
+
+// The statements a store transaction runs.
+struct Transaction: Sendable {
+  let connection: SQLiteConnection
+
+  func execute(_ statement: String, _ binds: [SQLiteData] = []) async throws {
+    _ = try await connection.query(statement, binds)
+  }
+
+  func feed() async throws -> Feed {
+    let row =
+      try await connection.query(
+        "SELECT feed_id, head FROM metadata WHERE singleton = 1"
+      )
+      .first
+    guard let text = row?.column("feed_id")?.string, let id = UUID(uuidString: text),
+      let head = row?.column("head")?.integer
+    else { throw StoreError.missingMetadata }
+    return Feed(id: id, head: head)
+  }
+
+  func setHead(_ head: Int) async throws {
+    try await execute("UPDATE metadata SET head = ? WHERE singleton = 1", [.integer(head)])
+  }
+
+  func record(_ type: RecordType, _ id: UUID) async throws -> SyncRecord? {
+    let row =
+      try await connection.query(
+        "SELECT fields FROM records WHERE type = ? AND id = ?",
+        [.text(type.rawValue), .text(id.uuidString)]
+      )
+      .first
+    guard let row else { return nil }
+    let wire = try Self.wire(type: type.rawValue, id: id.uuidString, fields: row.column("fields"))
+    let record: SyncRecord?
+    do {
+      record = try SyncRecord(pulled: wire)
+    } catch {
+      throw StoreError.unreadableRecord
+    }
+    guard let record else { throw StoreError.unreadableRecord }
+    return record
+  }
+
+  // Writes a record whole, at feed position `seq`.
+  func save(_ record: SyncRecord, seq: Int) async throws {
+    let fields = try JSONEncoder.sorted.encode(WireRecord(record).fields)
+    try await execute(
+      """
+      INSERT INTO records (type, id, fields, seq) VALUES (?, ?, ?, ?)
+      ON CONFLICT (type, id) DO UPDATE SET fields = excluded.fields, seq = excluded.seq
+      """,
+      [
+        .text(record.type.rawValue), .text(record.id.uuidString),
+        .text(String(decoding: fields, as: UTF8.self)), .integer(seq),
+      ]
+    )
+  }
+
+  func isMember(_ id: UUID) async throws -> Bool {
+    try await
+      !connection.query(
+        "SELECT 1 FROM records WHERE type = ? AND id = ?",
+        [.text(RecordType.member.rawValue), .text(id.uuidString)]
+      )
+      .isEmpty
+  }
+
+  // Up to `limit` records changed after feed position `seq`, in feed order.
+  func changes(after seq: Int, limit: Int) async throws -> [FeedRecord] {
+    let rows = try await connection.query(
+      "SELECT type, id, fields, seq FROM records WHERE seq > ? ORDER BY seq LIMIT ?",
+      [.integer(seq), .integer(limit)]
+    )
+    return try rows.map { row in
+      guard let type = row.column("type")?.string, let id = row.column("id")?.string,
+        let seq = row.column("seq")?.integer
+      else { throw StoreError.unreadableRecord }
+      return FeedRecord(
+        record: try Self.wire(type: type, id: id, fields: row.column("fields")),
+        seq: seq
+      )
+    }
+  }
+
+  // The address of every photo an item record names, live or deleted.
+  func photoAddresses() async throws -> Set<String> {
+    let rows = try await connection.query(
+      """
+      SELECT DISTINCT json_extract(fields, '$.photo.value') AS photo FROM records
+      WHERE type = ? AND json_type(fields, '$.photo.value') = 'text'
+      """,
+      [.text(RecordType.item.rawValue)]
+    )
+    return Set(rows.compactMap { $0.column("photo")?.string })
+  }
+
+  private static func wire(type: String, id: String, fields: SQLiteData?) throws -> WireRecord {
+    guard let text = fields?.string else { throw StoreError.unreadableRecord }
+    do {
+      return WireRecord(
+        type: type,
+        id: id,
+        fields: try JSONDecoder().decode([String: WireField].self, from: Data(text.utf8))
+      )
+    } catch {
+      throw StoreError.unreadableRecord
+    }
+  }
+}
+
+extension JSONEncoder {
+  // An encoder whose output is the same for the same value.
+  static var sorted: JSONEncoder {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return encoder
+  }
+}

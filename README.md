@@ -7,8 +7,8 @@ server. It will ship only through TestFlight. See the
 [architecture](docs/architecture.md).
 
 The iPhone app is in `ios/`, as the [iPhone app guide](docs/ios-app.md)
-describes, and the shared sync package that the app and server use is in
-`shared/`. The server doesn't exist yet.
+describes, the shared sync package that the app and server use is in
+`shared/`, and the sync server is in `server/`.
 
 ## Development
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Run Groceries' application checks; bin/check --full calls this after the foundation checks.
 
-It needs Swift and fails on any warning. Everywhere, such as on Linux in GitHub Actions, it runs the shared sync
-package's tests with swift test. On a Mac with Xcode, it first checks the Swift formatting of ios/ and shared/ with
-bin/format-swift --check, and after the shared tests checks the iPhone app in ios/:
+It needs Swift and fails on any warning. Everywhere, such as on Linux in GitHub Actions, it runs the tests of the
+shared sync package and the sync server with swift test. On a Mac with Xcode, it first checks the Swift formatting of
+ios/, shared/, and server/ with bin/format-swift --check, and after the package tests checks the iPhone app in ios/:
 
 1. GroceriesKit's tests on the Mac, with swift test.
 2. A Release build for the Simulator.
@@ -31,8 +31,8 @@ OUTPUT = BUILD / "check"
 IOS_BUILD = ROOT / "ios/build"
 MINIMUM_IOS = 27
 # The minutes each step may take before the check stops it, and the seconds for each Simulator or result tool call.
-STEP_MINUTES = {"Formatting": 5, "Shared package tests": 15, "GroceriesKit tests": 30, "Release build": 30,
-                "Simulator tests": 60}
+STEP_MINUTES = {"Formatting": 5, "Shared package tests": 15, "Server tests": 15, "GroceriesKit tests": 30,
+                "Release build": 30, "Simulator tests": 60}
 TOOL_SECONDS = 300
 SIMULATOR_NAME = re.compile(r"groceries-check-(\d+)")
 WARNING = re.compile(r"warning:", re.IGNORECASE)
@@ -247,6 +247,7 @@ def check():
     if xcode:
         run("Formatting", [str(ROOT / "bin/format-swift"), "--check"])
     run("Shared package tests", ["swift", "test", "--package-path", "shared", "--scratch-path", str(BUILD / "shared")])
+    run("Server tests", ["swift", "test", "--package-path", "server", "--scratch-path", str(BUILD / "server")])
     if xcode:
         check_ios()
     else:

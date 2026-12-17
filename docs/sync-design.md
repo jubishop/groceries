@@ -296,7 +296,8 @@ the route runs:
    a missing or malformed value gets 400. When the server's environment sets
    `GROCERIES_IOS_MINIMUM_BUILD`, an older build gets 426.
 3. **`Groceries-Member`:** the phone's member ID, which must be registered;
-   otherwise 403. Registration itself names the member in its path instead.
+   otherwise 403, or 400 for a missing or malformed value. Registration
+   itself names the member in its path instead.
 
 A phone may send `Groceries-Request-Id`, 1 to 64 letters, digits,
 underscores, or hyphens, and the server makes a UUID otherwise. Every response
@@ -329,7 +330,8 @@ A record on the wire:
   it with the entered name, then queues
   `{"fields": {"name": {"value": …, "clock": …}}}` as its first request,
   sent before anything else once the phone is online. The server merges it
-  like any member record, so a retry is harmless. Later name changes are
+  like any member record, so a retry is harmless, and answers 400 to one
+  without a name or with a field it would reject. Later name changes are
   ordinary member records in a push. A 403 for an unregistered member, as
   after a restore, makes the phone register again and retry.
 - **Push:** `{"cursor": "...", "records": [...]}`, at most 500 records and
@@ -372,7 +374,7 @@ Errors return `{"error": "<message>", "code": "<code>"}`:
 | 410 | `FEED_RESET` | [Reconciles](#reconciling) |
 | 413 | `TOO_LARGE` | Reports it to Sentry; its batches stay under the limits |
 | 426 | `UPDATE_REQUIRED` | Shows the required-update screen |
-| 5xx | — | Retries with backoff |
+| 5xx | `SERVER_ERROR` from the server itself | Retries with backoff |
 
 ### Minimum build
 
@@ -413,9 +415,11 @@ Photos travel outside the change feed:
   `photo` field holds it, so changing a photo is an ordinary field write and
   identical photos are stored once.
 - **Upload:** a phone uploads a photo before pushing the record that names it.
-  The server checks that the body's hash matches the address, that it is a
-  JPEG, and that it fits the limit, answering 400 or 413 otherwise. An upload
-  of a photo it holds answers 204 without rewriting it. The server rejects a
+  The server checks that the body's hash matches the address and that it is a
+  JPEG, answering 400 otherwise, and that it fits the limits of 1 MiB and
+  1,600 pixels on its long edge, answering 413 otherwise. An upload of a photo
+  it holds answers 204 without rewriting it, but counts as the photo's latest
+  upload for the sweep below. The server rejects a
   record naming a photo it doesn't hold, so no phone is sent an address it
   can't fetch. The phone then uploads the photo again and retries the record,
   or, without the photo's bytes, retries it without the `photo` field.
@@ -426,7 +430,8 @@ Photos travel outside the change feed:
 - **Server storage:** each photo is
   `<data directory>/photos/<first two hex digits>/<address>.jpg`, which the
   backups include. A daily sweep deletes photos that no item
-  record, live or deleted, names and that are more than 7 days old, so a phone
+  record, live or deleted, names and whose latest upload is more than 7 days
+  old, so a phone
   that uploaded and then lost its connection has a week to push.
 
 ## The phone's sync engine
