@@ -1,0 +1,475 @@
+// !$*UTF8*$!
+{
+  archiveVersion = 1;
+  classes = {
+  };
+  objectVersion = 77;
+  objects = {
+
+/* Begin PBXBuildFile section */
+    6C0000000000000000000017 /* GroceriesKit in Frameworks */ = {isa = PBXBuildFile; productRef = 6C0000000000000000000016 /* GroceriesKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+    6C0000000000000000000014 /* PBXContainerItemProxy */ = {
+      isa = PBXContainerItemProxy;
+      containerPortal = 6C0000000000000000000001 /* Project object */;
+      proxyType = 1;
+      remoteGlobalIDString = 6C000000000000000000000A;
+      remoteInfo = Groceries;
+    };
+    6C0000000000000000000037 /* PBXContainerItemProxy */ = {
+      isa = PBXContainerItemProxy;
+      containerPortal = 6C0000000000000000000001 /* Project object */;
+      proxyType = 1;
+      remoteGlobalIDString = 6C000000000000000000000A;
+      remoteInfo = Groceries;
+    };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+    6C0000000000000000000008 /* Groceries.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Groceries.app; sourceTree = BUILT_PRODUCTS_DIR; };
+    6C0000000000000000000009 /* GroceriesUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GroceriesUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+    6C0000000000000000000021 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+    6C0000000000000000000022 /* Dev.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Dev.xcconfig; sourceTree = "<group>"; };
+    6C0000000000000000000023 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+    6C0000000000000000000024 /* Groceries.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Groceries.xcconfig; sourceTree = "<group>"; };
+    6C0000000000000000000025 /* GroceriesUITests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = GroceriesUITests.xcconfig; sourceTree = "<group>"; };
+    6C0000000000000000000026 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
+    6C0000000000000000000027 /* GroceriesAppTests.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = GroceriesAppTests.xcconfig; sourceTree = "<group>"; };
+    6C0000000000000000000028 /* GroceriesKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = GroceriesKit; sourceTree = "<group>"; };
+    6C0000000000000000000031 /* GroceriesAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GroceriesAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+    6C0000000000000000000007 /* Exceptions for "Groceries" folder in "Groceries" target */ = {
+      isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+      membershipExceptions = (
+        Info.plist,
+      );
+      target = 6C000000000000000000000A /* Groceries */;
+    };
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+    6C0000000000000000000005 /* Groceries */ = {
+      isa = PBXFileSystemSynchronizedRootGroup;
+      exceptions = (
+        6C0000000000000000000007 /* Exceptions for "Groceries" folder in "Groceries" target */,
+      );
+      path = Groceries;
+      sourceTree = "<group>";
+    };
+    6C0000000000000000000006 /* GroceriesUITests */ = {
+      isa = PBXFileSystemSynchronizedRootGroup;
+      path = GroceriesUITests;
+      sourceTree = "<group>";
+    };
+    6C0000000000000000000030 /* GroceriesAppTests */ = {
+      isa = PBXFileSystemSynchronizedRootGroup;
+      path = GroceriesAppTests;
+      sourceTree = "<group>";
+    };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+    6C000000000000000000000D /* Frameworks */ = {
+      isa = PBXFrameworksBuildPhase;
+      buildActionMask = 2147483647;
+      files = (
+        6C0000000000000000000017 /* GroceriesKit in Frameworks */,
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    6C0000000000000000000011 /* Frameworks */ = {
+      isa = PBXFrameworksBuildPhase;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    6C0000000000000000000034 /* Frameworks */ = {
+      isa = PBXFrameworksBuildPhase;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+    6C0000000000000000000002 = {
+      isa = PBXGroup;
+      children = (
+        6C0000000000000000000004 /* Config */,
+        6C0000000000000000000028 /* GroceriesKit */,
+        6C0000000000000000000005 /* Groceries */,
+        6C0000000000000000000030 /* GroceriesAppTests */,
+        6C0000000000000000000006 /* GroceriesUITests */,
+        6C0000000000000000000003 /* Products */,
+      );
+      sourceTree = "<group>";
+    };
+    6C0000000000000000000003 /* Products */ = {
+      isa = PBXGroup;
+      children = (
+        6C0000000000000000000008 /* Groceries.app */,
+        6C0000000000000000000031 /* GroceriesAppTests.xctest */,
+        6C0000000000000000000009 /* GroceriesUITests.xctest */,
+      );
+      name = Products;
+      sourceTree = "<group>";
+    };
+    6C0000000000000000000004 /* Config */ = {
+      isa = PBXGroup;
+      children = (
+        6C0000000000000000000021 /* Base.xcconfig */,
+        6C0000000000000000000022 /* Dev.xcconfig */,
+        6C0000000000000000000023 /* Release.xcconfig */,
+        6C0000000000000000000024 /* Groceries.xcconfig */,
+        6C0000000000000000000027 /* GroceriesAppTests.xcconfig */,
+        6C0000000000000000000025 /* GroceriesUITests.xcconfig */,
+        6C0000000000000000000026 /* Version.xcconfig */,
+      );
+      path = Config;
+      sourceTree = "<group>";
+    };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+    6C000000000000000000000A /* Groceries */ = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = 6C0000000000000000000019 /* Build configuration list for PBXNativeTarget "Groceries" */;
+      buildPhases = (
+        6C000000000000000000000F /* Check Swift Formatting */,
+        6C0000000000000000000029 /* Check App Key */,
+        6C000000000000000000000C /* Sources */,
+        6C000000000000000000000D /* Frameworks */,
+        6C000000000000000000000E /* Resources */,
+      );
+      buildRules = (
+      );
+      dependencies = (
+      );
+      fileSystemSynchronizedGroups = (
+        6C0000000000000000000005 /* Groceries */,
+      );
+      name = Groceries;
+      packageProductDependencies = (
+        6C0000000000000000000016 /* GroceriesKit */,
+      );
+      productName = Groceries;
+      productReference = 6C0000000000000000000008 /* Groceries.app */;
+      productType = "com.apple.product-type.application";
+    };
+    6C000000000000000000000B /* GroceriesUITests */ = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = 6C000000000000000000001A /* Build configuration list for PBXNativeTarget "GroceriesUITests" */;
+      buildPhases = (
+        6C0000000000000000000010 /* Sources */,
+        6C0000000000000000000011 /* Frameworks */,
+        6C0000000000000000000012 /* Resources */,
+      );
+      buildRules = (
+      );
+      dependencies = (
+        6C0000000000000000000013 /* PBXTargetDependency */,
+      );
+      fileSystemSynchronizedGroups = (
+        6C0000000000000000000006 /* GroceriesUITests */,
+      );
+      name = GroceriesUITests;
+      packageProductDependencies = (
+      );
+      productName = GroceriesUITests;
+      productReference = 6C0000000000000000000009 /* GroceriesUITests.xctest */;
+      productType = "com.apple.product-type.bundle.ui-testing";
+    };
+    6C0000000000000000000032 /* GroceriesAppTests */ = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = 6C0000000000000000000038 /* Build configuration list for PBXNativeTarget "GroceriesAppTests" */;
+      buildPhases = (
+        6C0000000000000000000033 /* Sources */,
+        6C0000000000000000000034 /* Frameworks */,
+        6C0000000000000000000035 /* Resources */,
+      );
+      buildRules = (
+      );
+      dependencies = (
+        6C0000000000000000000036 /* PBXTargetDependency */,
+      );
+      fileSystemSynchronizedGroups = (
+        6C0000000000000000000030 /* GroceriesAppTests */,
+      );
+      name = GroceriesAppTests;
+      packageProductDependencies = (
+      );
+      productName = GroceriesAppTests;
+      productReference = 6C0000000000000000000031 /* GroceriesAppTests.xctest */;
+      productType = "com.apple.product-type.bundle.unit-test";
+    };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+    6C0000000000000000000001 /* Project object */ = {
+      isa = PBXProject;
+      attributes = {
+        BuildIndependentTargetsInParallel = 1;
+        LastSwiftUpdateCheck = 2700;
+        LastUpgradeCheck = 2700;
+        TargetAttributes = {
+          6C000000000000000000000A = {
+            CreatedOnToolsVersion = 27.0;
+          };
+          6C000000000000000000000B = {
+            CreatedOnToolsVersion = 27.0;
+            TestTargetID = 6C000000000000000000000A;
+          };
+          6C0000000000000000000032 = {
+            CreatedOnToolsVersion = 27.0;
+            TestTargetID = 6C000000000000000000000A;
+          };
+        };
+      };
+      buildConfigurationList = 6C0000000000000000000018 /* Build configuration list for PBXProject "Groceries" */;
+      developmentRegion = en;
+      hasScannedForEncodings = 0;
+      knownRegions = (
+        en,
+        Base,
+      );
+      mainGroup = 6C0000000000000000000002;
+      minimizedProjectReferenceProxies = 1;
+      packageReferences = (
+        6C0000000000000000000015 /* XCLocalSwiftPackageReference "GroceriesKit" */,
+      );
+      preferredProjectObjectVersion = 77;
+      productRefGroup = 6C0000000000000000000003 /* Products */;
+      projectDirPath = "";
+      projectRoot = "";
+      targets = (
+        6C000000000000000000000A /* Groceries */,
+        6C0000000000000000000032 /* GroceriesAppTests */,
+        6C000000000000000000000B /* GroceriesUITests */,
+      );
+    };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+    6C000000000000000000000E /* Resources */ = {
+      isa = PBXResourcesBuildPhase;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    6C0000000000000000000012 /* Resources */ = {
+      isa = PBXResourcesBuildPhase;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    6C0000000000000000000035 /* Resources */ = {
+      isa = PBXResourcesBuildPhase;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+    6C000000000000000000000F /* Check Swift Formatting */ = {
+      isa = PBXShellScriptBuildPhase;
+      alwaysOutOfDate = 1;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      inputFileListPaths = (
+      );
+      inputPaths = (
+      );
+      name = "Check Swift Formatting";
+      outputFileListPaths = (
+      );
+      outputPaths = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+      shellPath = /bin/sh;
+      shellScript = "exec \"${SRCROOT}/../bin/format-swift\" --check\n";
+      showEnvVarsInLog = 0;
+    };
+    6C0000000000000000000029 /* Check App Key */ = {
+      isa = PBXShellScriptBuildPhase;
+      alwaysOutOfDate = 1;
+      buildActionMask = 8;
+      files = (
+      );
+      inputFileListPaths = (
+      );
+      inputPaths = (
+      );
+      name = "Check App Key";
+      outputFileListPaths = (
+      );
+      outputPaths = (
+      );
+      runOnlyForDeploymentPostprocessing = 1;
+      shellPath = /bin/sh;
+      shellScript = "# Archives only, so no build that can reach testers lacks the server's key or has one\n# that AppConfiguration rejects at launch.\ncase \"${GROCERIES_APP_KEY}\" in\n'' | *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~-]*)\n  echo \"error: GROCERIES_APP_KEY must be set, using only letters, digits, and -._~. Set it in ios/Config/AppKey.xcconfig, which Git ignores, or on the xcodebuild command line.\"\n  exit 1\n  ;;\nesac\n";
+      showEnvVarsInLog = 0;
+    };
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+    6C000000000000000000000C /* Sources */ = {
+      isa = PBXSourcesBuildPhase;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    6C0000000000000000000010 /* Sources */ = {
+      isa = PBXSourcesBuildPhase;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    6C0000000000000000000033 /* Sources */ = {
+      isa = PBXSourcesBuildPhase;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+    6C0000000000000000000013 /* PBXTargetDependency */ = {
+      isa = PBXTargetDependency;
+      target = 6C000000000000000000000A /* Groceries */;
+      targetProxy = 6C0000000000000000000014 /* PBXContainerItemProxy */;
+    };
+    6C0000000000000000000036 /* PBXTargetDependency */ = {
+      isa = PBXTargetDependency;
+      target = 6C000000000000000000000A /* Groceries */;
+      targetProxy = 6C0000000000000000000037 /* PBXContainerItemProxy */;
+    };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+    6C000000000000000000001B /* Debug */ = {
+      isa = XCBuildConfiguration;
+      baseConfigurationReference = 6C0000000000000000000022 /* Dev.xcconfig */;
+      buildSettings = {
+      };
+      name = Debug;
+    };
+    6C000000000000000000001C /* Release */ = {
+      isa = XCBuildConfiguration;
+      baseConfigurationReference = 6C0000000000000000000023 /* Release.xcconfig */;
+      buildSettings = {
+      };
+      name = Release;
+    };
+    6C000000000000000000001D /* Debug */ = {
+      isa = XCBuildConfiguration;
+      baseConfigurationReference = 6C0000000000000000000024 /* Groceries.xcconfig */;
+      buildSettings = {
+      };
+      name = Debug;
+    };
+    6C000000000000000000001E /* Release */ = {
+      isa = XCBuildConfiguration;
+      baseConfigurationReference = 6C0000000000000000000024 /* Groceries.xcconfig */;
+      buildSettings = {
+      };
+      name = Release;
+    };
+    6C000000000000000000001F /* Debug */ = {
+      isa = XCBuildConfiguration;
+      baseConfigurationReference = 6C0000000000000000000025 /* GroceriesUITests.xcconfig */;
+      buildSettings = {
+      };
+      name = Debug;
+    };
+    6C0000000000000000000020 /* Release */ = {
+      isa = XCBuildConfiguration;
+      baseConfigurationReference = 6C0000000000000000000025 /* GroceriesUITests.xcconfig */;
+      buildSettings = {
+      };
+      name = Release;
+    };
+    6C0000000000000000000039 /* Debug */ = {
+      isa = XCBuildConfiguration;
+      baseConfigurationReference = 6C0000000000000000000027 /* GroceriesAppTests.xcconfig */;
+      buildSettings = {
+      };
+      name = Debug;
+    };
+    6C000000000000000000003A /* Release */ = {
+      isa = XCBuildConfiguration;
+      baseConfigurationReference = 6C0000000000000000000027 /* GroceriesAppTests.xcconfig */;
+      buildSettings = {
+      };
+      name = Release;
+    };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+    6C0000000000000000000018 /* Build configuration list for PBXProject "Groceries" */ = {
+      isa = XCConfigurationList;
+      buildConfigurations = (
+        6C000000000000000000001B /* Debug */,
+        6C000000000000000000001C /* Release */,
+      );
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    6C0000000000000000000019 /* Build configuration list for PBXNativeTarget "Groceries" */ = {
+      isa = XCConfigurationList;
+      buildConfigurations = (
+        6C000000000000000000001D /* Debug */,
+        6C000000000000000000001E /* Release */,
+      );
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    6C000000000000000000001A /* Build configuration list for PBXNativeTarget "GroceriesUITests" */ = {
+      isa = XCConfigurationList;
+      buildConfigurations = (
+        6C000000000000000000001F /* Debug */,
+        6C0000000000000000000020 /* Release */,
+      );
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    6C0000000000000000000038 /* Build configuration list for PBXNativeTarget "GroceriesAppTests" */ = {
+      isa = XCConfigurationList;
+      buildConfigurations = (
+        6C0000000000000000000039 /* Debug */,
+        6C000000000000000000003A /* Release */,
+      );
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+    6C0000000000000000000015 /* XCLocalSwiftPackageReference "GroceriesKit" */ = {
+      isa = XCLocalSwiftPackageReference;
+      relativePath = GroceriesKit;
+    };
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+    6C0000000000000000000016 /* GroceriesKit */ = {
+      isa = XCSwiftPackageProductDependency;
+      productName = GroceriesKit;
+    };
+/* End XCSwiftPackageProductDependency section */
+  };
+  rootObject = 6C0000000000000000000001 /* Project object */;
+}

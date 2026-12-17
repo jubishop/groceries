@@ -10,3 +10,13 @@ __pycache__/
 *.py[cod]
 worktrees/
 # project-starter:end
+
+# iPhone app build output, SwiftPM state, and per-user Xcode state
+/ios/build/
+/ios/GroceriesKit/.build/
+/ios/GroceriesKit/.swiftpm/
+xcuserdata/
+# SourceKit-LSP's index build, from a language server started here
+/.build/
+# The Release app key, which this public repository never holds
+/ios/Config/AppKey.xcconfig

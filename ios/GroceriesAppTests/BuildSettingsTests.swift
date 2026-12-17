@@ -1,0 +1,26 @@
+import Foundation
+import Testing
+
+// Checks the settings that the .xcconfig files give the built Groceries Dev
+// app, which hosts these tests.
+struct BuildSettingsTests {
+  @Test func buildsTheDevVariant() {
+    let info = Bundle.main.infoDictionary ?? [:]
+    #expect(Bundle.main.bundleIdentifier == "com.artisanalsoftware.Groceries.dev")
+    #expect(info["CFBundleDisplayName"] as? String == "Groceries Dev")
+    #expect(info["GroceriesVariant"] as? String == "dev")
+    #expect(info["GroceriesServerURL"] as? String == "http://localhost:8080")
+    #expect(info["GroceriesAppKey"] as? String == "groceries-local-development-key")
+    let security = info["NSAppTransportSecurity"] as? [String: Any]
+    #expect(security?["NSAllowsLocalNetworking"] as? Bool == true)
+  }
+
+  @Test func runsOnIPhoneInPortraitOnly() {
+    let info = Bundle.main.infoDictionary ?? [:]
+    #expect(info["MinimumOSVersion"] as? String == "27.0")
+    #expect(info["UIDeviceFamily"] as? [Int] == [1])
+    #expect(
+      info["UISupportedInterfaceOrientations"] as? [String] == ["UIInterfaceOrientationPortrait"]
+    )
+  }
+}

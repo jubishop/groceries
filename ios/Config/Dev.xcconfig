@@ -1,0 +1,24 @@
+// Groceries Dev, which the Debug configuration builds: the Simulator variant.
+// It talks to a local Groceries server with that server's development key.
+// The configuration keeps Xcode's Debug name because local packages build
+// optimized under any other.
+#include "Base.xcconfig"
+
+GROCERIES_VARIANT = dev
+GROCERIES_BUNDLE_IDENTIFIER = com.artisanalsoftware.Groceries.dev
+GROCERIES_DISPLAY_NAME = Groceries Dev
+// An xcconfig comment starts at two slashes, so $() keeps them apart.
+GROCERIES_SERVER_URL = http:/$()/localhost:8080
+// Not a secret: a local server accepts it, and the production server never does.
+GROCERIES_APP_KEY = groceries-local-development-key
+// Groceries/Info.plist allows local networking only for Dev.
+INFOPLIST_PREPROCESSOR_DEFINITIONS = GROCERIES_DEV=1
+
+ONLY_ACTIVE_ARCH = YES
+ENABLE_TESTABILITY = YES
+DEBUG_INFORMATION_FORMAT = dwarf
+GCC_OPTIMIZATION_LEVEL = 0
+GCC_PREPROCESSOR_DEFINITIONS = DEBUG=1 $(inherited)
+SWIFT_OPTIMIZATION_LEVEL = -Onone
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG $(inherited)
+MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE
