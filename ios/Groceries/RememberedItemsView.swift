@@ -23,24 +23,11 @@ struct RememberedItemsView: View {
     case .shown(let items):
       List {
         ForEach(items) { item in
-          NavigationLink(value: Destination.item(item.id)) {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(item.name)
-              if !item.note.isEmpty {
-                Text(item.note)
-                  .font(.subheadline)
-                  .foregroundStyle(.muted)
-              }
-              if let lastBought = model.lastBought(item) {
-                Text(lastBought)
-                  .font(.footnote)
-                  .foregroundStyle(.muted)
-              }
-            }
+          // An unchanged list doesn't render again, so the row reads the day each minute, as when
+          // the app returns after midnight.
+          TimelineView(.everyMinute) { _ in
+            row(item, lastBought: model.lastBought(item))
           }
-          .accessibilityElement(children: .combine)
-          .accessibilityLabel(item.name)
-          .accessibilityValue(details(item))
           .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("Forget", systemImage: "trash", role: .destructive) { model.forget(item) }
           }
@@ -58,8 +45,27 @@ struct RememberedItemsView: View {
     }
   }
 
-  private func details(_ item: RememberedItem) -> String {
-    [item.note, model.lastBought(item) ?? ""].filter { !$0.isEmpty }.joined(separator: ". ")
+  private func row(_ item: RememberedItem, lastBought: String?) -> some View {
+    NavigationLink(value: Destination.item(item.id)) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(item.name)
+        if !item.note.isEmpty {
+          Text(item.note)
+            .font(.subheadline)
+            .foregroundStyle(.muted)
+        }
+        if let lastBought {
+          Text(lastBought)
+            .font(.footnote)
+            .foregroundStyle(.muted)
+        }
+      }
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel(item.name)
+    .accessibilityValue(
+      [item.note, lastBought ?? ""].filter { !$0.isEmpty }.joined(separator: ". ")
+    )
   }
 }
 
@@ -123,13 +129,16 @@ struct ItemDetailsView: View {
               Text(gap.text)
             }
             ForEach(history.purchases) { purchase in
-              HStack {
-                Text(model.day(of: purchase).text)
-                Spacer()
-                Text(purchase.boughtBy ?? "Someone")
-                  .foregroundStyle(.muted)
+              // An unchanged history doesn't render again, so the row reads the day each minute.
+              TimelineView(.everyMinute) { _ in
+                HStack {
+                  Text(model.day(of: purchase).text)
+                  Spacer()
+                  Text(purchase.boughtBy ?? "Someone")
+                    .foregroundStyle(.muted)
+                }
+                .accessibilityElement(children: .combine)
               }
-              .accessibilityElement(children: .combine)
             }
           }
         }
