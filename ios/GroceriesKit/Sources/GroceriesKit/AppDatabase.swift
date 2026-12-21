@@ -44,7 +44,7 @@ public struct AppDatabase: Sendable {
             "stores" TEXT, "storesClock" TEXT,
             "note" TEXT, "noteClock" TEXT,
             "photo" TEXT, "photoClock" TEXT,
-            "formerIDs" TEXT, "formerIDsClock" TEXT,
+            "renamedTo" TEXT, "renamedToClock" TEXT,
             "deleted" INTEGER, "deletedClock" TEXT
           );
           CREATE TABLE "entry" (
