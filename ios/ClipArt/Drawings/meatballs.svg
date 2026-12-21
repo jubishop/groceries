@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="meat" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#D88A62"/>
+      <stop offset="1" stop-color="#8E4628"/>
+    </radialGradient>
+    <g id="ball">
+      <circle r="36" fill="url(#meat)" stroke="#55240F" stroke-width="5"/>
+      <g fill="#55240F" opacity="0.4">
+        <circle cx="-10" cy="8" r="4"/>
+        <circle cx="12" cy="16" r="3.5"/>
+        <circle cx="16" cy="-6" r="3.5"/>
+        <circle cx="-2" cy="24" r="3"/>
+      </g>
+      <path d="M-24 -8 C -22 -18 -14 -24 -6 -26" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.45"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -2)">
+    <use href="#ball" x="128" y="72"/>
+    <use href="#ball" x="92" y="132"/>
+    <use href="#ball" x="164" y="132"/>
+    <use href="#ball" x="56" y="192"/>
+    <use href="#ball" x="128" y="192"/>
+    <use href="#ball" x="200" y="192"/>
+  </g>
+</svg>

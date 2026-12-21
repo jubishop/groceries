@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="stick" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#BFE3FA"/>
+      <stop offset="1" stop-color="#6FB8EE"/>
+    </linearGradient>
+    <radialGradient id="cotton" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </radialGradient>
+    <g id="swab">
+      <rect x="-72" y="-5" width="144" height="10" rx="5" fill="url(#stick)" stroke="#185A9A" stroke-width="4"/>
+      <ellipse cx="-74" rx="22" ry="14" fill="url(#cotton)" stroke="#8E9AA6" stroke-width="5"/>
+      <ellipse cx="74" rx="22" ry="14" fill="url(#cotton)" stroke="#8E9AA6" stroke-width="5"/>
+    </g>
+  </defs>
+  <g transform="rotate(-45 128 128)">
+    <use href="#swab" transform="translate(122 94)"/>
+    <use href="#swab" transform="translate(128 128)"/>
+    <use href="#swab" transform="translate(134 162)"/>
+  </g>
+</svg>

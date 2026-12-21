@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Check the clip art set in ios/ClipArt/: its catalog, and that each drawing is an SVG the app can draw.
+
+The catalog, catalog.json, must list its categories and then its items, grouped in the categories' order and sorted
+by key within each, every key in lowercase kebab case, and name a fallback among them. Each item needs a drawing,
+Drawings/<key>.svg, and each drawing an item. A drawing must be an SVG on the 256-unit square canvas that uses only
+the elements and attributes the style guide allows, so CoreSVG, which draws SVGs on iOS, renders it as reviewed,
+and refers only to its own IDs. See docs/clip-art.md.
+
+Exit status: 0 when the set passes, 1 with each problem otherwise.
+"""
+
+import json
+from pathlib import Path
+import re
+import sys
+import xml.etree.ElementTree as ElementTree
+
+ROOT = Path(__file__).resolve().parents[1]
+CLIP_ART = ROOT / "ios/ClipArt"
+KEY = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+SVG = "{http://www.w3.org/2000/svg}"
+CANVAS = {"width": "256", "height": "256", "viewBox": "0 0 256 256"}
+ELEMENTS = {"svg", "defs", "g", "path", "circle", "ellipse", "rect", "line", "polyline", "polygon",
+            "linearGradient", "radialGradient", "stop", "clipPath", "use"}
+ATTRIBUTES = {"id", "d", "cx", "cy", "r", "rx", "ry", "fx", "fy", "x", "y", "width", "height", "x1", "y1", "x2", "y2",
+              "points", "transform", "viewBox", "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width",
+              "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "opacity", "offset",
+              "stop-color", "stop-opacity", "clip-path", "clip-rule", "href"}
+REFERENCE = re.compile(r"url\(#([^)]*)\)")
+
+
+def check_catalog(catalog):
+    """Return the catalog's problems and its item keys."""
+    problems = []
+    if not isinstance(catalog, dict) or set(catalog) != {"fallback", "categories", "items"}:
+        return ["catalog.json must be an object with exactly fallback, categories, and items"], []
+    categories = catalog["categories"]
+    items = catalog["items"]
+    if not isinstance(categories, list) or not isinstance(items, list):
+        return ["catalog.json's categories and items must be lists"], []
+    order = {}
+    for index, category in enumerate(categories):
+        if not isinstance(category, dict) or set(category) != {"key", "name"}:
+            problems.append(f"category {index + 1} must be an object with exactly key and name")
+            continue
+        key, name = category["key"], category["name"]
+        if not isinstance(key, str) or not KEY.fullmatch(key):
+            problems.append(f"category {index + 1}'s key {key!r} must be lowercase kebab case")
+        elif key in order:
+            problems.append(f"category {key} is listed twice")
+        else:
+            order[key] = len(order)
+        if not isinstance(name, str) or not name or name != name.strip():
+            problems.append(f"category {key}'s name must be nonempty, without surrounding spaces")
+    keys = []
+    used = set()
+    previous = None
+    for index, item in enumerate(items):
+        if not isinstance(item, dict) or set(item) != {"key", "name", "category", "synonyms"}:
+            problems.append(f"item {index + 1} must be an object with exactly key, name, category, and synonyms")
+            continue
+        key, name, category, synonyms = item["key"], item["name"], item["category"], item["synonyms"]
+        if not isinstance(key, str) or not KEY.fullmatch(key):
+            problems.append(f"item {index + 1}'s key {key!r} must be lowercase kebab case")
+            continue
+        if key in keys:
+            problems.append(f"item {key} is listed twice")
+        keys.append(key)
+        if not isinstance(name, str) or not name or name != name.strip():
+            problems.append(f"item {key}'s name must be nonempty, without surrounding spaces")
+        if category not in order:
+            problems.append(f"item {key}'s category {category!r} isn't in the catalog's categories")
+        else:
+            used.add(category)
+            place = (order[category], key)
+            if previous is not None and place <= previous:
+                problems.append(f"item {key} is out of order: group items in the categories' order, by key in each")
+            previous = place
+        if not isinstance(synonyms, list) or not all(
+                isinstance(synonym, str) and synonym and synonym == synonym.strip().lower() for synonym in synonyms):
+            problems.append(f"item {key}'s synonyms must be a list of nonempty lowercase strings without surrounding "
+                            "spaces")
+        elif len(set(synonyms)) != len(synonyms):
+            problems.append(f"item {key} lists a synonym twice")
+    problems += [f"category {key} has no items" for key in order if key not in used]
+    if catalog["fallback"] not in keys:
+        problems.append(f"the fallback {catalog['fallback']!r} isn't an item")
+    return problems, keys
+
+
+def check_drawing(path):
+    """Return a drawing's problems."""
+    name = path.name
+    try:
+        root = ElementTree.parse(path).getroot()
+    except ElementTree.ParseError as error:
+        return [f"{name} isn't well-formed XML: {error}"]
+    if root.tag != f"{SVG}svg":
+        return [f"{name}'s root must be an svg element in the SVG namespace"]
+    problems = [f"{name}'s {attribute} must be {value!r}" for attribute, value in CANVAS.items()
+                if root.get(attribute) != value]
+    ids = set()
+    references = set()
+    for element in root.iter():
+        tag = element.tag.removeprefix(SVG)
+        if tag not in ELEMENTS:
+            problems.append(f"{name} uses the element {tag}, which the style guide doesn't allow")
+        if element.text and element.text.strip():
+            problems.append(f"{name}'s {tag} element holds text")
+        for attribute, value in element.attrib.items():
+            if attribute not in ATTRIBUTES:
+                problems.append(f"{name} uses the attribute {attribute} on {tag}, which the style guide doesn't allow")
+            elif attribute == "id":
+                if value in ids:
+                    problems.append(f"{name} uses the ID {value} twice")
+                ids.add(value)
+            elif attribute == "href":
+                if value.startswith("#"):
+                    references.add(value[1:])
+                else:
+                    problems.append(f"{name}'s href {value!r} must refer to an ID in the drawing")
+            else:
+                references.update(REFERENCE.findall(value))
+    problems += [f"{name} refers to the ID {reference}, which it doesn't define"
+                 for reference in sorted(references - ids)]
+    return problems
+
+
+def check():
+    """Return every problem in the set."""
+    try:
+        catalog = json.loads((CLIP_ART / "catalog.json").read_text())
+    except (OSError, ValueError) as error:
+        return [f"couldn't read catalog.json: {error}"]
+    problems, keys = check_catalog(catalog)
+    drawings = CLIP_ART / "Drawings"
+    # Skip hidden files, such as the .DS_Store Finder leaves, which Git ignores.
+    files = {path.name for path in drawings.iterdir() if not path.name.startswith(".")} if drawings.is_dir() else set()
+    expected = {f"{key}.svg" for key in keys}
+    problems += [f"item {name.removesuffix('.svg')} has no drawing Drawings/{name}"
+                 for name in sorted(expected - files)]
+    problems += [f"Drawings/{name} isn't an item's drawing" for name in sorted(files - expected)]
+    for name in sorted(files & expected):
+        problems += check_drawing(drawings / name)
+    return problems
+
+
+def main():
+    if sys.argv[1:] in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0
+    if sys.argv[1:]:
+        print("Usage: bin/check-clip-art", file=sys.stderr)
+        return 2
+    problems = check()
+    for problem in problems:
+        print(f"ios/ClipArt: {problem}", file=sys.stderr)
+    if problems:
+        return 1
+    print("The clip art set passed its checks.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="face" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFF0C4"/>
+      <stop offset="1" stop-color="#EDC06A"/>
+    </linearGradient>
+    <g id="cracker">
+      <rect x="-60" y="-53" width="120" height="120" rx="8" fill="#D9A04A" stroke="#B07F30" stroke-width="5"/>
+      <rect x="-60" y="-60" width="120" height="120" rx="8" fill="url(#face)" stroke="#B07F30" stroke-width="5"/>
+      <g fill="#B07F30" opacity="0.6">
+        <circle cx="-30" cy="-30" r="4.5"/>
+        <circle cx="0" cy="-30" r="4.5"/>
+        <circle cx="30" cy="-30" r="4.5"/>
+        <circle cx="-30" cy="0" r="4.5"/>
+        <circle cx="0" cy="0" r="4.5"/>
+        <circle cx="30" cy="0" r="4.5"/>
+        <circle cx="-30" cy="30" r="4.5"/>
+        <circle cx="0" cy="30" r="4.5"/>
+        <circle cx="30" cy="30" r="4.5"/>
+      </g>
+      <path d="M-46 -44 L -46 -16" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </defs>
+  <g transform="translate(-4 1)">
+    <use href="#cracker" transform="translate(156 98) rotate(14)"/>
+    <use href="#cracker" transform="translate(104 152) rotate(-8)"/>
+  </g>
+</svg>

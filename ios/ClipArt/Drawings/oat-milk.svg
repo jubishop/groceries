@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF8E2"/>
+      <stop offset="1" stop-color="#F8E3A8"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F2D88E"/>
+      <stop offset="1" stop-color="#DDB860"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7CC66"/>
+      <stop offset="1" stop-color="#E0A030"/>
+    </linearGradient>
+    <linearGradient id="grain" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#F6CF8C"/>
+      <stop offset="1" stop-color="#C98A45"/>
+    </linearGradient>
+    <clipPath id="frontFace"><path d="M54 112 L 154 112 L 154 236 L 54 236 Z"/></clipPath>
+    <clipPath id="sideFace"><path d="M154 112 L 206 96 L 206 220 L 154 236 Z"/></clipPath>
+    <ellipse id="seed" cx="0" cy="-11" rx="7" ry="12"/>
+  </defs>
+  <g transform="translate(0 -14)">
+    <path d="M54 112 L 80 66 L 180 66 L 154 112 Z" fill="#FFF4D6" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M154 112 L 180 66 L 206 96 Z" fill="#E8C778" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M78 66 L 78 50 L 182 50 L 182 66 Z" fill="#FBEBBE" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M54 112 L 154 112 L 154 236 L 54 236 Z" fill="url(#front)"/>
+    <path d="M154 112 L 206 96 L 206 220 L 154 236 Z" fill="url(#side)"/>
+    <g clip-path="url(#frontFace)">
+      <path d="M40 196 C 74 182 112 206 160 190 L 160 240 L 40 240 Z" fill="url(#gold)"/>
+    </g>
+    <g clip-path="url(#sideFace)">
+      <path d="M150 190 C 170 186 190 176 210 170 L 210 240 L 150 240 Z" fill="#C98E2A"/>
+    </g>
+    <path d="M54 112 L 154 112 L 154 236 L 54 236 Z M154 112 L 206 96 L 206 220 L 154 236" fill="none" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M106 224 C 102 196 102 160 106 130" fill="none" stroke="#7A4520" stroke-width="5" stroke-linecap="round"/>
+    <g fill="url(#grain)" stroke="#7A4520" stroke-width="4">
+      <use href="#seed" transform="translate(105 206) rotate(-40)"/>
+      <use href="#seed" transform="translate(104 206) rotate(40)"/>
+      <use href="#seed" transform="translate(104 180) rotate(-40)"/>
+      <use href="#seed" transform="translate(104 180) rotate(40)"/>
+      <use href="#seed" transform="translate(104 154) rotate(-40)"/>
+      <use href="#seed" transform="translate(104 154) rotate(40)"/>
+      <use href="#seed" transform="translate(106 134)"/>
+    </g>
+    <path d="M100 74 L 100 90 A 16 6 0 0 0 132 90 L 132 74 Z" fill="#E9A93A" stroke="#9A6A1E" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="116" cy="74" rx="16" ry="6" fill="#F6C766" stroke="#9A6A1E" stroke-width="5"/>
+    <path d="M66 126 L 66 156" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

@@ -1,0 +1,39 @@
+name: Sentry intake
+
+# Managed by Project Starter's ios-app bundle. Tracks each unresolved Sentry
+# feedback item and error issue of the projects that .project-starter.json
+# lists in a GitHub issue, with a comment that has agents analyze it first.
+# Issues hold only Sentry IDs and links, and a feedback item's date and build;
+# see .agents/scripts/sentry-cli/README.md.
+
+on:
+  schedule:
+    # 14:00 UTC is 07:00 PDT or 06:00 PST; GitHub cron uses UTC only.
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sentry-intake
+  cancel-in-progress: false
+
+jobs:
+  intake:
+    name: Track unresolved feedback and errors
+    # Its secret lives in this environment, which accepts only the default branch.
+    environment: sentry
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: File, label, and comment on tracking issues
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: bin/sentry-intake

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="white" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <clipPath id="bottle">
+      <path d="M106 104 L 150 104 C 160 104 166 112 166 122 L 166 196 Q 166 212 150 212 L 106 212 Q 90 212 90 196 L 90 122 C 90 112 96 104 106 104 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(-1 -18) rotate(-135 128 130)">
+    <path d="M116 92 L 140 92 L 132 54 Q 128 46 124 54 Z" fill="url(#white)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M106 104 L 150 104 C 160 104 166 112 166 122 L 166 196 Q 166 212 150 212 L 106 212 Q 90 212 90 196 L 90 122 C 90 112 96 104 106 104 Z" fill="url(#white)"/>
+    <g clip-path="url(#bottle)">
+      <rect x="84" y="134" width="88" height="52" fill="url(#blue)"/>
+      <path d="M84 104 L 104 104 C 96 140 96 180 104 216 L 84 216 Z" fill="#8E9AA6" opacity="0.3"/>
+    </g>
+    <path d="M106 104 L 150 104 C 160 104 166 112 166 122 L 166 196 Q 166 212 150 212 L 106 212 Q 90 212 90 196 L 90 122 C 90 112 96 104 106 104 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M90 134 L 166 134 M90 186 L 166 186" stroke="#185A9A" stroke-width="4"/>
+    <rect x="106" y="86" width="44" height="20" rx="5" fill="url(#blue)" stroke="#185A9A" stroke-width="5"/>
+    <path d="M152 142 L 152 178" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+  </g>
+  <path d="M65 182 C 73 194 79 202 79 210 A 14 14 0 0 1 51 210 C 51 202 57 194 65 182 Z" fill="url(#drop)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M58 208 C 58 204 60 201 62 199" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+</svg>

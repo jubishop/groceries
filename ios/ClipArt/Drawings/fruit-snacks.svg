@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pouch" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#8CE6DA"/>
+      <stop offset="1" stop-color="#22A898"/>
+    </linearGradient>
+    <radialGradient id="red" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#FF9C92"/>
+      <stop offset="1" stop-color="#E02A36"/>
+    </radialGradient>
+    <radialGradient id="orange" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#FFD27E"/>
+      <stop offset="1" stop-color="#F27A12"/>
+    </radialGradient>
+    <radialGradient id="purple" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#D6AEF8"/>
+      <stop offset="1" stop-color="#8044CC"/>
+    </radialGradient>
+    <radialGradient id="green" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#BCEE92"/>
+      <stop offset="1" stop-color="#3FAA34"/>
+    </radialGradient>
+    <g id="heart">
+      <path d="M0 20 C -14 10 -26 0 -26 -10 C -26 -22 -12 -28 0 -16 C 12 -28 26 -22 26 -10 C 26 0 14 10 0 20 Z" fill-opacity="0.92" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M-18 -10 C -18 -15 -15 -18 -11 -19" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="star">
+      <polygon points="0,-27 7.6,-10.5 25.7,-8.3 12.3,4 15.9,21.8 0,12.9 -15.9,21.8 -12.3,4 -25.7,-8.3 -7.6,-10.5" fill-opacity="0.92" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M-4 -12 L -10 -2" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="berry">
+      <path d="M19 0 A 8 8 0 0 1 13.4 13.4 A 8 8 0 0 1 0 19 A 8 8 0 0 1 -13.4 13.4 A 8 8 0 0 1 -19 0 A 8 8 0 0 1 -13.4 -13.4 A 8 8 0 0 1 0 -19 A 8 8 0 0 1 13.4 -13.4 A 8 8 0 0 1 19 0 Z" fill-opacity="0.92" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M-12 -4 C -12 -9 -9 -12 -5 -13" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.85"/>
+    </g>
+    <g id="round">
+      <circle r="19" fill-opacity="0.92" stroke-width="4.5"/>
+      <path d="M-11 -5 C -10 -10 -6 -13 -2 -13" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.85"/>
+    </g>
+  </defs>
+  <g transform="translate(-13 -2)">
+    <g transform="translate(104 108) rotate(-8) scale(0.9)">
+      <polygon points="-56,-80 56,-80 56,-56 -56,-56" fill="#178C80" stroke="#0E6E64" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-58 -66 L -46 -74 L -36 -64 L -24 -76 L -12 -66 L 0 -72 L 10 -62 L 24 -74 L 36 -64 L 48 -72 L 58 -64 C 64 -20 64 28 58 64 L -58 64 C -64 28 -64 -20 -58 -66 Z" fill="url(#pouch)" stroke="#0E6E64" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-60 0 C -30 -18 4 16 36 -2 C 46 -8 54 -8 60 -6 L 60 18 C 54 16 46 16 36 22 C 4 40 -30 6 -60 24 Z" fill="#FFFFFF" opacity="0.8"/>
+      <polygon points="-58,62 58,62 58,74 50.8,80 43.5,74 36.3,80 29,74 21.8,80 14.5,74 7.3,80 0,74 -7.3,80 -14.5,74 -21.8,80 -29,74 -36.3,80 -43.5,74 -50.8,80 -58,74" fill="#22A898" stroke="#0E6E64" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-46 -48 L -48 -20" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+    </g>
+    <use href="#heart" transform="translate(162 158) rotate(12) scale(1.2)" fill="url(#red)" stroke="#9E1E2A"/>
+    <use href="#round" transform="translate(206 176)" fill="url(#green)" stroke="#2A7422"/>
+    <use href="#berry" transform="translate(76 206) scale(1.05)" fill="url(#purple)" stroke="#4E2A8A"/>
+    <use href="#star" transform="translate(124 204) rotate(-10) scale(1.1)" fill="url(#orange)" stroke="#A84F08"/>
+    <use href="#heart" transform="translate(178 214) rotate(-14) scale(0.9)" fill="url(#purple)" stroke="#4E2A8A"/>
+    <use href="#round" transform="translate(222 214) scale(0.9)" fill="url(#red)" stroke="#9E1E2A"/>
+  </g>
+</svg>

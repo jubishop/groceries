@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="shell" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FF8A6E"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </radialGradient>
+    <linearGradient id="claw" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FF8A6E"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <path id="legs" d="M82 136 L 46 118 L 30 134 M76 152 L 38 154 L 26 176 M84 168 L 50 188 L 46 208 M106 116 L 80 90"/>
+    <path id="pincer" d="M50 98 C 28 90 22 62 36 44 C 42 36 52 32 60 34 C 56 46 58 56 64 62 C 72 54 82 50 92 52 C 96 74 86 92 72 98 C 64 102 56 101 50 98 Z"/>
+    <clipPath id="body"><ellipse cx="128" cy="150" rx="70" ry="46"/></clipPath>
+  </defs>
+  <g transform="translate(0 2)">
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <use href="#legs" stroke="#9E2420" stroke-width="17"/>
+      <use href="#legs" stroke="#9E2420" stroke-width="17" transform="matrix(-1 0 0 1 256 0)"/>
+      <use href="#legs" stroke="#E0533E" stroke-width="8"/>
+      <use href="#legs" stroke="#E0533E" stroke-width="8" transform="matrix(-1 0 0 1 256 0)"/>
+    </g>
+    <g fill="url(#claw)" stroke="#9E2420" stroke-width="5" stroke-linejoin="round">
+      <use href="#pincer"/>
+      <use href="#pincer" transform="matrix(-1 0 0 1 256 0)"/>
+    </g>
+    <ellipse cx="128" cy="150" rx="70" ry="46" fill="url(#shell)"/>
+    <g clip-path="url(#body)">
+      <path d="M198 140 C 190 180 150 196 90 198 L 210 210 Z" fill="#9E2420" opacity="0.3"/>
+    </g>
+    <ellipse cx="128" cy="150" rx="70" ry="46" fill="none" stroke="#9E2420" stroke-width="5"/>
+    <path d="M78 140 C 82 126 94 116 108 112" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>  </g>
+</svg>

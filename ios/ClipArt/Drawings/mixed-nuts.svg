@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bowl" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <linearGradient id="almond" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#E2A878"/>
+      <stop offset="1" stop-color="#A35A32"/>
+    </linearGradient>
+    <linearGradient id="cashew" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFF1D2"/>
+      <stop offset="1" stop-color="#E2B878"/>
+    </linearGradient>
+    <radialGradient id="hazel" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#D99A5E"/>
+      <stop offset="1" stop-color="#94592A"/>
+    </radialGradient>
+    <linearGradient id="pecan" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#C77A56"/>
+      <stop offset="1" stop-color="#8A4428"/>
+    </linearGradient>
+    <path id="almond-shape" d="M1 -34 C 17 -23 24 -2 21 14 C 19 28 9 34 -1 34 C -11 34 -20 27 -21 12 C -22 -6 -13 -24 1 -34 Z" fill="url(#almond)" stroke="#6E3A1E" stroke-width="5" stroke-linejoin="round"/>
+    <path id="cashew-shape" d="M8 -30 C -13 -33 -28 -17 -27 2 C -26 21 -11 33 8 30 C 18 28 20 18 11 16 C 1 13 -3 7 -3 0 C -3 -7 1 -13 11 -16 C 20 -18 18 -28 8 -30 Z" fill="url(#cashew)" stroke="#A87A3C" stroke-width="5" stroke-linejoin="round"/>
+  </defs>
+  <g transform="translate(1 -8)">
+    <ellipse cx="128" cy="132" rx="102" ry="24" fill="#2C78BE" stroke="#185A9A" stroke-width="5"/>
+    <ellipse cx="190" cy="112" rx="32" ry="20" transform="rotate(-20 190 112)" fill="url(#pecan)" stroke="#5A2A16" stroke-width="5"/>
+    <path d="M166 112 C 178 104 200 110 212 104" fill="none" stroke="#5A2A16" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+    <use href="#almond-shape" transform="translate(84 104) rotate(-40)"/>
+    <circle cx="146" cy="96" r="24" fill="url(#hazel)" stroke="#5A3418" stroke-width="5"/>
+    <use href="#cashew-shape" transform="translate(116 82) rotate(-60)"/>
+    <use href="#almond-shape" transform="translate(176 76) rotate(30)"/>
+    <use href="#cashew-shape" transform="translate(54 124) rotate(-100)"/>
+    <path d="M26 132 A 102 24 0 0 0 230 132 C 228 190 186 226 128 226 C 70 226 28 190 26 132 Z" fill="url(#bowl)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M52 168 C 60 186 74 198 90 206" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

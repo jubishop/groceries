@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tin" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E6EAEE"/>
+      <stop offset="1" stop-color="#95A1AC"/>
+    </linearGradient>
+    <linearGradient id="filling" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#E8605A"/>
+      <stop offset="1" stop-color="#B02E2C"/>
+    </linearGradient>
+    <clipPath id="top">
+      <path d="M128 116 L 226 133 A 104 50 0 1 0 128 166 Z"/>
+    </clipPath>
+    <clipPath id="face">
+      <path d="M128 116 L 226 133 L 226 163 L 128 146 Z"/>
+    </clipPath>
+    <path id="strips" d="M20 16 L 236 120 M20 48 L 236 152 M20 80 L 236 184 M20 112 L 236 216 M20 120 L 236 16 M20 152 L 236 48 M20 184 L 236 80 M20 216 L 236 112"/>
+    <path id="rim" d="M226 133 A 104 50 0 1 0 128 166"/>
+  </defs>
+  <g transform="translate(4 8) scale(0.97)">
+    <path d="M24 116 L 24 146 A 104 50 0 0 0 128 196 L 128 166 A 104 50 0 0 1 24 116 Z M232 116 L 232 146 A 104 50 0 0 1 226 163 L 226 133 A 104 50 0 0 0 232 116 Z" fill="url(#tin)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M48 168 L 48 182 M76 180 L 76 192 M104 186 L 104 196" stroke="#67727D" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+    <path d="M128 116 L 226 133 L 226 163 L 128 146 Z" fill="url(#filling)"/>
+    <g clip-path="url(#face)" stroke="#E7AE6C" stroke-width="9">
+      <path d="M120 118 L 232 137 M120 148 L 232 167"/>
+    </g>
+    <path d="M128 116 L 226 133 L 226 163 L 128 146 Z" fill="none" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M128 116 L 226 133 A 104 50 0 1 0 128 166 Z" fill="url(#filling)"/>
+    <g clip-path="url(#top)" fill="none">
+      <use href="#strips" stroke="#7A4520" stroke-width="19"/>
+      <use href="#strips" stroke="#EDB873" stroke-width="12"/>
+    </g>
+    <use href="#rim" fill="none" stroke="#7A4520" stroke-width="22" stroke-linecap="round"/>
+    <use href="#rim" fill="none" stroke="#E7AE6C" stroke-width="14" stroke-linecap="round"/>
+    <use href="#rim" fill="none" stroke="#B56E32" stroke-width="14" stroke-dasharray="4 10" opacity="0.6"/>
+    <path d="M128 116 L 226 133" stroke="#7A4520" stroke-width="5" stroke-linecap="round"/>
+    <path d="M40 104 C 50 92 66 84 86 78" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+  </g>
+</svg>

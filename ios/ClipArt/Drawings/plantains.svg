@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="peel" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#D2E67E"/>
+      <stop offset="1" stop-color="#6E9E34"/>
+    </linearGradient>
+    <g id="plantain">
+      <path d="M0 -5 L -22 -12 C -60 -32 -130 -30 -178 -11 L -190 -4 L -188 9 L -178 12 C -130 28 -60 26 -22 11 L 0 5 Z" fill="url(#peel)" stroke="#3E6A1C" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-28 -2 C -70 -9 -130 -9 -174 -1" fill="none" stroke="#3E6A1C" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+      <path d="M-178 -11 L -190 -4 L -188 9 L -178 12 Z" fill="#3A2A1A" stroke="#3A2A1A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M0 -5 L -22 -12 L -22 11 L 0 5 Z" fill="#8C9C42" stroke="#4E5E1E" stroke-width="5" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <g transform="translate(212 59)">
+    <use href="#plantain" transform="rotate(-14)"/>
+    <use href="#plantain" transform="rotate(-34)"/>
+    <use href="#plantain" transform="rotate(-54)"/>
+    <path d="M-6 -10 L 10 -18 L 18 -8 L 4 8 Z" fill="#7A6A3A" stroke="#4E4020" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+</svg>

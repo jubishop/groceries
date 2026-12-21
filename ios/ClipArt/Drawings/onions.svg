@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#F8D592"/>
+      <stop offset="0.6" stop-color="#E0A452"/>
+      <stop offset="1" stop-color="#C98536"/>
+    </radialGradient>
+    <clipPath id="body">
+      <path d="M128 42 C 130 58 138 66 152 74 C 196 92 222 124 218 162 C 214 200 178 224 128 224 C 78 224 42 200 38 162 C 34 124 60 92 104 74 C 118 66 126 58 128 42 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M116 222 C 114 228 110 232 106 236 M128 224 L 128 236 M140 222 C 142 228 146 232 150 236" fill="none" stroke="#A88458" stroke-width="4" stroke-linecap="round"/>
+  <path d="M128 42 C 130 58 138 66 152 74 C 196 92 222 124 218 162 C 214 200 178 224 128 224 C 78 224 42 200 38 162 C 34 124 60 92 104 74 C 118 66 126 58 128 42 Z" fill="url(#skin)"/>
+  <path d="M190 90 C 222 130 212 200 110 226 L 240 240 L 240 60 Z" fill="#8A5522" opacity="0.3" clip-path="url(#body)"/>
+  <path d="M108 78 C 74 108 70 184 108 222 M148 78 C 182 108 186 184 148 222" fill="none" stroke="#8A5522" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+  <path d="M128 42 C 130 58 138 66 152 74 C 196 92 222 124 218 162 C 214 200 178 224 128 224 C 78 224 42 200 38 162 C 34 124 60 92 104 74 C 118 66 126 58 128 42 Z" fill="none" stroke="#8A5522" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M128 46 C 126 36 128 30 134 24" fill="none" stroke="#8A5522" stroke-width="11" stroke-linecap="round"/>
+  <path d="M128 46 C 126 36 128 30 134 24" fill="none" stroke="#D9A35C" stroke-width="4" stroke-linecap="round"/>
+  <path d="M62 146 C 62 124 72 106 88 94" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity="0.5"/>
+</svg>

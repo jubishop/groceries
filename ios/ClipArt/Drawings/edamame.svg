@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pod" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#A6DE80"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="p">
+      <path d="M0 0 L -12 -5" stroke="#3B7A2A" stroke-width="7" stroke-linecap="round"/>
+      <path d="M0 0 C 0 -16 12 -26 30 -26 C 46 -26 52 -18 58 -18 C 64 -18 70 -26 86 -26 C 102 -26 108 -18 114 -18 C 120 -18 126 -26 142 -26 C 162 -26 176 -12 184 -4 C 176 12 160 24 142 24 C 126 24 120 18 114 18 C 108 18 102 24 86 24 C 70 24 64 18 58 18 C 52 18 46 24 30 24 C 12 24 0 16 0 0 Z" fill="url(#pod)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M58 -14 C 54 -4 54 6 58 14 M114 -14 C 110 -4 110 6 114 14" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+      <path d="M18 -12 C 22 -17 28 -19 34 -19 M74 -12 C 78 -17 84 -19 90 -19 M130 -12 C 134 -17 140 -19 146 -19" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+    </g>
+  </defs>
+  <use href="#p" transform="translate(40 120) rotate(-28)"/>
+  <use href="#p" transform="translate(36 170) rotate(-18)"/>
+  <use href="#p" transform="translate(50 214) rotate(-10)"/>
+</svg>

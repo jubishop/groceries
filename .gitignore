@@ -9,22 +9,16 @@
 __pycache__/
 *.py[cod]
 worktrees/
+
+# ios-app bundle
+.build/
+.swiftpm/
+xcuserdata/
+/Packages/AppTelemetry/Package.resolved
 # project-starter:end
 
-# Check logs and package builds, the iPhone app's build output, SwiftPM state,
-# and per-user Xcode state
+# Check logs and package builds, and the iPhone app's build output
 /build/
 /ios/build/
-/ios/GroceriesKit/.build/
-/ios/GroceriesKit/.swiftpm/
-/shared/.build/
-/shared/.swiftpm/
-/server/.build/
-/server/.swiftpm/
-/harness/.build/
-/harness/.swiftpm/
-xcuserdata/
-# SourceKit-LSP's index build, from a language server started here
-/.build/
 # The Release app key, which this public repository never holds
 /ios/Config/AppKey.xcconfig

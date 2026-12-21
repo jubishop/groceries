@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="casing" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FBF7F0"/>
+      <stop offset="1" stop-color="#CDBFAC"/>
+    </linearGradient>
+    <linearGradient id="inside" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#EA6C6A"/>
+      <stop offset="1" stop-color="#B53B3E"/>
+    </linearGradient>
+    <g id="fat" fill="#FFF0E6">
+      <circle cx="-14" cy="-14" r="4"/>
+      <circle cx="6" cy="-22" r="3"/>
+      <circle cx="18" cy="-6" r="4.5"/>
+      <circle cx="-4" cy="0" r="3"/>
+      <circle cx="-20" cy="10" r="3.5"/>
+      <circle cx="4" cy="16" r="4"/>
+      <circle cx="22" cy="14" r="3"/>
+      <circle cx="-8" cy="26" r="3"/>
+    </g>
+    <g id="slice">
+      <circle r="36" fill="url(#inside)" stroke="#8A7B68" stroke-width="5"/>
+      <circle r="31" fill="none" stroke="#F4EEE4" stroke-width="5"/>
+      <use href="#fat"/>
+    </g>
+  </defs>
+  <g transform="translate(12 -9)">
+    <g transform="translate(116 102) rotate(-14)" stroke-linejoin="round">
+      <path d="M-70 -42 L 56 -42 L 56 42 L -70 42 C -90 42 -98 20 -98 0 C -98 -20 -90 -42 -70 -42 Z" fill="url(#casing)" stroke="#8A7B68" stroke-width="5"/>
+      <path d="M-92 26 C -80 34 -40 32 56 32" fill="none" stroke="#8A7B68" stroke-width="12" opacity="0.25"/>
+      <path d="M-76 -26 L -20 -26" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+      <ellipse cx="56" cy="0" rx="20" ry="42" fill="url(#inside)" stroke="#8A7B68" stroke-width="5"/>
+      <use href="#fat" transform="translate(57 0) scale(0.45 1.1)"/>
+    </g>
+    <use href="#slice" x="178" y="176"/>
+    <use href="#slice" x="122" y="192"/>
+  </g>
+</svg>

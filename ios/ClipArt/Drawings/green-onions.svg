@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bulb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E0EDD4"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7CC0F2"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 -4)">
+    <g fill="none" stroke-linecap="round">
+      <path d="M106 168 C 96 120 72 82 46 48" stroke="#3B7A2A" stroke-width="22"/>
+      <path d="M106 168 C 96 120 72 82 46 48" stroke="#7CC85A" stroke-width="12"/>
+      <path d="M150 168 C 162 124 186 90 212 62" stroke="#3B7A2A" stroke-width="22"/>
+      <path d="M150 168 C 162 124 186 90 212 62" stroke="#5FAE45" stroke-width="12"/>
+      <path d="M120 168 C 118 116 112 72 100 34" stroke="#3B7A2A" stroke-width="22"/>
+      <path d="M120 168 C 118 116 112 72 100 34" stroke="#8FD16A" stroke-width="12"/>
+      <path d="M136 168 C 140 116 148 74 162 38" stroke="#3B7A2A" stroke-width="22"/>
+      <path d="M136 168 C 140 116 148 74 162 38" stroke="#6DBA55" stroke-width="12"/>
+    </g>
+    <path d="M112 216 C 108 224 102 230 96 236 M122 218 C 122 226 120 232 120 238 M134 218 C 136 226 140 232 144 238 M146 216 C 150 224 156 228 162 232" fill="none" stroke="#B8A584" stroke-width="4" stroke-linecap="round"/>
+    <g fill="url(#bulb)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round">
+      <path d="M94 150 L 96 194 C 92 206 98 216 106 216 C 114 216 120 206 114 194 L 112 150 Z"/>
+      <path d="M144 150 L 142 194 C 136 206 142 216 150 216 C 158 216 164 206 160 194 L 162 150 Z"/>
+      <path d="M110 150 L 110 196 C 106 208 112 218 120 218 C 128 218 134 208 130 196 L 130 150 Z"/>
+      <path d="M126 150 L 126 196 C 122 208 128 218 136 218 C 144 218 150 208 146 196 L 146 150 Z"/>
+    </g>
+    <path d="M100 176 L 100 196" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+    <rect x="88" y="146" width="80" height="22" rx="8" fill="url(#band)" stroke="#185A9A" stroke-width="5"/>
+  </g>
+</svg>

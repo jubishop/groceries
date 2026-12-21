@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="top" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFE68A"/>
+      <stop offset="1" stop-color="#FFD03D"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD54F"/>
+      <stop offset="1" stop-color="#EDB21F"/>
+    </linearGradient>
+    <clipPath id="frontFace"><path d="M30 134 L 212 104 L 212 172 L 30 202 Z"/></clipPath>
+    <clipPath id="topFace"><path d="M30 134 L 212 104 L 186 60 Z"/></clipPath>
+  </defs>
+  <g transform="translate(8 -2)">
+    <path d="M212 104 L 186 60 L 186 128 L 212 172 Z" fill="#F2A93B" stroke="#B9820F" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M30 134 L 212 104 L 186 60 Z" fill="url(#top)"/>
+    <path d="M30 134 L 212 104 L 212 172 L 30 202 Z" fill="url(#front)"/>
+    <g clip-path="url(#topFace)" fill="#E9A81C">
+      <ellipse cx="150" cy="94" rx="12" ry="6"/>
+      <ellipse cx="184" cy="80" rx="7" ry="4"/>
+      <ellipse cx="104" cy="114" rx="8" ry="4"/>
+    </g>
+    <g clip-path="url(#frontFace)">
+      <circle cx="74" cy="162" r="13" fill="#E09E14"/>
+      <circle cx="140" cy="150" r="18" fill="#E09E14"/>
+      <circle cx="190" cy="156" r="9" fill="#E09E14"/>
+      <circle cx="108" cy="184" r="8" fill="#E09E14"/>
+      <circle cx="212" cy="128" r="12" fill="#E09E14"/>
+      <circle cx="78" cy="165" r="10" fill="#C98A0E" opacity="0.5"/>
+      <circle cx="145" cy="154" r="14" fill="#C98A0E" opacity="0.5"/>
+    </g>
+    <path d="M30 134 L 186 60 L 212 104 L 212 172 L 30 202 Z M30 134 L 212 104" fill="none" stroke="#B9820F" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M60 126 L 150 84" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

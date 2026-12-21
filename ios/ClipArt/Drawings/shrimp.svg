@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="flesh" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFCDB8"/>
+      <stop offset="1" stop-color="#F07A5E"/>
+    </linearGradient>
+    <linearGradient id="tail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF9C80"/>
+      <stop offset="1" stop-color="#DC4E3A"/>
+    </linearGradient>
+    <g id="shrimp" stroke="#B4483A" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M6 30 C 22 14 50 16 58 28 C 50 38 50 50 58 62 C 46 74 20 70 8 56 Z" fill="url(#tail)" stroke-width="5"/>
+      <path d="M44 -52 C 8 -70 -50 -56 -62 -8 C -72 32 -40 60 10 56 L 8 30 C -16 34 -32 18 -30 -2 C -28 -22 -6 -30 24 -22 C 40 -18 52 -36 44 -52 Z" fill="url(#flesh)" stroke-width="5"/>
+      <path d="M-8 -64 L -4 -28 M-46 -44 L -22 -18 M-66 -2 L -31 -2 M-54 34 L -24 20 M-20 54 L -8 32 M30 40 L 50 44" fill="none" stroke-width="3.5" opacity="0.45"/>
+    </g>
+  </defs>
+  <use href="#shrimp" transform="translate(93 96) rotate(-12)"/>
+  <use href="#shrimp" transform="translate(175 150) rotate(8)"/>
+  <path d="M119 136 C 127 124 137 116 149 112" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+</svg>

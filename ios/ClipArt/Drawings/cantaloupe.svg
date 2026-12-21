@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#F0DAA4"/>
+      <stop offset="1" stop-color="#C49C58"/>
+    </radialGradient>
+    <linearGradient id="rind" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#DDBE80"/>
+      <stop offset="1" stop-color="#B58C48"/>
+    </linearGradient>
+    <linearGradient id="flesh" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFC27A"/>
+      <stop offset="1" stop-color="#F0802A"/>
+    </linearGradient>
+    <clipPath id="melon">
+      <ellipse cx="104" cy="104" rx="80" ry="72"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(0 8)">
+    <ellipse cx="104" cy="104" rx="80" ry="72" fill="url(#skin)"/>
+    <g clip-path="url(#melon)" fill="none" stroke-linecap="round">
+      <path d="M30 46 C 70 70 110 120 130 180 M60 32 C 100 60 140 110 164 170 M100 28 C 130 52 160 90 184 140 M20 90 C 50 110 80 150 92 180 M176 40 C 140 60 100 110 84 180 M150 30 C 110 50 70 100 52 160 M110 28 C 80 46 50 80 30 120 M186 84 C 160 110 136 150 126 180" stroke="#FFF6DC" stroke-width="4" opacity="0.9"/>
+      <path d="M160 60 C 190 100 180 160 120 180 L 190 190 L 190 50 Z" fill="#8A6A30" opacity="0.3"/>
+    </g>
+    <ellipse cx="104" cy="104" rx="80" ry="72" fill="none" stroke="#8A6A30" stroke-width="5"/>
+    <path d="M52 74 C 58 62 68 54 80 50" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+    <path d="M80 148 C 90 220 206 228 232 136 C 196 150 118 156 80 148 Z" fill="url(#rind)" stroke="#8A6A30" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M84 150 C 98 204 202 212 226 140 C 194 152 118 157 84 150 Z" fill="url(#flesh)"/>
+    <path d="M80 148 C 118 156 196 150 232 136" fill="none" stroke="#A84F08" stroke-width="5" stroke-linecap="round"/>
+    <path d="M100 160 C 130 168 180 164 208 154" fill="none" stroke="#FFE2B0" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

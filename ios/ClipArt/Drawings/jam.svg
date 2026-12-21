@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="jam" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#E8505E"/>
+      <stop offset="1" stop-color="#A81F3A"/>
+    </linearGradient>
+    <linearGradient id="berry" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <clipPath id="cloth">
+      <path d="M56 64 L 48 108 Q 60 122 74 112 Q 88 124 101 113 Q 114 125 128 114 Q 142 125 155 113 Q 168 124 182 112 Q 196 122 208 108 L 200 64 A 72 16 0 0 0 56 64 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(0 -10)">
+    <path d="M66 104 C 44 126 44 204 68 224 C 76 232 180 232 188 224 C 212 204 212 126 190 104 Z" fill="url(#jam)" stroke="#7A1428" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M190 132 C 200 160 198 200 184 218 C 176 224 164 226 156 226 C 178 200 186 166 190 132 Z" fill="#7A1428" opacity="0.3"/>
+    <ellipse cx="128" cy="172" rx="44" ry="36" fill="#FFF6E8" stroke="#7A1428" stroke-width="4"/>
+    <path d="M128 202 C 108 190 100 172 104 160 C 108 150 120 150 128 156 C 136 150 148 150 152 160 C 156 172 148 190 128 202 Z" fill="url(#berry)" stroke="#9E2420" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M114 154 L 128 146 L 142 154 M128 146 L 128 138" fill="none" stroke="#3B7A2A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M116 166 L 116 167 M128 172 L 128 173 M140 166 L 140 167 M122 184 L 122 185 M134 184 L 134 185" stroke="#FFE27A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M62 132 C 58 150 58 176 62 196" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.4"/>
+    <g clip-path="url(#cloth)">
+      <rect x="40" y="30" width="176" height="100" fill="#FFFFFF"/>
+      <path d="M60 30 L 60 130 M88 30 L 88 130 M116 30 L 116 130 M144 30 L 144 130 M172 30 L 172 130 M200 30 L 200 130" stroke="#E04A4A" stroke-width="14" opacity="0.6"/>
+      <path d="M40 54 L 216 54 M40 82 L 216 82 M40 110 L 216 110" stroke="#E04A4A" stroke-width="14" opacity="0.6"/>
+    </g>
+    <path d="M56 64 L 48 108 Q 60 122 74 112 Q 88 124 101 113 Q 114 125 128 114 Q 142 125 155 113 Q 168 124 182 112 Q 196 122 208 108 L 200 64" fill="none" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="128" cy="64" rx="72" ry="16" fill="none" stroke="#9E2420" stroke-width="5"/>
+    <path d="M52 92 C 90 104 166 104 204 92" fill="none" stroke="#B98A58" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

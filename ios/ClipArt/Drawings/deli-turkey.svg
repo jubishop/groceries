@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCE1E6"/>
+    </linearGradient>
+    <linearGradient id="meat" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFE9E0"/>
+      <stop offset="1" stop-color="#F2B9A4"/>
+    </linearGradient>
+    <path id="shape" d="M50 0 Q 52.2 14 43.3 25 Q 38.2 38.2 25 43.3 Q 14 52.2 0 50 Q -14 52.2 -25 43.3 Q -38.2 38.2 -43.3 25 Q -52.2 14 -50 0 Q -52.2 -14 -43.3 -25 Q -38.2 -38.2 -25 -43.3 Q -14 -52.2 0 -50 Q 14 -52.2 25 -43.3 Q 38.2 -38.2 43.3 -25 Q 52.2 -14 50 0 Z"/>
+    <clipPath id="clip"><use href="#shape"/></clipPath>
+    <g id="slice">
+      <use href="#shape" fill="url(#meat)"/>
+      <g clip-path="url(#clip)" fill="none">
+        <path d="M-50 10 C -54 -30 -24 -56 14 -54 C 34 -52 48 -42 56 -26" stroke="#D99A6C" stroke-width="12" opacity="0.6"/>
+      </g>
+      <use href="#shape" fill="none" stroke="#A9714E" stroke-width="5" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <path d="M24 108 L 178 60 L 232 154 L 78 202 Z" fill="url(#paper)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+  <use href="#slice" x="170" y="108"/>
+  <use href="#slice" x="128" y="128"/>
+  <use href="#slice" x="86" y="148"/>
+  <path d="M52 140 C 54 128 62 116 72 110" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+</svg>

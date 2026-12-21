@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tub" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F58A7C"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <radialGradient id="cheese" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#ECE5D6"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(0 -16)">
+    <path d="M36 110 L 52 208 C 64 228 192 228 204 208 L 220 110 Z" fill="url(#tub)" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M200 134 L 188 210 C 180 216 170 220 158 222 L 174 134 Z" fill="#9E2420" opacity="0.25"/>
+    <ellipse cx="128" cy="110" rx="92" ry="36" fill="#FBC2B8" stroke="#9E2420" stroke-width="5"/>
+    <path d="M206 108 A 22 22 0 0 1 195.5 119 A 22 22 0 0 1 167 127.1 A 22 22 0 0 1 128 130 A 22 22 0 0 1 89 127.1 A 22 22 0 0 1 60.5 119 A 22 22 0 0 1 50 108 A 22 22 0 0 1 60.5 97 A 22 22 0 0 1 89 88.9 A 22 22 0 0 1 128 86 A 22 22 0 0 1 167 88.9 A 22 22 0 0 1 195.5 97 A 22 22 0 0 1 206 108 Z" fill="url(#cheese)" stroke="#A8977A" stroke-width="4" stroke-linejoin="round"/>
+    <g fill="#C9BDA4">
+      <circle cx="96" cy="118" r="3"/>
+      <circle cx="120" cy="98" r="3"/>
+      <circle cx="172" cy="114" r="3"/>
+      <circle cx="150" cy="122" r="3"/>
+      <circle cx="70" cy="110" r="3"/>
+      <circle cx="140" cy="106" r="3"/>
+      <circle cx="108" cy="124" r="3"/>
+      <circle cx="186" cy="104" r="3"/>
+    </g>
+    <path d="M58 140 L 68 196" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

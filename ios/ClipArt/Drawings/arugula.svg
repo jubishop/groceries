@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="leaf" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#6CB850"/>
+      <stop offset="1" stop-color="#2F7330"/>
+    </linearGradient>
+    <path id="l" d="M-2.5 0 L -3 -40 C -10 -40 -18 -44 -18 -52 C -12 -54 -8 -56 -6 -60 C -16 -62 -24 -68 -24 -78 C -16 -80 -11 -82 -8 -86 C -20 -90 -26 -100 -24 -112 C -22 -134 -10 -156 0 -160 C 10 -156 22 -134 24 -112 C 26 -100 20 -90 8 -86 C 11 -82 16 -80 24 -78 C 24 -68 16 -62 6 -60 C 8 -56 12 -54 18 -52 C 18 -44 10 -40 3 -40 L 2.5 0 Z"/>
+    <path id="rib" d="M0 -2 L 0 -140"/>
+  </defs>
+  <g transform="translate(0 -23)">
+    <g fill="url(#leaf)" stroke="#22521F" stroke-width="5" stroke-linejoin="round">
+      <use href="#l" transform="translate(120 228) rotate(-32) scale(0.95)"/>
+      <use href="#l" transform="translate(136 228) rotate(32) scale(0.95)"/>
+      <use href="#l" transform="translate(124 230) rotate(-11)"/>
+      <use href="#l" transform="translate(132 230) rotate(12) scale(0.92)"/>
+    </g>
+    <g fill="none" stroke="#22521F" stroke-width="3.5" stroke-linecap="round" opacity="0.5">
+      <use href="#rib" transform="translate(120 228) rotate(-32) scale(0.95)"/>
+      <use href="#rib" transform="translate(136 228) rotate(32) scale(0.95)"/>
+      <use href="#rib" transform="translate(124 230) rotate(-11)"/>
+      <use href="#rib" transform="translate(132 230) rotate(12) scale(0.92)"/>
+    </g>
+    <path d="M-12 -116 C -14 -128 -10 -140 -4 -148" transform="translate(124 230) rotate(-11)" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

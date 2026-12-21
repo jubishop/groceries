@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DDE3E8"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <linearGradient id="noodle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE7A0"/>
+      <stop offset="1" stop-color="#F2BF4A"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-7 2)">
+    <path d="M148 94 L 214 36" stroke="#7A5530" stroke-width="12" stroke-linecap="round"/>
+    <path d="M148 94 L 214 36" stroke="#E3BF92" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="120" cy="100" rx="72" ry="18" fill="#FFF3E0" stroke="#8E9AA6" stroke-width="5"/>
+    <path d="M54 100 C 58 82 72 74 86 80 C 94 66 110 66 118 76 C 128 64 146 66 152 78 C 164 72 182 80 186 100 Z" fill="url(#noodle)" stroke="#B9820F" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M70 94 C 76 86 82 94 88 86 C 94 78 100 88 106 80 M118 92 C 124 84 130 92 136 84 C 142 76 148 86 154 78 M150 96 C 156 88 162 96 168 88" fill="none" stroke="#B9820F" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+    <path d="M48 100 L 66 214 A 54 12 0 0 0 174 214 L 192 100 A 72 18 0 0 1 48 100 Z" fill="url(#cup)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M52 128 A 68 16 0 0 0 188 128 L 181 176 A 61 14 0 0 1 59 176 Z" fill="url(#band)" stroke="#9E2420" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M160 98 L 222 48" stroke="#7A5530" stroke-width="12" stroke-linecap="round"/>
+    <path d="M160 98 L 222 48" stroke="#E3BF92" stroke-width="5" stroke-linecap="round"/>
+    <path d="M66 140 L 72 196" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>
