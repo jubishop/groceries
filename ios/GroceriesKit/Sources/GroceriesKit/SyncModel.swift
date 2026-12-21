@@ -1,0 +1,302 @@
+import Foundation
+import GRDB
+import Network
+import Observation
+
+// When the app syncs, and what it shows of sync: it runs a cycle at launch, on returning to the
+// foreground, every 3 seconds while active, half a second after a local edit, and when a network
+// path returns. After a failure it backs off, and on leaving the foreground it pushes the outbox
+// with the background time iOS allows.
+@MainActor
+@Observable
+public final class SyncModel {
+  public enum Status: Equatable, Sendable {
+    // Synced, or about to: an edit reaches the server within a moment.
+    case current
+    // The phone has no network connection.
+    case offline
+    // The server failed or refused the phone's requests, which it keeps retrying.
+    case unreachable
+    // The server no longer serves this build, so sync stops until the app is updated.
+    case updateRequired
+  }
+
+  public private(set) var status = Status.current
+  // The local edits that haven't reached the server yet.
+  public private(set) var pendingEdits = 0
+  private let household: Household
+  private let sync: @Sendable () async -> SyncOutcome
+  private let sleeper: any SyncSleeper
+  private let network: any NetworkMonitor
+  private let activity: any BackgroundActivity
+  @ObservationIgnored private var schedule = SyncSchedule()
+  @ObservationIgnored private var observation: AnyDatabaseCancellable?
+  @ObservationIgnored private var paths: Task<Void, Never>?
+  @ObservationIgnored private var timer: Task<Void, Never>?
+  @ObservationIgnored private var background: Task<Void, Never>?
+  @ObservationIgnored private var running = false
+  // A cycle was asked for while one ran, so another follows it.
+  @ObservationIgnored private var rerun = false
+  // The newest outbox row seen, so a newer one means a local edit.
+  @ObservationIgnored private var newestEdit: Int64?
+  // Runs of cycles that have ended, which tests wait on.
+  @ObservationIgnored private var endedRuns = 0
+  @ObservationIgnored private var runWaiters:
+    [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+
+  public convenience init(household: Household, engine: SyncEngine) {
+    self.init(
+      household: household,
+      sync: { await engine.sync() },
+      sleeper: TaskSleeper(),
+      network: SystemNetworkMonitor(),
+      activity: ProcessActivity()
+    )
+  }
+
+  init(
+    household: Household,
+    sync: @escaping @Sendable () async -> SyncOutcome,
+    sleeper: any SyncSleeper,
+    network: any NetworkMonitor,
+    activity: any BackgroundActivity
+  ) {
+    self.household = household
+    self.sync = sync
+    self.sleeper = sleeper
+    self.network = network
+    self.activity = activity
+  }
+
+  // What the app shows while sync can't keep up, or nil while it is current.
+  public var notice: SyncNotice? {
+    let waiting =
+      switch pendingEdits {
+      case 0: nil as String?
+      case 1: "1 edit waiting to sync"
+      default: "\(pendingEdits) edits waiting to sync"
+      }
+    switch status {
+    case .current, .updateRequired:
+      return nil
+    case .offline:
+      return SyncNotice(
+        title: "Offline",
+        systemImage: "wifi.slash",
+        detail: waiting ?? "Edits sync when you're back online."
+      )
+    case .unreachable:
+      return SyncNotice(
+        title: "Can't Reach the Server",
+        systemImage: "exclamationmark.icloud",
+        detail: waiting ?? "Groceries keeps trying."
+      )
+    }
+  }
+
+  // Starts following the outbox and the network path, once. The app's first `setActive(true)`
+  // runs the launch sync.
+  public func start() {
+    guard observation == nil else { return }
+    observation = household.observe(
+      Outbox.summary,
+      onError: { [weak self] _ in self?.status = .unreachable },
+      onChange: { [weak self] summary in self?.outboxChanged(summary) }
+    )
+    let stream = network.paths()
+    paths = Task { [weak self] in
+      for await available in stream {
+        self?.pathChanged(available)
+      }
+    }
+  }
+
+  // Stops syncing and following the outbox and network path.
+  public func stop() {
+    observation = nil
+    paths?.cancel()
+    paths = nil
+    timer?.cancel()
+    timer = nil
+  }
+
+  // Syncs at once when the app becomes active, then polls while it stays active.
+  public func setActive(_ active: Bool) {
+    schedule.active = active
+    if active {
+      request(after: .zero)
+    } else {
+      timer?.cancel()
+      timer = nil
+    }
+  }
+
+  // Pushes the outbox as the app goes to the background, with the time iOS allows.
+  public func enterBackground() {
+    setActive(false)
+    guard pendingEdits > 0, !schedule.stopped else { return }
+    let sync = sync
+    let activity = activity
+    background = Task { [weak self] in
+      let outcome = await activity.keepRunning("Groceries sync") { await sync() }
+      self?.apply(outcome)
+    }
+  }
+
+  // Waits for the background push, for tests.
+  func backgroundPush() async {
+    await background?.value
+  }
+
+  // Returns once `count` runs of cycles have ended and scheduled what follows, for tests.
+  func runsEnded(_ count: Int) async {
+    guard endedRuns < count else { return }
+    await withCheckedContinuation { runWaiters.append((count, $0)) }
+  }
+
+  private func outboxChanged(_ summary: Outbox.Summary) {
+    pendingEdits = summary.pendingEdits
+    // The first summary is the outbox as the app found it, which the launch sync pushes.
+    guard let seen = newestEdit else {
+      newestEdit = summary.newest
+      return
+    }
+    guard summary.newest > seen else { return }
+    newestEdit = summary.newest
+    request(after: SyncSchedule.afterEdit)
+  }
+
+  private func pathChanged(_ available: Bool) {
+    let regained = available && !schedule.pathAvailable
+    schedule.pathAvailable = available
+    if regained, schedule.active { request(after: .zero) }
+  }
+
+  // Runs a cycle after `delay`, in place of any cycle waiting to run. One asked for while a cycle
+  // runs follows it.
+  private func request(after delay: Duration) {
+    guard !schedule.stopped else { return }
+    if running {
+      rerun = true
+      return
+    }
+    timer?.cancel()
+    let sleeper = sleeper
+    timer = Task { [weak self] in
+      do {
+        try await sleeper.sleep(for: delay)
+      } catch {
+        // Cancelled, as when another request replaced this one.
+        return
+      }
+      await self?.runCycles()
+    }
+  }
+
+  private func runCycles() async {
+    guard !running else { return }
+    running = true
+    timer = nil
+    var outcome: SyncOutcome
+    repeat {
+      rerun = false
+      outcome = await sync()
+      apply(outcome)
+    } while rerun && !schedule.stopped
+    running = false
+    if let delay = schedule.next(after: outcome) { request(after: delay) }
+    endedRuns += 1
+    let ready = runWaiters.filter { $0.count <= endedRuns }
+    runWaiters.removeAll { $0.count <= endedRuns }
+    for waiter in ready { waiter.continuation.resume() }
+  }
+
+  private func apply(_ outcome: SyncOutcome) {
+    switch outcome {
+    case .synced, .unnamed: status = .current
+    case .offline: status = .offline
+    case .failed: status = .unreachable
+    case .updateRequired:
+      status = .updateRequired
+      schedule.stopped = true
+      timer?.cancel()
+      timer = nil
+    }
+  }
+}
+
+// A line about sync for the app to show: a title, an SF Symbol, and how many edits wait.
+public struct SyncNotice: Equatable, Sendable {
+  public let title: String
+  public let systemImage: String
+  public let detail: String
+}
+
+// The waits between sync cycles.
+struct SyncSchedule: Equatable {
+  static let afterEdit = Duration.milliseconds(500)
+  static let poll = Duration.seconds(3)
+  static let firstBackoff = Duration.seconds(3)
+  static let longestBackoff = Duration.seconds(60)
+
+  var active = false
+  var pathAvailable = true
+  // Failed cycles in a row.
+  var failures = 0
+  // After a 426, nothing syncs until the app is updated.
+  var stopped = false
+
+  // The wait before the next cycle after one came to `outcome`, or nil to wait for something else,
+  // such as an edit, the app becoming active, or a network path.
+  mutating func next(after outcome: SyncOutcome) -> Duration? {
+    switch outcome {
+    case .synced:
+      failures = 0
+      return active ? Self.poll : nil
+    case .unnamed:
+      failures = 0
+      return nil
+    case .offline where !pathAvailable:
+      return nil
+    case .offline, .failed:
+      failures += 1
+      guard active else { return nil }
+      var wait = Self.firstBackoff
+      for _ in 1..<failures where wait < Self.longestBackoff { wait *= 2 }
+      return min(wait, Self.longestBackoff)
+    case .updateRequired:
+      stopped = true
+      return nil
+    }
+  }
+}
+
+// Waits between cycles. Tests resume the waits themselves.
+protocol SyncSleeper: Sendable {
+  func sleep(for duration: Duration) async throws
+}
+
+struct TaskSleeper: SyncSleeper {
+  func sleep(for duration: Duration) async throws {
+    try await Task.sleep(for: duration)
+  }
+}
+
+// Whether the phone has a network path, which the engine waits for while offline.
+public protocol NetworkMonitor: Sendable {
+  // Whether a path is available, now and at each change.
+  func paths() -> AsyncStream<Bool>
+}
+
+public struct SystemNetworkMonitor: NetworkMonitor {
+  public init() {}
+
+  public func paths() -> AsyncStream<Bool> {
+    AsyncStream { continuation in
+      let monitor = NWPathMonitor()
+      monitor.pathUpdateHandler = { path in continuation.yield(path.status == .satisfied) }
+      continuation.onTermination = { _ in monitor.cancel() }
+      monitor.start(queue: DispatchQueue(label: "com.artisanalsoftware.Groceries.network"))
+    }
+  }
+}

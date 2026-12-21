@@ -31,12 +31,12 @@ which needs Swift and fails on any warning, from the compiler, linker, or
 tools. On a Mac with Xcode, it runs every step; elsewhere, such as in GitHub
 Actions on Linux, only the shared package's and the server's tests:
 
-1. The Swift formatting of `ios/`, `shared/`, and `server/`, with
+1. The Swift formatting of `ios/`, `shared/`, `server/`, and `harness/`, with
    `bin/format-swift --check`.
 2. The [shared sync package](#shared-sync-package)'s tests, then the
    [sync server](#sync-server)'s, with `swift test`.
-3. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, with
-   `swift test`.
+3. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, then the
+   [two-phone harness](#two-phone-harness)'s, with `swift test`.
 4. A Release build of the app for the Simulator.
 5. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
    tests, and the UI tests, in an iPhone Simulator that it creates on the
@@ -51,8 +51,8 @@ checks neither formatting, since Xcode's `swift-format` is the reference, nor
 the app, and its `server-binary` job builds the server's
 [static binary](#static-linux-binary) and runs `bin/smoke-server` on it.
 Run `bin/check --full` on a Mac before pushing a change to `server/`, `ios/`,
-`shared/`, or `bin/format-swift`. Project Starter's `ios-app` bundle replaces
-these checks when
+`shared/`, `harness/`, or `bin/format-swift`. Project Starter's `ios-app`
+bundle replaces these checks when
 [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
 adopts it.
 
@@ -119,6 +119,27 @@ is installed. The SDK needs an open-source toolchain, such as the
 `bin/smoke-server` then starts that binary, or one it is given, on a
 temporary data directory and drives registration, photos, a push, a pull, a
 poll, a clean stop, and `rotate-feed` through it.
+
+## Two-phone harness
+
+`harness/` runs two GroceriesKit sync engines, each on its own database,
+against the server's application in process, as the
+[sync design](sync-design.md#two-phone-harness) describes. It needs
+GroceriesKit, so it runs only on the Mac. Run it, or one suite with
+`--filter`, from the repository root:
+
+```sh
+swift test --package-path harness --scratch-path build/harness \
+  --filter MergeTests
+```
+
+To see two Simulators converge, run the [local server](#sync-server) and
+Groceries Dev in two Simulators of your own, as
+[run the Dev app](ios-app.md#run-the-dev-app) shows; Dev syncs with
+`http://localhost:8080`. When another service holds that port, serve on
+another with `GROCERIES_PORT`, and build Dev with
+`GROCERIES_SERVER_URL=http://localhost:<port>` on the `xcodebuild` command
+line.
 
 ## Runtime and toolchain versions
 

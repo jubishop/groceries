@@ -3,11 +3,13 @@
 
 It needs Swift and fails on any warning. Everywhere, such as on Linux in GitHub Actions, it runs the tests of the
 shared sync package and the sync server with swift test. On a Mac with Xcode, it first checks the Swift formatting of
-ios/, shared/, and server/ with bin/format-swift --check, and after the package tests checks the iPhone app in ios/:
+ios/, shared/, server/, and harness/ with bin/format-swift --check, and after the package tests checks the iPhone app in
+ios/:
 
 1. GroceriesKit's tests on the Mac, with swift test.
-2. A Release build for the Simulator.
-3. The Groceries scheme's tests, which run GroceriesKit's tests again, the hosted tests, and the UI tests, in an
+2. The two-phone harness's tests in harness/, with swift test.
+3. A Release build for the Simulator.
+4. The Groceries scheme's tests, which run GroceriesKit's tests again, the hosted tests, and the UI tests, in an
    iPhone Simulator it creates on the newest iOS runtime and deletes afterward. A failed or skipped test fails it.
 
 Logs and result bundles from the last run are in build/check/. See docs/development-workflow.md#checks.
@@ -32,7 +34,7 @@ IOS_BUILD = ROOT / "ios/build"
 MINIMUM_IOS = 27
 # The minutes each step may take before the check stops it, and the seconds for each Simulator or result tool call.
 STEP_MINUTES = {"Formatting": 5, "Shared package tests": 15, "Server tests": 15, "GroceriesKit tests": 30,
-                "Release build": 30, "Simulator tests": 60}
+                "Harness tests": 30, "Release build": 30, "Simulator tests": 60}
 TOOL_SECONDS = 300
 SIMULATOR_NAME = re.compile(r"groceries-check-(\d+)")
 WARNING = re.compile(r"warning:", re.IGNORECASE)
@@ -216,6 +218,7 @@ def lock_checkout():
 def check_ios():
     run("GroceriesKit tests", ["swift", "test", "--package-path", "ios/GroceriesKit",
                                "--scratch-path", str(IOS_BUILD / "GroceriesKit")])
+    run("Harness tests", ["swift", "test", "--package-path", "harness", "--scratch-path", str(BUILD / "harness")])
     release = OUTPUT / "release-build.xcresult"
     run("Release build", [*XCODEBUILD, "-configuration", "Release", "-destination", "generic/platform=iOS Simulator",
                           "-resultBundlePath", str(release), "build"])

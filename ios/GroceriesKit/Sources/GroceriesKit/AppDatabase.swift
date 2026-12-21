@@ -72,6 +72,23 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // Sync's state beside the member ID: whether the member is registered, the pull cursor, and
+    // whether the phone is reconciling after a feed reset. `outbox` holds local writes until a
+    // push reaches the server, numbered by the edit that made them.
+    migrator.registerMigration("sync") { db in
+      try db.execute(
+        sql: """
+          ALTER TABLE "syncState" ADD COLUMN "registered" INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE "syncState" ADD COLUMN "cursor" TEXT;
+          ALTER TABLE "syncState" ADD COLUMN "reconciling" INTEGER NOT NULL DEFAULT 0;
+          CREATE TABLE "outbox" (
+            "seq" INTEGER PRIMARY KEY AUTOINCREMENT,
+            "edit" INTEGER NOT NULL,
+            "record" TEXT NOT NULL
+          );
+          """
+      )
+    }
     // `phoneSettings` holds what only this phone keeps, which never syncs: the store whose view
     // the list shows, or null for All.
     migrator.registerMigration("phoneSettings") { db in

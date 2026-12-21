@@ -40,3 +40,36 @@ struct SyncState: Equatable {
     )
   }
 }
+
+// How far sync has come, which the sync engine keeps in `syncState` beside the member ID: whether
+// the server has registered the member, the pull cursor, and whether the phone is reconciling
+// after a feed reset.
+struct SyncProgress: Equatable {
+  var registered = false
+  // Opaque to the phone; nil before the first pull and while reconciling.
+  var cursor: String?
+  var reconciling = false
+
+  // The progress, or nil before the person enters a name.
+  static func fetch(_ db: Database) throws -> SyncProgress? {
+    guard
+      let row = try Row.fetchOne(
+        db,
+        sql: "SELECT registered, cursor, reconciling FROM syncState WHERE id = 1"
+      )
+    else { return nil }
+    return SyncProgress(
+      registered: row["registered"],
+      cursor: row["cursor"],
+      reconciling: row["reconciling"]
+    )
+  }
+
+  // Saves the progress, keeping the member ID and `latest`.
+  func save(_ db: Database) throws {
+    try db.execute(
+      sql: "UPDATE syncState SET registered = ?, cursor = ?, reconciling = ? WHERE id = 1",
+      arguments: [registered, cursor, reconciling]
+    )
+  }
+}

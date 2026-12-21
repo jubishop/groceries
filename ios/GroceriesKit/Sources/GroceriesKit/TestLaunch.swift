@@ -9,12 +9,16 @@ public struct TestLaunch: Equatable, Sendable {
   public let now: Date?
   // `GROCERIES_SAMPLE_PLACES=1`: search made-up places rather than Apple Maps.
   public let samplePlaces: Bool
+  // `GROCERIES_FAKE_SERVER=<accepting, offline, or update-required>`: sync with an in-process fake
+  // server instead of the network.
+  public let fakeServer: FakeServer?
 
   public init(environment: [String: String], variant: AppConfiguration.Variant) {
     guard variant == .dev else {
       freshData = false
       now = nil
       samplePlaces = false
+      fakeServer = nil
       return
     }
     freshData = environment["GROCERIES_FRESH_DATA"] == "1"
@@ -23,6 +27,11 @@ public struct TestLaunch: Equatable, Sendable {
       now = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
     } else {
       now = nil
+    }
+    if let name = environment["GROCERIES_FAKE_SERVER"] {
+      fakeServer = FakeServer(rawValue: name)
+    } else {
+      fakeServer = nil
     }
   }
 
@@ -33,6 +42,12 @@ public struct TestLaunch: Equatable, Sendable {
 
   public var placeSearch: any PlaceSearch {
     samplePlaces ? SamplePlaceSearch() : MapsPlaceSearch()
+  }
+
+  // The fake server's transport, or the network's.
+  public var transport: any HTTPTransport {
+    guard let fakeServer else { return URLSessionTransport() }
+    return fakeServer.transport
   }
 
   // Opens the app's database in `directory`, emptying it first for fresh data.

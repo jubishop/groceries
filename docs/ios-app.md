@@ -100,19 +100,41 @@ Its `records` migration shapes the database as
   merge. The migration's SQL is frozen, and a test fails when the columns and
   the shared schema drift apart, so a new field needs a new migration.
 - **`syncState`:** one row, made when the person first enters a name, with the
-  member ID and `latest`.
+  member ID and `latest`. The `sync` migration adds whether the server has
+  registered the member, the pull cursor, and whether the phone is
+  reconciling.
+- **`outbox`:** each edit's writes, oldest first, numbered by the edit that
+  made them, until a push reaches the server.
 
 The `phoneSettings` migration adds a one-row table of what only this phone
 keeps and never syncs: the store whose view the list shows, or null for All.
 
 `Household` makes every edit as one user action: one transaction stamps a
-clock from `latest`, merges the action's writes into the record tables, and
-raises `latest`. The outbox, the cursor, and registration arrive with sync,
-which appends each action's writes to the outbox in that transaction. Views
-read through `ValueObservation`, so they follow writes from anywhere,
-sync's included, and apply the sync design's
+clock from `latest`, merges the action's writes into the record tables,
+appends them to the outbox, and raises `latest`. Views read through
+`ValueObservation`, so they follow writes from anywhere, sync's included, and
+apply the sync design's
 [reference and deletion rules](sync-design.md#references-and-deletion) as
 they read.
+
+## Sync
+
+GroceriesKit's `SyncEngine` runs the
+[phone's sync engine](sync-design.md#the-phones-sync-engine) on the database,
+through an `HTTPTransport`: URLSession in the app, and in-process fakes in
+tests. `SyncModel` decides when it runs, as that design's **When** and
+**Failures** say, and what the app shows: a bar below the list while the phone
+is offline or can't reach the server, saying how many edits wait, and the
+required-update screen once the server answers 426. Until Sentry arrives with
+[jubishop/groceries#14](https://github.com/jubishop/groceries/issues/14),
+sync logs its problems instead of reporting them, and photos, which no build
+takes yet, sync with
+[jubishop/groceries#11](https://github.com/jubishop/groceries/issues/11).
+
+Groceries Dev syncs with the [local server](development-workflow.md#sync-server)
+at `http://localhost:8080`, which the Simulator reaches on the Mac. The
+[two-phone harness](development-workflow.md#two-phone-harness) tests two
+engines against the server in process.
 
 ## Checks
 
@@ -133,10 +155,13 @@ swift test --package-path ios/GroceriesKit \
 
 UI tests launch Groceries Dev with environment settings that only Dev reads:
 `GROCERIES_FRESH_DATA=1` empties its database first, as at first launch,
-`GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch, and
-`GROCERIES_SAMPLE_PLACES=1`, which every UI test sets, has store address
-searches find two made-up places instead of asking Apple Maps. GroceriesKit's
-tests use a fake search too, so no automated test reaches Apple Maps itself.
+and `GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch.
+`GROCERIES_SAMPLE_PLACES=1` has store address searches find two made-up places
+instead of asking Apple Maps. `GROCERIES_FAKE_SERVER` syncs with an in-process
+fake server instead of the network: `accepting`, which takes every edit,
+`offline`, or `update-required`, which answers 426. Every UI test sets the
+last two, so none needs a server or Apple Maps. GroceriesKit's tests use a
+fake search too, so no automated test reaches Apple Maps itself.
 
 In the Simulator, name the target and suite with `-only-testing`, such as
 `GroceriesKitTests/AppConfigurationTests`, `GroceriesAppTests`, or
@@ -188,12 +213,12 @@ than an SF Symbol, since Apple's SF Symbols license excludes app icons.
 
 ## Formatting
 
-`bin/format-swift` formats every Swift file under `ios/` and `shared/` with
-the `swift-format` in Xcode and the rules in `ios/.swift-format`, which match
-Screenr's and PodHaven's. `bin/format-swift --check` changes no files: it
-reports differences, and rule violations that formatting can't fix, so run it
-after formatting. The app target's build phase runs it, so either fails the
-build before Swift compiles.
+`bin/format-swift` formats every Swift file under `ios/`, `shared/`,
+`server/`, and `harness/` with the `swift-format` in Xcode and the rules in
+`ios/.swift-format`, which match Screenr's and PodHaven's.
+`bin/format-swift --check` changes no files: it reports differences, and rule
+violations that formatting can't fix, so run it after formatting. The app
+target's build phase runs it, so either fails the build before Swift compiles.
 
 ## Toolchain notes
 

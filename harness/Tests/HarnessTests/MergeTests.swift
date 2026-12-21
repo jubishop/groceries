@@ -1,0 +1,346 @@
+import Foundation
+import GroceriesSync
+import Testing
+
+@testable import GroceriesKit
+
+// Both phones edit while offline, then sync: each row of the sync design's merge outcomes, which
+// hold whichever phone pushes first.
+struct MergeTests {
+  @Test func offlineEditsOnBothPhonesMerge() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.link.goOffline()
+      ben.link.goOffline()
+      ann.time.set(10)
+      let eggs = try ann.add("Eggs")
+      _ = try ann.household.editItem(milk, name: "Milk", note: "2%")
+      ben.time.set(11)
+      try ben.household.add("Bread")
+      try ben.household.setInCart(milk, true)
+      #expect(await ann.sync() == .offline)
+      #expect(await ben.sync() == .offline)
+      #expect(try ann.pendingEdits == 2)
+      #expect(try ben.pendingEdits == 2)
+
+      ann.link.reconnect()
+      ben.link.reconnect()
+      try await converge(ann, ben, on: server)
+      #expect(try ben.entries() == (["Eggs", "Bread"], ["Milk"]))
+      #expect(try ben.visible().inCart.first?.note == "2%")
+      #expect(try ben.visible().onList.first?.id == eggs)
+    }
+  }
+
+  @Test(arguments: [false, true])
+  func theLaterWriteOfAFieldWins(laterPushesFirst: Bool) async throws {
+    try await withMilk { server, ann, ben, milk in
+      // Ben's edits are later.
+      ann.time.set(10)
+      _ = try ann.household.editItem(milk, name: "Milk", note: "Ann's")
+      try ann.household.setInCart(milk, false)
+      ben.time.set(20)
+      _ = try ben.household.editItem(milk, name: "Milk", note: "Ben's")
+      try ben.household.setInCart(milk, true)
+      let (first, second) = laterPushesFirst ? (ben, ann) : (ann, ben)
+      try await converge(first, second, on: server)
+      #expect(try ann.entries() == ([], ["Milk"]))
+      #expect(try ann.visible().inCart.first?.note == "Ben's")
+    }
+  }
+
+  @Test func checkingAndEditingOneItemKeepsBoth() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(10)
+      try ann.household.setInCart(milk, true)
+      ben.time.set(11)
+      #expect(try ben.household.editItem(milk, name: "MILK", note: "2%") == .saved(milk))
+      try await converge(ann, ben, on: server)
+      #expect(try ann.entries() == ([], ["MILK"]))
+      #expect(try ann.visible().inCart.first?.note == "2%")
+    }
+  }
+
+  @Test func theSameItemAddedOnBothPhonesIsOneItem() async throws {
+    try await withPhones { server, ann, ben in
+      try await server.session([ann, ben]) {
+        ann.link.goOffline()
+        ben.link.goOffline()
+        ann.time.set(10)
+        try ann.household.add("Milk")
+        ben.time.set(11)
+        try ben.household.add(" milk ")
+        ann.link.reconnect()
+        ben.link.reconnect()
+        try await converge(ann, ben, on: server)
+        let contents = try ann.visible()
+        #expect(contents.remembered.count == 1)
+        #expect(contents.onList.count == 1)
+        // Credited to the later add.
+        #expect(contents.onList.first?.addedBy == "Ben")
+        // Between two first-seen guesses at the name, the higher member ID's wins.
+        let winner = try ann.member.uuidString > ben.member.uuidString ? "Milk" : "milk"
+        #expect(contents.onList.first?.name == winner)
+      }
+    }
+  }
+
+  @Test func aNoteEditedDuringAForgetStaysForgotten() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(10)
+      try ann.household.forgetItem(milk)
+      ben.time.set(11)
+      _ = try ben.household.editItem(milk, name: "Milk", note: "2%")
+      try await converge(ann, ben, on: server)
+      #expect(try ann.visible().remembered.isEmpty)
+      let item = try #require(try ann.record(.item, milk))
+      #expect(item.deleted)
+      #expect(item.string(.note) == "2%")
+      #expect(try ann.entries() == ([], []))
+    }
+  }
+
+  @Test func anAddLaterThanAForgetBringsTheItemBack() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(5)
+      _ = try ann.household.editItem(milk, name: "Milk", note: "2%")
+      try ann.household.setInCart(milk, true)
+      try await converge(ann, ben, on: server)
+
+      ann.time.set(10)
+      try ann.household.forgetItem(milk)
+      ben.time.set(11)
+      #expect(try ben.household.add("Milk") == .added(milk))
+      try await converge(ann, ben, on: server)
+      #expect(try ann.entries() == (["Milk"], []))
+      #expect(try ann.visible().onList.first?.note == "2%")
+      #expect(try ann.visible().onList.first?.addedBy == "Ben")
+    }
+  }
+
+  @Test func anUncheckAfterClearCartStaysCleared() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(5)
+      try ann.household.setInCart(milk, true)
+      try await converge(ann, ben, on: server)
+
+      ann.time.set(10)
+      try ann.household.clearCart([milk])
+      ben.time.set(11)
+      try ben.household.setInCart(milk, false)
+      try await converge(ann, ben, on: server)
+      #expect(try ann.entries() == ([], []))
+      #expect(try ann.remembered(milk)?.placement == .remembered)
+      let purchases = try #require(try ben.history(of: milk)).purchases
+      #expect(purchases.map(\.boughtBy) == ["Ann"])
+    }
+  }
+
+  @Test func bothClearingTheSameCartedEntryRecordsOnePurchase() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(5)
+      try ann.household.setInCart(milk, true)
+      try await converge(ann, ben, on: server)
+
+      ann.link.goOffline()
+      ben.link.goOffline()
+      ann.time.set(10)
+      try ann.household.clearCart([milk])
+      ben.time.set(11)
+      try ben.household.clearCart([milk])
+      ann.link.reconnect()
+      ben.link.reconnect()
+      try await converge(ann, ben, on: server)
+      #expect(try ann.entries() == ([], []))
+      // Credited to whoever moved it into the cart, at the time they did.
+      let purchases = try #require(try ben.history(of: milk)).purchases
+      #expect(purchases.map(\.boughtBy) == ["Ann"])
+      #expect(purchases.map(\.boughtAt) == [PhoneTime.start.addingTimeInterval(5)])
+      #expect(try ann.remembered(milk)?.timesBought == 1)
+    }
+  }
+
+  @Test func aStoresAddressChangedOnBothPhonesKeepsTheLaterWithItsCoordinates() async throws {
+    try await withMilk { server, ann, ben, _ in
+      let costco = try ann.addStore("Costco")
+      try await converge(ann, ben, on: server)
+
+      ann.time.set(10)
+      try ann.write { edit in
+        edit.write(
+          .store,
+          costco,
+          [.address: .string("1 Main St"), .latitude: .number(37.5), .longitude: .number(-122.25)]
+        )
+      }
+      ben.time.set(11)
+      try ben.write { edit in
+        edit.write(
+          .store,
+          costco,
+          [.address: .string("2 Oak Ave"), .latitude: .number(38.5), .longitude: .number(-121.25)]
+        )
+      }
+      try await converge(ann, ben, on: server)
+      let store = try #require(try ann.record(.store, costco))
+      #expect(store.string(.address) == "2 Oak Ave")
+      #expect(store.value(.latitude) == .number(38.5))
+      #expect(store.value(.longitude) == .number(-121.25))
+    }
+  }
+
+  @Test func theSameStoreNameOnBothPhonesMakesTwoStores() async throws {
+    try await withPhones { server, ann, ben in
+      try await server.session([ann, ben]) {
+        ann.link.goOffline()
+        let first = try ann.addStore("Costco")
+        ben.time.set(5)
+        let second = try ben.addStore("Costco")
+        ann.link.reconnect()
+        try await converge(ann, ben, on: server)
+        #expect(first != second)
+        let stores = try ann.records().filter { $0.type == .store }
+        #expect(stores.map { $0.string(.name) } == ["Costco", "Costco"])
+      }
+    }
+  }
+}
+
+// Forgetting an item or deleting a store on one phone while the other uses it.
+struct DeletionRaceTests {
+  @Test(arguments: [false, true])
+  func anItemForgottenWhileTheOtherPhoneCartsItStaysForgotten(forgetterPushesFirst: Bool)
+    async throws
+  {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(10)
+      try ann.household.forgetItem(milk)
+      ben.time.set(11)
+      try ben.household.setInCart(milk, true)
+      let (first, second) = forgetterPushesFirst ? (ann, ben) : (ben, ann)
+      try await converge(first, second, on: server)
+      // The entry names a forgotten item, so it counts as deleted.
+      #expect(try ann.entries() == ([], []))
+      #expect(try ann.visible().remembered.isEmpty)
+      #expect(try ann.record(.entry, milk)?.bool(.checked) == true)
+    }
+  }
+
+  @Test func anItemForgottenWhileTheOtherPhoneRenamesItMovesToTheNewName() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(10)
+      let oatMilk = RecordID.item(name: "Oat Milk")
+      #expect(try ann.household.editItem(milk, name: "Oat Milk", note: "") == .saved(oatMilk))
+      ben.time.set(11)
+      try ben.household.forgetItem(milk)
+      try await converge(ann, ben, on: server)
+      // The forget lands on the item the rename left behind.
+      #expect(try ben.entries() == (["Oat Milk"], []))
+      #expect(try ben.visible().remembered.map(\.id) == [oatMilk])
+      #expect(try ben.record(.item, milk)?.deleted == true)
+    }
+  }
+
+  @Test func aStoreDeletedWhileTheOtherPhoneMarksAnItemWithItIsIgnored() async throws {
+    try await withMilk { server, ann, ben, milk in
+      let costco = try ann.addStore("Costco")
+      try await converge(ann, ben, on: server)
+
+      ann.time.set(10)
+      try ann.write { edit in edit.write(.store, costco, [.deleted: .bool(true)]) }
+      ben.time.set(11)
+      try ben.write { edit in edit.write(.item, milk, [.stores: .idSet([costco])]) }
+      try await converge(ann, ben, on: server)
+      // The item names a deleted store, which readers leave out of its stores.
+      #expect(try ann.record(.store, costco)?.deleted == true)
+      #expect(try ann.record(.item, milk)?.ids(.stores) == [costco])
+      #expect(try ann.entries() == (["Milk"], []))
+    }
+  }
+}
+
+// Purchase history as phones record it: Clear cart's purchases reach the other phone, and an
+// item's history follows it through a rename, a forget, and adding its name again.
+struct HistoryTests {
+  @Test func purchasesFollowTheItemAcrossPhones() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(5)
+      try ann.household.setInCart(milk, true)
+      ann.time.set(6)
+      try ann.household.clearCart([milk])
+      try await converge(ann, ben, on: server)
+      let bought = try #require(try ben.remembered(milk)?.lastPurchase)
+      #expect(bought.boughtBy == "Ann")
+      #expect(bought.boughtAt == PhoneTime.start.addingTimeInterval(5))
+
+      // Ben renames the item, which carries its purchases to the new name.
+      ben.time.set(20)
+      let oatMilk = RecordID.item(name: "Oat Milk")
+      #expect(try ben.household.editItem(milk, name: "Oat Milk", note: "") == .saved(oatMilk))
+      try await converge(ann, ben, on: server)
+      #expect(try ann.history(of: oatMilk)?.purchases == [bought])
+      #expect(try ann.history(of: milk) == nil)
+
+      // Ann forgets it, and Ben adds it again, which brings its history back.
+      ann.time.set(30)
+      try ann.household.forgetItem(oatMilk)
+      try await converge(ann, ben, on: server)
+      #expect(try ben.visible().remembered.isEmpty)
+      ben.time.set(40)
+      try ben.household.add("Oat Milk")
+      // The name renamed away counts its purchases from before the rename too.
+      ben.time.set(41)
+      try ben.household.add("Milk")
+      try await converge(ann, ben, on: server)
+      #expect(try ann.entries() == (["Oat Milk", "Milk"], []))
+      #expect(try ann.history(of: oatMilk)?.purchases == [bought])
+      #expect(try ann.history(of: milk)?.purchases == [bought])
+    }
+  }
+
+  @Test func purchasesOnBothPhonesCountInOneHistory() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(5)
+      try ann.household.setInCart(milk, true)
+      try ann.household.clearCart([milk])
+      try await converge(ann, ben, on: server)
+
+      ben.time.set(20)
+      try ben.household.add("Milk")
+      try ben.household.setInCart(milk, true)
+      try ben.household.clearCart([milk])
+      try await converge(ann, ben, on: server)
+      let purchases = try #require(try ann.history(of: milk)).purchases
+      #expect(purchases.map(\.boughtBy) == ["Ben", "Ann"])
+      #expect(try ann.remembered(milk)?.timesBought == 2)
+    }
+  }
+}
+
+// Runs `body` while the server runs, after both phones have synced Milk on the list, added by Ann.
+// Phones sync only when a test says, so edits made before `converge` are concurrent.
+func withMilk(
+  _ body: @Sendable (TestServer, TestPhone, TestPhone, UUID) async throws -> Void
+) async throws {
+  try await withPhones { server, ann, ben in
+    try await server.session([ann, ben]) {
+      let milk = try ann.add("Milk")
+      try await converge(ann, ben, on: server)
+      try await body(server, ann, ben, milk)
+    }
+  }
+}
+
+extension TestPhone {
+  // Adds a store, as the store screens will, and returns its ID.
+  func addStore(_ name: String) throws -> UUID {
+    let id = UUID()
+    try write { edit in
+      edit.write(
+        .store,
+        id,
+        [.name: .string(name), .includesItemsWithoutStores: .bool(true), .deleted: .bool(false)]
+      )
+    }
+    return id
+  }
+}
