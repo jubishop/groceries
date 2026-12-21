@@ -81,6 +81,22 @@ struct PhotoTests {
     }
   }
 
+  // Backups copy the photos directory and fail while it is missing, so it exists before any
+  // photo arrives.
+  @Test func startingMakesThePhotosDirectory() async throws {
+    let server = try TestServer()
+    try await server.run { _ in
+      do {
+        let attributes = try FileManager.default.attributesOfItem(
+          atPath: server.photosDirectory.path
+        )
+        #expect(attributes[.type] as? FileAttributeType == .typeDirectory)
+      } catch {
+        Issue.record("The server made no photos directory: \(error)")
+      }
+    }
+  }
+
   @Test func missingPhotosAreNotFound() async throws {
     try await withServer { client in
       let phone = Phone(client: client)

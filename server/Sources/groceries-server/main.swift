@@ -12,8 +12,8 @@ let usage = """
     GROCERIES_DATA_DIRECTORY     Required. Holds groceries.sqlite and photos/.
     GROCERIES_APP_KEY            Required to serve. The key every request must send.
     GROCERIES_IOS_MINIMUM_BUILD  The oldest iPhone build served; unset or empty serves every build.
-    GROCERIES_HOST               The address to listen on; 127.0.0.1 by default.
-    GROCERIES_PORT               The port to listen on; 8080 by default.
+    HOST                         The address to listen on; 127.0.0.1 by default.
+    PORT                         The port to listen on; 8080 by default.
     SENTRY_DSN                   Where failures are reported; unset reports none.
     SENTRY_ENVIRONMENT           The reports' environment; production by default.
 
@@ -95,8 +95,8 @@ do {
     photosDirectory: data.appending(path: "photos").path,
     appKey: arguments.isEmpty ? try required("GROCERIES_APP_KEY") : "",
     minimumBuild: try wholeNumber("GROCERIES_IOS_MINIMUM_BUILD"),
-    host: setting("GROCERIES_HOST") ?? "127.0.0.1",
-    port: try wholeNumber("GROCERIES_PORT") ?? 8080,
+    host: setting("HOST") ?? "127.0.0.1",
+    port: try wholeNumber("PORT") ?? 8080,
     reporter: failures
   )
 } catch {
