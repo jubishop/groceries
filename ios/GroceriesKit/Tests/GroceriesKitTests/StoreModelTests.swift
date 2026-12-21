@@ -247,6 +247,43 @@ struct StoreModelTests {
     }
   }
 
+  // The notice that the view leaves an item out goes once that stops being true, as when the
+  // person marks the item with the store or its entry moves to the cart.
+  @Test(.timeLimit(.minutes(1))) func theOutsideViewNoticeGoesOnceItIsNoLongerTrue() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      try household.setName("Alex")
+      let market = try household.addStore("Market", includesItemsWithoutStores: false)
+      let bakery = try household.addStore("Bakery")
+      try household.add("Bread", stores: [bakery])
+      try household.add("Rolls", stores: [bakery])
+      try household.showStore(market)
+      let model = ListModel(household: household)
+      model.start()
+      model.draft = "Bread"
+      model.add()
+      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      // A change that leaves the item outside the view keeps the notice.
+      try household.add("Milk", viewing: market)
+      await until { model.contents?.onList.map(\.name) == ["Milk"] }
+      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      let details = ItemDetailsModel(household: household, itemID: RecordID.item(name: "Bread"))
+      details.stores.insert(market)
+      details.save()
+      await until { model.contents?.onList.count == 2 }
+      #expect(model.notice == nil)
+
+      model.draft = "Rolls"
+      model.add()
+      #expect(model.notice == .outsideView("Rolls", store: "Market"))
+      try household.setInCart(RecordID.item(name: "Rolls"), true)
+      await until {
+        model.contents?.remembered.first { $0.name == "Rolls" }?.placement == .inCart
+      }
+      #expect(model.notice == nil)
+    }
+  }
+
   // The details form starts a new item with the viewed store and a remembered one with its own,
   // follows the name until the person changes the stores, and adds what it shows.
   @Test func detailsShowTheStoresTheyAdd() throws {
@@ -316,6 +353,13 @@ struct StoreModelTests {
       details.save()
       #expect(try household.record(.item, milk)?.ids(.stores) == [bakery])
     }
+  }
+}
+
+extension ListModel {
+  var contents: ListContents? {
+    guard case .shown(let contents) = state else { return nil }
+    return contents
   }
 }
 

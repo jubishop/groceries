@@ -46,8 +46,17 @@ public final class ListModel {
     observation = household.observe(
       Household.contents,
       onError: { [weak self] error in self?.failure = error.localizedDescription },
-      onChange: { [weak self] contents in self?.state = .shown(contents) }
+      onChange: { [weak self] contents in self?.update(contents) }
     )
+  }
+
+  // Shows new contents. A notice that the view leaves an item out goes once that stops being true,
+  // as when the person marks the item with the store.
+  private func update(_ contents: ListContents) {
+    state = .shown(contents)
+    if case .outsideView(let name, _) = notice {
+      notice = outsideView(RecordID.item(name: name))
+    }
   }
 
   // The store whose view the list shows, or nil for All.
@@ -132,13 +141,13 @@ public final class ListModel {
     }
   }
 
-  // Says so when the store whose view the list shows leaves out the entry just added, or
-  // already there.
+  // Says so when the store whose view the list shows leaves out an item on the list, such as one
+  // just added.
   private func outsideView(_ id: UUID) -> Notice? {
     do {
       let contents = try household.read(Household.contents)
       guard let store = contents.store, !contents.onList.contains(where: { $0.id == id }),
-        let item = contents.remembered.first(where: { $0.id == id })
+        let item = contents.remembered.first(where: { $0.id == id }), item.placement == .onList
       else { return nil }
       return .outsideView(item.name, store: store.name)
     } catch {
