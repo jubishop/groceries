@@ -42,11 +42,26 @@ Each command's and helper's `--help` gives its contract.
    label.
 3. Give the repository a GitHub environment named `sentry` that accepts only
    the default branch, holding a `SENTRY_AUTH_TOKEN` secret that can read and
-   update the projects' issues and read the organization's projects.
+   update the projects' issues, list the organization's projects, and read
+   each project's settings: the scopes `event:read`, `event:write`,
+   `org:read`, and `project:read`.
 4. Link `.claude/skills` to `../.agents/skills` so Claude Code finds the
    skills, and install and authenticate the `sentry` CLI
    (<https://cli.sentry.dev>) where people triage.
-5. Optionally write `docs/sentry-triage.md`, which the skills read for the
+5. Turn off Sentry's AI feedback spam detection, on by default, in each
+   listed project, with a login that can change the project's settings:
+
+   ```sh
+   sentry api projects/ORG/PROJECT/ -X PUT --silent \
+     -d '{"options": {"sentry:feedback_ai_spam_detection": false}}'
+   ```
+
+   It archives feedback it judges spam on arrival, and the intake and
+   `bin/snfeedback` read only unresolved feedback, so a report it misjudged
+   would go untracked. The intake still tracks what it finds, then fails,
+   naming each project that has detection on. Real spam gets a tracking
+   issue, which triage closes.
+6. Optionally write `docs/sentry-triage.md`, which the skills read for the
    project's own triage knowledge: how a release maps to a commit, what its
    attachments and logs hold and how to read them, other evidence such as a
    server's journal, tags worth distributing, known test reports and
