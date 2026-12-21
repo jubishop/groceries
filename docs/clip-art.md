@@ -50,8 +50,9 @@ hosted CI check the set.
 them; and lists the `items`, grouped in the categories' order and sorted by
 key within each. Each item has:
 
-- `key`: lowercase kebab case, naming its drawing. Items store it, so keep it
-  once a build ships it.
+- `key`: the name in lowercase kebab case without accents, such as
+  `jalapenos` for `Jalapeños`, naming its drawing. Items store it, so keep it
+  once a build ships it, even if the name changes.
 - `name`: the display name, as a shopping list writes it, in sentence case:
   plural for what is bought several at a time, such as `Apples`, and singular
   otherwise, such as `Milk`.

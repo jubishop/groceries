@@ -18,19 +18,19 @@
   ],
   "items": [
     {
-      "key": "apple",
+      "key": "apples",
       "name": "Apples",
       "category": "produce",
       "synonyms": ["apple", "gala", "fuji", "honeycrisp", "granny smith", "pink lady", "red delicious"]
     },
     {
-      "key": "apricot",
+      "key": "apricots",
       "name": "Apricots",
       "category": "produce",
       "synonyms": ["apricot"]
     },
     {
-      "key": "artichoke",
+      "key": "artichokes",
       "name": "Artichokes",
       "category": "produce",
       "synonyms": ["artichoke", "artichoke hearts"]
@@ -48,13 +48,13 @@
       "synonyms": ["asparagus spears"]
     },
     {
-      "key": "avocado",
+      "key": "avocados",
       "name": "Avocados",
       "category": "produce",
       "synonyms": ["avocado", "hass avocado"]
     },
     {
-      "key": "banana",
+      "key": "bananas",
       "name": "Bananas",
       "category": "produce",
       "synonyms": ["banana", "banana bunch"]
@@ -78,7 +78,7 @@
       "synonyms": ["beet", "beetroot", "golden beets"]
     },
     {
-      "key": "bell-pepper",
+      "key": "bell-peppers",
       "name": "Bell peppers",
       "category": "produce",
       "synonyms": ["bell pepper", "red pepper", "green pepper", "yellow pepper", "sweet pepper", "capsicum"]
@@ -132,7 +132,7 @@
       "synonyms": ["melon", "muskmelon", "rockmelon"]
     },
     {
-      "key": "carrot",
+      "key": "carrots",
       "name": "Carrots",
       "category": "produce",
       "synonyms": ["carrot", "baby carrots", "carrot sticks"]
@@ -162,7 +162,7 @@
       "synonyms": ["cherry tomato", "grape tomatoes"]
     },
     {
-      "key": "chili-pepper",
+      "key": "chili-peppers",
       "name": "Chili peppers",
       "category": "produce",
       "synonyms": ["chili pepper", "chile", "chilies", "red chili", "thai chili", "hot peppers", "habanero", "serrano"]
@@ -180,13 +180,13 @@
       "synonyms": ["coriander", "fresh cilantro"]
     },
     {
-      "key": "clementine",
+      "key": "clementines",
       "name": "Clementines",
       "category": "produce",
       "synonyms": ["clementine", "mandarin", "mandarins", "tangerine", "tangerines", "satsuma"]
     },
     {
-      "key": "coconut",
+      "key": "coconuts",
       "name": "Coconuts",
       "category": "produce",
       "synonyms": ["coconut", "young coconut"]
@@ -204,7 +204,7 @@
       "synonyms": ["cranberry", "fresh cranberries"]
     },
     {
-      "key": "cucumber",
+      "key": "cucumbers",
       "name": "Cucumbers",
       "category": "produce",
       "synonyms": ["cucumber", "english cucumber", "persian cucumbers"]
@@ -282,7 +282,7 @@
       "synonyms": ["green onion", "scallions", "spring onions"]
     },
     {
-      "key": "guava",
+      "key": "guavas",
       "name": "Guavas",
       "category": "produce",
       "synonyms": ["guava"]
@@ -294,7 +294,7 @@
       "synonyms": ["honeydew melon"]
     },
     {
-      "key": "jalapeno",
+      "key": "jalapenos",
       "name": "Jalapeños",
       "category": "produce",
       "synonyms": ["jalapeno", "jalapenos", "jalapeño"]
@@ -306,19 +306,19 @@
       "synonyms": ["curly kale", "lacinato kale", "tuscan kale"]
     },
     {
-      "key": "kiwi",
+      "key": "kiwis",
       "name": "Kiwis",
       "category": "produce",
       "synonyms": ["kiwi", "kiwifruit", "kiwi fruit"]
     },
     {
-      "key": "leek",
+      "key": "leeks",
       "name": "Leeks",
       "category": "produce",
       "synonyms": ["leek"]
     },
     {
-      "key": "lemon",
+      "key": "lemons",
       "name": "Lemons",
       "category": "produce",
       "synonyms": ["lemon", "meyer lemons"]
@@ -330,19 +330,19 @@
       "synonyms": ["romaine", "iceberg lettuce", "butter lettuce", "head of lettuce", "romaine hearts"]
     },
     {
-      "key": "lime",
+      "key": "limes",
       "name": "Limes",
       "category": "produce",
       "synonyms": ["lime", "key limes"]
     },
     {
-      "key": "lychee",
+      "key": "lychees",
       "name": "Lychees",
       "category": "produce",
       "synonyms": ["lychee", "litchi"]
     },
     {
-      "key": "mango",
+      "key": "mangoes",
       "name": "Mangoes",
       "category": "produce",
       "synonyms": ["mango", "mangos"]
@@ -360,7 +360,7 @@
       "synonyms": ["mushroom", "button mushrooms", "cremini", "portobello", "shiitake"]
     },
     {
-      "key": "nectarine",
+      "key": "nectarines",
       "name": "Nectarines",
       "category": "produce",
       "synonyms": ["nectarine"]
@@ -372,19 +372,19 @@
       "synonyms": ["okra pods"]
     },
     {
-      "key": "onion",
+      "key": "onions",
       "name": "Onions",
       "category": "produce",
       "synonyms": ["onion", "yellow onion", "white onion", "sweet onion"]
     },
     {
-      "key": "orange",
+      "key": "oranges",
       "name": "Oranges",
       "category": "produce",
       "synonyms": ["orange", "navel oranges", "blood oranges", "cara cara"]
     },
     {
-      "key": "papaya",
+      "key": "papayas",
       "name": "Papayas",
       "category": "produce",
       "synonyms": ["papaya"]
@@ -396,7 +396,7 @@
       "synonyms": ["flat leaf parsley", "italian parsley", "curly parsley"]
     },
     {
-      "key": "parsnip",
+      "key": "parsnips",
       "name": "Parsnips",
       "category": "produce",
       "synonyms": ["parsnip"]
@@ -408,19 +408,19 @@
       "synonyms": ["passionfruit", "maracuya"]
     },
     {
-      "key": "peach",
+      "key": "peaches",
       "name": "Peaches",
       "category": "produce",
       "synonyms": ["peach", "white peaches"]
     },
     {
-      "key": "pear",
+      "key": "pears",
       "name": "Pears",
       "category": "produce",
       "synonyms": ["pear", "bartlett", "bosc", "anjou"]
     },
     {
-      "key": "persimmon",
+      "key": "persimmons",
       "name": "Persimmons",
       "category": "produce",
       "synonyms": ["persimmon", "fuyu", "hachiya"]
@@ -432,37 +432,37 @@
       "synonyms": ["pineapples"]
     },
     {
-      "key": "plantain",
+      "key": "plantains",
       "name": "Plantains",
       "category": "produce",
       "synonyms": ["plantain", "green plantains"]
     },
     {
-      "key": "plum",
+      "key": "plums",
       "name": "Plums",
       "category": "produce",
       "synonyms": ["plum", "pluots"]
     },
     {
-      "key": "pomegranate",
+      "key": "pomegranates",
       "name": "Pomegranates",
       "category": "produce",
       "synonyms": ["pomegranate", "pomegranate seeds", "pomegranate arils"]
     },
     {
-      "key": "potato",
+      "key": "potatoes",
       "name": "Potatoes",
       "category": "produce",
       "synonyms": ["potato", "russet potatoes", "yukon gold", "red potatoes", "baking potatoes"]
     },
     {
-      "key": "pumpkin",
+      "key": "pumpkins",
       "name": "Pumpkins",
       "category": "produce",
       "synonyms": ["pumpkin", "pie pumpkin"]
     },
     {
-      "key": "radish",
+      "key": "radishes",
       "name": "Radishes",
       "category": "produce",
       "synonyms": ["radish", "daikon"]
@@ -474,7 +474,7 @@
       "synonyms": ["raspberry"]
     },
     {
-      "key": "red-onion",
+      "key": "red-onions",
       "name": "Red onions",
       "category": "produce",
       "synonyms": ["red onion", "purple onion"]
@@ -504,7 +504,7 @@
       "synonyms": ["bagged salad", "spring mix", "mixed greens", "salad greens", "salad kit"]
     },
     {
-      "key": "shallot",
+      "key": "shallots",
       "name": "Shallots",
       "category": "produce",
       "synonyms": ["shallot"]
@@ -534,7 +534,7 @@
       "synonyms": ["strawberry"]
     },
     {
-      "key": "sweet-potato",
+      "key": "sweet-potatoes",
       "name": "Sweet potatoes",
       "category": "produce",
       "synonyms": ["sweet potato", "yams", "yam"]
@@ -558,13 +558,13 @@
       "synonyms": ["firm tofu", "silken tofu", "bean curd", "tempeh"]
     },
     {
-      "key": "tomato",
+      "key": "tomatoes",
       "name": "Tomatoes",
       "category": "produce",
       "synonyms": ["tomato", "roma tomatoes", "vine tomatoes", "heirloom tomatoes", "beefsteak tomatoes"]
     },
     {
-      "key": "turnip",
+      "key": "turnips",
       "name": "Turnips",
       "category": "produce",
       "synonyms": ["turnip", "rutabaga"]
@@ -774,7 +774,7 @@
       "synonyms": ["bagel", "everything bagels", "plain bagels"]
     },
     {
-      "key": "baguette",
+      "key": "baguettes",
       "name": "Baguettes",
       "category": "bakery",
       "synonyms": ["baguette", "french bread", "french loaf"]
@@ -810,7 +810,7 @@
       "synonyms": ["cinnamon roll", "cinnamon buns", "sticky buns"]
     },
     {
-      "key": "croissant",
+      "key": "croissants",
       "name": "Croissants",
       "category": "bakery",
       "synonyms": ["croissant", "pastry", "pastries"]
@@ -1800,7 +1800,7 @@
       "synonyms": ["ice cream cones", "gelato", "frozen yogurt", "vanilla ice cream", "strawberry ice cream", "sorbet"]
     },
     {
-      "key": "ice-cream-sandwich",
+      "key": "ice-cream-sandwiches",
       "name": "Ice cream sandwiches",
       "category": "frozen",
       "synonyms": ["ice cream sandwich", "ice cream bars"]
@@ -1872,7 +1872,7 @@
       "synonyms": ["cranberry cocktail", "cran juice"]
     },
     {
-      "key": "energy-drink",
+      "key": "energy-drinks",
       "name": "Energy drinks",
       "category": "drinks",
       "synonyms": ["energy drink"]
@@ -1926,7 +1926,7 @@
       "synonyms": ["oj", "juice", "fresh orange juice"]
     },
     {
-      "key": "protein-shake",
+      "key": "protein-shakes",
       "name": "Protein shakes",
       "category": "drinks",
       "synonyms": ["protein shake", "meal replacement shake", "nutrition drink"]
@@ -1938,7 +1938,7 @@
       "synonyms": ["wine", "cabernet", "merlot", "pinot noir"]
     },
     {
-      "key": "smoothie",
+      "key": "smoothies",
       "name": "Smoothies",
       "category": "drinks",
       "synonyms": ["smoothie", "fruit smoothie"]
@@ -1956,7 +1956,7 @@
       "synonyms": ["seltzer", "club soda", "mineral water", "tonic water", "carbonated water"]
     },
     {
-      "key": "sports-drink",
+      "key": "sports-drinks",
       "name": "Sports drinks",
       "category": "drinks",
       "synonyms": ["sports drink", "electrolyte drink"]
@@ -2220,7 +2220,7 @@
       "synonyms": ["tampons", "pads", "sanitary pads", "panty liners", "period products"]
     },
     {
-      "key": "hairbrush",
+      "key": "hairbrushes",
       "name": "Hairbrushes",
       "category": "personal-care",
       "synonyms": ["hairbrush", "hair brush", "comb"]
@@ -2304,7 +2304,7 @@
       "synonyms": ["facial tissues", "tissue box", "kleenex"]
     },
     {
-      "key": "toothbrush",
+      "key": "toothbrushes",
       "name": "Toothbrushes",
       "category": "personal-care",
       "synonyms": ["toothbrush", "toothbrush heads"]
@@ -2322,7 +2322,7 @@
       "synonyms": ["multivitamin", "supplements", "vitamin c", "vitamin d", "fish oil"]
     },
     {
-      "key": "baby-bottle",
+      "key": "baby-bottles",
       "name": "Baby bottles",
       "category": "baby",
       "synonyms": ["baby bottle", "bottle nipples", "sippy cup"]
@@ -2352,7 +2352,7 @@
       "synonyms": ["diaper", "nappies", "pull ups", "training pants"]
     },
     {
-      "key": "pacifier",
+      "key": "pacifiers",
       "name": "Pacifiers",
       "category": "baby",
       "synonyms": ["pacifier", "binky", "dummy", "soother"]
@@ -2400,7 +2400,7 @@
       "synonyms": ["bouquet", "roses", "tulips", "flower bouquet"]
     },
     {
-      "key": "greeting-card",
+      "key": "greeting-cards",
       "name": "Greeting cards",
       "category": "other",
       "synonyms": ["greeting card", "birthday card", "card", "cards", "gift card"]
