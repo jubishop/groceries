@@ -1,26 +1,32 @@
 import GroceriesKit
 import SwiftUI
 
-// The household's list: an add field with suggestions from what the household remembers and a
-// details button, the entries on the list, and a collapsed In Cart group at the bottom with Clear
-// Cart.
+// The household's list, in All or one store's view, which a menu picks and the title names: an add
+// field with suggestions from what the household remembers and a details button, the entries on
+// the list, and a collapsed In Cart group at the bottom with Clear Cart.
 struct ListView: View {
   @State private var model: ListModel
   @State private var cartExpanded = false
   @FocusState private var adding: Bool
+  // Shows a screen above the list.
+  private let open: (Destination) -> Void
 
-  init(household: Household) {
+  init(household: Household, open: @escaping (Destination) -> Void) {
     _model = State(initialValue: ListModel(household: household))
+    self.open = open
   }
 
   var body: some View {
     content
-      .navigationTitle("Groceries")
+      .navigationTitle(model.store?.name ?? "Groceries")
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           NavigationLink(value: Destination.settings) {
             Label("Settings", systemImage: "gearshape")
           }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+          storeMenu
         }
         ToolbarItem(placement: .topBarTrailing) {
           NavigationLink(value: Destination.rememberedItems) {
@@ -74,6 +80,25 @@ struct ListView: View {
     }
   }
 
+  // Picks All or a store's view, and opens the Stores screen.
+  private var storeMenu: some View {
+    Menu {
+      if case .shown(let contents) = model.state {
+        Picker("View", selection: Binding(get: { model.store }, set: { model.show($0) })) {
+          Text("All").tag(Store?.none)
+          ForEach(contents.stores) { store in
+            Text(store.name).tag(Store?.some(store))
+          }
+        }
+        .pickerStyle(.inline)
+      }
+      Button("Edit Stores", systemImage: "pencil") { open(.stores) }
+    } label: {
+      Label("Store", systemImage: "storefront")
+    }
+    .accessibilityValue(model.store?.name ?? "All")
+  }
+
   private var addSection: some View {
     Section {
       HStack {
@@ -103,9 +128,15 @@ struct ListView: View {
         .accessibilityLabel("Add \(item.name)")
       }
     } footer: {
-      if case .alreadyOnList(let name) = model.notice {
+      switch model.notice {
+      case .alreadyOnList(let name):
         Text("\(name) is already on the list.")
           .foregroundStyle(.muted)
+      case .outsideView(let name, let store):
+        Text("\(name) is on the list but isn't marked for \(store).")
+          .foregroundStyle(.muted)
+      case nil:
+        EmptyView()
       }
     }
   }
@@ -166,7 +197,7 @@ private struct EntryRow: View {
   }
 }
 
-// The details form for adding an item: its name and note.
+// The details form for adding an item: its name, note, and stores.
 private struct AddItemView: View {
   @Bindable var model: AddItemModel
   @Environment(\.dismiss) private var dismiss
@@ -178,6 +209,7 @@ private struct AddItemView: View {
           .submitLabel(.done)
         TextField("Note", text: $model.note, axis: .vertical)
       }
+      StoreToggles(stores: model.allStores, selection: $model.stores)
     }
     .navigationTitle("New Item")
     .navigationBarTitleDisplayMode(.inline)

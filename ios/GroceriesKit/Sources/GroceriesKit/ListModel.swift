@@ -3,8 +3,9 @@ import GRDB
 import GroceriesSync
 import Observation
 
-// The household's list: its entries and cart, adding items by name with suggestions from what the
-// household remembers or through a details form, checking entries off, and Clear cart.
+// The household's list: its entries and cart in All or one store's view, adding items by name with
+// suggestions from what the household remembers or through a details form, checking entries off,
+// and Clear cart.
 @MainActor
 @Observable
 public final class ListModel {
@@ -16,6 +17,8 @@ public final class ListModel {
   public enum Notice: Equatable {
     // Adding an item already on the list, unchecked, didn't add it again.
     case alreadyOnList(String)
+    // The item is on the list, but the store whose view the list shows leaves it out.
+    case outsideView(String, store: String)
   }
 
   // The most suggestions the add field shows.
@@ -47,6 +50,18 @@ public final class ListModel {
     )
   }
 
+  // The store whose view the list shows, or nil for All.
+  public var store: Store? {
+    guard case .shown(let contents) = state else { return nil }
+    return contents.store
+  }
+
+  // Shows the list in a store's view, or in All for nil, which clears a notice about the last view.
+  public func show(_ store: Store?) {
+    notice = nil
+    perform { try household.showStore(store?.id) }
+  }
+
   public var canAdd: Bool {
     SyncLimits.itemName.contains(Names.trimmed(draft).count)
   }
@@ -70,7 +85,7 @@ public final class ListModel {
   public func add() {
     guard canAdd else { return }
     do {
-      finishAdding(try household.add(draft))
+      finishAdding(try household.add(draft, viewing: store?.id))
     } catch {
       failure = error.localizedDescription
     }
@@ -78,7 +93,7 @@ public final class ListModel {
 
   public func add(_ suggestion: RememberedItem) {
     do {
-      finishAdding(try household.add(suggestion.name))
+      finishAdding(try household.add(suggestion.name, viewing: store?.id))
     } catch {
       failure = error.localizedDescription
     }
@@ -86,7 +101,8 @@ public final class ListModel {
 
   // Opens the details form for the draft, which adds the item with its details.
   public func openDetails() {
-    details = AddItemModel(household: household, name: draft) { [weak self] outcome in
+    details = AddItemModel(household: household, name: draft, viewing: store) {
+      [weak self] outcome in
       self?.details = nil
       self?.finishAdding(outcome)
     }
@@ -110,8 +126,22 @@ public final class ListModel {
   private func finishAdding(_ outcome: AddOutcome) {
     draft = ""
     switch outcome {
-    case .added: notice = nil
+    case .added(let id): notice = outsideView(id)
     case .alreadyOnList(let name): notice = .alreadyOnList(name)
+    }
+  }
+
+  // Says so when the store whose view the list shows leaves out the entry just added.
+  private func outsideView(_ id: UUID) -> Notice? {
+    do {
+      let contents = try household.read(Household.contents)
+      guard let store = contents.store, !contents.onList.contains(where: { $0.id == id }),
+        let item = contents.remembered.first(where: { $0.id == id })
+      else { return nil }
+      return .outsideView(item.name, store: store.name)
+    } catch {
+      failure = error.localizedDescription
+      return nil
     }
   }
 
@@ -124,9 +154,10 @@ public final class ListModel {
   }
 }
 
-// The details form for adding an item: its name and note. A name the household remembers shows
-// its note, which the add changes only when the person edits it. Until then the note follows the
-// name, so the form always shows the note the add keeps.
+// The details form for adding an item: its name, note, and stores. A name the household remembers
+// shows its note and stores, which the add changes only when the person edits them. Until then they
+// follow the name, so the form always shows what the add keeps. An item the household doesn't
+// remember starts with no note, and in a store's view, with that store.
 @MainActor
 @Observable
 public final class AddItemModel: Identifiable {
@@ -134,25 +165,42 @@ public final class AddItemModel: Identifiable {
     didSet { if name != oldValue { followName() } }
   }
   public var note: String
+  // The stores that carry the item.
+  public var stores: Set<UUID>
+  // The household's stores, by name.
+  public let allStores: [Store]
   public var failure: String?
   private let household: Household
-  // The note of the item the name names, or "" when the household doesn't remember it.
-  private var rememberedNote: String
+  // The store whose view the list shows, or nil for All.
+  private let viewed: Store?
+  // What the add keeps unless the person edits it: the remembered item's note and stores, or for
+  // any other name, no note and the viewed store.
+  private var kept: Details
   private let onAdd: @MainActor (AddOutcome) -> Void
 
-  init(household: Household, name: String, onAdd: @escaping @MainActor (AddOutcome) -> Void) {
+  init(
+    household: Household,
+    name: String,
+    viewing viewed: Store?,
+    onAdd: @escaping @MainActor (AddOutcome) -> Void
+  ) {
     self.household = household
     self.name = name
+    self.viewed = viewed
     self.onAdd = onAdd
-    var rememberedNote = ""
+    var allStores: [Store] = []
+    var kept = Details(note: "", stores: [])
     var failure: String?
     do {
-      rememberedNote = try Self.rememberedNote(of: name, in: household)
+      allStores = try household.read(Household.stores)
+      kept = try Self.kept(name, viewing: viewed, in: household)
     } catch {
       failure = error.localizedDescription
     }
-    self.rememberedNote = rememberedNote
-    note = rememberedNote
+    self.allStores = allStores
+    self.kept = kept
+    note = kept.note
+    stores = kept.stores
     self.failure = failure
   }
 
@@ -164,31 +212,53 @@ public final class AddItemModel: Identifiable {
   public func add() {
     guard canAdd else { return }
     do {
-      onAdd(try household.add(name, note: note == rememberedNote ? nil : note))
+      onAdd(
+        try household.add(
+          name,
+          note: note == kept.note ? nil : note,
+          stores: stores == kept.stores ? nil : stores,
+          viewing: viewed?.id
+        )
+      )
     } catch {
       failure = error.localizedDescription
     }
   }
 
-  // Reads the new name's remembered note, and shows it while the person hasn't edited the note.
+  // Reads what the add keeps for the new name, and shows it where the person hasn't edited it.
   private func followName() {
     do {
-      let remembered = try Self.rememberedNote(of: name, in: household)
-      if note == rememberedNote { note = remembered }
-      rememberedNote = remembered
+      let new = try Self.kept(name, viewing: viewed, in: household)
+      if note == kept.note { note = new.note }
+      if stores == kept.stores { stores = new.stores }
+      kept = new
     } catch {
       failure = error.localizedDescription
     }
   }
 
-  private static func rememberedNote(of name: String, in household: Household) throws -> String {
-    guard !Names.trimmed(name).isEmpty else { return "" }
+  private struct Details {
+    let note: String
+    let stores: Set<UUID>
+  }
+
+  private static func kept(
+    _ name: String,
+    viewing viewed: Store?,
+    in household: Household
+  ) throws -> Details {
+    var fresh = Details(note: "", stores: [])
+    if let viewed { fresh = Details(note: "", stores: [viewed.id]) }
+    guard !Names.trimmed(name).isEmpty else { return fresh }
     let id = RecordID.item(name: name)
     return try household.read { db in
       guard let item = try RecordColumns.fetch(.item, id: id, in: db), !item.deleted else {
-        return ""
+        return fresh
       }
-      return item.string(.note)
+      return Details(
+        note: item.string(.note),
+        stores: Household.effectiveStores(of: item, among: try Household.stores(db))
+      )
     }
   }
 }

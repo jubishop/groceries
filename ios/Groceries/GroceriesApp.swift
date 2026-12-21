@@ -19,7 +19,8 @@ struct GroceriesApp: App {
     do {
       let directory = URL.applicationSupportDirectory.appending(path: "Database")
       let database = try test.openDatabase(in: directory)
-      launch = .ready(AppModel(household: Household(database: database, time: test.time)))
+      let household = Household(database: database, time: test.time)
+      launch = .ready(AppModel(household: household, placeSearch: test.placeSearch))
     } catch {
       launch = .failed(error.localizedDescription)
     }

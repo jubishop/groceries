@@ -102,6 +102,9 @@ Its `records` migration shapes the database as
 - **`syncState`:** one row, made when the person first enters a name, with the
   member ID and `latest`.
 
+The `phoneSettings` migration adds a one-row table of what only this phone
+keeps and never syncs: the store whose view the list shows, or null for All.
+
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables, and
 raises `latest`. The outbox, the cursor, and registration arrive with sync,
@@ -129,8 +132,11 @@ swift test --package-path ios/GroceriesKit \
 ```
 
 UI tests launch Groceries Dev with environment settings that only Dev reads:
-`GROCERIES_FRESH_DATA=1` empties its database first, as at first launch, and
-`GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch.
+`GROCERIES_FRESH_DATA=1` empties its database first, as at first launch,
+`GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch, and
+`GROCERIES_SAMPLE_PLACES=1`, which every UI test sets, has store address
+searches find two made-up places instead of asking Apple Maps. GroceriesKit's
+tests use a fake search too, so no automated test reaches Apple Maps itself.
 
 In the Simulator, name the target and suite with `-only-testing`, such as
 `GroceriesKitTests/AppConfigurationTests`, `GroceriesAppTests`, or
@@ -202,6 +208,12 @@ build before Swift compiles.
   `SUPPORTED_PLATFORMS` stops `xcodebuild` from finding any device
   destination, even for Release builds, so Dev stays a Simulator variant by
   use only.
+- **Clipped-text audit:** in the iOS 27 Simulator, `performGroceriesAudit()`
+  flags a text field as possibly clipped when its placeholder can't fit on one
+  line at the largest text size, even while the field holds a short value, so
+  placeholders stay short, such as "Search" with a footer that explains it.
+  It also flags an icon beside a destructive title as long as "Delete Store",
+  so such buttons show their title alone, as Clear Cart does.
 - **Keyboard deadlock:** iOS 26 and 27 can deadlock an app that brings its
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's

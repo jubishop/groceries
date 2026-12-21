@@ -19,6 +19,11 @@ extension SyncRecord {
     return number
   }
 
+  func number(_ field: FieldName) -> Double? {
+    guard case .number(let number) = value(field) else { return nil }
+    return number
+  }
+
   func id(_ field: FieldName) -> UUID? {
     guard case .id(let id) = value(field) else { return nil }
     return id

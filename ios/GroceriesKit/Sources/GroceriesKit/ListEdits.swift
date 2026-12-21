@@ -22,11 +22,18 @@ public enum ItemEditOutcome: Equatable, Sendable {
 }
 
 extension Household {
-  // Adds an item to the list by name, and sets its note when one is given. An item the household
-  // remembers keeps its note, photo, and stores; one it has forgotten starts fresh; and one it has
-  // never seen is written as a guess that never overwrites an edit another phone made to it.
+  // Adds an item to the list by name, and sets its note and stores when they are given. An item the
+  // household remembers keeps its note, photo, and stores; one it has forgotten starts fresh; and
+  // one it has never seen is written as a guess that never overwrites an edit another phone made to
+  // it. Added in the view of the store `viewed`, an item the household doesn't remember is marked
+  // with that store unless its stores are given.
   @discardableResult
-  public func add(_ text: String, note noteText: String? = nil) throws -> AddOutcome {
+  public func add(
+    _ text: String,
+    note noteText: String? = nil,
+    stores chosen: Set<UUID>? = nil,
+    viewing viewed: UUID? = nil
+  ) throws -> AddOutcome {
     let name = try Self.itemName(text)
     var note: String?
     if let noteText { note = try Self.itemNote(noteText) }
@@ -35,8 +42,13 @@ extension Household {
       let item = try edit.fetch(.item, id)
       let entry = try edit.fetch(.entry, id)
       let live = item?.deleted == false
+      // The stores the item has before this add, as the add's fresh start leaves them.
+      let current = live ? Set(item?.ids(.stores) ?? []) : []
+      var stores: Set<UUID>?
+      if let chosen { stores = try Self.storesToWrite(chosen, for: live ? item : nil, in: edit.db) }
       if live, let item, let entry, !entry.deleted, !entry.bool(.checked) {
         if let note, note != item.string(.note) { edit.write(.item, id, [.note: .string(note)]) }
+        if let stores, stores != current { edit.write(.item, id, [.stores: .idSet(stores)]) }
         return .alreadyOnList(name: item.string(.name))
       }
       if item == nil {
@@ -48,9 +60,15 @@ extension Household {
           [.name: .string(name), .stores: .ids([]), .note: .string(""), .photo: .null]
         )
       }
-      // A later write of the note in this action replaces the fresh start's.
+      // A later write of the note or stores in this action replaces the fresh start's.
       if let note, note != (live ? item?.string(.note) ?? "" : "") {
         edit.write(.item, id, [.note: .string(note)])
+      }
+      if let stores {
+        if stores != current { edit.write(.item, id, [.stores: .idSet(stores)]) }
+      } else if !live, let viewed, let store = try edit.fetch(.store, viewed), !store.deleted {
+        // For an item never seen, the store is a guess like its name.
+        edit.write(.item, id, [.stores: .idSet([viewed])], clock: item == nil ? edit.zero : nil)
       }
       edit.write(.item, id, [.deleted: .bool(false)])
       edit.write(
@@ -101,25 +119,32 @@ extension Household {
     }
   }
 
-  // Saves a remembered item's name and note. A new name that matches the old regardless of case
-  // and surrounding whitespace keeps the item; any other moves the item's fields, and its entry
-  // when it has one, to the new name's item, which keeps the old IDs so their purchases stay its
-  // own. When that item is already remembered, the move replaces its fields, so it waits for
-  // `merging`.
+  // Saves a remembered item's name and note, and its stores when they are given. A new name that
+  // matches the old regardless of case and surrounding whitespace keeps the item; any other moves
+  // the item's fields, and its entry when it has one, to the new name's item, which keeps the old
+  // IDs so their purchases stay its own. When that item is already remembered, the move replaces
+  // its fields, so it waits for `merging`.
   public func editItem(
     _ id: UUID,
     name text: String,
     note noteText: String,
+    stores chosen: Set<UUID>? = nil,
     merging: Bool = false
   ) throws -> ItemEditOutcome {
     let name = try Self.itemName(text)
     let note = try Self.itemNote(noteText)
     return try edit { edit in
       guard let item = try edit.fetch(.item, id), !item.deleted else { throw Failure.missing }
+      var stores: FieldValue?
+      if let chosen {
+        let written = try Self.storesToWrite(chosen, for: item, in: edit.db)
+        if written != Set(item.ids(.stores)) { stores = .idSet(written) }
+      }
       let newID = RecordID.item(name: name)
       if newID == id {
         if item.string(.name) != name { edit.write(.item, id, [.name: .string(name)]) }
         if item.string(.note) != note { edit.write(.item, id, [.note: .string(note)]) }
+        if let stores { edit.write(.item, id, [.stores: stores]) }
         return .saved(id)
       }
       let target = try edit.fetch(.item, newID)
@@ -133,7 +158,7 @@ extension Household {
         .item,
         newID,
         [
-          .name: .string(name), .stores: item.value(.stores), .note: .string(note),
+          .name: .string(name), .stores: stores ?? item.value(.stores), .note: .string(note),
           .photo: item.value(.photo), .formerIDs: .idSet(formerIDs), .deleted: .bool(false),
         ]
       )

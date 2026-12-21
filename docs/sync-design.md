@@ -183,8 +183,9 @@ package owns it, and its tests show the same results on macOS and Linux.
   item's `name` with the zero clock, and `deleted: false` with a real clock.
   If another phone already has the item, a name written there with a real
   clock, as by an edit, wins, and the note, stores, and photo, which a
-  creation leaves absent, are untouched. A note given with the add is the
-  person's edit, so it takes a real clock.
+  creation leaves absent, are untouched. A note or stores given with the add
+  are the person's edit, so they take a real clock. Added in a store's view,
+  the item's stores holding that store are a guess too, at the zero clock.
   Between two first-seen guesses the higher member ID wins, even when one was
   made long before the other.
 - **Adding:** an add, unless the item is already on the list unchecked,
@@ -192,9 +193,10 @@ package owns it, and its tests show the same results on macOS and Linux.
   `checked: false`, `addedBy`, and `addedAt`, so an add later than a forget
   brings the item back.
 - **Forgetting and adding again:** forgetting deletes the item and its entry.
-  A phone that adds a name it holds as forgotten starts fresh: it writes the
-  item's name, empty stores and note, and no photo, with a real clock. It
-  keeps `formerIDs`, and purchases outlive the item, so its history returns.
+  A phone that adds a name it holds as forgotten starts fresh: with a real
+  clock, it writes the item's name, an empty note, no photo, and empty stores,
+  or in a store's view, stores holding that store. It keeps `formerIDs`, and
+  purchases outlive the item, so its history returns.
 - **Renaming:** a rename that keeps the normalized name only writes `name`.
   One that changes it moves the item: the phone writes the new name's item
   with that name, `deleted: false`, the old item's stores, note, and photo,
