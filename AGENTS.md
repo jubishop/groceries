@@ -44,7 +44,8 @@ household, offline-first, with a sync server on the VPS `bishop`. Read the
   `shared/`, and `harness/` follow the app's [Swift](ios/AGENTS.md#swift) and
   [test](ios/AGENTS.md#tests) rules.
 - **Commands:** `bin/build-server` and `bin/smoke-server` build the server's
-  static Linux binary and serve the API from it. Record new commands here and
+  static Linux binary and serve the API from it, and `bin/check-clip-art`
+  checks the [clip art](docs/clip-art.md) set. Record new commands here and
   in the [development workflow](docs/development-workflow.md), which describes
   each one.
 - **Mac checks:** hosted CI runs `bin/check --full` on Linux, where

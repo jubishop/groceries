@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="peel" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+    <g id="banana">
+      <path d="M196 64 C 218 168 130 232 44 174 C 112 188 176 148 178 66 Z" fill="url(#peel)" stroke="#B9820F" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M186 80 C 190 140 150 184 84 186" fill="none" stroke="#D99A14" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+      <path d="M44 174 C 50 172 58 175 62 180 C 56 184 48 182 44 174 Z" fill="#6B4423" stroke="#6B4423" stroke-width="5" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <g transform="translate(19 13)">
+    <use href="#banana" transform="rotate(28 190 62)"/>
+    <use href="#banana" transform="rotate(14 190 62)"/>
+    <use href="#banana"/>
+    <path d="M178 70 L 192 40 C 196 32 210 34 210 44 L 198 72 Z" fill="#8E9B3A" stroke="#5E6A22" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+</svg>

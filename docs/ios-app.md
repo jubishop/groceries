@@ -23,6 +23,7 @@ Simulator runtime, which `xcodebuild -downloadPlatform iOS` installs.
 | `ios/GroceriesUITests/` | XCUITest UI tests. |
 | `ios/GroceriesKit/` | A local Swift package of the app's logic: `Sources/GroceriesKit` and `Tests/GroceriesKitTests`. |
 | `ios/Icons/` | The script that draws the [app icons](#app-icons). |
+| `ios/ClipArt/` | The items' [clip art](clip-art.md): its catalog, drawings, and contact sheet script. |
 | `ios/build/` | Build output. Git ignores it. |
 
 `Groceries/`, `GroceriesAppTests/`, and `GroceriesUITests/` are synchronized

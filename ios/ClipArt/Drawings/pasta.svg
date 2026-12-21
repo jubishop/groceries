@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="dough" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FCE3A6"/>
+      <stop offset="1" stop-color="#EDBE62"/>
+    </linearGradient>
+    <g id="penne">
+      <path d="M-62 -20 L 46 -20 L 64 20 L -44 20 Z" fill="url(#dough)" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+      <g fill="none" stroke="#B07F30" stroke-width="3" stroke-linecap="round" opacity="0.5">
+        <path d="M-48 -8 L 54 -8"/>
+        <path d="M-44 4 L 58 4"/>
+      </g>
+      <ellipse cx="-53" cy="0" rx="7" ry="20" transform="rotate(-24 -53 0)" fill="#C9963E" stroke="#B07F30" stroke-width="4"/>
+    </g>
+  </defs>
+  <g transform="translate(5 -3)">
+    <use href="#penne" transform="translate(150 70) rotate(-20) scale(0.9)"/>
+    <use href="#penne" transform="translate(132 196) rotate(-14) scale(0.95)"/>
+    <g transform="translate(124 130) rotate(-12)">
+      <path d="M0 -10 C 18 -40 50 -48 76 -40 L 76 40 C 50 48 18 40 0 10 C -18 40 -50 48 -76 40 L -76 -40 C -50 -48 -18 -40 0 -10 Z" fill="url(#dough)" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M76 -40 L 84 -30 L 76 -20 L 84 -10 L 76 0 L 84 10 L 76 20 L 84 30 L 76 40 M-76 -40 L -84 -30 L -76 -20 L -84 -10 L -76 0 L -84 10 L -76 20 L -84 30 L -76 40" fill="none" stroke="#B07F30" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+      <g fill="none" stroke="#B07F30" stroke-width="3" stroke-linecap="round" opacity="0.5">
+        <path d="M16 -12 C 36 -26 54 -30 70 -28"/>
+        <path d="M16 12 C 36 26 54 30 70 28"/>
+        <path d="M-16 -12 C -36 -26 -54 -30 -70 -28"/>
+        <path d="M-16 12 C -36 26 -54 30 -70 28"/>
+      </g>
+      <rect x="-12" y="-20" width="24" height="40" rx="10" fill="#EDBE62" stroke="#B07F30" stroke-width="5"/>
+      <path d="M-6 -10 L 6 -10 M-6 0 L 6 0 M-6 10 L 6 10" stroke="#B07F30" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+      <path d="M-62 -30 C -48 -34 -36 -32 -26 -26" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </g>
+</svg>

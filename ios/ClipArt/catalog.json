@@ -1,0 +1,148 @@
+{
+  "fallback": "grocery-bag",
+  "categories": [
+    {"key": "produce", "name": "Produce"},
+    {"key": "dairy-and-eggs", "name": "Dairy and eggs"},
+    {"key": "bakery", "name": "Bakery"},
+    {"key": "meat-and-seafood", "name": "Meat and seafood"},
+    {"key": "pantry", "name": "Pantry"},
+    {"key": "frozen", "name": "Frozen"},
+    {"key": "drinks", "name": "Drinks"},
+    {"key": "household", "name": "Household"},
+    {"key": "other", "name": "Other"}
+  ],
+  "items": [
+    {
+      "key": "apple",
+      "name": "Apples",
+      "category": "produce",
+      "synonyms": ["apple", "gala", "fuji", "honeycrisp", "granny smith", "pink lady", "red delicious"]
+    },
+    {
+      "key": "banana",
+      "name": "Bananas",
+      "category": "produce",
+      "synonyms": ["banana", "banana bunch"]
+    },
+    {
+      "key": "broccoli",
+      "name": "Broccoli",
+      "category": "produce",
+      "synonyms": ["broccoli crowns", "broccoli florets", "broccolini"]
+    },
+    {
+      "key": "carrot",
+      "name": "Carrots",
+      "category": "produce",
+      "synonyms": ["carrot", "baby carrots", "carrot sticks"]
+    },
+    {
+      "key": "cheese",
+      "name": "Cheese",
+      "category": "dairy-and-eggs",
+      "synonyms": ["cheddar", "swiss cheese", "gouda", "jack cheese", "cheese block", "sliced cheese"]
+    },
+    {
+      "key": "eggs",
+      "name": "Eggs",
+      "category": "dairy-and-eggs",
+      "synonyms": ["egg", "dozen eggs", "egg carton", "free range eggs", "brown eggs"]
+    },
+    {
+      "key": "milk",
+      "name": "Milk",
+      "category": "dairy-and-eggs",
+      "synonyms": ["whole milk", "2% milk", "skim milk", "low fat milk", "milk carton"]
+    },
+    {
+      "key": "bread",
+      "name": "Bread",
+      "category": "bakery",
+      "synonyms": ["loaf", "loaf of bread", "sourdough", "white bread", "wheat bread", "whole wheat bread", "rye bread"]
+    },
+    {
+      "key": "croissant",
+      "name": "Croissants",
+      "category": "bakery",
+      "synonyms": ["croissant", "pastry", "pastries"]
+    },
+    {
+      "key": "chicken",
+      "name": "Chicken",
+      "category": "meat-and-seafood",
+      "synonyms": ["chicken legs", "drumsticks", "chicken thighs", "chicken breast", "chicken wings", "whole chicken"]
+    },
+    {
+      "key": "salmon",
+      "name": "Salmon",
+      "category": "meat-and-seafood",
+      "synonyms": ["salmon fillet", "salmon fillets", "fish fillet"]
+    },
+    {
+      "key": "steak",
+      "name": "Steak",
+      "category": "meat-and-seafood",
+      "synonyms": ["steaks", "beef", "ribeye", "sirloin", "strip steak", "filet mignon", "t-bone"]
+    },
+    {
+      "key": "canned-tomatoes",
+      "name": "Canned tomatoes",
+      "category": "pantry",
+      "synonyms": ["canned tomato", "can of tomatoes", "diced tomatoes", "crushed tomatoes", "whole peeled tomatoes", "tomato sauce"]
+    },
+    {
+      "key": "olive-oil",
+      "name": "Olive oil",
+      "category": "pantry",
+      "synonyms": ["extra virgin olive oil", "evoo", "cooking oil"]
+    },
+    {
+      "key": "pasta",
+      "name": "Pasta",
+      "category": "pantry",
+      "synonyms": ["penne", "farfalle", "bow ties", "macaroni", "rigatoni", "noodles"]
+    },
+    {
+      "key": "frozen-peas",
+      "name": "Frozen peas",
+      "category": "frozen",
+      "synonyms": ["peas", "green peas", "frozen vegetables", "frozen veggies"]
+    },
+    {
+      "key": "ice-cream",
+      "name": "Ice cream",
+      "category": "frozen",
+      "synonyms": ["ice cream cones", "gelato", "frozen yogurt", "vanilla ice cream", "strawberry ice cream"]
+    },
+    {
+      "key": "coffee",
+      "name": "Coffee",
+      "category": "drinks",
+      "synonyms": ["coffee beans", "ground coffee", "whole bean coffee", "espresso", "decaf"]
+    },
+    {
+      "key": "orange-juice",
+      "name": "Orange juice",
+      "category": "drinks",
+      "synonyms": ["oj", "juice", "fresh orange juice"]
+    },
+    {
+      "key": "dish-soap",
+      "name": "Dish soap",
+      "category": "household",
+      "synonyms": ["dishwashing liquid", "dish detergent", "dish liquid", "washing up liquid"]
+    },
+    {
+      "key": "toilet-paper",
+      "name": "Toilet paper",
+      "category": "household",
+      "synonyms": ["tp", "toilet tissue", "bath tissue", "toilet roll"]
+    },
+    {
+      "key": "grocery-bag",
+      "name": "Grocery bag",
+      "category": "other",
+      "synonyms": ["groceries", "shopping bag", "paper bag", "bag"]
+    }
+  ]
+}

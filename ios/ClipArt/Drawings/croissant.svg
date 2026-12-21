@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pastry" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#F6C06A"/>
+      <stop offset="1" stop-color="#D38A2E"/>
+    </linearGradient>
+    <clipPath id="middle"><ellipse cx="128" cy="122" rx="42" ry="60"/></clipPath>
+  </defs>
+  <g transform="translate(9.4 9) scale(0.93)">
+    <g fill="url(#pastry)" stroke="#8F5718" stroke-width="5" stroke-linejoin="round">
+      <ellipse cx="44" cy="168" rx="18" ry="32" transform="rotate(40 44 168)"/>
+      <ellipse cx="212" cy="168" rx="18" ry="32" transform="rotate(-40 212 168)"/>
+      <ellipse cx="78" cy="136" rx="30" ry="46" transform="rotate(28 78 136)"/>
+      <ellipse cx="178" cy="136" rx="30" ry="46" transform="rotate(-28 178 136)"/>
+      <ellipse cx="128" cy="122" rx="42" ry="60"/>
+    </g>
+    <g clip-path="url(#middle)" fill="none" stroke="#8F5718" stroke-width="4" stroke-linecap="round" opacity="0.55">
+      <path d="M84 100 C 108 92 136 78 160 64"/>
+      <path d="M84 134 C 112 124 144 104 172 84"/>
+      <path d="M90 166 C 118 156 146 138 172 118"/>
+    </g>
+    <g clip-path="url(#middle)" fill="#8F5718" opacity="0.25">
+      <ellipse cx="150" cy="140" rx="34" ry="62"/>
+    </g>
+    <path d="M104 80 C 112 70 124 66 132 66" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>
