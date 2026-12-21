@@ -316,6 +316,85 @@ struct HistoryTests {
   }
 }
 
+// Renames racing other edits on the two phones: every purchase counts once in the history of the
+// item it belongs to.
+struct RenameRaceTests {
+  // Each phone renames a different item to one new name, and each links its own old item to it,
+  // so the new item counts both old items' purchases.
+  @Test func twoRenamesIntoOneNameKeepBothHistories() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(5)
+      try ann.household.setInCart(milk, true)
+      try ann.household.clearCart([milk])
+      ann.time.set(6)
+      let cream = try ann.add("Cream")
+      try ann.household.setInCart(cream, true)
+      try ann.household.clearCart([cream])
+      try await converge(ann, ben, on: server)
+
+      let dairy = RecordID.item(name: "Dairy")
+      ann.time.set(10)
+      #expect(try ann.household.editItem(milk, name: "Dairy", note: "") == .saved(dairy))
+      ben.time.set(11)
+      #expect(try ben.household.editItem(cream, name: "Dairy", note: "") == .saved(dairy))
+      try await converge(ann, ben, on: server)
+      #expect(try ann.visible().remembered.map(\.name) == ["Dairy"])
+      let purchases = try #require(try ben.history(of: dairy)).purchases
+      #expect(purchases.map(\.boughtAt) == [6, 5].map { PhoneTime.start.addingTimeInterval($0) })
+      #expect(try ann.remembered(dairy)?.timesBought == 2)
+    }
+  }
+
+  // One phone renames an item in the cart while the other clears the cart. The moved entry stays
+  // in the cart, and clearing it again records the same buy under the new name, which counts once.
+  @Test func aRenameRacingClearCartCountsThePurchaseOnce() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(5)
+      try ann.household.setInCart(milk, true)
+      try await converge(ann, ben, on: server)
+
+      let oatMilk = RecordID.item(name: "Oat Milk")
+      ann.time.set(10)
+      #expect(try ann.household.editItem(milk, name: "Oat Milk", note: "") == .saved(oatMilk))
+      ben.time.set(11)
+      try ben.household.clearCart([milk])
+      try await converge(ann, ben, on: server)
+      #expect(try ben.entries() == ([], ["Oat Milk"]))
+
+      ben.time.set(20)
+      try ben.household.clearCart([oatMilk])
+      try await converge(ann, ben, on: server)
+      #expect(try ann.entries() == ([], []))
+      let purchases = try #require(try ann.history(of: oatMilk)).purchases
+      #expect(purchases.map(\.boughtBy) == ["Ann"])
+      #expect(purchases.map(\.boughtAt) == [PhoneTime.start.addingTimeInterval(5)])
+      #expect(try ben.remembered(oatMilk)?.timesBought == 1)
+    }
+  }
+
+  // Each phone renames the same item to a different name. Both new items stay, and the later
+  // rename's link wins, so only its item counts the old item's purchases.
+  @Test func oneItemRenamedToTwoNamesCountsItsPurchasesInTheLater() async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(5)
+      try ann.household.setInCart(milk, true)
+      try ann.household.clearCart([milk])
+      try await converge(ann, ben, on: server)
+
+      let oatMilk = RecordID.item(name: "Oat Milk")
+      let soyMilk = RecordID.item(name: "Soy Milk")
+      ann.time.set(10)
+      #expect(try ann.household.editItem(milk, name: "Oat Milk", note: "") == .saved(oatMilk))
+      ben.time.set(11)
+      #expect(try ben.household.editItem(milk, name: "Soy Milk", note: "") == .saved(soyMilk))
+      try await converge(ann, ben, on: server)
+      #expect(try ann.visible().remembered.map(\.name) == ["Oat Milk", "Soy Milk"])
+      #expect(try ann.remembered(oatMilk)?.timesBought == 0)
+      #expect(try ann.remembered(soyMilk)?.timesBought == 1)
+    }
+  }
+}
+
 // Runs `body` while the server runs, after both phones have synced Milk on the list, added by Ann.
 // Phones sync only when a test says, so edits made before `converge` are concurrent.
 func withMilk(
