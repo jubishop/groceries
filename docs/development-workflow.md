@@ -194,9 +194,9 @@ runuser -u groceries -- env GROCERIES_DATA_DIRECTORY=/var/lib/groceries \
   /opt/groceries/current/groceries-server rotate-feed
 ```
 
-It prints the feed's new ID. Without it, a phone whose cursor is short of the
-restored `head` silently skips the writes that reuse sequence numbers it
-already passed.
+It prints the feed's new ID. Without it, a phone that pulled past the
+restored `head` gets 410 only until new writes pass its cursor, and then
+silently skips the writes that reuse sequence numbers it already passed.
 
 ## Project Starter
 
