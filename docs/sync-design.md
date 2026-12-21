@@ -133,8 +133,9 @@ Every record has a type and a UUID, and fields that follow these rules:
   coordinates. A new store writes `includesItemsWithoutStores: true`.
 - **Item:** an item the household remembers. Only `name` is required.
   `stores` is a set of store IDs, sent sorted, where an empty set means no
-  store, `photo` is a [photo address](#photos) or `null`, and `renamedTo` is
-  the set of item IDs it was [renamed](#item-identity) to, sent sorted.
+  store, `photo` is a [photo address](#photos) or `null`, and `renamedTo` holds
+  every [rename](#item-identity) that moved the item: the rename's clock, with
+  the ID of the item it moved to.
 - **Entry:** an item's place on the list. An item has at most one entry, so
   the entry shares its ID. `addedBy` is a member ID and `addedAt` is
   milliseconds since the epoch on the adding phone. Moving the entry into the
@@ -146,8 +147,10 @@ Every record has a type and a UUID, and fields that follow these rules:
   describes. `itemID` is the item's ID when it was bought, `boughtBy` a member
   ID, and `boughtAt` milliseconds since the epoch.
 
-Field values are JSON: strings, booleans, integers, numbers, `null`, and
-arrays of UUID strings.
+Field values are JSON: strings, booleans, integers, numbers, `null`, arrays of
+UUID strings, and, for `renamedTo`, an object with each rename's clock as the
+key of an item ID, such as
+`{"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718": "3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C"}`.
 
 ### IDs
 
@@ -200,10 +203,12 @@ package owns it, and its tests show the same results on macOS and Linux.
 - **Renaming:** a rename that keeps the normalized name only writes `name`.
   One that changes it moves the item: the phone writes the new name's item
   with that name, `deleted: false`, and the old item's stores, note, and
-  photo, and deletes the old item and entry, adding the new item's ID to the
-  old item's `renamedTo`. Each rename writes that link on its own old item, so
-  renames of different items into one name, even on two phones offline, keep
-  every link.
+  photo, and deletes the old item and entry, adding a link to the old item's
+  `renamedTo`: the write's clock with the new item's ID. Each rename writes its
+  link on its own old item, so renames of different items into one name, even
+  on two phones offline, keep every link. An item keeps the links of its
+  earlier renames, each with its own clock, since the field's clock is only the
+  last one's.
   If the old item is on the list, the phone also writes its entry's fields
   with `deleted: false` to the new item's entry; otherwise it leaves that
   entry alone, so renaming an item that isn't on the list doesn't put it
@@ -225,12 +230,34 @@ phone writes them with the zero clock. Its ID derives from all three, so two
 phones that clear the same carted entry offline record one purchase, and the
 server checks that derivation.
 
-An item's history IDs are its own ID and those of every item whose
-`renamedTo` names one of them, so they follow renames back through every
-earlier name. Its purchases are those whose `itemID` is one of its history
-IDs, so a rename carries them and forgetting keeps them. A name renamed away
-and later added again also counts the purchases made under it before the
-rename, as the item it moved to does.
+An item's history is every purchase made under its own ID, and what the history
+of each item renamed into it held at the rename: the purchases made under that
+item by then, and those of the items renamed into it before then. So a rename
+carries purchases through every earlier name, and forgetting keeps them. A name
+renamed away and later added again counts all of its own purchases, before and
+after the rename, while the item it moved to counts only those before.
+
+Readers work this out by following `renamedTo` links back from the item, each
+bounded by its clock:
+
+- **Purchases:** a link counts the old item's purchases whose `boughtAt` is no
+  later than its clock's time. A purchase that Clear cart records while racing
+  the rename has the earlier `cartedAt`, so it counts.
+- **Earlier links:** a link into the old item is followed only when its clock
+  is earlier than that of the link out of it, and it counts no more than that
+  link does.
+- **Until the name comes back:** the link of an item's last rename has no bound
+  of its own while the item's `deleted` still holds that rename's write, which
+  adding the name again or a later forget replaces. A phone that hasn't seen
+  the rename can move the old item into the cart and clear it afterward, and
+  that purchase would otherwise count toward no live item. Once the name is
+  added again, it counts the purchase itself.
+- **Several paths:** an item reached in more than one way counts by the one
+  that reaches furthest.
+
+The bound is a clock rather than the renaming phone's own time because a phone's
+new clock is never earlier than one it has seen, so a rename counts every
+purchase its phone held, even one from a phone whose time runs ahead.
 
 One move into the cart is one buy, so an item's history counts purchases with
 the same `boughtBy` and `boughtAt` once, whichever item ID recorded them. A
@@ -256,8 +283,8 @@ the delete was in flight:
 - A store view shows the entries whose item has that store among its
   effective stores, and, when the store's `includesItemsWithoutStores` is
   true, those whose item has no store.
-- A purchase counts toward every live item whose history IDs include its
-  `itemID`, whether or not the item it was bought as is live.
+- A purchase counts toward every live item whose [history](#purchases) holds
+  it, whether or not the item it was bought as is live.
 - An `addedBy` or `boughtBy` naming an unknown member shows as Someone.
 
 ## Merge rules
@@ -284,6 +311,8 @@ apply the same records in any order and converge.
 | Both clear the same carted entry offline | One purchase |
 | Both rename different items to one name offline | One item, counting both old items' purchases |
 | Both rename one item to different names offline | Both new items, and only the later rename's counts the old item's purchases |
+| One renames an item while the other renames a second item to its old name offline | If the first rename is later, only its new item remains, counting both old items' purchases; otherwise the old name's item returns counting both, and the new item counts only the first's |
+| An item bought under its old name by a phone that hasn't seen its rename | The new item counts the purchase, until the old name is added again and counts it instead |
 | An item in the cart renamed while another phone clears the cart | The new item stays in the cart, and clearing it counts the buy once |
 | A store deleted while another phone marks an item with it | Ignored; the item has no store if no other store remains |
 | A store's address changed on two phones | The later address, with its coordinates |

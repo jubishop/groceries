@@ -152,7 +152,14 @@ struct MergeOutcomeTests {
     )
     let server = sync(
       Self.base
-        + [record(.item, Self.milk, clock(2, 0, memberA), [.renamedTo: .ids([wholeMilk])])]
+        + [
+          record(
+            .item,
+            Self.milk,
+            clock(2, 0, memberA),
+            [.renamedTo: .renames([clock(2, 0, memberA): wholeMilk])]
+          )
+        ]
         + Self.forget(Self.milk, clock: clock(20, 0, memberA)) + [fresh]
         + Self.add(Self.milk, member: memberA, clock: clock(30, 0, memberA)),
       Self.base + [record(.item, Self.milk, clock(10, 0, memberB), [.note: .string("Skim")])],
@@ -161,7 +168,7 @@ struct MergeOutcomeTests {
     let item = server[.item, Self.milk]
     #expect(item?.value(.deleted) == .bool(false))
     #expect(item?.value(.note) == .string(""))
-    #expect(item?.value(.renamedTo) == .ids([wholeMilk]))
+    #expect(item?.value(.renamedTo) == .renames([clock(2, 0, memberA): wholeMilk]))
   }
 
   // Clear cart records a purchase from the entry's cartedBy and cartedAt. The purchase stays,
@@ -260,8 +267,9 @@ struct MergeOutcomeTests {
   }
 
   // A rename that changes the normalized name moves the item to the new name's ID and deletes the
-  // old item and entry, and the old item records the new one in `renamedTo`, so the old item's
-  // purchases count toward it. An edit another phone makes to the old item meanwhile stays there.
+  // old item and entry, and the old item records the new one in `renamedTo` with the rename's
+  // clock, so the purchases it held by then count toward it. An edit another phone makes to the
+  // old item meanwhile stays there.
   @Test(arguments: [true, false])
   func aRenameThatMovesTheItem(firstPushesFirst: Bool) {
     let oatMilk = RecordID.item(name: "Oat milk")
@@ -275,10 +283,10 @@ struct MergeOutcomeTests {
     )
     let moved = server[.item, oatMilk]
     #expect(moved?.value(.note) == .string("2%"))
-    #expect(moved?.value(.renamedTo) == .ids([]))
+    #expect(moved?.value(.renamedTo) == .renames([:]))
     let old = server[.item, Self.milk]
     #expect(old?.value(.deleted) == .bool(true))
-    #expect(old?.value(.renamedTo) == .ids([oatMilk]))
+    #expect(old?.value(.renamedTo) == .renames([clock(20, 0, memberA): oatMilk]))
     #expect(old?.value(.note) == .string("Skim"))
     let purchase = RecordID.purchase(itemID: Self.milk, boughtBy: memberA, at: 2)
     #expect(server[.purchase, purchase]?.value(.itemID) == .id(Self.milk))
@@ -296,8 +304,8 @@ struct MergeOutcomeTests {
       both + Self.rename(cream, to: "Dairy", note: "", clock: clock(30, 0, memberB)),
       firstPushesFirst: firstPushesFirst
     )
-    #expect(server[.item, Self.milk]?.value(.renamedTo) == .ids([dairy]))
-    #expect(server[.item, cream]?.value(.renamedTo) == .ids([dairy]))
+    #expect(server[.item, Self.milk]?.value(.renamedTo) == .renames([clock(20, 0, memberA): dairy]))
+    #expect(server[.item, cream]?.value(.renamedTo) == .renames([clock(30, 0, memberB): dairy]))
     #expect(server[.item, dairy]?.value(.deleted) == .bool(false))
     #expect(server[.item, dairy]?.value(.note) == .string(""))
   }
@@ -332,7 +340,9 @@ struct MergeOutcomeTests {
     #expect(moved?.value(.checked) == .bool(true))
     #expect(moved?.value(.cartedAt) == .integer(5))
     #expect(server[.entry, Self.milk]?.value(.deleted) == .bool(true))
-    #expect(server[.item, Self.milk]?.value(.renamedTo) == .ids([oatMilk]))
+    #expect(
+      server[.item, Self.milk]?.value(.renamedTo) == .renames([clock(20, 0, memberA): oatMilk])
+    )
     let purchase = RecordID.purchase(itemID: Self.milk, boughtBy: memberA, at: 5)
     #expect(server[.purchase, purchase]?.value(.boughtAt) == .integer(5))
   }
@@ -362,7 +372,7 @@ struct MergeOutcomeTests {
   }
 
   // A rename that moves an item to a new name's ID: the new item with the old one's fields, and the
-  // old item and entry deleted, with the old item linked to the new one.
+  // old item and entry deleted, with the old item linked to the new one at the rename's clock.
   private static func rename(
     _ item: UUID,
     to name: String,
@@ -380,7 +390,7 @@ struct MergeOutcomeTests {
           .photo: .null,
         ]
       ),
-      record(.item, item, clock, [.deleted: .bool(true), .renamedTo: .ids([id])]),
+      record(.item, item, clock, [.deleted: .bool(true), .renamedTo: .renames([clock: id])]),
       record(.entry, item, clock, [.deleted: .bool(true)]),
     ]
   }

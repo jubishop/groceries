@@ -20,6 +20,10 @@ public enum JSONValue: Hashable, Sendable, Codable {
     case .string(let text): self = .string(text)
     case .id(let id): self = .string(id.uuidString)
     case .ids(let ids): self = .array(ids.map { .string($0.uuidString) })
+    case .renames(let renames):
+      var members: [String: JSONValue] = [:]
+      for (clock, id) in renames { members[clock.description] = .string(id.uuidString) }
+      self = .object(members)
     }
   }
 

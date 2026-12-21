@@ -34,5 +34,10 @@ extension SyncRecord {
     return ids
   }
 
+  func renames(_ field: FieldName) -> [SyncClock: UUID] {
+    guard case .renames(let renames) = value(field) else { return [:] }
+    return renames
+  }
+
   var deleted: Bool { bool(.deleted) }
 }

@@ -112,6 +112,8 @@ enum FieldKind {
   case id
   // Distinct IDs sorted by their uppercase strings.
   case idSet
+  // An object from distinct clocks to IDs.
+  case renames
   // A photo address or null.
   case photo
 
@@ -140,6 +142,8 @@ enum FieldKind {
         zip(ids, ids.dropFirst()).allSatisfy({ $0.uuidString < $1.uuidString })
       else { return nil }
       return .ids(ids)
+    case (.renames, .object(let members)):
+      return Self.renames(members)
     default:
       return nil
     }
@@ -165,6 +169,17 @@ enum FieldKind {
       ids.append(id)
     }
     return ids
+  }
+
+  private static func renames(_ members: [String: JSONValue]) -> FieldValue? {
+    var renames: [SyncClock: UUID] = [:]
+    for (key, value) in members {
+      guard let clock = SyncClock(key), renames[clock] == nil, case .string(let text) = value,
+        let id = UUID(uuidString: text)
+      else { return nil }
+      renames[clock] = id
+    }
+    return .renames(renames)
   }
 }
 
@@ -202,7 +217,7 @@ extension RecordType {
         .stores: .mutable(.idSet),
         .note: .mutable(.text(SyncLimits.note)),
         .photo: .mutable(.photo),
-        .renamedTo: .mutable(.idSet),
+        .renamedTo: .mutable(.renames),
         .deleted: .mutable(.bool),
       ]
     case .entry:
