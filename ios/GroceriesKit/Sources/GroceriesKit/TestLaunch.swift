@@ -7,6 +7,8 @@ public struct TestLaunch: Equatable, Sendable {
   public let freshData: Bool
   // `GROCERIES_NOW=<milliseconds since the Unix epoch>`: the app's fixed time.
   public let now: Date?
+  // `GROCERIES_SAMPLE_PLACES=1`: search made-up places rather than Apple Maps.
+  public let samplePlaces: Bool
   // `GROCERIES_FAKE_SERVER=<accepting, offline, or update-required>`: sync with an in-process fake
   // server instead of the network.
   public let fakeServer: FakeServer?
@@ -15,10 +17,12 @@ public struct TestLaunch: Equatable, Sendable {
     guard variant == .dev else {
       freshData = false
       now = nil
+      samplePlaces = false
       fakeServer = nil
       return
     }
     freshData = environment["GROCERIES_FRESH_DATA"] == "1"
+    samplePlaces = environment["GROCERIES_SAMPLE_PLACES"] == "1"
     if let text = environment["GROCERIES_NOW"], let milliseconds = Int(text) {
       now = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
     } else {
@@ -34,6 +38,10 @@ public struct TestLaunch: Equatable, Sendable {
   public var time: TimeSource {
     guard let now else { return .system }
     return .fixed(now)
+  }
+
+  public var placeSearch: any PlaceSearch {
+    samplePlaces ? SamplePlaceSearch() : MapsPlaceSearch()
   }
 
   // The fake server's transport, or the network's.

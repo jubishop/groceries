@@ -51,7 +51,7 @@ private struct PhaseView: View {
     case .naming:
       WelcomeView(household: app.household)
     case .named(let name):
-      HomeView(household: app.household, memberName: name)
+      HomeView(household: app.household, placeSearch: app.placeSearch, memberName: name)
         .safeAreaInset(edge: .bottom, spacing: 0) {
           if let notice = sync.notice {
             SyncNoticeBar(notice: notice)
@@ -82,23 +82,30 @@ private struct FailureView: View {
 enum Destination: Hashable {
   case rememberedItems
   case item(UUID)
+  case stores
+  case store(UUID)
   case settings
 }
 
 private struct HomeView: View {
   let household: Household
+  let placeSearch: any PlaceSearch
   let memberName: String
   @State private var path: [Destination] = []
 
   var body: some View {
     NavigationStack(path: $path) {
-      ListView(household: household)
+      ListView(household: household) { path.append($0) }
         .navigationDestination(for: Destination.self) { destination in
           switch destination {
           case .rememberedItems:
             RememberedItemsView(household: household)
           case .item(let id):
             ItemDetailsView(household: household, itemID: id)
+          case .stores:
+            StoresView(household: household, placeSearch: placeSearch)
+          case .store(let id):
+            StoreDetailsView(household: household, placeSearch: placeSearch, storeID: id)
           case .settings:
             SettingsView(household: household, memberName: memberName)
           }

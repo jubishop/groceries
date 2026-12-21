@@ -89,6 +89,18 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // `phoneSettings` holds what only this phone keeps, which never syncs: the store whose view
+    // the list shows, or null for All.
+    migrator.registerMigration("phoneSettings") { db in
+      try db.execute(
+        sql: """
+          CREATE TABLE "phoneSettings" (
+            "id" INTEGER PRIMARY KEY NOT NULL CHECK ("id" = 1),
+            "listStore" TEXT
+          );
+          """
+      )
+    }
     return migrator
   }
 }

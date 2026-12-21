@@ -4,7 +4,8 @@ import XCTest
 extension XCUIApplication {
   // Launches Groceries Dev, on an empty database unless `fresh` is false, at a fixed time when
   // `now` is given, syncing with the in-process fake server named by `server`: `accepting`,
-  // `offline`, or `update-required`.
+  // `offline`, or `update-required`. Its address searches find made-up places rather than Apple
+  // Maps'.
   @MainActor
   static func groceries(
     fresh: Bool = true,
@@ -12,6 +13,7 @@ extension XCUIApplication {
     server: String = "accepting"
   ) -> XCUIApplication {
     let app = XCUIApplication()
+    app.launchEnvironment["GROCERIES_SAMPLE_PLACES"] = "1"
     if fresh { app.launchEnvironment["GROCERIES_FRESH_DATA"] = "1" }
     if let now {
       app.launchEnvironment["GROCERIES_NOW"] = String(Int(now.timeIntervalSince1970 * 1000))
@@ -38,6 +40,47 @@ extension XCUIApplication {
     let field = textFields["Add Item"]
     if !field.hasKeyboardFocus { field.tap() }
     field.typeText(name + "\n")
+  }
+
+  // Opens the Stores screen from the list's store menu.
+  @MainActor
+  func openStores() {
+    buttons["Store"].tap()
+    buttons["Edit Stores"].tap()
+    XCTAssertTrue(navigationBars["Stores"].waitForExistence(timeout: 10))
+  }
+
+  // A store's row on the Stores screen, which opens it. Its back button can share the name.
+  @MainActor
+  func storeRow(_ name: String) -> XCUIElement {
+    collectionViews.buttons[name]
+  }
+
+  // Adds a store with no address from the list, and comes back to it.
+  @MainActor
+  func addStore(_ name: String) {
+    openStores()
+    buttons["Add Store"].tap()
+    let field = textFields["Name"]
+    XCTAssertTrue(field.waitForExistence(timeout: 10))
+    field.tap()
+    field.typeText(name)
+    navigationBars.buttons["Add"].tap()
+    XCTAssertTrue(storeRow(name).waitForExistence(timeout: 10))
+    goBack()
+  }
+
+  // Shows the list in a store's view, or in All, from the store menu.
+  @MainActor
+  func pickView(_ name: String) {
+    buttons["Store"].tap()
+    let choice = buttons[name]
+    XCTAssertTrue(choice.waitForExistence(timeout: 10), name)
+    choice.tap()
+    XCTAssertTrue(
+      navigationBars[name == "All" ? "Groceries" : name].waitForExistence(timeout: 10),
+      name
+    )
   }
 
   @MainActor

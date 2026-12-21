@@ -24,6 +24,8 @@ public struct RememberedItem: Identifiable, Hashable, Sendable, Named {
   public let id: UUID
   public let name: String
   public let note: String
+  // The stores that carry it, leaving out deleted ones.
+  public let stores: Set<UUID>
   public let placement: Placement
   public let timesBought: Int
   public let lastPurchase: Purchase?
@@ -40,12 +42,16 @@ public struct Entry: Identifiable, Hashable, Sendable, Named {
   public let addedAt: Date
 }
 
-// What the list shows: the entries on it, those in the cart, and the items the household
-// remembers.
+// What the list shows: the entries on it and those in the cart, in the view of the store it shows,
+// the items the household remembers, and the household's stores.
 public struct ListContents: Equatable, Sendable {
   public let onList: [Entry]
   public let inCart: [Entry]
   public let remembered: [RememberedItem]
+  // By name.
+  public let stores: [Store]
+  // The store whose view the list shows, or nil for All, which shows every entry.
+  public let store: Store?
 }
 
 // Every purchase of an item, newest first: those of its own ID and of the items renamed into it.
@@ -57,8 +63,11 @@ public struct PurchaseHistory: Equatable, Sendable {
 
 extension Household {
   // The list's contents. An entry counts only while it and its item are live, and entries show in
-  // the order they were added.
+  // the order they were added. A store's view shows only the entries its store shows; an item's
+  // place on the list stays the same in every view.
   static func contents(_ db: Database) throws -> ListContents {
+    let stores = try stores(db)
+    let store = try listStore(db, among: stores)
     let allItems = try RecordColumns.fetchAll(.item, in: db)
     let renames = Renames(allItems)
     let items = allItems.filter { !$0.deleted }
@@ -78,6 +87,8 @@ extension Household {
     var remembered: [RememberedItem] = []
     for item in items {
       var placement = Placement.remembered
+      let itemStores = effectiveStores(of: item, among: stores)
+      let shown = store?.shows(itemStores) ?? true
       if let record = entriesByID[item.id] {
         var addedBy: String?
         if let member = record.id(.addedBy) { addedBy = names[member] }
@@ -90,10 +101,10 @@ extension Household {
         )
         if record.bool(.checked) {
           placement = .inCart
-          inCart.append(entry)
+          if shown { inCart.append(entry) }
         } else {
           placement = .onList
-          onList.append(entry)
+          if shown { onList.append(entry) }
         }
       }
       let history = history(
@@ -105,6 +116,7 @@ extension Household {
           id: item.id,
           name: item.string(.name),
           note: item.string(.note),
+          stores: itemStores,
           placement: placement,
           timesBought: history.purchases.count,
           lastPurchase: history.purchases.first
@@ -114,7 +126,9 @@ extension Household {
     return ListContents(
       onList: onList.sorted(by: byAddition),
       inCart: inCart.sorted(by: byAddition),
-      remembered: remembered.sorted(by: byName)
+      remembered: remembered.sorted(by: byName),
+      stores: stores,
+      store: store
     )
   }
 

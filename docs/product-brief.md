@@ -58,10 +58,16 @@ records.
 ### Household stores and store views — 2026-12-16
 
 **Decision:** The household defines stores, each with a name, one address,
-and a setting for whether its view includes items with no store. Each
-remembered item can be marked with the stores that carry it. A store view
-shows the items marked with that store, and the items with no store when its
-setting includes them.
+and a setting for whether its view includes items with no store. Anyone can
+add, edit, or delete a store, and deleting one removes it from every item.
+Each remembered item can be marked with the stores that carry it. A picker on
+the list switches between All, which shows every entry, and each store's
+view, which shows the items marked with that store, and the items with no
+store when its setting includes them. A new item added in a store's view is
+marked with that store, while an item the household remembers keeps its own
+stores. The address is optional, chosen from an Apple Maps search that also
+gives its coordinates; a new store's view includes items with no store; and
+each phone remembers the last view picked (all three agent).
 
 **Why:** Shopping at one store, the owner wants to see only what that store
 carries. The owner first chose stores per list, then household stores the

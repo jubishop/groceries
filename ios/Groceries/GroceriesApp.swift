@@ -25,7 +25,7 @@ struct GroceriesApp: App {
       let household = Household(database: database, time: test.time)
       let engine = SyncEngine(database: database, server: server, transport: test.transport)
       launch = .ready(
-        AppModel(household: household),
+        AppModel(household: household, placeSearch: test.placeSearch),
         SyncModel(household: household, engine: engine)
       )
     } catch {

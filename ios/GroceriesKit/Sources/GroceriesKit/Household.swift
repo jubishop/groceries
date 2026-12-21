@@ -11,15 +11,20 @@ public struct Household: Sendable {
     case unnamed
     case invalidName
     case invalidNote
+    case invalidAddress
     // The item or its entry was forgotten or cleared, as by another phone, or never existed.
     case missing
+    // The store was deleted, as by another phone, or never existed.
+    case storeMissing
 
     public var errorDescription: String? {
       switch self {
       case .unnamed: "Enter your name first."
       case .invalidName: "That name is empty or too long."
       case .invalidNote: "That note is too long."
+      case .invalidAddress: "That address is too long."
       case .missing: "That item is no longer there."
+      case .storeMissing: "That store is no longer there."
       }
     }
   }

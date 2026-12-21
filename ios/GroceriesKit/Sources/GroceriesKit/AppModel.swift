@@ -16,11 +16,14 @@ public final class AppModel {
   }
 
   public let household: Household
+  // Where store forms search for addresses.
+  public let placeSearch: any PlaceSearch
   public private(set) var phase = Phase.loading
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
-  public init(household: Household) {
+  public init(household: Household, placeSearch: any PlaceSearch) {
     self.household = household
+    self.placeSearch = placeSearch
     observation = household.observe(
       Household.memberName,
       onError: { [weak self] error in self?.phase = .failed(error.localizedDescription) },

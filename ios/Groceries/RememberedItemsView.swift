@@ -69,7 +69,8 @@ struct RememberedItemsView: View {
   }
 }
 
-// A remembered item's details: its name and note, its purchase history, and forgetting it.
+// A remembered item's details: its name, note, and stores, its purchase history, and forgetting
+// it.
 struct ItemDetailsView: View {
   @State private var model: ItemDetailsModel
   @State private var forgetting: String?
@@ -120,6 +121,7 @@ struct ItemDetailsView: View {
             .submitLabel(.done)
           TextField("Note", text: $model.note, axis: .vertical)
         }
+        StoreToggles(stores: model.allStores, selection: $model.stores)
         if let history = model.history {
           Section {
             if let timesBought = model.timesBought {
@@ -144,7 +146,7 @@ struct ItemDetailsView: View {
         }
         Section {
           Button(role: .destructive) {
-            forgetting = model.name
+            forgetting = model.savedName
           } label: {
             DestructiveLabel(title: "Forget Item", systemImage: "trash")
           }

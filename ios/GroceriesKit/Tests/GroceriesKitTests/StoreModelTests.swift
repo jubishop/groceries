@@ -1,0 +1,417 @@
+import Foundation
+import GroceriesSync
+import Synchronization
+import Testing
+
+@testable import GroceriesKit
+
+// A place search the test fills, which records each query and finds the places whose names contain
+// it, or fails.
+final class FakePlaceSearch: PlaceSearch {
+  struct Unavailable: Error, LocalizedError {
+    var errorDescription: String? { "No connection." }
+  }
+
+  private let found: [Place]
+  private let fails: Bool
+  private let asked = Mutex<[String]>([])
+
+  init(_ found: [Place] = [], fails: Bool = false) {
+    self.found = found
+    self.fails = fails
+  }
+
+  var queries: [String] { asked.withLock { $0 } }
+
+  func places(matching query: String) async throws -> [Place] {
+    asked.withLock { $0.append(query) }
+    if fails { throw Unavailable() }
+    return found.filter { $0.name.localizedStandardContains(query) }
+  }
+}
+
+private let places = [
+  Place(name: "Corner Market", address: cornerMarket),
+  Place(
+    name: "Valley Grocers",
+    address: StoreAddress(text: "200 Valley Road, Springfield", latitude: 40.01, longitude: -100)
+  ),
+]
+
+@MainActor
+struct StoreModelTests {
+  @Test func storesShowAtOnceByName() throws {
+    try withHousehold { household, _ in
+      try household.addStore("Valley Grocers")
+      try household.addStore("Corner Market")
+      let model = StoresModel(household: household, placeSearch: FakePlaceSearch())
+      #expect(model.state == .loading)
+      model.start()
+      #expect(model.state.names == ["Corner Market", "Valley Grocers"])
+    }
+  }
+
+  // A new store's form starts with its view including items with no store, and choosing an
+  // address from the search fills the empty name from the place.
+  @Test func aNewStoreTakesItsAddressAndNameFromTheSearch() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      try household.setName("Alex")
+      let search = FakePlaceSearch(places)
+      let stores = StoresModel(household: household, placeSearch: search)
+      stores.addStore()
+      let form = try #require(stores.newStore)
+      #expect(form.isNew)
+      #expect(form.includesItemsWithoutStores)
+      #expect(!form.canSave)
+
+      // With no name yet, the search waits for the person to type.
+      form.chooseAddress()
+      let picker = try #require(form.addressSearch)
+      #expect(picker.state == .idle)
+      #expect(!picker.canSearch)
+      picker.query = "Market"
+      picker.search()
+      await picker.task?.value
+      #expect(search.queries == ["Market"])
+      #expect(picker.state == .found([places[0]]))
+      picker.choose(places[0])
+      #expect(form.addressSearch == nil)
+      #expect(form.name == "Corner Market")
+      #expect(form.address == cornerMarket)
+      form.includesItemsWithoutStores = false
+      #expect(form.canSave)
+      form.save()
+      #expect(form.state == .done)
+      let store = try household.store(named: "Corner Market")
+      #expect(store.address == cornerMarket)
+      #expect(!store.includesItemsWithoutStores)
+    }
+  }
+
+  // A store with a name searches for it at once, and choosing a place keeps the name.
+  @Test func theSearchStartsWithTheStoresName() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      try household.setName("Alex")
+      let id = try household.addStore("Valley")
+      let search = FakePlaceSearch(places)
+      let form = StoreFormModel(household: household, placeSearch: search, storeID: id)
+      #expect(!form.isNew)
+      #expect(!form.canSave)
+      form.chooseAddress()
+      let picker = try #require(form.addressSearch)
+      await picker.task?.value
+      #expect(search.queries == ["Valley"])
+      guard case .found(let found) = picker.state else {
+        Issue.record("Nothing was found: \(picker.state)")
+        return
+      }
+      picker.choose(try #require(found.first))
+      #expect(form.name == "Valley")
+      #expect(form.address == places[1].address)
+      #expect(form.canSave)
+      form.save()
+      #expect(try household.store(named: "Valley").address == places[1].address)
+    }
+  }
+
+  @Test func aFailedSearchSaysWhy() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      try household.setName("Alex")
+      let form = StoreFormModel(
+        household: household,
+        placeSearch: FakePlaceSearch(fails: true),
+        storeID: nil
+      )
+      form.name = "Corner Market"
+      form.chooseAddress()
+      let picker = try #require(form.addressSearch)
+      await picker.task?.value
+      #expect(picker.state == .idle)
+      #expect(picker.failure == "Apple Maps couldn't search: No connection.")
+      #expect(form.address == nil)
+    }
+  }
+
+  @Test func anExistingStoreSavesOnlyAChangeAndRemovesItsAddress() throws {
+    try withHousehold { household, _ in
+      let id = try household.addStore(
+        StoreDraft(name: "Corner Market", address: cornerMarket, includesItemsWithoutStores: true)
+      )
+      let form = StoreFormModel(household: household, placeSearch: FakePlaceSearch(), storeID: id)
+      #expect(form.name == "Corner Market")
+      #expect(form.address == cornerMarket)
+      form.name = " Corner Market "
+      #expect(!form.canSave)
+      form.name = ""
+      #expect(!form.canSave)
+      form.name = "Corner Grocer"
+      // The delete prompt still names the store the household has.
+      #expect(form.savedName == "Corner Market")
+      form.removeAddress()
+      #expect(form.canSave)
+      form.save()
+      #expect(form.state == .done)
+      let store = try household.store(named: "Corner Grocer")
+      #expect(store.address == nil)
+      #expect(store.includesItemsWithoutStores)
+    }
+  }
+
+  @Test func deletingAStoreClosesItsForm() throws {
+    try withHousehold { household, _ in
+      let id = try household.addStore("Corner Market")
+      let form = StoreFormModel(household: household, placeSearch: FakePlaceSearch(), storeID: id)
+      form.delete()
+      #expect(form.state == .done)
+      #expect(try household.stores().isEmpty)
+      #expect(
+        StoreFormModel(household: household, placeSearch: FakePlaceSearch(), storeID: id).state
+          == .missing
+      )
+    }
+  }
+
+  // Another phone deleted the store while its form was open.
+  @Test func savingADeletedStoreSaysItIsMissing() throws {
+    try withHousehold { household, _ in
+      let id = try household.addStore("Corner Market")
+      let form = StoreFormModel(household: household, placeSearch: FakePlaceSearch(), storeID: id)
+      try household.deleteStore(id)
+      form.name = "Corner Grocer"
+      form.save()
+      #expect(form.state == .missing)
+      #expect(form.failure == nil)
+    }
+  }
+
+  // The list follows the picked view, adds new items to its store, and says when the view leaves
+  // out an item just added.
+  @Test(.timeLimit(.minutes(1))) func theListShowsAndAddsInTheStoresView() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      try household.setName("Alex")
+      let market = try household.addStore("Market", includesItemsWithoutStores: false)
+      let bakery = try household.addStore("Bakery")
+      try household.add("Bread", stores: [bakery])
+      try household.setInCart(RecordID.item(name: "Bread"), true)
+      try household.clearCart([RecordID.item(name: "Bread")])
+      let model = ListModel(household: household)
+      model.start()
+      #expect(model.store == nil)
+      let marketStore = try household.store(named: "Market")
+      model.show(marketStore)
+      // The list shows the view once the observation delivers it.
+      await until { model.store?.id == market }
+      model.draft = "Milk"
+      model.add()
+      #expect(model.notice == nil)
+      #expect(try household.record(.item, RecordID.item(name: "Milk"))?.ids(.stores) == [market])
+      #expect(try household.shown().onList == ["Milk"])
+
+      model.draft = "bread"
+      model.add()
+      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      #expect(try household.shown().onList == ["Milk"])
+      // Adding it again says so too, since the view doesn't show it, unlike an item it shows.
+      model.draft = "Bread"
+      model.add()
+      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      model.draft = "milk"
+      model.add()
+      #expect(model.notice == .alreadyOnList("Milk"))
+      model.show(nil)
+      #expect(model.notice == nil)
+      await until { model.store == nil }
+      #expect(try household.shown().onList == ["Milk", "Bread"])
+    }
+  }
+
+  @Test func aSuggestionAddedInAStoresViewKeepsItsStores() throws {
+    try withHousehold { household, _ in
+      let market = try household.addStore("Market")
+      let bakery = try household.addStore("Bakery", includesItemsWithoutStores: false)
+      try household.add("Bread", stores: [bakery])
+      try household.setInCart(RecordID.item(name: "Bread"), true)
+      try household.clearCart([RecordID.item(name: "Bread")])
+      try household.showStore(market)
+      let model = ListModel(household: household)
+      model.start()
+      model.draft = "bre"
+      let suggestion = try #require(model.suggestions.first)
+      model.add(suggestion)
+      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      #expect(try household.record(.item, RecordID.item(name: "Bread"))?.ids(.stores) == [bakery])
+    }
+  }
+
+  // The notice that the view leaves an item out goes once that stops being true, as when the
+  // person marks the item with the store or its entry moves to the cart.
+  @Test(.timeLimit(.minutes(1))) func theOutsideViewNoticeGoesOnceItIsNoLongerTrue() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      try household.setName("Alex")
+      let market = try household.addStore("Market", includesItemsWithoutStores: false)
+      let bakery = try household.addStore("Bakery")
+      try household.add("Bread", stores: [bakery])
+      try household.add("Rolls", stores: [bakery])
+      try household.showStore(market)
+      let model = ListModel(household: household)
+      model.start()
+      model.draft = "Bread"
+      model.add()
+      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      // A change that leaves the item outside the view keeps the notice.
+      try household.add("Milk", viewing: market)
+      await until { model.contents?.onList.map(\.name) == ["Milk"] }
+      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      let details = ItemDetailsModel(household: household, itemID: RecordID.item(name: "Bread"))
+      details.stores.insert(market)
+      details.save()
+      await until { model.contents?.onList.count == 2 }
+      #expect(model.notice == nil)
+
+      model.draft = "Rolls"
+      model.add()
+      #expect(model.notice == .outsideView("Rolls", store: "Market"))
+      try household.setInCart(RecordID.item(name: "Rolls"), true)
+      await until {
+        model.contents?.remembered.first { $0.name == "Rolls" }?.placement == .inCart
+      }
+      #expect(model.notice == nil)
+    }
+  }
+
+  // The details form starts a new item with the viewed store and a remembered one with its own,
+  // follows the name until the person changes the stores, and adds what it shows.
+  @Test func detailsShowTheStoresTheyAdd() throws {
+    try withHousehold { household, _ in
+      let market = try household.addStore("Market")
+      let bakery = try household.addStore("Bakery")
+      try household.add("Bread", stores: [bakery])
+      try household.showStore(market)
+      let model = ListModel(household: household)
+      model.start()
+      model.draft = "Milk"
+      model.openDetails()
+      let details = try #require(model.details)
+      #expect(details.allStores.map(\.name) == ["Bakery", "Market"])
+      #expect(details.stores == [market])
+      details.name = "Bread"
+      #expect(details.stores == [bakery])
+      details.name = "Eggs"
+      #expect(details.stores == [market])
+      details.stores = [market, bakery]
+      details.name = "Butter"
+      #expect(details.stores == [market, bakery])
+      details.add()
+      let butter = try #require(try household.record(.item, RecordID.item(name: "Butter")))
+      #expect(Set(butter.ids(.stores)) == [market, bakery])
+      #expect(butter.fields[.stores]?.clock.time ?? 0 > 0)
+
+      // Left as the form showed it, a new item's store is the view's guess.
+      model.draft = "Eggs"
+      model.openDetails()
+      try #require(model.details).add()
+      let eggs = try #require(try household.record(.item, RecordID.item(name: "Eggs")))
+      #expect(eggs.fields[.stores]?.clock == .zero(member: try household.member()))
+    }
+  }
+
+  @Test func itemDetailsEditTheItemsStores() throws {
+    try withHousehold { household, _ in
+      let market = try household.addStore("Market")
+      let bakery = try household.addStore("Bakery")
+      let milk = RecordID.item(name: "Milk")
+      try household.add("Milk", stores: [market])
+      let details = ItemDetailsModel(household: household, itemID: milk)
+      #expect(details.allStores.map(\.name) == ["Bakery", "Market"])
+      #expect(details.stores == [market])
+      details.stores = [bakery]
+      details.name = "milk"
+      // The forget prompt still names the item the household has.
+      #expect(details.savedName == "Milk")
+      details.save()
+      #expect(details.state == .done)
+      #expect(try household.record(.item, milk)?.ids(.stores) == [bakery])
+    }
+  }
+
+  // Saving other details leaves the stores alone, so another phone's change to them stays.
+  @Test func itemDetailsLeaveUnchangedStoresAlone() throws {
+    try withHousehold { household, time in
+      let market = try household.addStore("Market")
+      let bakery = try household.addStore("Bakery")
+      let milk = RecordID.item(name: "Milk")
+      try household.add("Milk", stores: [market])
+      let details = ItemDetailsModel(household: household, itemID: milk)
+      let clock = SyncClock(time: milliseconds(time.now), counter: 9, member: otherMember)
+      try household.receive(record(.item, milk, clock, [.stores: .ids([bakery])]))
+      details.note = "2%"
+      details.save()
+      #expect(try household.record(.item, milk)?.ids(.stores) == [bakery])
+    }
+  }
+
+  // Saving the stores alone leaves the name and note alone too, so another phone's change to them,
+  // made while the details were open, stays, and a rename carries that note along.
+  @Test func itemDetailsLeaveAnUnchangedNameAndNoteAlone() throws {
+    try withHousehold { household, time in
+      let market = try household.addStore("Market")
+      let milk = RecordID.item(name: "Milk")
+      try household.add("Milk")
+      let details = ItemDetailsModel(household: household, itemID: milk)
+      let renaming = ItemDetailsModel(household: household, itemID: milk)
+      let clock = SyncClock(time: milliseconds(time.now), counter: 9, member: otherMember)
+      try household.receive(
+        record(.item, milk, clock, [.name: .string("MILK"), .note: .string("2%")])
+      )
+      details.stores = [market]
+      details.save()
+      #expect(details.state == .done)
+      let item = try #require(try household.record(.item, milk))
+      #expect(item.string(.name) == "MILK")
+      #expect(item.string(.note) == "2%")
+      #expect(item.ids(.stores) == [market])
+
+      renaming.name = "Oat Milk"
+      renaming.save()
+      let oat = try #require(try household.record(.item, RecordID.item(name: "Oat Milk")))
+      #expect(oat.string(.note) == "2%")
+      #expect(oat.ids(.stores) == [market])
+    }
+  }
+}
+
+extension ListModel {
+  var contents: ListContents? {
+    guard case .shown(let contents) = state else { return nil }
+    return contents
+  }
+}
+
+extension StoresModel.State {
+  var names: [String] {
+    guard case .shown(let stores) = self else { return [] }
+    return stores.map(\.name)
+  }
+}
+
+struct PlaceSearchTests {
+  @Test func samplePlacesMatchANameOrAddress() async throws {
+    let search = SamplePlaceSearch()
+    #expect(try await search.places(matching: " market").map(\.name) == ["Corner Market"])
+    #expect(try await search.places(matching: "Springfield").count == 2)
+    #expect(try await search.places(matching: "Nowhere").isEmpty)
+  }
+
+  @Test func devUsesSamplePlacesWhenAsked() {
+    let sample = TestLaunch(environment: ["GROCERIES_SAMPLE_PLACES": "1"], variant: .dev)
+    #expect(sample.placeSearch is SamplePlaceSearch)
+    #expect(TestLaunch(environment: [:], variant: .dev).placeSearch is MapsPlaceSearch)
+    let release = TestLaunch(environment: ["GROCERIES_SAMPLE_PLACES": "1"], variant: .release)
+    #expect(release.placeSearch is MapsPlaceSearch)
+  }
+}

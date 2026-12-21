@@ -49,8 +49,8 @@ public final class RememberedItemsModel {
   }
 }
 
-// A remembered item's details: its name and note, which it saves together, and its purchase
-// history.
+// A remembered item's details: its name, note, and stores, of which it saves only what the person
+// changed, and its purchase history.
 @MainActor
 @Observable
 public final class ItemDetailsModel {
@@ -63,7 +63,13 @@ public final class ItemDetailsModel {
   }
 
   public var name: String
+  // The item's name as the household has it, whatever the name field holds.
+  public let savedName: String
   public var note: String
+  // The stores that carry the item.
+  public var stores: Set<UUID>
+  // The household's stores, by name.
+  public let allStores: [Store]
   public private(set) var state: State
   // Every purchase, newest first, once read.
   public private(set) var history: PurchaseHistory?
@@ -72,20 +78,32 @@ public final class ItemDetailsModel {
   public var failure: String?
   private let household: Household
   private let itemID: UUID
+  // The note and stores the item had when the details opened, so saving leaves each alone unless
+  // the person changed it.
+  private let originalNote: String
+  private let originalStores: Set<UUID>
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
   public init(household: Household, itemID: UUID) {
     self.household = household
     self.itemID = itemID
     var item: RememberedItem?
+    var allStores: [Store] = []
     var failure: String?
     do {
-      item = try household.read { db in try Household.item(itemID, in: db) }
+      (item, allStores) = try household.read { db in
+        (try Household.item(itemID, in: db), try Household.stores(db))
+      }
     } catch {
       failure = error.localizedDescription
     }
-    name = item?.name ?? ""
-    note = item?.note ?? ""
+    savedName = item?.name ?? ""
+    name = savedName
+    originalNote = item?.note ?? ""
+    note = originalNote
+    originalStores = item?.stores ?? []
+    stores = originalStores
+    self.allStores = allStores
     state = item == nil ? .missing : .editing
     self.failure = failure
   }
@@ -121,11 +139,18 @@ public final class ItemDetailsModel {
       && Names.trimmed(note).count <= SyncLimits.note
   }
 
-  // Saves the edit. When the new name is another remembered item's, it waits for `merging`.
+  // Saves what the person changed. When the new name is another remembered item's, it waits for
+  // `merging`.
   public func save(merging: Bool = false) {
     guard canSave else { return }
     do {
-      switch try household.editItem(itemID, name: name, note: note, merging: merging) {
+      switch try household.editItem(
+        itemID,
+        name: name == savedName ? nil : name,
+        note: note == originalNote ? nil : note,
+        stores: stores == originalStores ? nil : stores,
+        merging: merging
+      ) {
       case .saved: state = .done
       case .needsMerge(let other): pendingMerge = other
       }

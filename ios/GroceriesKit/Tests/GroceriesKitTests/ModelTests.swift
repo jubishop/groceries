@@ -9,7 +9,7 @@ import Testing
 struct ModelTests {
   @Test func appAsksForANameUntilOneIsEntered() throws {
     try withHousehold(named: false) { household, _ in
-      let app = AppModel(household: household)
+      let app = AppModel(household: household, placeSearch: FakePlaceSearch())
       #expect(app.phase == .naming)
       let name = NameModel(household: household)
       #expect(!name.canSave)
