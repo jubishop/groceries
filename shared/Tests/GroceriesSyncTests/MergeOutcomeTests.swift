@@ -337,7 +337,9 @@ struct MergeOutcomeTests {
     #expect(server[.item, oatMilk]?.value(.deleted) == .bool(false))
     #expect(server[.item, soyMilk]?.value(.deleted) == .bool(false))
     #expect(server[.item, Self.milk]?.value(.deleted) == .bool(true))
-    #expect(server[.item, Self.milk]?.value(.renamedTo) == .ids([soyMilk]))
+    #expect(
+      server[.item, Self.milk]?.value(.renamedTo) == .renames([clock(30, 0, memberB): soyMilk])
+    )
   }
 
   // One phone renames an item in the cart, moving its entry with who carted it and when, while the
