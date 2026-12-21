@@ -42,20 +42,43 @@ struct RequiredUpdateView: View {
 
   @Environment(\.openURL) private var openURL
 
+  // A scroll view rather than ContentUnavailableView, which clips its text at the largest
+  // Dynamic Type sizes, centered while it fits.
   var body: some View {
     NavigationStack {
-      ContentUnavailableView {
-        Label("Update Groceries", systemImage: "arrow.down.app")
-      } description: {
-        Text(
-          "This version of Groceries can no longer sync. Install the latest version from "
-            + "TestFlight. Your edits stay on this phone until then."
-        )
-      } actions: {
-        Button("Open TestFlight") { openURL(Self.testFlight) }
-          .buttonStyle(.bordered)
+      GeometryReader { proxy in
+        ScrollView {
+          message
+            .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+        }
       }
       .navigationTitle("Groceries")
     }
+  }
+
+  private var message: some View {
+    VStack(spacing: 12) {
+      Image(systemName: "arrow.down.app")
+        .font(.largeTitle)
+        .foregroundStyle(.tint)
+        .accessibilityHidden(true)
+      Text("Update Groceries")
+        .font(.title2.bold())
+      Text(
+        "This version of Groceries can no longer sync. Install the latest version from "
+          + "TestFlight. Your edits stay on this phone until then."
+      )
+      // A bordered button's tinted fill falls short of the contrast audit, so the text alone
+      // takes a full-height tap target.
+      Button {
+        openURL(Self.testFlight)
+      } label: {
+        Text("Open TestFlight")
+          .frame(minHeight: 44)
+      }
+      .padding(.top, 8)
+    }
+    .multilineTextAlignment(.center)
+    .padding(24)
   }
 }
