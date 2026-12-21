@@ -46,10 +46,12 @@ Actions on Linux, only the shared package's and the server's tests:
 Each step has a time limit, and a run in one checkout waits for another
 there to finish. A run first deletes the Simulators that ended runs left
 behind. Logs and result bundles from the last run are in `build/check/`.
-Hosted CI runs `bin/check --full` in the `swift:latest` container, so it
-checks neither formatting, since Xcode's `swift-format` is the reference, nor
-the app, and its `server-binary` job builds the server's
-[static binary](#static-linux-binary) and runs `bin/smoke-server` on it.
+Hosted CI's `repository` job runs `bin/check --full` in the `swift:latest`
+container, so it checks neither formatting, since Xcode's `swift-format` is
+the reference, nor the app. Its `release` job builds the server's
+[static binary](#static-linux-binary), runs `bin/smoke-server` on it, and
+packages it for [deployment](#deployment), and its `check` job passes only
+when both pass.
 Run `bin/check --full` on a Mac before pushing a change to `server/`, `ios/`,
 `shared/`, or `bin/format-swift`. Project Starter's `ios-app` bundle replaces
 these checks when
@@ -93,7 +95,7 @@ GROCERIES_DATA_DIRECTORY=build/server-data \
 | `GROCERIES_DATA_DIRECTORY` | Required: holds `groceries.sqlite` and `photos/` |
 | `GROCERIES_APP_KEY` | Required to serve: the key every request must send |
 | `GROCERIES_IOS_MINIMUM_BUILD` | The oldest build served; unset or empty serves every build |
-| `GROCERIES_HOST`, `GROCERIES_PORT` | The listening address, `127.0.0.1` and `8080` by default |
+| `HOST`, `PORT` | The listening address, `127.0.0.1` and `8080` by default |
 | `SENTRY_DSN` | Where failures go; unset sends none |
 | `SENTRY_ENVIRONMENT` | The reports' environment, `production` by default |
 
@@ -142,12 +144,59 @@ package, and the server need:
 
 ## Deployment
 
-Nothing deploys yet;
-[jubishop/groceries#13](https://github.com/jubishop/groceries/issues/13)
-deploys the server's static binary to `bishop`. When the project first
-deploys, describe how it deploys, how nonfunctional changes skip deployment,
-and the manual override, following the
-[deployment policy](foundation/engineering-policy.md#deployment-decisions).
+The server runs on `bishop` as `groceries-web.service`, deployed by Project
+Starter's `vps-service` bundle, whose [page](vps-service/README.md) describes
+the deploy kit, releases, isolation, backups, and recovery. Its settings are
+under `bundles.vps-service` in `.project-starter.json`: the `groceries` user,
+loopback port 3090, `GROCERIES_DATA_DIRECTORY=/var/lib/groceries`, and
+backups of `groceries.sqlite` and `photos/`.
+[Running Groceries](running-groceries.md#production-server) lists the
+records it runs on.
+
+- **Deploys:** a push to `main` runs the check workflow, whose `release` job
+  packages the static binary with its `REVISION`. Once the `check` job
+  passes, the `deploy` job hands the release to `bishop`, which backs up the
+  database, switches `/opt/groceries/current` to it, and restarts
+  `groceries-web`, rolling back unless `/health` answers. The job then
+  requires `https://groceries.jubishop.com/health` to answer through
+  Cloudflare. The server migrates its database when it starts, so the
+  settings list no activation commands, and a rollback keeps the migrations,
+  so keep each compatible with the release before it.
+- **Skipping:** a push of only Markdown runs no checks and deploys nothing.
+  Any other commit that changes nothing a release or the deploy kit holds,
+  such as a test or a tooling change, skips deployment when it ends with the
+  trailers `Groceries-Deploy: skip` and `Groceries-Deploy-Reason: <why>`,
+  as [skipping a deployment](vps-service/README.md#skipping-a-deployment)
+  describes.
+- **Manual override:** run the Repository checks workflow on `main`, as
+  `gh workflow run check.yml --ref main` does, which always deploys.
+- **Deploy kit:** a change to `ops/vps-service/`, `ops/Caddyfile`, or the
+  bundle's settings changes the kit, so install it before that change
+  deploys, from a trusted checkout, with
+  `bin/install-deploy-kit root@<bishop's tailnet address> <revision>`.
+- **Secrets:** `/etc/groceries/app.env`, readable only by root, holds
+  `GROCERIES_APP_KEY` and `SENTRY_DSN`, plus `GROCERIES_IOS_MINIMUM_BUILD`
+  when one is set, and `/etc/groceries/backup.env` the backup and alert
+  settings. Recovery copies of both are in the owner's
+  `~/.config/groceries`, and vps-infra's alert settings sync keeps
+  `backup.env`'s alert lines current in both places.
+
+### Restoring a backup
+
+Restore as [restoring data](vps-service/README.md#restoring-data) describes,
+with one more step: after step 4 installs the restored database, and before
+step 5 starts the units, rotate the feed, as
+[restoring a backup](sync-design.md#restoring-a-backup) requires, so every
+phone reconciles:
+
+```sh
+runuser -u groceries -- env GROCERIES_DATA_DIRECTORY=/var/lib/groceries \
+  /opt/groceries/current/groceries-server rotate-feed
+```
+
+It prints the feed's new ID. Without it, a phone whose cursor is short of the
+restored `head` silently skips the writes that reuse sequence numbers it
+already passed.
 
 ## Project Starter
 

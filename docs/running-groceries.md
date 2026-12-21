@@ -5,7 +5,8 @@ status: current
 # Running Groceries
 
 This page lists the Apple and Sentry records Groceries runs on, which
-jubishop/groceries#12 created on 2026-12-16. App IDs, record IDs, key IDs,
+jubishop/groceries#12 created on 2026-12-16, and its
+[production server](#production-server)'s. App IDs, record IDs, key IDs,
 and the iOS DSN identify records and are not secret. Never put a private key,
 token, or the server DSN in this public repository, an issue, a PR, or a log.
 
@@ -59,10 +60,28 @@ Screenr's are.
 | Record | Purpose |
 | --- | --- |
 | Project `groceries-ios` (Apple iOS), ID `4512614188187648` | App crashes, errors, and feedback; its DSN is compiled into Release builds |
-| Project `groceries-server` (Other), ID `4512614188253184` | The Swift server's failure reports, which it posts as envelopes without a Sentry SDK; its DSN goes in production's `app.env` (jubishop/groceries#13) |
+| Project `groceries-server` (Other), ID `4512614188253184` | The Swift server's failure reports, which it posts as envelopes without a Sentry SDK; its DSN is in production's `app.env` |
 
 The `groceries-ios` DSN is public, because the Release app contains it:
 
 ```text
 https://7284b8eee32297cf41252591d515e352@o4508469263663104.ingest.us.sentry.io/4512614188187648
 ```
+
+## Production server
+
+The server runs on the shared VPS `bishop`, as
+[deployment](development-workflow.md#deployment) describes, on these records,
+created on 2026-12-21 for jubishop/groceries#13. Their credentials stay in
+`/etc/groceries` on `bishop`, the owner's `~/.config/groceries`, and the
+GitHub environment's secrets.
+
+| Record | Purpose |
+| --- | --- |
+| Cloudflare DNS record `groceries.jubishop.com`, a proxied `A` record to `bishop` | The public hostname, with no Cloudflare Access, since the server checks its own app key |
+| Configuration Rule "Groceries strict origin TLS" in `jubishop.com` | Full (strict) TLS to the origin for that hostname |
+| Cloudflare Origin CA certificate for `groceries.jubishop.com`, ECDSA, expiring 2041-12-17 | The certificate Caddy serves from `/etc/caddy/certs/groceries.pem` |
+| R2 bucket `groceries-backups`, private, Standard, in western North America | The restic repository for backups |
+| Cloudflare account token "Groceries VPS backups", with Workers R2 Storage Bucket Item Write on that bucket only | The backups' object credential in `backup.env` |
+| GitHub environment `production`, deploying only from `main` | The deploy job's secrets: `VPS_DEPLOY_HOST`, `VPS_DEPLOY_KEY`, and `VPS_DEPLOY_KNOWN_HOSTS` |
+| Deploy key `groceries-github-actions-production`, Ed25519 | `VPS_DEPLOY_KEY`, whose forced command on `bishop` runs only `/usr/local/sbin/groceries-receive-release` |
