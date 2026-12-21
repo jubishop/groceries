@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#F6FAFC"/>
+      <stop offset="1" stop-color="#C8D8E2"/>
+    </linearGradient>
+    <linearGradient id="liquid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FCE8B0"/>
+      <stop offset="1" stop-color="#E8B656"/>
+    </linearGradient>
+    <linearGradient id="cork" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+    <clipPath id="bottle">
+      <path d="M112 44 L 144 44 L 144 88 C 144 106 180 112 180 140 L 180 218 C 180 228 172 234 162 234 L 94 234 C 84 234 76 228 76 218 L 76 140 C 76 112 112 106 112 88 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(0 3)">
+    <path d="M112 44 L 144 44 L 144 88 C 144 106 180 112 180 140 L 180 218 C 180 228 172 234 162 234 L 94 234 C 84 234 76 228 76 218 L 76 140 C 76 112 112 106 112 88 Z" fill="url(#glass)"/>
+    <g clip-path="url(#bottle)">
+      <path d="M60 128 C 90 120 166 120 196 128 L 196 240 L 60 240 Z" fill="url(#liquid)"/>
+      <path d="M60 128 C 90 120 166 120 196 128" fill="none" stroke="#B07F30" stroke-width="3.5" opacity="0.6"/>
+      <path d="M168 140 L 168 218 C 168 222 164 226 160 226 L 150 226 C 158 198 160 168 156 136 Z" fill="#B07F30" opacity="0.25"/>
+    </g>
+    <path d="M112 44 L 144 44 L 144 88 C 144 106 180 112 180 140 L 180 218 C 180 228 172 234 162 234 L 94 234 C 84 234 76 228 76 218 L 76 140 C 76 112 112 106 112 88 Z" fill="none" stroke="#6E8696" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="108" y="38" width="40" height="12" rx="4" fill="#D6DCE2" stroke="#6E8696" stroke-width="4"/>
+    <rect x="112" y="16" width="32" height="26" rx="5" fill="url(#cork)" stroke="#7A4520" stroke-width="5"/>
+    <path d="M120 26 L 120 27 M134 24 L 134 25 M128 32 L 128 33" stroke="#7A4520" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+    <path d="M90 148 L 90 214" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+    <path d="M120 58 L 120 88" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

@@ -1,25 +1,42 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="juice" x1="0" y1="0" x2="1" y2="0.3">
-      <stop offset="0" stop-color="#FFC35C"/>
-      <stop offset="1" stop-color="#F0861A"/>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4E9EE"/>
     </linearGradient>
-    <radialGradient id="slice" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#FFE4A8"/>
-      <stop offset="1" stop-color="#FFB443"/>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D6DCE2"/>
+      <stop offset="1" stop-color="#BCC5CD"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFAE45"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </linearGradient>
+    <radialGradient id="flesh" cx="0.38" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#FFD978"/>
+      <stop offset="1" stop-color="#FFA126"/>
     </radialGradient>
+    <clipPath id="frontFace"><path d="M40 86 L 134 86 L 134 230 L 40 230 Z"/></clipPath>
+    <clipPath id="sideFace"><path d="M134 86 L 178 72 L 178 216 L 134 230 Z"/></clipPath>
   </defs>
-  <g transform="translate(6.9 9.7) scale(0.95)">
-    <rect x="102" y="18" width="52" height="30" rx="6" fill="#6BBF4E" stroke="#3B7A2A" stroke-width="5"/>
-    <path d="M108 30 L 108 42 M118 30 L 118 42 M128 30 L 128 42 M138 30 L 138 42 M148 30 L 148 42" stroke="#3B7A2A" stroke-width="3" opacity="0.6"/>
-    <path d="M108 48 L 148 48 L 148 62 C 148 80 194 84 194 116 L 194 214 Q 194 232 176 232 L 80 232 Q 62 232 62 214 L 62 116 C 62 84 108 80 108 62 Z" fill="url(#juice)" stroke="#A84F08" stroke-width="5" stroke-linejoin="round"/>
-    <path d="M178 120 L 178 214 Q 178 222 170 222 L 160 222 C 168 190 170 150 166 118 Z" fill="#A84F08" opacity="0.25"/>
-    <rect x="72" y="130" width="112" height="72" rx="8" fill="#FFFFFF" stroke="#A84F08" stroke-width="4"/>
-    <circle cx="128" cy="166" r="28" fill="url(#slice)" stroke="#E07A10" stroke-width="5"/>
-    <g stroke="#FFF4DC" stroke-width="3" stroke-linecap="round">
-      <path d="M128 166 L 128 142 M128 166 L 149 154 M128 166 L 149 178 M128 166 L 128 190 M128 166 L 107 178 M128 166 L 107 154"/>
+  <g transform="translate(-5 0)">
+    <path d="M60 42 L 60 26 L 158 26 L 158 42 Z" fill="#E9EDF1" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M40 86 L 62 42 L 156 42 L 134 86 Z" fill="#F3F5F7" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M134 86 L 156 42 L 178 72 Z" fill="#C9D0D7" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M40 86 L 134 86 L 134 230 L 40 230 Z" fill="url(#front)"/>
+    <path d="M134 86 L 178 72 L 178 216 L 134 230 Z" fill="url(#side)"/>
+    <g clip-path="url(#frontFace)">
+      <path d="M30 136 C 64 118 100 152 140 132 L 140 236 L 30 236 Z" fill="url(#band)"/>
     </g>
-    <path d="M76 110 C 78 98 86 90 96 86" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
-    <path d="M74 212 L 74 216" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+    <g clip-path="url(#sideFace)">
+      <path d="M130 134 C 148 128 164 120 184 112 L 184 236 L 130 236 Z" fill="#C45F0C"/>
+    </g>
+    <path d="M40 86 L 134 86 L 134 230 L 40 230 Z M134 86 L 178 72 L 178 216 L 134 230" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M54 100 L 54 124" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+    <circle cx="180" cy="186" r="46" fill="#FF9A2E" stroke="#A84F08" stroke-width="5"/>
+    <circle cx="180" cy="186" r="38" fill="#FFF1D0"/>
+    <circle cx="180" cy="186" r="33" fill="url(#flesh)"/>
+    <path d="M147 186 L 213 186 M156.7 162.7 L 203.3 209.3 M180 153 L 180 219 M156.7 209.3 L 203.3 162.7" stroke="#FFF1D0" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="180" cy="186" r="6" fill="#FFF1D0"/>
   </g>
 </svg>

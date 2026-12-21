@@ -9,9 +9,7 @@ items, so every item can show art that matches what it is.
 [jubishop/groceries#11](https://github.com/jubishop/groceries/issues/11) has
 the app pick a drawing for each item and lets people choose one by hand. This
 page holds the set's decisions, catalog, and style guide, which every drawing
-follows so later additions match. The set is being drawn in
-[jubishop/groceries#28](https://github.com/jubishop/groceries/issues/28),
-starting with a pilot the owner reviews.
+follows so later additions match.
 
 ## Decisions
 
@@ -19,13 +17,19 @@ The owner decided on 2026-12-16 that Groceries has its own set of about 400
 drawings, since emoji cover only about 130 foods and PantryDates' Lucide
 icons 58. They are flat and colorful with soft shading, on a transparent
 background, and simple enough to read at list-row size. Claude draws each as
-SVG code, which needs no image API key; a pilot of about 20 items comes
-first, and if it disappoints, the set moves to an image API.
+SVG code, which needs no image API key, starting with a pilot of about 20
+items for the owner to review.
 
 The agent decided the same day that this style guide and a catalog are
 committed with the set, that a grocery bag is the fallback when nothing fits,
 and that every drawing fills the same square canvas, as all item images are
 square.
+
+On 2026-12-21 the owner reviewed the pilot in
+[jubishop/groceries#28](https://github.com/jubishop/groceries/issues/28) and
+chose to continue with Claude, dropping the image API option, and to redraw
+the pilot's weakest drawings: the croissant, the egg carton, the pasta, and
+the orange juice, which must read as orange juice at row size.
 
 ## Files
 
@@ -144,8 +148,9 @@ On a Mac, `swift ios/ClipArt/contact-sheet.swift` renders the whole set, or
 the drawings whose keys follow it, into one PNG: each drawing large on a
 white card with its name and key, then at list-row size on the light and dark
 list backgrounds. AppKit draws the SVGs through CoreSVG, as the app will, so
-the sheet shows what the app draws. `--columns` sets the columns, 6 by
-default, and `--output` the file, `ios/build/clip-art-contact-sheet.png` by
-default, which Git ignores. It then names each drawing that paints outside
-the 16-unit margin or more than 4 units off the canvas's center, and exits 1
-if any does.
+the sheet shows what the app draws. `--compact` draws each drawing smaller
+with only its name, 14 to a row, to fit the whole set in one image.
+`--columns` sets the columns, `--title` the title, and `--output` the file,
+`ios/build/clip-art-contact-sheet.png` by default, which Git ignores. The
+script then names each drawing that paints outside the 16-unit margin or more
+than 4 units off the canvas's center, and exits 1 if any does.

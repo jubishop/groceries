@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="peel" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FFA24E"/>
+      <stop offset="1" stop-color="#E8580E"/>
+    </radialGradient>
+    <linearGradient id="segment" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFCB86"/>
+      <stop offset="1" stop-color="#F59A42"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+  </defs>
+  <path d="M110 84 C 96 58 66 48 42 56 C 56 80 84 90 110 84 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M104 80 C 88 70 68 62 50 58" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M114 84 C 122 54 150 38 178 42 C 170 68 144 86 114 84 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M120 78 C 136 66 152 54 170 46" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="112" cy="140" rx="74" ry="58" fill="url(#peel)" stroke="#A23A06" stroke-width="5"/>
+  <path d="M168.7 102.7 A 74 58 0 0 1 99.1 197.1 C 150 188 180 150 168.7 102.7 Z" fill="#A23A06" opacity="0.3"/>
+  <path d="M58 128 C 60 110 72 96 90 88" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+  <circle cx="112" cy="86" r="6" fill="#7A8A2A" stroke="#4E5A1A" stroke-width="3"/>
+  <g transform="translate(176 196) rotate(-12)">
+    <path d="M-44 4 C -34 -24 34 -24 44 4 C 30 14 -30 14 -44 4 Z" fill="url(#segment)" stroke="#B8600E" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-28 -2 C -14 -11 14 -11 28 -2" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

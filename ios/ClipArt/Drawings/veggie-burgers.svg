@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bun" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#F4C47A"/>
+      <stop offset="1" stop-color="#C98444"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9BDB6E"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#CDAE5C"/>
+      <stop offset="1" stop-color="#8C6E2C"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9E7C34"/>
+      <stop offset="1" stop-color="#6C5222"/>
+    </linearGradient>
+    <ellipse id="seed" rx="6" ry="3.5" fill="#FFF4D6"/>
+    <circle id="pea" r="6.5" fill="#7ACC52" stroke="#2E6F2C" stroke-width="3"/>
+    <rect id="corn" x="-5" y="-5" width="10" height="10" rx="4" fill="#FFD43B"/>
+    <rect id="carrot" x="-5" y="-5" width="10" height="10" rx="2" fill="#F5862A"/>
+  </defs>
+  <g transform="translate(0 -6)">
+    <g transform="translate(134 84) rotate(-8)">
+      <path d="M-84 22 C -84 -52 84 -52 84 22 C 50 34 -50 34 -84 22 Z" fill="url(#bun)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+      <use href="#seed" transform="translate(-50 -4) rotate(-30)"/>
+      <use href="#seed" transform="translate(-20 -22) rotate(-10)"/>
+      <use href="#seed" transform="translate(16 -24) rotate(10)"/>
+      <use href="#seed" transform="translate(48 -10) rotate(30)"/>
+      <use href="#seed" transform="translate(-4 -2) rotate(4)"/>
+      <path d="M-62 -14 C -52 -28 -36 -36 -20 -38" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+    </g>
+    <path d="M32 172 C 32 202 60 224 128 224 C 196 224 224 202 224 172 Z" fill="url(#bun)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="128" cy="172" rx="96" ry="28" fill="#F8E2B0" stroke="#7A4520" stroke-width="5"/>
+    <path d="M32 150 C 20 166 28 184 44 182 C 48 196 66 202 78 194 C 88 208 110 210 120 200 C 132 212 154 210 162 200 C 174 208 196 202 200 190 C 214 194 234 180 224 150 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M52 176 L 62 186 M100 190 L 104 200 M150 192 L 146 202 M204 176 L 194 186" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    <path d="M44 136 L 44 162 A 84 28 0 0 0 212 162 L 212 136 Z" fill="url(#side)" stroke="#5A4216" stroke-width="5" stroke-linejoin="round"/>
+    <use href="#pea" x="66" y="164"/>
+    <use href="#corn" x="112" y="178"/>
+    <use href="#carrot" x="160" y="176"/>
+    <use href="#pea" x="196" y="164"/>
+    <ellipse cx="128" cy="136" rx="84" ry="28" fill="url(#top)" stroke="#5A4216" stroke-width="5"/>
+    <path d="M80 122 L 100 152 M118 114 L 138 156 M156 116 L 176 148" stroke="#5A4216" stroke-width="8" stroke-linecap="round" opacity="0.3"/>
+    <use href="#pea" x="96" y="126"/>
+    <use href="#pea" x="148" y="142"/>
+    <use href="#pea" x="182" y="128"/>
+    <use href="#pea" x="116" y="152"/>
+    <use href="#corn" transform="translate(124 124) rotate(15)"/>
+    <use href="#corn" transform="translate(166 152) rotate(-10)"/>
+    <use href="#corn" transform="translate(76 142) rotate(30)"/>
+    <use href="#carrot" transform="translate(142 120) rotate(20)"/>
+    <use href="#carrot" transform="translate(98 146) rotate(-15)"/>
+    <use href="#carrot" transform="translate(194 144) rotate(10)"/>
+    <path d="M66 130 L 73 126 M132 138 L 139 141 M160 124 L 166 120 M106 134 L 112 136 M178 140 L 184 137" stroke="#2E6F2C" stroke-width="4" stroke-linecap="round"/>
+    <path d="M58 132 C 64 122 76 116 90 113" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4E9EE"/>
+    </linearGradient>
+    <radialGradient id="kernel" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFFDF4"/>
+      <stop offset="1" stop-color="#F5DE9E"/>
+    </radialGradient>
+    <clipPath id="bucket">
+      <path d="M50 124 L 206 124 L 186 232 L 70 232 Z"/>
+    </clipPath>
+    <path id="pop" d="M-22 6 C -28 -6 -18 -18 -8 -16 C -4 -28 14 -28 16 -14 C 28 -14 30 2 22 8 C 24 20 10 26 2 18 C -6 26 -22 20 -22 6 Z" fill="url(#kernel)" stroke="#B7975A" stroke-width="5" stroke-linejoin="round"/>
+  </defs>
+  <g transform="translate(0 0)">
+    <use href="#pop" transform="translate(150 50) rotate(20)"/>
+    <use href="#pop" transform="translate(104 48) rotate(-10)"/>
+    <use href="#pop" transform="translate(70 86) rotate(30)"/>
+    <use href="#pop" transform="translate(186 84) rotate(-20)"/>
+    <use href="#pop" transform="translate(126 82)"/>
+    <use href="#pop" transform="translate(58 118) rotate(-30)"/>
+    <use href="#pop" transform="translate(98 112) rotate(10)"/>
+    <use href="#pop" transform="translate(156 114) rotate(-14)"/>
+    <use href="#pop" transform="translate(198 118) rotate(24)"/>
+    <path d="M50 124 L 206 124 L 186 232 L 70 232 Z" fill="url(#white)"/>
+    <g clip-path="url(#bucket)">
+      <polygon points="50,124 72.3,124 86,232 70,232" fill="url(#red)"/>
+      <polygon points="94.6,124 116.9,124 118,232 102,232" fill="url(#red)"/>
+      <polygon points="139.1,124 161.4,124 150,232 134,232" fill="url(#red)"/>
+      <polygon points="183.7,124 206,124 186,232 166,232" fill="url(#red)"/>
+      <path d="M180 124 L 206 124 L 186 232 L 164 232 Z" fill="#9E2420" opacity="0.25"/>
+    </g>
+    <path d="M50 124 L 206 124 L 186 232 L 70 232 Z" fill="none" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="44" y="116" width="168" height="18" rx="6" fill="url(#red)" stroke="#9E2420" stroke-width="5"/>
+    <path d="M64 148 L 72 206" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

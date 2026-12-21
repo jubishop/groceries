@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="green" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#CCDF7A"/>
+      <stop offset="1" stop-color="#7E9A2A"/>
+    </radialGradient>
+    <radialGradient id="black" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#9A7AA6"/>
+      <stop offset="1" stop-color="#4A3454"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B6C98A"/>
+      <stop offset="1" stop-color="#6E8A50"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 10)">
+    <path d="M126 86 C 108 66 90 52 66 46 C 80 66 100 80 126 86 Z" fill="url(#leaf)" stroke="#4A6034" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M130 86 C 140 62 156 44 180 36 C 172 60 154 78 130 86 Z" fill="url(#leaf)" stroke="#4A6034" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="92" cy="112" rx="43" ry="28" fill="url(#black)" stroke="#2C1C34" stroke-width="5" transform="rotate(-20 92 112)"/>
+    <ellipse cx="164" cy="106" rx="43" ry="28" fill="url(#green)" stroke="#4E6418" stroke-width="5" transform="rotate(18 164 106)"/>
+    <ellipse cx="131" cy="95" rx="7" ry="11" fill="#E04A3F" stroke="#9E2420" stroke-width="3" transform="rotate(18 131 95)"/>
+    <ellipse cx="66" cy="166" rx="43" ry="28" fill="url(#green)" stroke="#4E6418" stroke-width="5" transform="rotate(12 66 166)"/>
+    <ellipse cx="192" cy="164" rx="40" ry="27" fill="url(#green)" stroke="#4E6418" stroke-width="5" transform="rotate(-14 192 164)"/>
+    <ellipse cx="130" cy="172" rx="43" ry="28" fill="url(#black)" stroke="#2C1C34" stroke-width="5" transform="rotate(-8 130 172)"/>
+    <g fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55">
+      <path d="M68 104 C 72 98 78 94 86 92"/>
+      <path d="M146 90 C 152 88 158 88 164 90"/>
+      <path d="M40 158 C 44 152 50 148 58 148"/>
+      <path d="M106 164 C 110 158 116 154 124 154"/>
+      <path d="M168 160 C 172 154 178 150 186 148"/>
+    </g>
+  </g>
+</svg>

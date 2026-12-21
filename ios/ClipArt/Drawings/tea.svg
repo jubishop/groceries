@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="china" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="tea" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E09A4A"/>
+      <stop offset="1" stop-color="#A85A1E"/>
+    </linearGradient>
+    <linearGradient id="tag" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <clipPath id="cup"><path d="M50 112 C 52 166 82 200 122 200 C 162 200 192 166 194 112 Z"/></clipPath>
+  </defs>
+  <g transform="translate(5 -33)">
+    <ellipse cx="122" cy="204" rx="98" ry="26" fill="url(#china)" stroke="#8E9AA6" stroke-width="5"/>
+    <ellipse cx="122" cy="200" rx="58" ry="13" fill="none" stroke="#8E9AA6" stroke-width="3" opacity="0.6"/>
+    <path d="M188 128 C 216 118 232 138 222 158 C 214 172 196 176 180 172 L 184 158 C 196 160 206 156 208 148 C 212 138 202 132 190 140 Z" fill="url(#china)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M50 112 C 52 166 82 200 122 200 C 162 200 192 166 194 112 Z" fill="url(#china)"/>
+    <g clip-path="url(#cup)">
+      <path d="M40 128 L 204 128 L 204 140 L 40 140 Z" fill="#3D9BE9"/>
+      <path d="M176 118 C 178 160 162 190 132 202 L 200 210 L 200 110 Z" fill="#8E9AA6" opacity="0.3"/>
+    </g>
+    <path d="M50 112 C 52 166 82 200 122 200 C 162 200 192 166 194 112" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="122" cy="112" rx="72" ry="18" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="5"/>
+    <ellipse cx="122" cy="114" rx="60" ry="12" fill="url(#tea)"/>
+    <path d="M82 110 C 66 104 50 108 46 122 L 42 150" fill="none" stroke="#B9A88E" stroke-width="4" stroke-linecap="round"/>
+    <rect x="24" y="148" width="36" height="40" rx="4" transform="rotate(-8 42 168)" fill="url(#tag)" stroke="#3B7A2A" stroke-width="5"/>
+    <path d="M74 140 C 80 160 92 174 104 180" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+  </g>
+</svg>

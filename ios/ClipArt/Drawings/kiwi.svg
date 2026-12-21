@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#C9A06C"/>
+      <stop offset="1" stop-color="#8A6236"/>
+    </radialGradient>
+    <radialGradient id="flesh" cx="0.45" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="#D8F07A"/>
+      <stop offset="1" stop-color="#72B630"/>
+    </radialGradient>
+    <ellipse id="seed" cx="0" cy="-28" rx="3" ry="5.5"/>
+    <clipPath id="whole">
+      <ellipse cx="0" cy="0" rx="78" ry="58"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(-2 -4)">
+    <g transform="translate(104 98) rotate(-24)">
+      <ellipse cx="0" cy="0" rx="78" ry="58" fill="url(#skin)"/>
+      <g clip-path="url(#whole)">
+        <path d="M40 -40 C 80 0 60 50 0 62 L 82 62 L 82 -40 Z" fill="#5C3E1E" opacity="0.3"/>
+        <path d="M-40 -20 L -34 -16 M-10 -34 L -4 -30 M24 -20 L 30 -16 M-20 10 L -14 14 M14 16 L 20 20 M44 6 L 50 10 M-52 20 L -46 24 M-6 40 L 0 44" stroke="#E2C496" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+      </g>
+      <ellipse cx="0" cy="0" rx="78" ry="58" fill="none" stroke="#5C3E1E" stroke-width="5"/>
+      <path d="M-58 -16 C -50 -32 -36 -42 -20 -46" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+      <circle cx="-78" cy="0" r="5" fill="#5C3E1E"/>
+    </g>
+    <g transform="translate(162 158)">
+      <ellipse cx="4" cy="6" rx="66" ry="64" fill="#8A6236" stroke="#5C3E1E" stroke-width="5"/>
+      <circle cx="0" cy="0" r="64" fill="url(#skin)" stroke="#5C3E1E" stroke-width="5"/>
+      <circle cx="0" cy="0" r="56" fill="url(#flesh)"/>
+      <path d="M0 -14 L 0 -48 M12 -8 L 40 -32 M14 4 L 46 16 M6 12 L 20 46 M-6 12 L -20 46 M-14 4 L -46 16 M-12 -8 L -40 -32" stroke="#EEF8C8" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+      <ellipse cx="0" cy="0" rx="16" ry="14" fill="#F6F9DC"/>
+      <g fill="#2E2418">
+        <use href="#seed"/>
+        <use href="#seed" transform="rotate(26)"/>
+        <use href="#seed" transform="rotate(51)"/>
+        <use href="#seed" transform="rotate(77)"/>
+        <use href="#seed" transform="rotate(103)"/>
+        <use href="#seed" transform="rotate(129)"/>
+        <use href="#seed" transform="rotate(154)"/>
+        <use href="#seed" transform="rotate(180)"/>
+        <use href="#seed" transform="rotate(206)"/>
+        <use href="#seed" transform="rotate(231)"/>
+        <use href="#seed" transform="rotate(257)"/>
+        <use href="#seed" transform="rotate(283)"/>
+        <use href="#seed" transform="rotate(309)"/>
+        <use href="#seed" transform="rotate(334)"/>
+      </g>
+    </g>
+  </g>
+</svg>

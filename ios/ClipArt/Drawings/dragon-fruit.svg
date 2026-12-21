@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FF8DB8"/>
+      <stop offset="1" stop-color="#DE2F72"/>
+    </radialGradient>
+    <linearGradient id="flesh" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#ECEEF2"/>
+    </linearGradient>
+    <linearGradient id="tip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A6DC6E"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="scale">
+      <path d="M-12 4 C -14 -12 -8 -26 4 -36 C 2 -22 8 -8 12 4 Z" fill="#F45C96" stroke="#A8205A" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-4 -22 C -2 -28 0 -32 4 -36 C 3 -30 4 -24 6 -20 Z" fill="url(#tip)" stroke="#3B7A2A" stroke-width="4" stroke-linejoin="round"/>
+    </g>
+    <g id="seeds" fill="#2A1E22">
+      <circle cx="-12" cy="-38" r="3"/>
+      <circle cx="10" cy="-30" r="3"/>
+      <circle cx="-20" cy="-14" r="3"/>
+      <circle cx="4" cy="-8" r="3"/>
+      <circle cx="22" cy="-4" r="3"/>
+      <circle cx="-10" cy="8" r="3"/>
+      <circle cx="-24" cy="24" r="3"/>
+      <circle cx="12" cy="18" r="3"/>
+      <circle cx="-4" cy="34" r="3"/>
+      <circle cx="20" cy="40" r="3"/>
+      <circle cx="-8" cy="-54" r="3"/>
+      <circle cx="6" cy="54" r="3"/>
+    </g>
+  </defs>
+  <g transform="translate(14.6 19.6) scale(0.9)">
+    <g transform="translate(94 104) rotate(-28)">
+      <use href="#scale" transform="translate(-44 -24) rotate(-62)"/>
+      <use href="#scale" transform="translate(44 -16) rotate(64)"/>
+      <use href="#scale" transform="translate(-48 26) rotate(-100)"/>
+      <ellipse cx="0" cy="0" rx="52" ry="70" fill="url(#skin)" stroke="#A8205A" stroke-width="5"/>
+      <use href="#scale" transform="translate(-2 -58)"/>
+      <use href="#scale" transform="translate(-26 -30) rotate(-24)"/>
+      <use href="#scale" transform="translate(24 -32) rotate(22)"/>
+      <use href="#scale" transform="translate(-14 14) rotate(-8)"/>
+      <use href="#scale" transform="translate(22 26) rotate(16)"/>
+      <path d="M-32 -26 C -38 -10 -40 6 -38 20" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+    </g>
+    <g transform="translate(164 152) rotate(22)">
+      <use href="#scale" transform="translate(48 -6) rotate(80)"/>
+      <use href="#scale" transform="translate(-48 14) rotate(-84)"/>
+      <ellipse cx="0" cy="0" rx="52" ry="72" fill="url(#skin)" stroke="#A8205A" stroke-width="5"/>
+      <ellipse cx="0" cy="0" rx="42" ry="62" fill="url(#flesh)"/>
+      <use href="#seeds"/>
+    </g>
+  </g>
+</svg>

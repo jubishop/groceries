@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <path id="strands" d="M-98 -28 L 0 -18 L 100 -28 M-102 -21 L 0 -13.5 L 96 -21 M-96 -14 L 0 -9 L 102 -14 M-100 -7 L 0 -4.5 L 98 -7 M-103 0 L 0 0 L 101 0 M-97 7 L 0 4.5 L 97 7 M-101 14 L 0 9 L 103 14 M-99 21 L 0 13.5 L 99 21 M-102 28 L 0 18 L 96 28"/>
+  </defs>
+  <g transform="translate(128 128) rotate(-40)">
+    <use href="#strands" fill="none" stroke="#B07F30" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <use href="#strands" fill="none" stroke="#F7D584" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M-86 -21 L -36 -15" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+    <rect x="-18" y="-27" width="36" height="54" rx="6" fill="url(#band)" stroke="#185A9A" stroke-width="5"/>
+    <path d="M-9 -16 L -9 16" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

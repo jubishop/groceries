@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pile" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FCE3A6"/>
+      <stop offset="1" stop-color="#E2B158"/>
+    </linearGradient>
+    <linearGradient id="bird" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <g id="s">
+      <path d="M0 -11 C 7 -6 7 6 0 11 C -7 6 -7 -6 0 -11 Z" fill="#6B7480" stroke="#3F4650" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M0 -6 L 0 6" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <circle id="m" r="5.5" fill="#F2C94C" stroke="#B9820F" stroke-width="3"/>
+    <circle id="r" r="5.5" fill="#D9774A" stroke="#9A4A22" stroke-width="3"/>
+  </defs>
+  <g transform="translate(0 -6)">
+    <path d="M26 222 C 34 178 80 142 128 142 C 176 142 222 178 230 222 Z" fill="url(#pile)" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+    <use href="#s" transform="translate(62 200) rotate(-30)"/>
+    <use href="#s" transform="translate(102 176) rotate(25)"/>
+    <use href="#s" transform="translate(152 186) rotate(-15)"/>
+    <use href="#s" transform="translate(198 204) rotate(40)"/>
+    <use href="#s" transform="translate(126 208) rotate(80)"/>
+    <use href="#m" x="82" y="184"/>
+    <use href="#m" x="120" y="190"/>
+    <use href="#m" x="176" y="172"/>
+    <use href="#m" x="172" y="208"/>
+    <use href="#m" x="92" y="210"/>
+    <use href="#r" x="140" y="164"/>
+    <use href="#r" x="154" y="210"/>
+    <use href="#r" x="70" y="214"/>
+    <use href="#r" x="196" y="186"/>
+    <path d="M118 128 L 114 146 M138 128 L 140 146" stroke="#A84F08" stroke-width="5" stroke-linecap="round"/>
+    <path d="M76 74 L 56 84 L 76 92 Z" fill="#FFAE45" stroke="#A84F08" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M74 82 C 74 62 90 48 108 50 C 124 52 132 62 136 70 C 156 70 170 78 178 88 L 210 78 L 196 104 C 186 122 162 132 134 130 C 104 130 84 118 80 100 C 76 94 74 88 74 82 Z" fill="url(#bird)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M118 94 C 134 84 158 86 172 96 C 160 112 136 114 118 104 Z" fill="#2479C9" stroke="#185A9A" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="96" cy="74" r="5" fill="#123B66"/>
+    <path d="M92 60 C 98 56 106 54 114 56" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

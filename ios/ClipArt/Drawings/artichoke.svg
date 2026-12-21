@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bract" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#B4D88A"/>
+      <stop offset="1" stop-color="#6A9A4A"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#C4E09C"/>
+      <stop offset="1" stop-color="#84AE5E"/>
+    </linearGradient>
+    <path id="b" d="M0 -46 C 12 -34 26 -14 26 6 C 26 22 14 30 0 30 C -14 30 -26 22 -26 6 C -26 -14 -12 -34 0 -46 Z"/>
+  </defs>
+  <g transform="translate(0 -7)">
+    <path d="M114 192 L 116 228 Q 128 234 140 228 L 142 192 Z" fill="url(#stem)" stroke="#42682C" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="url(#bract)" stroke="#42682C" stroke-width="5" stroke-linejoin="round">
+      <use href="#b" transform="translate(128 76) scale(0.8)"/>
+      <use href="#b" transform="translate(100 100) rotate(-22) scale(0.9)"/>
+      <use href="#b" transform="translate(156 100) rotate(22) scale(0.9)"/>
+      <use href="#b" transform="translate(74 132) rotate(-42)"/>
+      <use href="#b" transform="translate(182 132) rotate(42)"/>
+      <use href="#b" transform="translate(128 124)"/>
+      <use href="#b" transform="translate(96 164) rotate(-28)"/>
+      <use href="#b" transform="translate(160 164) rotate(28)"/>
+      <use href="#b" transform="translate(128 178) scale(1.05)"/>
+    </g>
+    <path d="M-14 4 C -15 -8 -11 -20 -5 -30" transform="translate(74 132) rotate(-42)" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

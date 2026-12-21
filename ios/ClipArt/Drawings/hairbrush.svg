@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+    <linearGradient id="cushion" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD9E6"/>
+      <stop offset="1" stop-color="#F29BB9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-9 5) rotate(36 128 128)">
+    <path d="M112 146 L 144 146 L 140 220 Q 140 234 128 234 Q 116 234 116 220 Z" fill="url(#wood)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="72" y="22" width="112" height="134" rx="52" fill="url(#wood)" stroke="#7A4520" stroke-width="5"/>
+    <rect x="86" y="36" width="84" height="106" rx="40" fill="url(#cushion)" stroke="#B0466F" stroke-width="4"/>
+    <g fill="#7A4520">
+      <circle cx="106" cy="62" r="5"/>
+      <circle cx="128" cy="62" r="5"/>
+      <circle cx="150" cy="62" r="5"/>
+      <circle cx="106" cy="84" r="5"/>
+      <circle cx="128" cy="84" r="5"/>
+      <circle cx="150" cy="84" r="5"/>
+      <circle cx="106" cy="106" r="5"/>
+      <circle cx="128" cy="106" r="5"/>
+      <circle cx="150" cy="106" r="5"/>
+      <circle cx="117" cy="125" r="5"/>
+      <circle cx="139" cy="125" r="5"/>
+    </g>
+    <path d="M124 166 L 124 210" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

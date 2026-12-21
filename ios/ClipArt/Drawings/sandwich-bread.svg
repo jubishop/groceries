@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="crust" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+    <linearGradient id="crumb" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFF6DE"/>
+      <stop offset="1" stop-color="#F2D69C"/>
+    </linearGradient>
+    <path id="slice" d="M-50 58 L -50 -14 C -64 -18 -66 -48 -40 -54 C -18 -64 18 -64 40 -54 C 66 -48 64 -18 50 -14 L 50 58 Z"/>
+  </defs>
+  <g transform="translate(2 13.3) scale(0.9)">
+    <g fill="url(#crust)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round">
+      <use href="#slice" transform="translate(196 104)"/>
+      <use href="#slice" transform="translate(184 112)"/>
+      <use href="#slice" transform="translate(172 120)"/>
+      <use href="#slice" transform="translate(160 128)"/>
+      <use href="#slice" transform="translate(148 136)"/>
+    </g>
+    <use href="#slice" transform="translate(148 136) scale(0.82)" fill="url(#crumb)"/>
+    <g transform="translate(86 146) rotate(12)">
+      <use href="#slice" fill="url(#crust)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+      <use href="#slice" transform="scale(0.82)" fill="url(#crumb)"/>
+      <path d="M-34 -36 C -24 -44 -10 -46 4 -46" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </g>
+</svg>

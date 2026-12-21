@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sleeve" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FCE3A6"/>
+      <stop offset="1" stop-color="#EDBE62"/>
+    </linearGradient>
+    <radialGradient id="head" cx="0.38" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#F58A7D"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(6 28)">
+    <path d="M150 166 L 174 122 L 224 122 L 200 166 Z" fill="#E3BF92" stroke="#7A5530" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M156 156 L 210 156 M162 145 L 216 145 M168 134 L 222 134" stroke="#EDBE62" stroke-width="5" stroke-linecap="round"/>
+    <g fill="url(#head)" stroke="#9E2420" stroke-width="3">
+      <ellipse cx="203" cy="155" rx="8" ry="6"/>
+      <ellipse cx="209" cy="144" rx="8" ry="6"/>
+      <ellipse cx="215" cy="133" rx="8" ry="6"/>
+    </g>
+    <path d="M200 166 L 224 122 L 224 146 L 200 190 Z" fill="#B98A58" stroke="#7A5530" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M150 166 L 200 166 L 200 190 L 150 190 Z" fill="#D9AF7C" stroke="#7A5530" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M20 164 L 44 120 L 174 120 L 150 164 Z" fill="url(#sleeve)" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M58 150 L 72 124 L 126 124 L 112 150 Z" fill="#FFE27A" stroke="#B9820F" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M20 164 L 150 164 L 150 190 L 20 190 Z" fill="#9A6A40" stroke="#6B4423" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M32 177 L 138 177" stroke="#6B4423" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <path d="M50 108 L 186 52" stroke="#7A4520" stroke-width="15" stroke-linecap="round"/>
+    <path d="M50 108 L 186 52" stroke="url(#wood)" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="190" cy="50" rx="17" ry="13" transform="rotate(-22 190 50)" fill="url(#head)" stroke="#9E2420" stroke-width="5"/>
+    <path d="M70 84 L 192 26" stroke="#7A4520" stroke-width="15" stroke-linecap="round"/>
+    <path d="M70 84 L 192 26" stroke="url(#wood)" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="196" cy="24" rx="17" ry="13" transform="rotate(-25 196 24)" fill="url(#head)" stroke="#9E2420" stroke-width="5"/>
+    <path d="M184 44 C 186 40 190 38 194 38" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+    <path d="M190 18 C 192 14 196 12 200 12" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  </g>
+</svg>

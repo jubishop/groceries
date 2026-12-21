@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <path id="ribbon" d="M-70 0 C -54 -22 -38 -22 -22 0 C -6 22 10 22 26 0 C 42 -22 58 -22 70 -4"/>
+    <g id="noodle">
+      <use href="#ribbon" fill="none" stroke="#B9820F" stroke-width="32" stroke-linecap="round"/>
+      <use href="#ribbon" fill="none" stroke="#FFD95C" stroke-width="23" stroke-linecap="round"/>
+      <use href="#ribbon" fill="none" stroke="#FFEB9E" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+    </g>
+  </defs>
+  <use href="#noodle" transform="translate(116 70) rotate(-8)"/>
+  <use href="#noodle" transform="translate(150 112) rotate(28)"/>
+  <use href="#noodle" transform="translate(96 124) rotate(-62)"/>
+  <use href="#noodle" transform="translate(132 150) rotate(-14)"/>
+  <use href="#noodle" transform="translate(118 190) rotate(6)"/>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tub" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D3D9E0"/>
+    </linearGradient>
+    <linearGradient id="spread" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFEFA8"/>
+      <stop offset="1" stop-color="#F5C842"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+    <clipPath id="wall"><path d="M28 100 L 42 204 C 44 214 52 220 62 220 L 194 220 C 204 220 212 214 214 204 L 228 100 Z"/></clipPath>
+  </defs>
+  <g transform="translate(0 -17)">
+    <path d="M28 100 L 42 204 C 44 214 52 220 62 220 L 194 220 C 204 220 212 214 214 204 L 228 100 Z" fill="url(#tub)"/>
+    <g clip-path="url(#wall)">
+      <rect x="20" y="150" width="216" height="40" fill="url(#band)"/>
+      <path d="M20 150 L 236 150 M20 190 L 236 190" stroke="#B9820F" stroke-width="4"/>
+    </g>
+    <path d="M28 100 L 42 204 C 44 214 52 220 62 220 L 194 220 C 204 220 212 214 214 204 L 228 100 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="26" y="70" width="204" height="60" rx="26" fill="#F1F4F7" stroke="#8E9AA6" stroke-width="5"/>
+    <rect x="38" y="78" width="180" height="44" rx="18" fill="url(#spread)" stroke="#B9820F" stroke-width="4"/>
+    <path d="M62 106 C 84 92 108 114 128 100 C 148 88 172 112 194 96" fill="none" stroke="#C9930F" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+    <path d="M56 92 L 84 88" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

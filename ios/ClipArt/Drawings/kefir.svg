@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bottle" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FE0D8"/>
+      <stop offset="1" stop-color="#2AA79B"/>
+    </linearGradient>
+    <clipPath id="body"><path d="M108 58 L 108 66 C 108 82 76 92 76 120 L 76 214 C 76 226 84 234 96 234 L 160 234 C 172 234 180 226 180 214 L 180 120 C 180 92 148 82 148 66 L 148 58 Z"/></clipPath>
+  </defs>
+  <g transform="translate(0 -1)">
+    <path d="M108 58 L 108 66 C 108 82 76 92 76 120 L 76 214 C 76 226 84 234 96 234 L 160 234 C 172 234 180 226 180 214 L 180 120 C 180 92 148 82 148 66 L 148 58 Z" fill="url(#bottle)"/>
+    <g clip-path="url(#body)">
+      <rect x="70" y="134" width="116" height="70" fill="url(#teal)"/>
+      <path d="M70 134 L 186 134 M70 204 L 186 204" stroke="#1B6F67" stroke-width="4"/>
+    </g>
+    <path d="M108 58 L 108 66 C 108 82 76 92 76 120 L 76 214 C 76 226 84 234 96 234 L 160 234 C 172 234 180 226 180 214 L 180 120 C 180 92 148 82 148 66 L 148 58 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M128 144 C 138 158 146 166 146 178 A 18 18 0 0 1 110 178 C 110 166 118 158 128 144 Z" fill="#FFFFFF" stroke="#1B6F67" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="102" y="46" width="52" height="14" rx="4" fill="#2AA79B" stroke="#1B6F67" stroke-width="5"/>
+    <rect x="106" y="24" width="44" height="24" rx="6" fill="url(#teal)" stroke="#1B6F67" stroke-width="5"/>
+    <path d="M90 118 L 90 190" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

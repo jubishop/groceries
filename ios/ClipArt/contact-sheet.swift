@@ -1,15 +1,17 @@
 // Renders the clip art set, or the drawings it names, into one contact sheet
 // PNG for review: each drawing large on a white card, with its name and key,
-// then at list-row size on a light and a dark background. AppKit draws the
-// SVGs through CoreSVG, the framework that draws them in iOS asset catalogs,
-// so the sheet shows what the app would. Then it names each drawing that
-// paints outside the canvas's 16-unit margin or more than 4 units off its
+// then at list-row size on a light and a dark background. --compact draws
+// each smaller, with only its name, to fit the whole set in one image. AppKit
+// draws the SVGs through CoreSVG, the framework that draws them in iOS asset
+// catalogs, so the sheet shows what the app would. Then it names each drawing
+// that paints outside the canvas's 16-unit margin or more than 4 units off its
 // center, and exits 1 if any does.
 //
 // Run it from any directory; the sheet goes to ios/build/ unless --output
 // names another path:
 //
-//   swift ios/ClipArt/contact-sheet.swift [--columns N] [--output PATH] [KEY ...]
+//   swift ios/ClipArt/contact-sheet.swift [--compact] [--columns N] [--title TEXT]
+//     [--output PATH] [KEY ...]
 
 import AppKit
 
@@ -23,7 +25,8 @@ private enum SheetError: Error, CustomStringConvertible {
   var description: String {
     switch self {
     case .usage:
-      "usage: swift ios/ClipArt/contact-sheet.swift [--columns N] [--output PATH] [KEY ...]"
+      "usage: swift ios/ClipArt/contact-sheet.swift [--compact] [--columns N] [--title TEXT]"
+        + " [--output PATH] [KEY ...]"
     case .unknownKey(let key): "the catalog has no drawing \(key)"
     case .unreadable(let url): "AppKit couldn't read \(url.path)"
     case .drawing(let reason): reason
@@ -42,7 +45,9 @@ private struct Catalog: Decodable {
 }
 
 private struct Options {
-  var columns = 6
+  var layout = Layout.regular
+  var columns: Int?
+  var title: String?
   var output: URL
   var keys: [String] = []
 
@@ -56,6 +61,11 @@ private struct Options {
           throw SheetError.usage
         }
         self.columns = columns
+      case "--compact":
+        layout = .compact
+      case "--title":
+        guard let value = remaining.popFirst() else { throw SheetError.usage }
+        title = value
       case "--output":
         guard let value = remaining.popFirst() else { throw SheetError.usage }
         output = URL(fileURLWithPath: value)
@@ -140,19 +150,44 @@ private func placementProblem(_ item: Catalog.Item, image: NSImage) throws -> St
 }
 
 // The sheet's layout in points; it renders at twice that in pixels.
-private enum Layout {
+private struct Layout {
   static let scale: CGFloat = 2
   static let margin: CGFloat = 24
   static let titleHeight: CGFloat = 44
-  static let cellWidth: CGFloat = 184
-  static let card: CGFloat = 168
-  static let drawingInset: CGFloat = 12
-  static let nameHeight: CGFloat = 20
-  static let keyHeight: CGFloat = 16
-  static let chip: CGFloat = 52
   // A list row's image size.
   static let rowImage: CGFloat = 40
-  static let cellHeight: CGFloat = card + 8 + nameHeight + keyHeight + 6 + chip + 20
+  static let chip: CGFloat = 52
+
+  // The full layout shows each drawing's key and its list-row size too.
+  static let regular = Layout(
+    columns: 6,
+    cellWidth: 184,
+    card: 168,
+    drawingInset: 12,
+    nameSize: 14,
+    detailed: true
+  )
+  static let compact = Layout(
+    columns: 14,
+    cellWidth: 104,
+    card: 96,
+    drawingInset: 8,
+    nameSize: 11,
+    detailed: false
+  )
+
+  let columns: Int
+  let cellWidth: CGFloat
+  let card: CGFloat
+  let drawingInset: CGFloat
+  let nameSize: CGFloat
+  let detailed: Bool
+
+  var nameHeight: CGFloat { nameSize + 6 }
+  var keyHeight: CGFloat { detailed ? 16 : 0 }
+  var cellHeight: CGFloat {
+    card + 8 + nameHeight + keyHeight + (detailed ? 6 + Layout.chip : 0) + 20
+  }
 }
 
 private func color(_ hex: Int) -> NSColor {
@@ -179,16 +214,21 @@ private func draw(_ text: String, in rect: NSRect, font: NSFont, color textColor
   )
 }
 
-private func drawCell(_ item: Catalog.Item, image: NSImage, at origin: NSPoint) {
+private func drawCell(
+  _ item: Catalog.Item,
+  image: NSImage,
+  at origin: NSPoint,
+  layout: Layout
+) {
   let cardRect = NSRect(
-    x: origin.x + (Layout.cellWidth - Layout.card) / 2,
+    x: origin.x + (layout.cellWidth - layout.card) / 2,
     y: origin.y,
-    width: Layout.card,
-    height: Layout.card
+    width: layout.card,
+    height: layout.card
   )
-  fill(cardRect, radius: 16, color: color(0xFFFFFF))
+  fill(cardRect, radius: layout.card / 10, color: color(0xFFFFFF))
   image.draw(
-    in: cardRect.insetBy(dx: Layout.drawingInset, dy: Layout.drawingInset),
+    in: cardRect.insetBy(dx: layout.drawingInset, dy: layout.drawingInset),
     from: .zero,
     operation: .sourceOver,
     fraction: 1,
@@ -198,21 +238,22 @@ private func drawCell(_ item: Catalog.Item, image: NSImage, at origin: NSPoint) 
   var y = cardRect.maxY + 8
   draw(
     item.name,
-    in: NSRect(x: origin.x, y: y, width: Layout.cellWidth, height: Layout.nameHeight),
-    font: .systemFont(ofSize: 14, weight: .semibold),
+    in: NSRect(x: origin.x, y: y, width: layout.cellWidth, height: layout.nameHeight),
+    font: .systemFont(ofSize: layout.nameSize, weight: .semibold),
     color: color(0x1C1C1E)
   )
-  y += Layout.nameHeight
+  guard layout.detailed else { return }
+  y += layout.nameHeight
   draw(
     item.key,
-    in: NSRect(x: origin.x, y: y, width: Layout.cellWidth, height: Layout.keyHeight),
+    in: NSRect(x: origin.x, y: y, width: layout.cellWidth, height: layout.keyHeight),
     font: .monospacedSystemFont(ofSize: 11, weight: .regular),
     color: color(0x6C6C70)
   )
-  y += Layout.keyHeight + 6
+  y += layout.keyHeight + 6
   // The drawing at list-row size, on the light and dark list backgrounds.
   let chipsWidth = Layout.chip * 2 + 12
-  var x = origin.x + (Layout.cellWidth - chipsWidth) / 2
+  var x = origin.x + (layout.cellWidth - chipsWidth) / 2
   for background in [0xFFFFFF, 0x1C1C1E] {
     let chipRect = NSRect(x: x, y: y, width: Layout.chip, height: Layout.chip)
     fill(chipRect, radius: 10, color: color(background))
@@ -229,18 +270,20 @@ private func drawCell(_ item: Catalog.Item, image: NSImage, at origin: NSPoint) 
   }
 }
 
-private func render(_ items: [(Catalog.Item, NSImage)], columns: Int) throws -> Data {
-  let columns = min(columns, items.count)
+private func render(_ items: [(Catalog.Item, NSImage)], options: Options) throws -> Data {
+  let layout = options.layout
+  let columns = min(options.columns ?? layout.columns, items.count)
   let rows = (items.count + columns - 1) / columns
-  let title = "Groceries clip art: \(items.count) drawing\(items.count == 1 ? "" : "s")"
+  let count = "\(items.count) drawing\(items.count == 1 ? "" : "s")"
+  let title = options.title.map { "\($0): \(count)" } ?? "Groceries clip art: \(count)"
   let titleAttributes: [NSAttributedString.Key: Any] = [
     .font: NSFont.systemFont(ofSize: 22, weight: .bold), .foregroundColor: color(0x1C1C1E),
   ]
   let width =
     Layout.margin * 2
-    + max(CGFloat(columns) * Layout.cellWidth, title.size(withAttributes: titleAttributes).width)
+    + max(CGFloat(columns) * layout.cellWidth, title.size(withAttributes: titleAttributes).width)
   let height =
-    Layout.margin * 2 + Layout.titleHeight + CGFloat(rows) * Layout.cellHeight
+    Layout.margin * 2 + Layout.titleHeight + CGFloat(rows) * layout.cellHeight
   guard
     let bitmap = NSBitmapImageRep(
       bitmapDataPlanes: nil,
@@ -271,10 +314,10 @@ private func render(_ items: [(Catalog.Item, NSImage)], columns: Int) throws -> 
   title.draw(at: NSPoint(x: Layout.margin, y: Layout.margin), withAttributes: titleAttributes)
   for (index, (item, image)) in items.enumerated() {
     let origin = NSPoint(
-      x: Layout.margin + CGFloat(index % columns) * Layout.cellWidth,
-      y: Layout.margin + Layout.titleHeight + CGFloat(index / columns) * Layout.cellHeight
+      x: Layout.margin + CGFloat(index % columns) * layout.cellWidth,
+      y: Layout.margin + Layout.titleHeight + CGFloat(index / columns) * layout.cellHeight
     )
-    drawCell(item, image: image, at: origin)
+    drawCell(item, image: image, at: origin, layout: layout)
   }
   guard let png = bitmap.representation(using: .png, properties: [:]) else {
     throw SheetError.drawing("couldn't encode the sheet as PNG")
@@ -310,7 +353,7 @@ do {
     return (item, image)
   }
   guard !items.isEmpty else { throw SheetError.drawing("the catalog has no drawings") }
-  let png = try render(items, columns: options.columns)
+  let png = try render(items, options: options)
   try FileManager.default.createDirectory(
     at: options.output.deletingLastPathComponent(),
     withIntermediateDirectories: true

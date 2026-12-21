@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="cheese" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4E8EC"/>
+    </linearGradient>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F1F4F7"/>
+      <stop offset="1" stop-color="#A9B4BE"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5AAEF0"/>
+      <stop offset="1" stop-color="#2479C9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 -6)">
+    <path d="M44 104 L 88 76 L 212 76 L 168 104 Z" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M168 104 L 212 76 L 212 156 L 168 184 Z" fill="#D8DEE4" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M44 104 L 168 104 L 168 184 L 44 184 Z" fill="url(#cheese)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M36 148 C 52 138 62 156 80 146 C 98 136 110 154 128 146 C 144 138 160 150 174 142 L 174 194 L 36 194 Z" fill="url(#foil)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M174 142 C 186 132 194 132 204 122 C 210 116 214 116 220 112 L 220 166 L 174 194 Z" fill="#9FAAB4" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M36 168 L 174 168 L 174 180 L 36 180 Z" fill="url(#blue)"/>
+    <path d="M174 168 L 220 140 L 220 152 L 174 180 Z" fill="#185A9A"/>
+    <path d="M36 148 C 52 138 62 156 80 146 C 98 136 110 154 128 146 C 144 138 160 150 174 142 L 174 194 L 36 194 Z M174 142 L 174 194 L 220 166 L 220 112" fill="none" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M58 118 L 58 132" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

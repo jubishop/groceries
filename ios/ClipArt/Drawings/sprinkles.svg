@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F2FAFE"/>
+      <stop offset="1" stop-color="#C6E4F6"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFB3CC"/>
+      <stop offset="0.3" stop-color="#FFC4D8"/>
+      <stop offset="1" stop-color="#E26A95"/>
+    </linearGradient>
+    <clipPath id="jar"><rect x="70" y="64" width="116" height="162" rx="22"/></clipPath>
+  </defs>
+  <rect x="70" y="64" width="116" height="162" rx="22" fill="url(#glass)"/>
+  <g clip-path="url(#jar)" stroke-width="8" stroke-linecap="round">
+    <path d="M80 104 L 94 98 M120 102 L 132 112 M158 100 L 172 104 M84 132 L 92 144 M138 132 L 152 126 M110 150 L 124 156 M160 154 L 168 166 M82 178 L 96 174 M122 186 L 132 196 M150 198 L 164 192 M92 210 L 104 216" stroke="#EE5A8C"/>
+    <path d="M98 118 L 110 124 M140 104 L 148 96 M166 128 L 176 138 M100 160 L 94 172 M142 166 L 156 170 M108 196 L 118 190 M170 204 L 176 216 M78 98 L 82 112" stroke="#3D9BE9"/>
+    <path d="M116 126 L 128 132 M152 144 L 164 148 M84 152 L 96 158 M126 168 L 120 178 M160 180 L 172 184 M96 190 L 88 200 M132 214 L 146 210" stroke="#F2B825"/>
+    <path d="M100 104 L 110 96 M124 140 L 136 146 M80 196 L 74 208 M140 188 L 150 180 M114 212 L 124 220 M166 112 L 154 116" stroke="#4E9F38"/>
+    <path d="M104 138 L 112 134 M146 116 L 134 120 M174 156 L 178 170 M110 176 L 102 182 M152 210 L 160 220" stroke="#8E5BD6"/>
+  </g>
+  <rect x="70" y="64" width="116" height="162" rx="22" fill="none" stroke="#4F87B0" stroke-width="5"/>
+  <path d="M82 82 L 82 120" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+  <path d="M76 38 L 76 64 A 52 12 0 0 0 180 64 L 180 38 Z" fill="url(#cap)" stroke="#B0466F" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="128" cy="38" rx="52" ry="12" fill="#FFD6E4" stroke="#B0466F" stroke-width="5"/>
+  <g fill="#B0466F">
+    <circle cx="104" cy="38" r="3.5"/>
+    <circle cx="116" cy="38" r="3.5"/>
+    <circle cx="128" cy="38" r="3.5"/>
+    <circle cx="140" cy="38" r="3.5"/>
+    <circle cx="152" cy="38" r="3.5"/>
+  </g>
+</svg>

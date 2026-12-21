@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="shell" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FCEFD4"/>
+      <stop offset="1" stop-color="#D9B880"/>
+    </linearGradient>
+    <linearGradient id="kernel" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#C6E486"/>
+      <stop offset="1" stop-color="#6FA83A"/>
+    </linearGradient>
+    <g id="pistachio">
+      <ellipse cx="4" cy="-14" rx="22" ry="38" fill="url(#kernel)" stroke="#3F6E1E" stroke-width="4"/>
+      <path d="M-2 -40 C 6 -34 12 -30 18 -30" fill="none" stroke="#8E4A6A" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+      <path d="M0 54 C -26 54 -40 30 -40 0 C -40 -28 -28 -48 -10 -54 C -16 -32 -16 -10 -10 12 C -6 28 -2 42 0 54 Z" fill="url(#shell)" stroke="#9C7A44" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M2 54 C 28 54 40 30 40 0 C 40 -28 32 -46 18 -52 C 16 -32 14 -10 10 12 C 6 28 4 42 2 54 Z" fill="url(#shell)" stroke="#9C7A44" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M22 -20 C 30 0 28 24 16 40" fill="none" stroke="#9C7A44" stroke-width="3" stroke-linecap="round" opacity="0.4"/>
+      <path d="M-28 -22 C -32 -10 -32 2 -30 12" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </defs>
+  <use href="#pistachio" transform="translate(78 102) rotate(-30) scale(1.2)"/>
+  <use href="#pistachio" transform="translate(178 98) rotate(26) scale(1.2)"/>
+  <use href="#pistachio" transform="translate(128 160) rotate(-4) scale(1.2)"/>
+</svg>

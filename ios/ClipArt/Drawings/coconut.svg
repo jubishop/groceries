@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="husk" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#BE8C5E"/>
+      <stop offset="1" stop-color="#6E4424"/>
+    </radialGradient>
+    <linearGradient id="shell" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#B07A4A"/>
+      <stop offset="1" stop-color="#6E4424"/>
+    </linearGradient>
+    <linearGradient id="hollow" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#D6DCE2"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <clipPath id="ball">
+      <ellipse cx="102" cy="100" rx="76" ry="72"/>
+    </clipPath>
+  </defs>
+  <ellipse cx="102" cy="100" rx="76" ry="72" fill="url(#husk)"/>
+  <g clip-path="url(#ball)" fill="none" stroke-linecap="round">
+    <path d="M60 50 C 50 70 48 92 52 110 M84 40 C 74 64 72 90 76 116 M122 36 C 116 56 114 76 116 96 M150 52 C 152 70 150 90 146 106 M42 120 C 48 140 58 152 70 160 M100 132 C 104 148 112 160 124 168 M168 110 C 166 128 160 142 150 154" stroke="#E0B484" stroke-width="4" opacity="0.7"/>
+    <path d="M70 70 C 64 86 62 100 64 118 M104 60 C 98 78 96 96 98 112 M134 80 C 134 96 132 112 128 126 M80 140 C 86 152 94 160 104 166" stroke="#4A2C14" stroke-width="3" opacity="0.45"/>
+    <path d="M150 60 C 184 100 176 160 110 176 L 186 186 L 186 50 Z" fill="#4A2C14" opacity="0.3"/>
+  </g>
+  <ellipse cx="102" cy="100" rx="76" ry="72" fill="none" stroke="#4A2C14" stroke-width="5"/>
+  <path d="M48 82 C 54 66 64 56 76 50" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+  <path d="M98 160 C 98 206 132 232 166 232 C 200 232 234 206 234 160 Z" fill="url(#shell)" stroke="#4A2C14" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M98 160 L 104 150 L 112 154 L 122 142 L 132 147 L 144 138 L 154 143 L 166 136 L 178 142 L 188 137 L 198 144 L 210 140 L 218 149 L 228 148 L 234 160 L 226 170 L 216 176 L 204 180 L 190 184 L 166 186 L 142 184 L 128 180 L 116 176 L 106 170 Z" fill="#6E4424" stroke="#4A2C14" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="166" cy="161" rx="58" ry="20" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="4"/>
+  <ellipse cx="166" cy="163" rx="42" ry="12" fill="url(#hollow)" stroke="#8E9AA6" stroke-width="3"/>
+</svg>

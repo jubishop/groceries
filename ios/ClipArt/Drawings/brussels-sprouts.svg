@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="ball" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#C6EA9C"/>
+      <stop offset="1" stop-color="#6FB24C"/>
+    </radialGradient>
+    <linearGradient id="wrap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <linearGradient id="cut" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6FBDA"/>
+      <stop offset="1" stop-color="#D2E89E"/>
+    </linearGradient>
+    <clipPath id="backBall"><circle cx="176" cy="84" r="46"/></clipPath>
+    <clipPath id="frontBall"><circle cx="88" cy="118" r="60"/></clipPath>
+  </defs>
+  <circle cx="176" cy="84" r="46" fill="url(#ball)"/>
+  <g clip-path="url(#backBall)">
+    <path d="M218 58 C 194 70 176 98 170 134 L 230 134 Z" fill="url(#wrap)" stroke="#3B7A2A" stroke-width="4"/>
+    <path d="M142 50 C 160 48 174 58 180 72" fill="none" stroke="#3B7A2A" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+  </g>
+  <circle cx="176" cy="84" r="46" fill="none" stroke="#3B7A2A" stroke-width="5"/>
+  <circle cx="88" cy="118" r="60" fill="url(#ball)"/>
+  <g clip-path="url(#frontBall)">
+    <path d="M24 92 C 56 106 80 142 86 182 L 20 182 Z" fill="url(#wrap)" stroke="#3B7A2A" stroke-width="4"/>
+    <path d="M130 76 C 108 72 90 82 84 100" fill="none" stroke="#3B7A2A" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+  </g>
+  <circle cx="88" cy="118" r="60" fill="none" stroke="#3B7A2A" stroke-width="5"/>
+  <path d="M62 86 C 68 77 77 72 86 70" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+  <ellipse cx="170" cy="176" rx="56" ry="46" fill="url(#wrap)" stroke="#3B7A2A" stroke-width="5"/>
+  <ellipse cx="170" cy="174" rx="46" ry="37" fill="url(#cut)" stroke="#3B7A2A" stroke-width="3.5"/>
+  <g fill="none" stroke="#8CB85A" stroke-width="3.5" stroke-linecap="round">
+    <path d="M136 198 C 132 168 148 146 170 144 C 192 146 208 168 204 198"/>
+    <path d="M150 204 C 146 182 156 164 170 162 C 184 164 194 182 190 204"/>
+  </g>
+  <path d="M161 214 L 163 186 Q 170 179 177 186 L 179 214 Z" fill="#FFFDF0" stroke="#8CB85A" stroke-width="3.5" stroke-linejoin="round"/>
+</svg>

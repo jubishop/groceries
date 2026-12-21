@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB08A"/>
+      <stop offset="1" stop-color="#F07A50"/>
+    </linearGradient>
+    <linearGradient id="granules" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EDD3A2"/>
+      <stop offset="1" stop-color="#C29455"/>
+    </linearGradient>
+    <linearGradient id="crust" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(106 125) rotate(-10)">
+    <path d="M-46 -74 C -36 -100 30 -104 46 -76 Z" fill="url(#granules)" stroke="#8A6430" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="#8A6430" opacity="0.5">
+      <circle cx="-20" cy="-86" r="3.5"/>
+      <circle cx="4" cy="-92" r="3.5"/>
+      <circle cx="24" cy="-84" r="3.5"/>
+    </g>
+    <path d="M-60 -72 L -50 -80 L -40 -72 L -30 -80 L -20 -72 L -10 -80 L 0 -72 L 10 -80 L 20 -72 L 30 -80 L 40 -72 L 50 -80 L 60 -72 L 60 92 L -60 92 Z" fill="url(#foil)" stroke="#A8442B" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-56 82 L 56 82" stroke="#A8442B" stroke-width="12" stroke-dasharray="3 5" opacity="0.5"/>
+    <ellipse cx="0" cy="8" rx="40" ry="36" fill="#FFF8EC" stroke="#A8442B" stroke-width="4"/>
+    <path d="M-28 22 C -32 -6 -16 -14 0 -14 C 16 -14 32 -6 28 22 Z" fill="url(#crust)" stroke="#7A4520" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M-12 -2 L -4 -10 M2 0 L 10 -8 M16 2 L 22 -4" stroke="#7A4520" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+    <path d="M-48 -56 L -48 -20" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+  <path d="M144 227 C 154 205 170 193 186 193 C 202 193 216 207 222 227 Z" fill="url(#granules)" stroke="#8A6430" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="#8A6430" opacity="0.5">
+    <circle cx="170" cy="213" r="3.5"/>
+    <circle cx="188" cy="205" r="3.5"/>
+    <circle cx="202" cy="217" r="3.5"/>
+    <circle cx="182" cy="221" r="3.5"/>
+  </g>
+</svg>

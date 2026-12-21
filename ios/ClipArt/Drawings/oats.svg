@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F7E8C6"/>
+      <stop offset="0.3" stop-color="#FFF6E2"/>
+      <stop offset="1" stop-color="#D9BC86"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5AAEF0"/>
+      <stop offset="0.3" stop-color="#7FC2F2"/>
+      <stop offset="1" stop-color="#2479C9"/>
+    </linearGradient>
+    <linearGradient id="oat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7DFA6"/>
+      <stop offset="1" stop-color="#D9AE62"/>
+    </linearGradient>
+    <ellipse id="spike" cx="0" cy="10" rx="7" ry="12" fill="url(#oat)" stroke="#9A7434" stroke-width="3"/>
+    <path id="flake" d="M-18 -4 C -14 -12 6 -14 16 -8 C 20 -2 16 8 6 10 C -4 12 -18 6 -18 -4 Z" fill="url(#oat)" stroke="#9A7434" stroke-width="4" stroke-linejoin="round"/>
+  </defs>
+  <g transform="translate(31 11) scale(0.92)">
+    <path d="M64 54 L 64 208 A 56 14 0 0 0 176 208 L 176 54 Z" fill="url(#body)" stroke="#8F6A30" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M64 70 L 64 82 A 56 14 0 0 0 176 82 L 176 70 A 56 14 0 0 1 64 70 Z M64 186 L 64 198 A 56 14 0 0 0 176 198 L 176 186 A 56 14 0 0 1 64 186 Z" fill="#3D9BE9" stroke="#185A9A" stroke-width="3"/>
+    <path d="M118 176 C 116 148 120 124 130 104" fill="none" stroke="#9A7434" stroke-width="4" stroke-linecap="round"/>
+    <use href="#spike" transform="translate(128 110) rotate(40)"/>
+    <use href="#spike" transform="translate(130 108) rotate(-30)"/>
+    <use href="#spike" transform="translate(122 128) rotate(50)"/>
+    <use href="#spike" transform="translate(124 126) rotate(-35)"/>
+    <use href="#spike" transform="translate(118 146) rotate(45)"/>
+    <use href="#spike" transform="translate(120 144) rotate(-40)"/>
+    <path d="M60 30 L 60 56 A 60 14 0 0 0 180 56 L 180 30 Z" fill="url(#lid)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="120" cy="30" rx="60" ry="14" fill="#9AD3F7" stroke="#185A9A" stroke-width="5"/>
+    <path d="M78 96 L 78 170" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+    <use href="#flake" transform="translate(56 222) rotate(-15)"/>
+    <use href="#flake" transform="translate(86 230) rotate(10) scale(0.9)"/>
+    <use href="#flake" transform="translate(44 200) rotate(30) scale(0.85)"/>
+  </g>
+</svg>

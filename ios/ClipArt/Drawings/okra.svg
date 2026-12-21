@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="podFill" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#B2E084"/>
+      <stop offset="1" stop-color="#5A9F3C"/>
+    </linearGradient>
+    <g id="pod">
+      <path d="M-23 0 C -25 44 -22 96 -14 128 C -9 146 -2 158 4 162 C 12 152 18 134 19 116 C 23 84 25 40 23 0 Z"/>
+      <path d="M-12 8 C -13 56 -10 104 -4 144 M2 8 C 2 56 3 104 4 152 M14 8 C 15 56 14 100 12 134" fill="none" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/>
+      <path d="M-26 -2 L -18 -14 L -8 -8 L 0 -18 L 8 -8 L 18 -14 L 26 -2 C 14 8 -14 8 -26 -2 Z" fill="#5A9638"/>
+      <path d="M-6 -14 L -6 -30 L 6 -30 L 6 -14" fill="#8CB05A"/>
+    </g>
+  </defs>
+  <g transform="translate(128 128) scale(0.95) translate(-138 -115.5)">
+    <g fill="url(#podFill)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round">
+      <use href="#pod" transform="translate(146 40) rotate(40)"/>
+      <use href="#pod" transform="translate(178 58) rotate(46)"/>
+      <use href="#pod" transform="translate(206 82) rotate(52)"/>
+    </g>
+    <path d="M-12 24 C -14 44 -14 64 -12 84" transform="translate(146 40) rotate(40)" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+    <g transform="translate(184 190)">
+      <path d="M0 -36 L 17 -23.5 L 34.2 -11.1 L 27.6 9 L 21.2 29.1 L 0 29 L -21.2 29.1 L -27.6 9 L -34.2 -11.1 L -17 -23.5 Z" fill="#6DB24A" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+      <circle r="23" fill="#E6F6C8" stroke="#7FB85A" stroke-width="3"/>
+      <g fill="#FFFFFF" stroke="#8CB866" stroke-width="3">
+        <circle cx="0" cy="-14" r="5"/>
+        <circle cx="13.3" cy="-4.3" r="5"/>
+        <circle cx="8.2" cy="11.3" r="5"/>
+        <circle cx="-8.2" cy="11.3" r="5"/>
+        <circle cx="-13.3" cy="-4.3" r="5"/>
+      </g>
+    </g>
+  </g>
+</svg>

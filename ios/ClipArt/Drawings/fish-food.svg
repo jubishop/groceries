@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="jar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F3F5F7"/>
+      <stop offset="0.35" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C9D0D7"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#BFE6FB"/>
+      <stop offset="1" stop-color="#6FBDF2"/>
+    </linearGradient>
+    <linearGradient id="fish" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFAE45"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 6)">
+    <path d="M78 82 L 178 82 L 178 212 A 50 12 0 0 1 78 212 Z" fill="url(#jar)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M78 104 L 178 104 L 178 196 L 78 196 Z" fill="url(#water)" stroke="#185A9A" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M150 150 L 168 134 L 168 166 Z" fill="url(#fish)" stroke="#A84F08" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="124" cy="150" rx="30" ry="20" fill="url(#fish)" stroke="#A84F08" stroke-width="4"/>
+    <path d="M124 136 C 130 142 130 156 124 164" fill="none" stroke="#A84F08" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    <circle cx="106" cy="146" r="4" fill="#14395E"/>
+    <path d="M90 120 L 90 180" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+    <rect x="72" y="54" width="112" height="32" rx="8" fill="url(#cap)" stroke="#B9820F" stroke-width="5"/>
+    <path d="M96 66 L 97 66 M114 66 L 115 66 M132 66 L 133 66 M150 66 L 151 66 M168 66 L 169 66 M105 76 L 106 76 M123 76 L 124 76 M141 76 L 142 76 M159 76 L 160 76" stroke="#B9820F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M90 36 L 100 30 L 102 40 Z" fill="#F26B5B" stroke="#9E2420" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M120 24 L 132 22 L 128 32 Z" fill="#8FD16A" stroke="#3B7A2A" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M150 34 L 160 28 L 162 38 Z" fill="#FFAE45" stroke="#A84F08" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M106 18 L 114 20 L 108 26 Z" fill="#FFE27A" stroke="#B9820F" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M138 40 L 146 42 L 140 48 Z" fill="#F26B5B" stroke="#9E2420" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD3E2"/>
+      <stop offset="1" stop-color="#EE8AB0"/>
+    </linearGradient>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F4F6F8"/>
+      <stop offset="1" stop-color="#A9B4BE"/>
+    </linearGradient>
+    <radialGradient id="berry" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#F7837A"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(5 -14)">
+    <path d="M40 76 L 216 76 L 192 222 C 170 234 86 234 64 222 Z" fill="url(#cup)" stroke="#B0466F" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M196 96 L 178 214 C 172 218 164 220 156 222 L 174 96 Z" fill="#B0466F" opacity="0.25"/>
+    <circle cx="128" cy="154" r="42" fill="#FFFFFF" stroke="#B0466F" stroke-width="4"/>
+    <path d="M128 188 C 114 182 100 166 102 152 C 104 140 118 138 128 142 C 138 138 152 140 154 152 C 156 166 142 182 128 188 Z" fill="url(#berry)" stroke="#9E2420" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M112 142 L 128 134 L 144 142 L 134 145 L 128 152 L 122 145 Z" fill="#6DBA55" stroke="#3B7A2A" stroke-width="3" stroke-linejoin="round"/>
+    <g fill="#FFE27A">
+      <ellipse cx="118" cy="158" rx="2.5" ry="3.5"/>
+      <ellipse cx="138" cy="158" rx="2.5" ry="3.5"/>
+      <ellipse cx="128" cy="170" rx="2.5" ry="3.5"/>
+    </g>
+    <ellipse cx="128" cy="76" rx="92" ry="22" fill="url(#foil)" stroke="#67727D" stroke-width="5"/>
+    <ellipse cx="128" cy="76" rx="78" ry="16" fill="none" stroke="#95A1AC" stroke-width="4"/>
+    <path d="M44 84 C 30 86 22 74 28 64 C 34 56 46 60 52 70 Z" fill="#E6EAEE" stroke="#67727D" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M56 104 L 68 186" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

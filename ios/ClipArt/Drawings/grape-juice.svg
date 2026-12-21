@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="juice" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#B97CE2"/>
+      <stop offset="1" stop-color="#7B35B5"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <radialGradient id="grape" cx="0.38" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#A88CF0"/>
+      <stop offset="1" stop-color="#5E3EB8"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <clipPath id="glass"><path d="M74 46 L 106 46 L 106 66 C 106 82 140 88 140 116 L 140 220 Q 140 234 126 234 L 54 234 Q 40 234 40 220 L 40 116 C 40 88 74 82 74 66 Z"/></clipPath>
+    <circle id="grape-shape" r="14" fill="url(#grape)" stroke="#3E2680" stroke-width="5"/>
+  </defs>
+  <rect x="70" y="20" width="40" height="28" rx="6" fill="url(#cap)" stroke="#8E9AA6" stroke-width="5"/>
+  <path d="M80 30 L 80 40 M90 30 L 90 40 M100 30 L 100 40" stroke="#8E9AA6" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+  <path d="M74 46 L 106 46 L 106 66 C 106 82 140 88 140 116 L 140 220 Q 140 234 126 234 L 54 234 Q 40 234 40 220 L 40 116 C 40 88 74 82 74 66 Z" fill="#F1E6FA"/>
+  <g clip-path="url(#glass)">
+    <rect x="30" y="98" width="120" height="140" fill="url(#juice)"/>
+    <path d="M30 98 L 150 98" stroke="#4A1A78" stroke-width="3" opacity="0.5"/>
+    <path d="M124 120 L 124 220 Q 124 226 118 226 L 110 226 C 118 196 120 156 116 120 Z" fill="#4A1A78" opacity="0.25"/>
+  </g>
+  <path d="M74 46 L 106 46 L 106 66 C 106 82 140 88 140 116 L 140 220 Q 140 234 126 234 L 54 234 Q 40 234 40 220 L 40 116 C 40 88 74 82 74 66 Z" fill="none" stroke="#4A1A78" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M54 170 L 54 124 C 54 114 60 106 68 100" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  <path d="M178 156 C 178 148 180 142 184 136" fill="none" stroke="#6B4423" stroke-width="5" stroke-linecap="round"/>
+  <path d="M182 144 C 186 130 202 124 214 128 C 210 142 196 148 182 144 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+  <use href="#grape-shape" transform="translate(152 166)"/>
+  <use href="#grape-shape" transform="translate(178 164)"/>
+  <use href="#grape-shape" transform="translate(204 166)"/>
+  <use href="#grape-shape" transform="translate(165 190)"/>
+  <use href="#grape-shape" transform="translate(191 190)"/>
+  <use href="#grape-shape" transform="translate(178 214)"/>
+  <path d="M146 160 C 148 157 151 156 154 156" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+</svg>

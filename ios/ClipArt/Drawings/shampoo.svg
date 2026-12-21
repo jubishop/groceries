@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D6BBF7"/>
+      <stop offset="1" stop-color="#8C5CD6"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <radialGradient id="bubble" cx="0.35" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E2D0FA"/>
+    </radialGradient>
+    <clipPath id="bottle">
+      <path d="M100 66 L 156 66 C 180 72 190 94 190 118 L 190 210 Q 190 232 168 232 L 88 232 Q 66 232 66 210 L 66 118 C 66 94 76 72 100 66 Z"/>
+    </clipPath>
+  </defs>
+  <rect x="98" y="24" width="60" height="46" rx="12" fill="url(#cap)" stroke="#8E9AA6" stroke-width="5"/>
+  <path d="M100 46 L 156 46" stroke="#8E9AA6" stroke-width="4"/>
+  <path d="M100 66 L 156 66 C 180 72 190 94 190 118 L 190 210 Q 190 232 168 232 L 88 232 Q 66 232 66 210 L 66 118 C 66 94 76 72 100 66 Z" fill="url(#body)"/>
+  <path d="M168 78 C 182 110 182 190 166 240 L 200 240 L 200 78 Z" fill="#5B3496" opacity="0.3" clip-path="url(#bottle)"/>
+  <path d="M100 66 L 156 66 C 180 72 190 94 190 118 L 190 210 Q 190 232 168 232 L 88 232 Q 66 232 66 210 L 66 118 C 66 94 76 72 100 66 Z" fill="none" stroke="#5B3496" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="88" y="122" width="80" height="74" rx="16" fill="#F3EAFD" stroke="#5B3496" stroke-width="4"/>
+  <path d="M102 148 C 110 138 118 158 128 148 C 138 138 146 158 154 148 M102 172 C 110 162 118 182 128 172 C 138 162 146 182 154 172" fill="none" stroke="#8C5CD6" stroke-width="5" stroke-linecap="round"/>
+  <path d="M80 112 C 80 96 86 84 98 78" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  <g stroke="#5B3496" stroke-width="4" fill="url(#bubble)">
+    <circle cx="42" cy="92" r="18"/>
+    <circle cx="214" cy="60" r="16"/>
+    <circle cx="218" cy="102" r="10"/>
+  </g>
+  <g fill="#FFFFFF">
+    <circle cx="36" cy="86" r="5"/>
+    <circle cx="209" cy="55" r="4"/>
+  </g>
+</svg>

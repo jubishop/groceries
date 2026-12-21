@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC4D8"/>
+      <stop offset="1" stop-color="#EE7FA6"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <clipPath id="bottle">
+      <path d="M68 64 C 68 36 96 24 128 24 C 160 24 188 36 188 64 L 178 180 L 78 180 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M68 64 C 68 36 96 24 128 24 C 160 24 188 36 188 64 L 178 180 L 78 180 Z" fill="url(#body)"/>
+  <path d="M170 40 C 182 70 178 140 164 184 L 196 184 L 196 40 Z" fill="#B0466F" opacity="0.3" clip-path="url(#bottle)"/>
+  <path d="M68 64 C 68 36 96 24 128 24 C 160 24 188 36 188 64 L 178 180 L 78 180 Z" fill="none" stroke="#B0466F" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="90" y="76" width="76" height="72" rx="16" fill="#FFEEF4" stroke="#B0466F" stroke-width="4"/>
+  <path d="M102 102 C 110 92 118 112 128 102 C 138 92 146 112 154 102 M102 124 C 110 114 118 134 128 124 C 138 114 146 134 154 124" fill="none" stroke="#EE7FA6" stroke-width="5" stroke-linecap="round"/>
+  <path d="M84 68 C 86 52 96 42 110 38" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  <path d="M74 178 L 182 178 L 182 214 Q 182 232 164 232 L 92 232 Q 74 232 74 214 Z" fill="url(#cap)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M76 198 L 180 198" stroke="#8E9AA6" stroke-width="4"/>
+</svg>

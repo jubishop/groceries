@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.34" cy="0.28" r="0.8">
+      <stop offset="0" stop-color="#FFD25C"/>
+      <stop offset="0.35" stop-color="#F98A3C"/>
+      <stop offset="0.7" stop-color="#E03C3C"/>
+      <stop offset="1" stop-color="#B8223A"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+  </defs>
+  <path d="M126 62 C 110 34 78 26 54 36 C 68 60 100 68 126 62 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M120 58 C 102 50 82 42 62 38" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M128 68 C 128 56 130 48 136 42" fill="none" stroke="#7A5230" stroke-width="8" stroke-linecap="round"/>
+  <path d="M128 66 C 156 48 210 60 214 116 C 218 170 184 214 142 220 C 138 224 134 228 128 226 C 72 222 38 172 42 116 C 46 60 100 48 128 66 Z" fill="url(#skin)" stroke="#7C1626" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M194 100 C 214 146 196 200 146 214 C 186 186 202 146 194 100 Z" fill="#7C1626" opacity="0.3"/>
+  <path d="M130 68 C 152 100 156 160 136 222" fill="none" stroke="#7C1626" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+  <path d="M74 98 C 60 110 56 130 58 148 C 60 156 70 156 72 148 C 74 130 80 116 90 106 C 96 100 86 92 74 98 Z" fill="#FFFFFF" opacity="0.6"/>
+</svg>

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bag" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <linearGradient id="chip" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFE68A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+    <clipPath id="body">
+      <path d="M56 44 C 48 96 48 168 56 212 L 188 212 C 196 168 196 96 188 44 Z"/>
+    </clipPath>
+    <g id="chip-shape">
+      <path d="M-34 -6 C -30 -24 -8 -30 10 -26 C 28 -22 38 -8 34 8 C 30 24 12 30 -6 28 C -24 26 -38 12 -34 -6 Z" fill="url(#chip)" stroke="#B9820F" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-22 -12 C -8 -6 8 -4 24 -8" fill="none" stroke="#B9820F" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+      <path d="M-24 -4 C -22 -12 -16 -16 -10 -18" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </defs>
+  <g transform="translate(-0.8 9.8) scale(0.92)">
+    <path d="M56 44 C 48 96 48 168 56 212 L 188 212 C 196 168 196 96 188 44 Z" fill="url(#bag)"/>
+    <path d="M168 50 C 176 100 176 168 170 208 L 190 208 C 194 168 194 96 186 50 Z" fill="#185A9A" opacity="0.3" clip-path="url(#body)"/>
+    <ellipse cx="122" cy="124" rx="50" ry="44" fill="#FFF6D6" stroke="#185A9A" stroke-width="4"/>
+    <use href="#chip-shape" transform="translate(122 124) rotate(-12) scale(0.95)"/>
+    <path d="M56 44 C 48 96 48 168 56 212 L 188 212 C 196 168 196 96 188 44 Z" fill="none" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="54,44 54,26 62.5,20 71,26 79.5,20 88,26 96.5,20 105,26 113.5,20 122,26 130.5,20 139,26 147.5,20 156,26 164.5,20 173,26 181.5,20 190,26 190,44" fill="#5AAEF0" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <polygon points="56,212 56,224 64.3,230 72.5,224 80.8,230 89,224 97.3,230 105.5,224 113.8,230 122,224 130.3,230 138.5,224 146.8,230 155,224 163.3,230 171.5,224 179.8,230 188,224 188,212" fill="#3D9BE9" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M66 64 L 62 108" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+    <use href="#chip-shape" transform="translate(196 188) rotate(-24)"/>
+    <use href="#chip-shape" transform="translate(166 212) rotate(14) scale(0.9)"/>
+  </g>
+</svg>

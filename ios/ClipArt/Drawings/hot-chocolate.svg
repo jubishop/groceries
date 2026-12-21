@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="mug" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <linearGradient id="cocoa" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A8704A"/>
+      <stop offset="1" stop-color="#6B4127"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4E9EE"/>
+    </linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD6E4"/>
+      <stop offset="1" stop-color="#F49AB9"/>
+    </linearGradient>
+    <clipPath id="body"><path d="M42 98 L 42 208 Q 42 234 68 234 L 164 234 Q 190 234 190 208 L 190 98 Z"/></clipPath>
+  </defs>
+  <g transform="translate(-6 -15)">
+    <path d="M186 120 L 204 120 Q 230 120 230 148 L 230 172 Q 230 200 204 200 L 186 200 Z M186 138 L 200 138 Q 212 138 212 150 L 212 170 Q 212 182 200 182 L 186 182 Z" fill="url(#mug)" fill-rule="evenodd" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M42 98 L 42 208 Q 42 234 68 234 L 164 234 Q 190 234 190 208 L 190 98 Z" fill="url(#mug)"/>
+    <g clip-path="url(#body)">
+      <path d="M170 110 C 176 160 172 200 150 228 L 196 240 L 196 100 Z" fill="#9E2420" opacity="0.3"/>
+    </g>
+    <path d="M42 98 L 42 208 Q 42 234 68 234 L 164 234 Q 190 234 190 208 L 190 98" fill="none" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="116" cy="98" rx="74" ry="20" fill="#FFF4EC" stroke="#9E2420" stroke-width="5"/>
+    <ellipse cx="116" cy="100" rx="62" ry="13" fill="url(#cocoa)" stroke="#3E2516" stroke-width="3"/>
+    <g transform="translate(77 86) rotate(-14)">
+      <rect x="-18" y="-16" width="36" height="32" rx="12" fill="url(#white)" stroke="#8E9AA6" stroke-width="5"/>
+      <ellipse cx="0" cy="-7" rx="12" ry="5" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="3" opacity="0.8"/>
+    </g>
+    <g transform="translate(151 84) rotate(12)">
+      <rect x="-18" y="-16" width="36" height="32" rx="12" fill="url(#white)" stroke="#8E9AA6" stroke-width="5"/>
+      <ellipse cx="0" cy="-7" rx="12" ry="5" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="3" opacity="0.8"/>
+    </g>
+    <g transform="translate(113 70) rotate(4)">
+      <rect x="-19" y="-17" width="38" height="34" rx="12" fill="url(#pink)" stroke="#B0466F" stroke-width="5"/>
+      <ellipse cx="0" cy="-8" rx="13" ry="5" fill="#FFE6EF" stroke="#B0466F" stroke-width="3" opacity="0.8"/>
+    </g>
+    <path d="M58 126 L 58 196" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

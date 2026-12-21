@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="orange" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFBE7A"/>
+      <stop offset="1" stop-color="#E8732A"/>
+    </radialGradient>
+    <radialGradient id="green" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#BCD27A"/>
+      <stop offset="1" stop-color="#76902E"/>
+    </radialGradient>
+    <g id="o">
+      <ellipse cx="0" cy="0" rx="21" ry="13" fill="url(#orange)" stroke="#A84F08" stroke-width="4"/>
+      <path d="M-12 -4 C -8 -8 -2 -9 4 -8" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+    </g>
+    <g id="g">
+      <ellipse cx="0" cy="0" rx="21" ry="13" fill="url(#green)" stroke="#4A5E1A" stroke-width="4"/>
+      <path d="M-12 -4 C -8 -8 -2 -9 4 -8" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.55"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -28)">
+    <use href="#o" transform="translate(128 108) rotate(-8)"/>
+    <use href="#g" transform="translate(108 130) rotate(12)"/>
+    <use href="#o" transform="translate(150 130) rotate(-14)"/>
+    <use href="#o" transform="translate(88 152) rotate(-10)"/>
+    <use href="#g" transform="translate(128 152) rotate(6)"/>
+    <use href="#o" transform="translate(168 152) rotate(16)"/>
+    <use href="#g" transform="translate(68 174) rotate(10)"/>
+    <use href="#o" transform="translate(108 174) rotate(-6)"/>
+    <use href="#o" transform="translate(148 174) rotate(12)"/>
+    <use href="#g" transform="translate(188 174) rotate(-12)"/>
+    <use href="#o" transform="translate(48 196) rotate(-4)"/>
+    <use href="#o" transform="translate(88 198) rotate(14)"/>
+    <use href="#g" transform="translate(128 196) rotate(-8)"/>
+    <use href="#o" transform="translate(168 198) rotate(6)"/>
+    <use href="#g" transform="translate(208 196) rotate(-10)"/>
+  </g>
+</svg>

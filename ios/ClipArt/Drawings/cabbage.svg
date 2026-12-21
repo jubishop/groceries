@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="head" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#DDF4BC"/>
+      <stop offset="1" stop-color="#8CC766"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A6DC7E"/>
+      <stop offset="1" stop-color="#5BA542"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 -4)">
+    <circle cx="128" cy="112" r="76" fill="url(#head)" stroke="#4E8A32" stroke-width="5"/>
+    <g fill="none" stroke="#4E8A32" stroke-width="3.5" stroke-linecap="round" opacity="0.55">
+      <path d="M70 86 C 96 58 140 50 176 66"/>
+      <path d="M128 178 C 116 140 114 100 124 62"/>
+      <path d="M128 178 C 146 148 164 120 182 98"/>
+    </g>
+    <path d="M84 70 C 92 58 104 50 118 46" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+    <g fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round">
+      <path d="M128 230 C 82 230 38 200 30 150 C 28 128 36 110 46 100 C 54 118 66 128 80 132 C 84 158 100 178 128 188 Z"/>
+      <path d="M128 230 C 174 230 218 200 226 150 C 228 128 220 110 210 100 C 202 118 190 128 176 132 C 172 158 156 178 128 188 Z"/>
+      <path d="M128 230 C 106 226 90 208 84 184 C 100 178 114 170 128 158 C 142 170 156 178 172 184 C 166 208 150 226 128 230 Z"/>
+    </g>
+    <g fill="none" stroke="#3B7A2A" stroke-width="3.5" stroke-linecap="round" opacity="0.6">
+      <path d="M110 222 C 84 214 58 190 46 148"/>
+      <path d="M146 222 C 172 214 198 190 210 148"/>
+      <path d="M128 226 L 128 172"/>
+      <path d="M128 208 L 106 192 M128 208 L 150 192"/>
+    </g>
+  </g>
+</svg>

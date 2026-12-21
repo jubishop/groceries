@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FAFC"/>
+      <stop offset="1" stop-color="#D3DEE7"/>
+    </linearGradient>
+    <linearGradient id="powder" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F47A4A"/>
+      <stop offset="1" stop-color="#C8381E"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="pepper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <clipPath id="jar">
+      <rect x="50" y="62" width="104" height="170" rx="16"/>
+    </clipPath>
+  </defs>
+  <rect x="50" y="62" width="104" height="170" rx="16" fill="url(#glass)"/>
+  <g clip-path="url(#jar)">
+    <path d="M44 96 C 80 90 120 102 160 94 L 160 236 L 44 236 Z" fill="url(#powder)"/>
+    <path d="M44 96 C 80 90 120 102 160 94" fill="none" stroke="#8A2414" stroke-width="3"/>
+    <path d="M140 100 C 148 150 146 200 132 236 L 160 236 L 160 100 Z" fill="#8A2414" opacity="0.3"/>
+  </g>
+  <g fill="#8A2414" opacity="0.5">
+    <circle cx="74" cy="120" r="4"/>
+    <circle cx="112" cy="140" r="4"/>
+    <circle cx="86" cy="176" r="4"/>
+    <circle cx="124" cy="112" r="4"/>
+    <circle cx="70" cy="210" r="4"/>
+  </g>
+  <rect x="50" y="62" width="104" height="170" rx="16" fill="none" stroke="#8A2414" stroke-width="5"/>
+  <rect x="56" y="24" width="92" height="40" rx="8" fill="url(#cap)" stroke="#8E9AA6" stroke-width="5"/>
+  <path d="M72 32 L 72 56 M90 32 L 90 56 M108 32 L 108 56 M126 32 L 126 56" stroke="#8E9AA6" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+  <path d="M62 112 L 62 160" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  <path d="M184 118 C 204 126 214 150 206 180 C 198 208 176 226 152 232 C 147 233 145 228 149 225 C 164 212 172 190 172 164 C 172 144 172 128 184 118 Z" fill="url(#pepper)" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M174 126 C 178 114 192 112 200 122 C 192 124 182 126 174 126 Z" fill="#4E9F38" stroke="#3B7A2A" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M188 116 C 188 106 194 100 202 98" fill="none" stroke="#3B7A2A" stroke-width="5" stroke-linecap="round"/>
+  <path d="M184 146 C 188 156 188 168 186 178" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+</svg>

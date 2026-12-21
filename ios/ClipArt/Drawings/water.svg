@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#EAF7FF"/>
+      <stop offset="1" stop-color="#9AD3F7"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5AAEF0"/>
+      <stop offset="1" stop-color="#2479C9"/>
+    </linearGradient>
+    <clipPath id="bottle"><path d="M108 50 L 148 50 L 148 62 C 148 76 180 82 180 106 L 180 222 Q 180 234 168 234 L 88 234 Q 76 234 76 222 L 76 106 C 76 82 108 76 108 62 Z"/></clipPath>
+  </defs>
+  <rect x="104" y="20" width="48" height="30" rx="5" fill="url(#blue)" stroke="#185A9A" stroke-width="5"/>
+  <path d="M114 30 L 114 42 M124 30 L 124 42 M134 30 L 134 42 M144 30 L 144 42" stroke="#185A9A" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+  <path d="M108 50 L 148 50 L 148 62 C 148 76 180 82 180 106 L 180 222 Q 180 234 168 234 L 88 234 Q 76 234 76 222 L 76 106 C 76 82 108 76 108 62 Z" fill="url(#water)"/>
+  <g clip-path="url(#bottle)">
+    <path d="M66 112 L 190 112 M66 128 L 190 128 M66 206 L 190 206 M66 220 L 190 220" stroke="#3D9BE9" stroke-width="4" opacity="0.45"/>
+    <rect x="66" y="146" width="124" height="46" fill="url(#blue)"/>
+    <path d="M66 172 C 94 160 120 184 190 164" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+    <path d="M164 106 L 164 222 L 190 222 L 190 106 Z" fill="#185A9A" opacity="0.25"/>
+  </g>
+  <path d="M108 50 L 148 50 L 148 62 C 148 76 180 82 180 106 L 180 222 Q 180 234 168 234 L 88 234 Q 76 234 76 222 L 76 106 C 76 82 108 76 108 62 Z" fill="none" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M76 146 L 180 146 M76 192 L 180 192" stroke="#185A9A" stroke-width="4"/>
+  <path d="M90 120 L 90 104 C 90 96 96 90 104 86" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+</svg>

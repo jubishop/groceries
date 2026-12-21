@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="pea" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#F8E2B0"/>
+      <stop offset="1" stop-color="#D9A65E"/>
+    </radialGradient>
+    <path id="shape" d="M-26 2 C -26 -14 -14 -26 2 -26 C 9 -26 14 -23 17 -20 L 23 -22 L 21 -15 C 25 -9 27 -2 26 6 C 24 19 13 27 0 27 C -15 27 -26 17 -26 2 Z"/>
+    <g id="c">
+      <use href="#shape" fill="url(#pea)" stroke="#9A6A2A" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M14 -12 C 10 -8 8 -4 8 1" fill="none" stroke="#9A6A2A" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -20)">
+    <use href="#c" transform="translate(128 104) rotate(-70)"/>
+    <use href="#c" transform="translate(80 146) rotate(150)"/>
+    <use href="#c" transform="translate(130 148) rotate(30)"/>
+    <use href="#c" transform="translate(178 144) rotate(-120)"/>
+    <use href="#c" transform="translate(54 190) rotate(-10)"/>
+    <use href="#c" transform="translate(104 192) rotate(110)"/>
+    <use href="#c" transform="translate(154 190) rotate(-150)"/>
+    <use href="#c" transform="translate(204 188) rotate(60)"/>
+    <path d="M115 90 C 117 85 121 82 126 81 M67 132 C 69 127 73 124 78 123 M117 134 C 119 129 123 126 128 125 M165 130 C 167 125 171 122 176 121 M41 176 C 43 171 47 168 52 167 M91 178 C 93 173 97 170 102 169 M141 176 C 143 171 147 168 152 167 M191 174 C 193 169 197 166 202 165" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

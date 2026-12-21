@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="shell" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFE2CC"/>
+      <stop offset="1" stop-color="#F09C76"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#FFF8EC"/>
+      <stop offset="1" stop-color="#E2CDAE"/>
+    </linearGradient>
+    <linearGradient id="sear" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#F6C47A"/>
+      <stop offset="1" stop-color="#C9782F"/>
+    </linearGradient>
+    <g id="scallop" stroke-linejoin="round">
+      <path d="M-36 0 L -36 24 A 36 14 0 0 0 36 24 L 36 0 Z" fill="url(#side)" stroke="#A88A62" stroke-width="5"/>
+      <ellipse rx="36" ry="14" fill="url(#sear)" stroke="#7A4520" stroke-width="5"/>
+      <ellipse cx="-4" cy="-1" rx="18" ry="6" fill="#FADCA0" opacity="0.8"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -12)">
+    <g stroke="#B35F3A" stroke-linejoin="round">
+      <path d="M128 160 L 37.8 117.2 A 18 18 0 0 1 54.5 88.3 A 18 18 0 0 1 80 66.9 A 18 18 0 0 1 111.3 55.4 A 18 18 0 0 1 144.7 55.4 A 18 18 0 0 1 176 66.9 A 18 18 0 0 1 201.5 88.3 A 18 18 0 0 1 218.2 117.2 Z" fill="url(#shell)" stroke-width="5"/>
+      <path d="M128 156 L 55.3 108 M128 156 L 74 85.7 M128 156 L 99.3 71 M128 156 L 128 66 M128 156 L 156.7 71 M128 156 L 182 85.7 M128 156 L 200.7 108" fill="none" stroke-width="3.5" opacity="0.4"/>
+      <path d="M100 156 L 156 156 L 148 176 L 108 176 Z" fill="#F4B08E" stroke-width="5"/>
+      <path d="M76 96 C 86 84 98 76 112 72" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+    </g>
+    <use href="#scallop" x="76" y="190"/>
+    <use href="#scallop" x="180" y="190"/>
+    <use href="#scallop" x="128" y="206"/>
+  </g>
+</svg>

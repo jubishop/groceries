@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="puff" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFBD4A"/>
+      <stop offset="1" stop-color="#F27A12"/>
+    </linearGradient>
+    <g id="arch">
+      <path d="M-50 4 C -52 -6 -44 -12 -36 -10 C -30 -20 -18 -26 -8 -24 C 0 -32 16 -30 22 -22 C 32 -26 46 -16 46 -6 C 54 0 52 12 44 14 C 38 20 30 18 26 12 C 18 8 10 6 2 8 C -6 6 -14 10 -20 14 C -26 22 -40 22 -44 16 C -52 16 -54 8 -50 4 Z" fill="url(#puff)" stroke="#B5520A" stroke-width="5" stroke-linejoin="round"/>
+      <g fill="#B5520A" opacity="0.35">
+        <circle cx="-34" cy="4" r="3"/>
+        <circle cx="-8" cy="-10" r="3.5"/>
+        <circle cx="18" cy="-12" r="3"/>
+        <circle cx="34" cy="2" r="3.5"/>
+      </g>
+      <path d="M-30 -10 C -24 -16 -16 -18 -10 -18" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+    </g>
+    <g id="twist">
+      <path d="M-48 -4 C -48 -14 -38 -18 -30 -14 C -22 -20 -12 -18 -8 -12 C 0 -10 6 -18 16 -20 C 26 -24 38 -20 40 -10 C 50 -6 50 6 42 10 C 34 18 22 16 16 10 C 8 14 0 16 -6 10 C -14 16 -26 16 -30 10 C -40 14 -50 8 -48 -4 Z" fill="url(#puff)" stroke="#B5520A" stroke-width="5" stroke-linejoin="round"/>
+      <g fill="#B5520A" opacity="0.35">
+        <circle cx="-30" cy="0" r="3"/>
+        <circle cx="0" cy="0" r="3.5"/>
+        <circle cx="26" cy="-4" r="3"/>
+      </g>
+      <path d="M14 -12 C 20 -16 26 -16 32 -14" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -3)">
+    <use href="#twist" transform="translate(80 184) rotate(-20) scale(1.15)"/>
+    <use href="#arch" transform="translate(178 186) rotate(18) scale(1.15)"/>
+    <use href="#arch" transform="translate(96 120) rotate(-38) scale(1.15)"/>
+    <use href="#twist" transform="translate(170 124) rotate(34) scale(1.15)"/>
+    <use href="#arch" transform="translate(130 154) rotate(4) scale(1.15)"/>
+    <use href="#twist" transform="translate(132 72) rotate(-6) scale(1.15)"/>
+  </g>
+</svg>
