@@ -91,5 +91,6 @@ GitHub environment's secrets.
 | Cloudflare Origin CA certificate for `groceries.jubishop.com`, ECDSA, expiring 2041-12-17 | The certificate Caddy serves from `/etc/caddy/certs/groceries.pem` |
 | R2 bucket `groceries-backups`, private, Standard, in western North America | The restic repository for backups |
 | Cloudflare account token "Groceries VPS backups", with Workers R2 Storage Bucket Item Write on that bucket only | The backups' object credential in `backup.env` |
-| GitHub environment `production`, deploying only from `main` | The deploy job's secrets: `VPS_DEPLOY_HOST`, `VPS_DEPLOY_KEY`, and `VPS_DEPLOY_KNOWN_HOSTS` |
+| GitHub environment `production`, deploying only from `main` | The deploy job's secrets: `VPS_DEPLOY_HOST`, `VPS_DEPLOY_KEY`, `VPS_DEPLOY_KNOWN_HOSTS`, `TS_OAUTH_CLIENT_ID`, and `TS_AUDIENCE` |
 | Deploy key `groceries-github-actions-production`, Ed25519 | `VPS_DEPLOY_KEY`, whose forced command on `bishop` runs only `/usr/local/sbin/groceries-receive-release` |
+| Tailscale federated identity "Groceries", `Ts7bVv4Bq611CNTRL-khW5TJdd2Q11CNTRL`, with the writable `auth_keys` scope and `tag:ci`, limited to the subject `repo:jubishop@13165/groceries@1499893329:environment:production` | Lets the deploy job join the tailnet as an ephemeral `tag:ci` node; its client ID and audience are `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE`. Agents created it through the API with the OAuth client in `~/.env` |
