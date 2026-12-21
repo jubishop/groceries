@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7FCFE"/>
+      <stop offset="1" stop-color="#D0DEE7"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <clipPath id="jar">
+      <rect x="40" y="78" width="176" height="152" rx="28"/>
+    </clipPath>
+    <g id="capsule">
+      <rect x="-30" y="-13" width="60" height="26" rx="13"/>
+      <path d="M0 -11 L 17 -11 A 11 11 0 0 1 17 11 L 0 11 Z" fill="#FFFFFF" fill-opacity="0.55" stroke="none"/>
+      <path d="M0 -13 L 0 13" fill="none" stroke-width="3"/>
+    </g>
+  </defs>
+  <rect x="40" y="78" width="176" height="152" rx="28" fill="url(#glass)"/>
+  <g clip-path="url(#jar)" stroke-width="4">
+    <use href="#capsule" fill="#7CC0F5" stroke="#185A9A" transform="translate(110 112) rotate(8)"/>
+    <use href="#capsule" fill="#FFAE45" stroke="#A84F08" transform="translate(176 118) rotate(28)"/>
+    <use href="#capsule" fill="#8FD16A" stroke="#3B7A2A" transform="translate(76 150) rotate(-30)"/>
+    <use href="#capsule" fill="#F59BBE" stroke="#B0466F" transform="translate(142 154) rotate(-8)"/>
+    <use href="#capsule" fill="#FFD45A" stroke="#B9820F" transform="translate(190 172) rotate(-50)"/>
+    <use href="#capsule" fill="#F26B5B" stroke="#9E2420" transform="translate(96 196) rotate(16)"/>
+    <use href="#capsule" fill="#FFAE45" stroke="#A84F08" transform="translate(160 204) rotate(-20)"/>
+  </g>
+  <rect x="40" y="78" width="176" height="152" rx="28" fill="none" stroke="#8E9AA6" stroke-width="5"/>
+  <path d="M56 116 L 56 150" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+  <rect x="52" y="34" width="152" height="48" rx="10" fill="url(#lid)" stroke="#3B7A2A" stroke-width="5"/>
+  <path d="M74 44 L 74 72 M98 44 L 98 72 M122 44 L 122 72 M146 44 L 146 72 M170 44 L 170 72" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+  <path d="M66 46 L 66 58" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+</svg>

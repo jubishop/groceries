@@ -1,0 +1,2415 @@
+{
+  "fallback": "grocery-bag",
+  "categories": [
+    {"key": "produce", "name": "Produce"},
+    {"key": "dairy-and-eggs", "name": "Dairy and eggs"},
+    {"key": "bakery", "name": "Bakery"},
+    {"key": "meat-and-seafood", "name": "Meat and seafood"},
+    {"key": "pantry", "name": "Pantry"},
+    {"key": "condiments-and-spices", "name": "Condiments and spices"},
+    {"key": "snacks-and-sweets", "name": "Snacks and sweets"},
+    {"key": "frozen", "name": "Frozen"},
+    {"key": "drinks", "name": "Drinks"},
+    {"key": "household", "name": "Household"},
+    {"key": "personal-care", "name": "Personal care"},
+    {"key": "baby", "name": "Baby"},
+    {"key": "pets", "name": "Pets"},
+    {"key": "other", "name": "Other"}
+  ],
+  "items": [
+    {
+      "key": "apples",
+      "name": "Apples",
+      "category": "produce",
+      "synonyms": ["apple", "gala", "fuji", "honeycrisp", "granny smith", "pink lady", "red delicious"]
+    },
+    {
+      "key": "apricots",
+      "name": "Apricots",
+      "category": "produce",
+      "synonyms": ["apricot"]
+    },
+    {
+      "key": "artichokes",
+      "name": "Artichokes",
+      "category": "produce",
+      "synonyms": ["artichoke", "artichoke hearts"]
+    },
+    {
+      "key": "arugula",
+      "name": "Arugula",
+      "category": "produce",
+      "synonyms": ["rocket", "baby arugula"]
+    },
+    {
+      "key": "asparagus",
+      "name": "Asparagus",
+      "category": "produce",
+      "synonyms": ["asparagus spears"]
+    },
+    {
+      "key": "avocados",
+      "name": "Avocados",
+      "category": "produce",
+      "synonyms": ["avocado", "hass avocado"]
+    },
+    {
+      "key": "bananas",
+      "name": "Bananas",
+      "category": "produce",
+      "synonyms": ["banana", "banana bunch"]
+    },
+    {
+      "key": "basil",
+      "name": "Basil",
+      "category": "produce",
+      "synonyms": ["fresh basil", "sweet basil", "thai basil"]
+    },
+    {
+      "key": "bean-sprouts",
+      "name": "Bean sprouts",
+      "category": "produce",
+      "synonyms": ["mung bean sprouts", "sprouts"]
+    },
+    {
+      "key": "beets",
+      "name": "Beets",
+      "category": "produce",
+      "synonyms": ["beet", "beetroot", "golden beets"]
+    },
+    {
+      "key": "bell-peppers",
+      "name": "Bell peppers",
+      "category": "produce",
+      "synonyms": ["bell pepper", "red pepper", "green pepper", "yellow pepper", "sweet pepper", "capsicum"]
+    },
+    {
+      "key": "blackberries",
+      "name": "Blackberries",
+      "category": "produce",
+      "synonyms": ["blackberry"]
+    },
+    {
+      "key": "blueberries",
+      "name": "Blueberries",
+      "category": "produce",
+      "synonyms": ["blueberry"]
+    },
+    {
+      "key": "bok-choy",
+      "name": "Bok choy",
+      "category": "produce",
+      "synonyms": ["baby bok choy", "pak choi", "chinese cabbage"]
+    },
+    {
+      "key": "broccoli",
+      "name": "Broccoli",
+      "category": "produce",
+      "synonyms": ["broccoli crowns", "broccoli florets", "broccolini"]
+    },
+    {
+      "key": "brussels-sprouts",
+      "name": "Brussels sprouts",
+      "category": "produce",
+      "synonyms": ["brussels sprout"]
+    },
+    {
+      "key": "butternut-squash",
+      "name": "Butternut squash",
+      "category": "produce",
+      "synonyms": ["squash", "winter squash", "acorn squash"]
+    },
+    {
+      "key": "cabbage",
+      "name": "Cabbage",
+      "category": "produce",
+      "synonyms": ["green cabbage", "red cabbage", "savoy cabbage"]
+    },
+    {
+      "key": "cantaloupe",
+      "name": "Cantaloupe",
+      "category": "produce",
+      "synonyms": ["melon", "muskmelon", "rockmelon"]
+    },
+    {
+      "key": "carrots",
+      "name": "Carrots",
+      "category": "produce",
+      "synonyms": ["carrot", "baby carrots", "carrot sticks"]
+    },
+    {
+      "key": "cauliflower",
+      "name": "Cauliflower",
+      "category": "produce",
+      "synonyms": ["cauliflower florets", "riced cauliflower"]
+    },
+    {
+      "key": "celery",
+      "name": "Celery",
+      "category": "produce",
+      "synonyms": ["celery stalks", "celery hearts"]
+    },
+    {
+      "key": "cherries",
+      "name": "Cherries",
+      "category": "produce",
+      "synonyms": ["cherry", "bing cherries", "rainier cherries"]
+    },
+    {
+      "key": "cherry-tomatoes",
+      "name": "Cherry tomatoes",
+      "category": "produce",
+      "synonyms": ["cherry tomato", "grape tomatoes"]
+    },
+    {
+      "key": "chili-peppers",
+      "name": "Chili peppers",
+      "category": "produce",
+      "synonyms": ["chili pepper", "chile", "chilies", "red chili", "thai chili", "hot peppers", "habanero", "serrano"]
+    },
+    {
+      "key": "chives",
+      "name": "Chives",
+      "category": "produce",
+      "synonyms": ["fresh chives"]
+    },
+    {
+      "key": "cilantro",
+      "name": "Cilantro",
+      "category": "produce",
+      "synonyms": ["coriander", "fresh cilantro"]
+    },
+    {
+      "key": "clementines",
+      "name": "Clementines",
+      "category": "produce",
+      "synonyms": ["clementine", "mandarin", "mandarins", "tangerine", "tangerines", "satsuma"]
+    },
+    {
+      "key": "coconuts",
+      "name": "Coconuts",
+      "category": "produce",
+      "synonyms": ["coconut", "young coconut"]
+    },
+    {
+      "key": "corn",
+      "name": "Corn",
+      "category": "produce",
+      "synonyms": ["corn on the cob", "sweet corn", "ears of corn"]
+    },
+    {
+      "key": "cranberries",
+      "name": "Cranberries",
+      "category": "produce",
+      "synonyms": ["cranberry", "fresh cranberries"]
+    },
+    {
+      "key": "cucumbers",
+      "name": "Cucumbers",
+      "category": "produce",
+      "synonyms": ["cucumber", "english cucumber", "persian cucumbers"]
+    },
+    {
+      "key": "dates",
+      "name": "Dates",
+      "category": "produce",
+      "synonyms": ["date", "medjool dates"]
+    },
+    {
+      "key": "dill",
+      "name": "Dill",
+      "category": "produce",
+      "synonyms": ["fresh dill"]
+    },
+    {
+      "key": "dragon-fruit",
+      "name": "Dragon fruit",
+      "category": "produce",
+      "synonyms": ["pitaya", "pitahaya"]
+    },
+    {
+      "key": "eggplant",
+      "name": "Eggplant",
+      "category": "produce",
+      "synonyms": ["aubergine", "eggplants", "japanese eggplant"]
+    },
+    {
+      "key": "fennel",
+      "name": "Fennel",
+      "category": "produce",
+      "synonyms": ["fennel bulb"]
+    },
+    {
+      "key": "figs",
+      "name": "Figs",
+      "category": "produce",
+      "synonyms": ["fig", "fresh figs"]
+    },
+    {
+      "key": "garlic",
+      "name": "Garlic",
+      "category": "produce",
+      "synonyms": ["garlic bulb", "garlic cloves", "head of garlic"]
+    },
+    {
+      "key": "ginger",
+      "name": "Ginger",
+      "category": "produce",
+      "synonyms": ["ginger root", "fresh ginger"]
+    },
+    {
+      "key": "grapefruit",
+      "name": "Grapefruit",
+      "category": "produce",
+      "synonyms": ["grapefruits", "pink grapefruit", "ruby red grapefruit"]
+    },
+    {
+      "key": "grapes",
+      "name": "Grapes",
+      "category": "produce",
+      "synonyms": ["grape", "red grapes", "green grapes", "seedless grapes"]
+    },
+    {
+      "key": "green-beans",
+      "name": "Green beans",
+      "category": "produce",
+      "synonyms": ["string beans", "haricots verts", "snap beans"]
+    },
+    {
+      "key": "green-onions",
+      "name": "Green onions",
+      "category": "produce",
+      "synonyms": ["green onion", "scallions", "spring onions"]
+    },
+    {
+      "key": "guavas",
+      "name": "Guavas",
+      "category": "produce",
+      "synonyms": ["guava"]
+    },
+    {
+      "key": "honeydew",
+      "name": "Honeydew",
+      "category": "produce",
+      "synonyms": ["honeydew melon"]
+    },
+    {
+      "key": "jalapenos",
+      "name": "Jalapeños",
+      "category": "produce",
+      "synonyms": ["jalapeno", "jalapenos", "jalapeño"]
+    },
+    {
+      "key": "kale",
+      "name": "Kale",
+      "category": "produce",
+      "synonyms": ["curly kale", "lacinato kale", "tuscan kale"]
+    },
+    {
+      "key": "kiwis",
+      "name": "Kiwis",
+      "category": "produce",
+      "synonyms": ["kiwi", "kiwifruit", "kiwi fruit"]
+    },
+    {
+      "key": "leeks",
+      "name": "Leeks",
+      "category": "produce",
+      "synonyms": ["leek"]
+    },
+    {
+      "key": "lemons",
+      "name": "Lemons",
+      "category": "produce",
+      "synonyms": ["lemon", "meyer lemons"]
+    },
+    {
+      "key": "lettuce",
+      "name": "Lettuce",
+      "category": "produce",
+      "synonyms": ["romaine", "iceberg lettuce", "butter lettuce", "head of lettuce", "romaine hearts"]
+    },
+    {
+      "key": "limes",
+      "name": "Limes",
+      "category": "produce",
+      "synonyms": ["lime", "key limes"]
+    },
+    {
+      "key": "lychees",
+      "name": "Lychees",
+      "category": "produce",
+      "synonyms": ["lychee", "litchi"]
+    },
+    {
+      "key": "mangoes",
+      "name": "Mangoes",
+      "category": "produce",
+      "synonyms": ["mango", "mangos"]
+    },
+    {
+      "key": "mint",
+      "name": "Mint",
+      "category": "produce",
+      "synonyms": ["fresh mint", "spearmint"]
+    },
+    {
+      "key": "mushrooms",
+      "name": "Mushrooms",
+      "category": "produce",
+      "synonyms": ["mushroom", "button mushrooms", "cremini", "portobello", "shiitake"]
+    },
+    {
+      "key": "nectarines",
+      "name": "Nectarines",
+      "category": "produce",
+      "synonyms": ["nectarine"]
+    },
+    {
+      "key": "okra",
+      "name": "Okra",
+      "category": "produce",
+      "synonyms": ["okra pods"]
+    },
+    {
+      "key": "onions",
+      "name": "Onions",
+      "category": "produce",
+      "synonyms": ["onion", "yellow onion", "white onion", "sweet onion"]
+    },
+    {
+      "key": "oranges",
+      "name": "Oranges",
+      "category": "produce",
+      "synonyms": ["orange", "navel oranges", "blood oranges", "cara cara"]
+    },
+    {
+      "key": "papayas",
+      "name": "Papayas",
+      "category": "produce",
+      "synonyms": ["papaya"]
+    },
+    {
+      "key": "parsley",
+      "name": "Parsley",
+      "category": "produce",
+      "synonyms": ["flat leaf parsley", "italian parsley", "curly parsley"]
+    },
+    {
+      "key": "parsnips",
+      "name": "Parsnips",
+      "category": "produce",
+      "synonyms": ["parsnip"]
+    },
+    {
+      "key": "passion-fruit",
+      "name": "Passion fruit",
+      "category": "produce",
+      "synonyms": ["passionfruit", "maracuya"]
+    },
+    {
+      "key": "peaches",
+      "name": "Peaches",
+      "category": "produce",
+      "synonyms": ["peach", "white peaches"]
+    },
+    {
+      "key": "pears",
+      "name": "Pears",
+      "category": "produce",
+      "synonyms": ["pear", "bartlett", "bosc", "anjou"]
+    },
+    {
+      "key": "persimmons",
+      "name": "Persimmons",
+      "category": "produce",
+      "synonyms": ["persimmon", "fuyu", "hachiya"]
+    },
+    {
+      "key": "pineapple",
+      "name": "Pineapple",
+      "category": "produce",
+      "synonyms": ["pineapples"]
+    },
+    {
+      "key": "plantains",
+      "name": "Plantains",
+      "category": "produce",
+      "synonyms": ["plantain", "green plantains"]
+    },
+    {
+      "key": "plums",
+      "name": "Plums",
+      "category": "produce",
+      "synonyms": ["plum", "pluots"]
+    },
+    {
+      "key": "pomegranates",
+      "name": "Pomegranates",
+      "category": "produce",
+      "synonyms": ["pomegranate", "pomegranate seeds", "pomegranate arils"]
+    },
+    {
+      "key": "potatoes",
+      "name": "Potatoes",
+      "category": "produce",
+      "synonyms": ["potato", "russet potatoes", "yukon gold", "red potatoes", "baking potatoes"]
+    },
+    {
+      "key": "pumpkins",
+      "name": "Pumpkins",
+      "category": "produce",
+      "synonyms": ["pumpkin", "pie pumpkin"]
+    },
+    {
+      "key": "radishes",
+      "name": "Radishes",
+      "category": "produce",
+      "synonyms": ["radish", "daikon"]
+    },
+    {
+      "key": "raspberries",
+      "name": "Raspberries",
+      "category": "produce",
+      "synonyms": ["raspberry"]
+    },
+    {
+      "key": "red-onions",
+      "name": "Red onions",
+      "category": "produce",
+      "synonyms": ["red onion", "purple onion"]
+    },
+    {
+      "key": "rhubarb",
+      "name": "Rhubarb",
+      "category": "produce",
+      "synonyms": ["rhubarb stalks"]
+    },
+    {
+      "key": "rosemary",
+      "name": "Rosemary",
+      "category": "produce",
+      "synonyms": ["fresh rosemary"]
+    },
+    {
+      "key": "sage",
+      "name": "Sage",
+      "category": "produce",
+      "synonyms": ["fresh sage"]
+    },
+    {
+      "key": "salad-mix",
+      "name": "Salad mix",
+      "category": "produce",
+      "synonyms": ["bagged salad", "spring mix", "mixed greens", "salad greens", "salad kit"]
+    },
+    {
+      "key": "shallots",
+      "name": "Shallots",
+      "category": "produce",
+      "synonyms": ["shallot"]
+    },
+    {
+      "key": "snap-peas",
+      "name": "Snap peas",
+      "category": "produce",
+      "synonyms": ["sugar snap peas", "snow peas", "pea pods"]
+    },
+    {
+      "key": "spinach",
+      "name": "Spinach",
+      "category": "produce",
+      "synonyms": ["baby spinach"]
+    },
+    {
+      "key": "star-fruit",
+      "name": "Star fruit",
+      "category": "produce",
+      "synonyms": ["carambola", "starfruit"]
+    },
+    {
+      "key": "strawberries",
+      "name": "Strawberries",
+      "category": "produce",
+      "synonyms": ["strawberry"]
+    },
+    {
+      "key": "sweet-potatoes",
+      "name": "Sweet potatoes",
+      "category": "produce",
+      "synonyms": ["sweet potato", "yams", "yam"]
+    },
+    {
+      "key": "swiss-chard",
+      "name": "Swiss chard",
+      "category": "produce",
+      "synonyms": ["chard", "rainbow chard"]
+    },
+    {
+      "key": "thyme",
+      "name": "Thyme",
+      "category": "produce",
+      "synonyms": ["fresh thyme"]
+    },
+    {
+      "key": "tofu",
+      "name": "Tofu",
+      "category": "produce",
+      "synonyms": ["firm tofu", "silken tofu", "bean curd", "tempeh"]
+    },
+    {
+      "key": "tomatoes",
+      "name": "Tomatoes",
+      "category": "produce",
+      "synonyms": ["tomato", "roma tomatoes", "vine tomatoes", "heirloom tomatoes", "beefsteak tomatoes"]
+    },
+    {
+      "key": "turnips",
+      "name": "Turnips",
+      "category": "produce",
+      "synonyms": ["turnip", "rutabaga"]
+    },
+    {
+      "key": "watermelon",
+      "name": "Watermelon",
+      "category": "produce",
+      "synonyms": ["watermelons", "seedless watermelon"]
+    },
+    {
+      "key": "yellow-squash",
+      "name": "Yellow squash",
+      "category": "produce",
+      "synonyms": ["summer squash", "crookneck squash"]
+    },
+    {
+      "key": "zucchini",
+      "name": "Zucchini",
+      "category": "produce",
+      "synonyms": ["zucchinis", "courgette", "courgettes"]
+    },
+    {
+      "key": "almond-milk",
+      "name": "Almond milk",
+      "category": "dairy-and-eggs",
+      "synonyms": ["almond beverage", "nut milk"]
+    },
+    {
+      "key": "blue-cheese",
+      "name": "Blue cheese",
+      "category": "dairy-and-eggs",
+      "synonyms": ["gorgonzola", "roquefort", "stilton", "blue cheese crumbles"]
+    },
+    {
+      "key": "brie",
+      "name": "Brie",
+      "category": "dairy-and-eggs",
+      "synonyms": ["camembert", "brie cheese", "soft cheese"]
+    },
+    {
+      "key": "butter",
+      "name": "Butter",
+      "category": "dairy-and-eggs",
+      "synonyms": ["salted butter", "unsalted butter", "butter sticks"]
+    },
+    {
+      "key": "buttermilk",
+      "name": "Buttermilk",
+      "category": "dairy-and-eggs",
+      "synonyms": ["cultured buttermilk"]
+    },
+    {
+      "key": "cheese",
+      "name": "Cheese",
+      "category": "dairy-and-eggs",
+      "synonyms": ["cheddar", "swiss cheese", "gouda", "jack cheese", "cheese block", "monterey jack"]
+    },
+    {
+      "key": "chocolate-milk",
+      "name": "Chocolate milk",
+      "category": "dairy-and-eggs",
+      "synonyms": ["chocolate milk carton"]
+    },
+    {
+      "key": "coffee-creamer",
+      "name": "Coffee creamer",
+      "category": "dairy-and-eggs",
+      "synonyms": ["creamer", "non dairy creamer", "flavored creamer"]
+    },
+    {
+      "key": "cottage-cheese",
+      "name": "Cottage cheese",
+      "category": "dairy-and-eggs",
+      "synonyms": ["small curd cottage cheese"]
+    },
+    {
+      "key": "cream-cheese",
+      "name": "Cream cheese",
+      "category": "dairy-and-eggs",
+      "synonyms": ["cream cheese spread", "neufchatel"]
+    },
+    {
+      "key": "eggs",
+      "name": "Eggs",
+      "category": "dairy-and-eggs",
+      "synonyms": ["egg", "dozen eggs", "egg carton", "free range eggs", "brown eggs"]
+    },
+    {
+      "key": "feta",
+      "name": "Feta",
+      "category": "dairy-and-eggs",
+      "synonyms": ["feta cheese", "feta crumbles"]
+    },
+    {
+      "key": "goat-cheese",
+      "name": "Goat cheese",
+      "category": "dairy-and-eggs",
+      "synonyms": ["chevre", "goat cheese log"]
+    },
+    {
+      "key": "greek-yogurt",
+      "name": "Greek yogurt",
+      "category": "dairy-and-eggs",
+      "synonyms": ["strained yogurt", "skyr", "plain greek yogurt"]
+    },
+    {
+      "key": "half-and-half",
+      "name": "Half and half",
+      "category": "dairy-and-eggs",
+      "synonyms": ["half & half", "half-and-half"]
+    },
+    {
+      "key": "heavy-cream",
+      "name": "Heavy cream",
+      "category": "dairy-and-eggs",
+      "synonyms": ["whipping cream", "heavy whipping cream", "cream", "double cream"]
+    },
+    {
+      "key": "kefir",
+      "name": "Kefir",
+      "category": "dairy-and-eggs",
+      "synonyms": ["drinkable yogurt", "kefir milk"]
+    },
+    {
+      "key": "margarine",
+      "name": "Margarine",
+      "category": "dairy-and-eggs",
+      "synonyms": ["butter spread", "vegan butter", "plant butter"]
+    },
+    {
+      "key": "milk",
+      "name": "Milk",
+      "category": "dairy-and-eggs",
+      "synonyms": ["whole milk", "2% milk", "skim milk", "low fat milk", "milk carton", "gallon of milk"]
+    },
+    {
+      "key": "mozzarella",
+      "name": "Mozzarella",
+      "category": "dairy-and-eggs",
+      "synonyms": ["fresh mozzarella", "mozzarella ball", "burrata", "bocconcini"]
+    },
+    {
+      "key": "oat-milk",
+      "name": "Oat milk",
+      "category": "dairy-and-eggs",
+      "synonyms": ["oat beverage", "oatmilk"]
+    },
+    {
+      "key": "parmesan",
+      "name": "Parmesan",
+      "category": "dairy-and-eggs",
+      "synonyms": ["parmigiano reggiano", "parmesan cheese", "grated parmesan", "pecorino"]
+    },
+    {
+      "key": "ricotta",
+      "name": "Ricotta",
+      "category": "dairy-and-eggs",
+      "synonyms": ["ricotta cheese"]
+    },
+    {
+      "key": "shredded-cheese",
+      "name": "Shredded cheese",
+      "category": "dairy-and-eggs",
+      "synonyms": ["grated cheese", "shredded cheddar", "shredded mozzarella", "mexican blend"]
+    },
+    {
+      "key": "sliced-cheese",
+      "name": "Sliced cheese",
+      "category": "dairy-and-eggs",
+      "synonyms": ["cheese slices", "american cheese", "cheese singles", "provolone slices"]
+    },
+    {
+      "key": "sour-cream",
+      "name": "Sour cream",
+      "category": "dairy-and-eggs",
+      "synonyms": ["soured cream", "creme fraiche"]
+    },
+    {
+      "key": "soy-milk",
+      "name": "Soy milk",
+      "category": "dairy-and-eggs",
+      "synonyms": ["soymilk", "soya milk"]
+    },
+    {
+      "key": "string-cheese",
+      "name": "String cheese",
+      "category": "dairy-and-eggs",
+      "synonyms": ["cheese sticks", "snack cheese"]
+    },
+    {
+      "key": "whipped-cream",
+      "name": "Whipped cream",
+      "category": "dairy-and-eggs",
+      "synonyms": ["whipped topping", "spray cream"]
+    },
+    {
+      "key": "yogurt",
+      "name": "Yogurt",
+      "category": "dairy-and-eggs",
+      "synonyms": ["yoghurt", "yogurt cups", "vanilla yogurt", "strawberry yogurt"]
+    },
+    {
+      "key": "bagels",
+      "name": "Bagels",
+      "category": "bakery",
+      "synonyms": ["bagel", "everything bagels", "plain bagels"]
+    },
+    {
+      "key": "baguettes",
+      "name": "Baguettes",
+      "category": "bakery",
+      "synonyms": ["baguette", "french bread", "french loaf"]
+    },
+    {
+      "key": "bread",
+      "name": "Bread",
+      "category": "bakery",
+      "synonyms": ["loaf", "loaf of bread", "sourdough", "rye bread", "artisan bread", "boule"]
+    },
+    {
+      "key": "breadsticks",
+      "name": "Breadsticks",
+      "category": "bakery",
+      "synonyms": ["breadstick", "grissini"]
+    },
+    {
+      "key": "brownies",
+      "name": "Brownies",
+      "category": "bakery",
+      "synonyms": ["brownie", "fudge brownies"]
+    },
+    {
+      "key": "cake",
+      "name": "Cake",
+      "category": "bakery",
+      "synonyms": ["cakes", "birthday cake", "layer cake", "sheet cake"]
+    },
+    {
+      "key": "cinnamon-rolls",
+      "name": "Cinnamon rolls",
+      "category": "bakery",
+      "synonyms": ["cinnamon roll", "cinnamon buns", "sticky buns"]
+    },
+    {
+      "key": "croissants",
+      "name": "Croissants",
+      "category": "bakery",
+      "synonyms": ["croissant", "pastry", "pastries"]
+    },
+    {
+      "key": "cupcakes",
+      "name": "Cupcakes",
+      "category": "bakery",
+      "synonyms": ["cupcake"]
+    },
+    {
+      "key": "dinner-rolls",
+      "name": "Dinner rolls",
+      "category": "bakery",
+      "synonyms": ["dinner roll", "rolls", "bread rolls", "kaiser rolls"]
+    },
+    {
+      "key": "donuts",
+      "name": "Donuts",
+      "category": "bakery",
+      "synonyms": ["donut", "doughnuts", "doughnut"]
+    },
+    {
+      "key": "english-muffins",
+      "name": "English muffins",
+      "category": "bakery",
+      "synonyms": ["english muffin"]
+    },
+    {
+      "key": "hamburger-buns",
+      "name": "Hamburger buns",
+      "category": "bakery",
+      "synonyms": ["hamburger bun", "burger buns", "buns", "brioche buns"]
+    },
+    {
+      "key": "hot-dog-buns",
+      "name": "Hot dog buns",
+      "category": "bakery",
+      "synonyms": ["hot dog bun", "hoagie rolls", "sub rolls"]
+    },
+    {
+      "key": "muffins",
+      "name": "Muffins",
+      "category": "bakery",
+      "synonyms": ["muffin", "blueberry muffins"]
+    },
+    {
+      "key": "naan",
+      "name": "Naan",
+      "category": "bakery",
+      "synonyms": ["naan bread", "flatbread"]
+    },
+    {
+      "key": "pie",
+      "name": "Pie",
+      "category": "bakery",
+      "synonyms": ["pies", "apple pie", "pumpkin pie", "cherry pie"]
+    },
+    {
+      "key": "pita",
+      "name": "Pita",
+      "category": "bakery",
+      "synonyms": ["pita bread", "pitas", "pocket bread"]
+    },
+    {
+      "key": "pizza-dough",
+      "name": "Pizza dough",
+      "category": "bakery",
+      "synonyms": ["pizza crust", "dough"]
+    },
+    {
+      "key": "sandwich-bread",
+      "name": "Sandwich bread",
+      "category": "bakery",
+      "synonyms": ["white bread", "wheat bread", "whole wheat bread", "sliced bread", "toast"]
+    },
+    {
+      "key": "scones",
+      "name": "Scones",
+      "category": "bakery",
+      "synonyms": ["scone"]
+    },
+    {
+      "key": "tortillas",
+      "name": "Tortillas",
+      "category": "bakery",
+      "synonyms": ["tortilla", "flour tortillas", "corn tortillas", "wraps"]
+    },
+    {
+      "key": "bacon",
+      "name": "Bacon",
+      "category": "meat-and-seafood",
+      "synonyms": ["bacon strips", "turkey bacon", "pancetta"]
+    },
+    {
+      "key": "beef-roast",
+      "name": "Beef roast",
+      "category": "meat-and-seafood",
+      "synonyms": ["roast beef", "pot roast", "chuck roast", "brisket", "prime rib"]
+    },
+    {
+      "key": "chicken",
+      "name": "Chicken",
+      "category": "meat-and-seafood",
+      "synonyms": ["chicken legs", "drumsticks", "chicken drumsticks", "chicken thighs"]
+    },
+    {
+      "key": "chicken-breast",
+      "name": "Chicken breast",
+      "category": "meat-and-seafood",
+      "synonyms": ["chicken breasts", "boneless chicken", "chicken cutlets", "chicken tenders"]
+    },
+    {
+      "key": "chicken-wings",
+      "name": "Chicken wings",
+      "category": "meat-and-seafood",
+      "synonyms": ["chicken wing", "wings"]
+    },
+    {
+      "key": "clams",
+      "name": "Clams",
+      "category": "meat-and-seafood",
+      "synonyms": ["clam", "littlenecks", "steamers"]
+    },
+    {
+      "key": "crab",
+      "name": "Crab",
+      "category": "meat-and-seafood",
+      "synonyms": ["crabs", "crab legs", "crab meat", "king crab"]
+    },
+    {
+      "key": "deli-turkey",
+      "name": "Deli turkey",
+      "category": "meat-and-seafood",
+      "synonyms": ["sliced turkey", "lunch meat", "cold cuts", "deli meat"]
+    },
+    {
+      "key": "fish",
+      "name": "Fish",
+      "category": "meat-and-seafood",
+      "synonyms": ["white fish", "fish fillets", "cod", "tilapia", "halibut", "sea bass", "whole fish"]
+    },
+    {
+      "key": "ground-beef",
+      "name": "Ground beef",
+      "category": "meat-and-seafood",
+      "synonyms": ["hamburger meat", "minced beef", "beef mince", "ground chuck", "burger patties"]
+    },
+    {
+      "key": "ground-turkey",
+      "name": "Ground turkey",
+      "category": "meat-and-seafood",
+      "synonyms": ["turkey mince", "ground chicken"]
+    },
+    {
+      "key": "ham",
+      "name": "Ham",
+      "category": "meat-and-seafood",
+      "synonyms": ["spiral ham", "ham steak", "deli ham", "sliced ham"]
+    },
+    {
+      "key": "hot-dogs",
+      "name": "Hot dogs",
+      "category": "meat-and-seafood",
+      "synonyms": ["hot dog", "franks", "frankfurters", "wieners"]
+    },
+    {
+      "key": "lamb",
+      "name": "Lamb",
+      "category": "meat-and-seafood",
+      "synonyms": ["lamb chops", "leg of lamb", "rack of lamb"]
+    },
+    {
+      "key": "lobster",
+      "name": "Lobster",
+      "category": "meat-and-seafood",
+      "synonyms": ["lobsters", "lobster tails"]
+    },
+    {
+      "key": "meatballs",
+      "name": "Meatballs",
+      "category": "meat-and-seafood",
+      "synonyms": ["meatball"]
+    },
+    {
+      "key": "mussels",
+      "name": "Mussels",
+      "category": "meat-and-seafood",
+      "synonyms": ["mussel"]
+    },
+    {
+      "key": "oysters",
+      "name": "Oysters",
+      "category": "meat-and-seafood",
+      "synonyms": ["oyster"]
+    },
+    {
+      "key": "pepperoni",
+      "name": "Pepperoni",
+      "category": "meat-and-seafood",
+      "synonyms": ["sliced pepperoni"]
+    },
+    {
+      "key": "pork-chops",
+      "name": "Pork chops",
+      "category": "meat-and-seafood",
+      "synonyms": ["pork chop", "pork loin", "pork tenderloin"]
+    },
+    {
+      "key": "ribs",
+      "name": "Ribs",
+      "category": "meat-and-seafood",
+      "synonyms": ["baby back ribs", "spare ribs", "short ribs", "pork ribs"]
+    },
+    {
+      "key": "rotisserie-chicken",
+      "name": "Rotisserie chicken",
+      "category": "meat-and-seafood",
+      "synonyms": ["whole chicken", "roast chicken", "roasted chicken"]
+    },
+    {
+      "key": "salami",
+      "name": "Salami",
+      "category": "meat-and-seafood",
+      "synonyms": ["sliced salami", "soppressata", "charcuterie"]
+    },
+    {
+      "key": "salmon",
+      "name": "Salmon",
+      "category": "meat-and-seafood",
+      "synonyms": ["salmon fillet", "salmon fillets"]
+    },
+    {
+      "key": "sausages",
+      "name": "Sausages",
+      "category": "meat-and-seafood",
+      "synonyms": ["sausage", "bratwurst", "italian sausage", "breakfast sausage", "kielbasa", "chorizo"]
+    },
+    {
+      "key": "scallops",
+      "name": "Scallops",
+      "category": "meat-and-seafood",
+      "synonyms": ["scallop", "sea scallops", "bay scallops"]
+    },
+    {
+      "key": "shrimp",
+      "name": "Shrimp",
+      "category": "meat-and-seafood",
+      "synonyms": ["prawns", "jumbo shrimp", "cooked shrimp"]
+    },
+    {
+      "key": "smoked-salmon",
+      "name": "Smoked salmon",
+      "category": "meat-and-seafood",
+      "synonyms": ["lox", "nova"]
+    },
+    {
+      "key": "steak",
+      "name": "Steak",
+      "category": "meat-and-seafood",
+      "synonyms": ["steaks", "beef", "ribeye", "sirloin", "strip steak", "filet mignon", "t-bone"]
+    },
+    {
+      "key": "sushi",
+      "name": "Sushi",
+      "category": "meat-and-seafood",
+      "synonyms": ["sushi rolls", "california roll", "sashimi"]
+    },
+    {
+      "key": "turkey",
+      "name": "Turkey",
+      "category": "meat-and-seafood",
+      "synonyms": ["whole turkey", "thanksgiving turkey", "turkey breast"]
+    },
+    {
+      "key": "applesauce",
+      "name": "Applesauce",
+      "category": "pantry",
+      "synonyms": ["apple sauce", "applesauce cups"]
+    },
+    {
+      "key": "baking-powder",
+      "name": "Baking powder",
+      "category": "pantry",
+      "synonyms": ["double acting baking powder"]
+    },
+    {
+      "key": "baking-soda",
+      "name": "Baking soda",
+      "category": "pantry",
+      "synonyms": ["bicarbonate of soda", "bicarb"]
+    },
+    {
+      "key": "black-beans",
+      "name": "Black beans",
+      "category": "pantry",
+      "synonyms": ["canned beans", "beans", "kidney beans", "pinto beans", "refried beans", "baked beans"]
+    },
+    {
+      "key": "bread-crumbs",
+      "name": "Bread crumbs",
+      "category": "pantry",
+      "synonyms": ["breadcrumbs", "panko"]
+    },
+    {
+      "key": "broth",
+      "name": "Broth",
+      "category": "pantry",
+      "synonyms": ["chicken broth", "beef broth", "vegetable broth", "stock", "bouillon"]
+    },
+    {
+      "key": "brown-sugar",
+      "name": "Brown sugar",
+      "category": "pantry",
+      "synonyms": ["light brown sugar", "dark brown sugar"]
+    },
+    {
+      "key": "cake-mix",
+      "name": "Cake mix",
+      "category": "pantry",
+      "synonyms": ["brownie mix", "baking mix", "cupcake mix"]
+    },
+    {
+      "key": "canned-corn",
+      "name": "Canned corn",
+      "category": "pantry",
+      "synonyms": ["corn can", "creamed corn", "canned vegetables"]
+    },
+    {
+      "key": "canned-fruit",
+      "name": "Canned fruit",
+      "category": "pantry",
+      "synonyms": ["canned peaches", "fruit cocktail", "canned pineapple"]
+    },
+    {
+      "key": "canned-soup",
+      "name": "Canned soup",
+      "category": "pantry",
+      "synonyms": ["soup", "tomato soup", "chicken noodle soup", "can of soup"]
+    },
+    {
+      "key": "canned-tomatoes",
+      "name": "Canned tomatoes",
+      "category": "pantry",
+      "synonyms": ["canned tomato", "can of tomatoes", "diced tomatoes", "crushed tomatoes", "whole peeled tomatoes", "tomato sauce"]
+    },
+    {
+      "key": "canned-tuna",
+      "name": "Canned tuna",
+      "category": "pantry",
+      "synonyms": ["tuna", "tuna can", "chunk light tuna", "albacore"]
+    },
+    {
+      "key": "cereal",
+      "name": "Cereal",
+      "category": "pantry",
+      "synonyms": ["breakfast cereal", "corn flakes", "bran flakes"]
+    },
+    {
+      "key": "chickpeas",
+      "name": "Chickpeas",
+      "category": "pantry",
+      "synonyms": ["garbanzo beans", "canned chickpeas"]
+    },
+    {
+      "key": "chocolate-chips",
+      "name": "Chocolate chips",
+      "category": "pantry",
+      "synonyms": ["chocolate morsels", "baking chocolate", "semisweet chips"]
+    },
+    {
+      "key": "cocoa-powder",
+      "name": "Cocoa powder",
+      "category": "pantry",
+      "synonyms": ["cocoa", "unsweetened cocoa", "cacao powder"]
+    },
+    {
+      "key": "coconut-milk",
+      "name": "Coconut milk",
+      "category": "pantry",
+      "synonyms": ["canned coconut milk", "coconut cream"]
+    },
+    {
+      "key": "cooking-spray",
+      "name": "Cooking spray",
+      "category": "pantry",
+      "synonyms": ["nonstick spray", "baking spray", "oil spray"]
+    },
+    {
+      "key": "cornstarch",
+      "name": "Cornstarch",
+      "category": "pantry",
+      "synonyms": ["corn starch", "cornflour"]
+    },
+    {
+      "key": "couscous",
+      "name": "Couscous",
+      "category": "pantry",
+      "synonyms": ["pearl couscous"]
+    },
+    {
+      "key": "egg-noodles",
+      "name": "Egg noodles",
+      "category": "pantry",
+      "synonyms": ["wide egg noodles"]
+    },
+    {
+      "key": "flour",
+      "name": "Flour",
+      "category": "pantry",
+      "synonyms": ["all purpose flour", "bread flour", "whole wheat flour", "self rising flour", "almond flour"]
+    },
+    {
+      "key": "granola",
+      "name": "Granola",
+      "category": "pantry",
+      "synonyms": ["muesli"]
+    },
+    {
+      "key": "hazelnut-spread",
+      "name": "Hazelnut spread",
+      "category": "pantry",
+      "synonyms": ["chocolate spread", "chocolate hazelnut spread"]
+    },
+    {
+      "key": "honey",
+      "name": "Honey",
+      "category": "pantry",
+      "synonyms": ["raw honey", "honey bear", "agave"]
+    },
+    {
+      "key": "jam",
+      "name": "Jam",
+      "category": "pantry",
+      "synonyms": ["jelly", "preserves", "marmalade", "strawberry jam", "grape jelly"]
+    },
+    {
+      "key": "lasagna-noodles",
+      "name": "Lasagna noodles",
+      "category": "pantry",
+      "synonyms": ["lasagna", "lasagne", "lasagna sheets"]
+    },
+    {
+      "key": "lentils",
+      "name": "Lentils",
+      "category": "pantry",
+      "synonyms": ["red lentils", "green lentils", "dried lentils", "split peas"]
+    },
+    {
+      "key": "macaroni-and-cheese",
+      "name": "Macaroni and cheese",
+      "category": "pantry",
+      "synonyms": ["mac and cheese", "mac n cheese", "boxed mac and cheese"]
+    },
+    {
+      "key": "maple-syrup",
+      "name": "Maple syrup",
+      "category": "pantry",
+      "synonyms": ["syrup", "pancake syrup"]
+    },
+    {
+      "key": "oats",
+      "name": "Oats",
+      "category": "pantry",
+      "synonyms": ["oatmeal", "rolled oats", "steel cut oats", "instant oatmeal", "porridge"]
+    },
+    {
+      "key": "olive-oil",
+      "name": "Olive oil",
+      "category": "pantry",
+      "synonyms": ["extra virgin olive oil", "evoo"]
+    },
+    {
+      "key": "pancake-mix",
+      "name": "Pancake mix",
+      "category": "pantry",
+      "synonyms": ["waffle mix", "pancake and waffle mix"]
+    },
+    {
+      "key": "pasta",
+      "name": "Pasta",
+      "category": "pantry",
+      "synonyms": ["penne", "farfalle", "bow ties", "macaroni", "rigatoni", "fusilli", "rotini", "noodles"]
+    },
+    {
+      "key": "pasta-sauce",
+      "name": "Pasta sauce",
+      "category": "pantry",
+      "synonyms": ["marinara", "marinara sauce", "spaghetti sauce", "alfredo sauce", "jarred sauce"]
+    },
+    {
+      "key": "peanut-butter",
+      "name": "Peanut butter",
+      "category": "pantry",
+      "synonyms": ["pb", "almond butter", "nut butter", "crunchy peanut butter"]
+    },
+    {
+      "key": "protein-powder",
+      "name": "Protein powder",
+      "category": "pantry",
+      "synonyms": ["whey protein", "protein"]
+    },
+    {
+      "key": "quinoa",
+      "name": "Quinoa",
+      "category": "pantry",
+      "synonyms": ["red quinoa"]
+    },
+    {
+      "key": "ramen",
+      "name": "Ramen",
+      "category": "pantry",
+      "synonyms": ["instant noodles", "cup noodles", "ramen noodles"]
+    },
+    {
+      "key": "rice",
+      "name": "Rice",
+      "category": "pantry",
+      "synonyms": ["white rice", "brown rice", "jasmine rice", "basmati rice", "long grain rice"]
+    },
+    {
+      "key": "spaghetti",
+      "name": "Spaghetti",
+      "category": "pantry",
+      "synonyms": ["linguine", "angel hair", "spaghetti noodles"]
+    },
+    {
+      "key": "sprinkles",
+      "name": "Sprinkles",
+      "category": "pantry",
+      "synonyms": ["jimmies", "nonpareils", "cake decorations"]
+    },
+    {
+      "key": "sugar",
+      "name": "Sugar",
+      "category": "pantry",
+      "synonyms": ["white sugar", "granulated sugar", "cane sugar", "powdered sugar"]
+    },
+    {
+      "key": "toaster-pastries",
+      "name": "Toaster pastries",
+      "category": "pantry",
+      "synonyms": ["toaster pastry", "pop tarts", "toaster tarts"]
+    },
+    {
+      "key": "tomato-paste",
+      "name": "Tomato paste",
+      "category": "pantry",
+      "synonyms": ["tomato puree"]
+    },
+    {
+      "key": "vanilla-extract",
+      "name": "Vanilla extract",
+      "category": "pantry",
+      "synonyms": ["vanilla", "vanilla bean"]
+    },
+    {
+      "key": "vegetable-oil",
+      "name": "Vegetable oil",
+      "category": "pantry",
+      "synonyms": ["canola oil", "cooking oil", "sunflower oil", "corn oil"]
+    },
+    {
+      "key": "vinegar",
+      "name": "Vinegar",
+      "category": "pantry",
+      "synonyms": ["white vinegar", "apple cider vinegar", "balsamic vinegar", "red wine vinegar", "rice vinegar"]
+    },
+    {
+      "key": "yeast",
+      "name": "Yeast",
+      "category": "pantry",
+      "synonyms": ["active dry yeast", "instant yeast"]
+    },
+    {
+      "key": "barbecue-sauce",
+      "name": "Barbecue sauce",
+      "category": "condiments-and-spices",
+      "synonyms": ["bbq sauce"]
+    },
+    {
+      "key": "bay-leaves",
+      "name": "Bay leaves",
+      "category": "condiments-and-spices",
+      "synonyms": ["bay leaf"]
+    },
+    {
+      "key": "black-pepper",
+      "name": "Black pepper",
+      "category": "condiments-and-spices",
+      "synonyms": ["pepper", "peppercorns", "ground pepper"]
+    },
+    {
+      "key": "cinnamon",
+      "name": "Cinnamon",
+      "category": "condiments-and-spices",
+      "synonyms": ["cinnamon sticks", "ground cinnamon"]
+    },
+    {
+      "key": "curry-powder",
+      "name": "Curry powder",
+      "category": "condiments-and-spices",
+      "synonyms": ["curry", "turmeric", "garam masala"]
+    },
+    {
+      "key": "garlic-powder",
+      "name": "Garlic powder",
+      "category": "condiments-and-spices",
+      "synonyms": ["granulated garlic", "onion powder", "garlic salt"]
+    },
+    {
+      "key": "guacamole",
+      "name": "Guacamole",
+      "category": "condiments-and-spices",
+      "synonyms": ["guac", "avocado dip"]
+    },
+    {
+      "key": "hot-sauce",
+      "name": "Hot sauce",
+      "category": "condiments-and-spices",
+      "synonyms": ["sriracha", "chili sauce", "pepper sauce"]
+    },
+    {
+      "key": "hummus",
+      "name": "Hummus",
+      "category": "condiments-and-spices",
+      "synonyms": ["houmous", "chickpea dip"]
+    },
+    {
+      "key": "ketchup",
+      "name": "Ketchup",
+      "category": "condiments-and-spices",
+      "synonyms": ["catsup", "tomato ketchup"]
+    },
+    {
+      "key": "mayonnaise",
+      "name": "Mayonnaise",
+      "category": "condiments-and-spices",
+      "synonyms": ["mayo", "aioli"]
+    },
+    {
+      "key": "mustard",
+      "name": "Mustard",
+      "category": "condiments-and-spices",
+      "synonyms": ["yellow mustard", "dijon mustard", "dijon", "honey mustard", "whole grain mustard"]
+    },
+    {
+      "key": "olives",
+      "name": "Olives",
+      "category": "condiments-and-spices",
+      "synonyms": ["olive", "kalamata olives", "green olives", "black olives"]
+    },
+    {
+      "key": "oregano",
+      "name": "Oregano",
+      "category": "condiments-and-spices",
+      "synonyms": ["dried oregano", "italian seasoning", "dried herbs"]
+    },
+    {
+      "key": "paprika",
+      "name": "Paprika",
+      "category": "condiments-and-spices",
+      "synonyms": ["smoked paprika", "chili powder", "cayenne"]
+    },
+    {
+      "key": "pesto",
+      "name": "Pesto",
+      "category": "condiments-and-spices",
+      "synonyms": ["basil pesto", "pesto sauce"]
+    },
+    {
+      "key": "pickles",
+      "name": "Pickles",
+      "category": "condiments-and-spices",
+      "synonyms": ["pickle", "dill pickles", "gherkins", "pickle spears"]
+    },
+    {
+      "key": "relish",
+      "name": "Relish",
+      "category": "condiments-and-spices",
+      "synonyms": ["sweet relish", "pickle relish"]
+    },
+    {
+      "key": "salad-dressing",
+      "name": "Salad dressing",
+      "category": "condiments-and-spices",
+      "synonyms": ["dressing", "ranch", "italian dressing", "vinaigrette", "caesar dressing"]
+    },
+    {
+      "key": "salsa",
+      "name": "Salsa",
+      "category": "condiments-and-spices",
+      "synonyms": ["pico de gallo", "salsa verde", "chunky salsa"]
+    },
+    {
+      "key": "salt",
+      "name": "Salt",
+      "category": "condiments-and-spices",
+      "synonyms": ["sea salt", "kosher salt", "table salt"]
+    },
+    {
+      "key": "soy-sauce",
+      "name": "Soy sauce",
+      "category": "condiments-and-spices",
+      "synonyms": ["tamari", "shoyu", "teriyaki sauce"]
+    },
+    {
+      "key": "spices",
+      "name": "Spices",
+      "category": "condiments-and-spices",
+      "synonyms": ["spice", "seasoning", "spice jar", "cumin", "nutmeg"]
+    },
+    {
+      "key": "taco-seasoning",
+      "name": "Taco seasoning",
+      "category": "condiments-and-spices",
+      "synonyms": ["seasoning mix", "fajita seasoning", "seasoning packet"]
+    },
+    {
+      "key": "almonds",
+      "name": "Almonds",
+      "category": "snacks-and-sweets",
+      "synonyms": ["almond", "roasted almonds"]
+    },
+    {
+      "key": "beef-jerky",
+      "name": "Beef jerky",
+      "category": "snacks-and-sweets",
+      "synonyms": ["jerky", "meat sticks"]
+    },
+    {
+      "key": "candy",
+      "name": "Candy",
+      "category": "snacks-and-sweets",
+      "synonyms": ["candies", "sweets", "hard candy", "toffee"]
+    },
+    {
+      "key": "cashews",
+      "name": "Cashews",
+      "category": "snacks-and-sweets",
+      "synonyms": ["cashew"]
+    },
+    {
+      "key": "cheese-puffs",
+      "name": "Cheese puffs",
+      "category": "snacks-and-sweets",
+      "synonyms": ["cheese curls", "cheese snacks"]
+    },
+    {
+      "key": "chocolate",
+      "name": "Chocolate",
+      "category": "snacks-and-sweets",
+      "synonyms": ["chocolate bar", "dark chocolate", "milk chocolate", "candy bar"]
+    },
+    {
+      "key": "cookies",
+      "name": "Cookies",
+      "category": "snacks-and-sweets",
+      "synonyms": ["cookie", "chocolate chip cookies", "biscuits"]
+    },
+    {
+      "key": "crackers",
+      "name": "Crackers",
+      "category": "snacks-and-sweets",
+      "synonyms": ["cracker", "saltines", "water crackers", "cheese crackers"]
+    },
+    {
+      "key": "fruit-snacks",
+      "name": "Fruit snacks",
+      "category": "snacks-and-sweets",
+      "synonyms": ["fruit gummies", "fruit leather", "fruit roll ups"]
+    },
+    {
+      "key": "graham-crackers",
+      "name": "Graham crackers",
+      "category": "snacks-and-sweets",
+      "synonyms": ["graham cracker"]
+    },
+    {
+      "key": "granola-bars",
+      "name": "Granola bars",
+      "category": "snacks-and-sweets",
+      "synonyms": ["granola bar", "protein bars", "cereal bars", "energy bars", "snack bars"]
+    },
+    {
+      "key": "gum",
+      "name": "Gum",
+      "category": "snacks-and-sweets",
+      "synonyms": ["chewing gum", "bubble gum"]
+    },
+    {
+      "key": "gummy-candy",
+      "name": "Gummy candy",
+      "category": "snacks-and-sweets",
+      "synonyms": ["gummies", "gummy bears", "gummy worms", "sour candy"]
+    },
+    {
+      "key": "lollipops",
+      "name": "Lollipops",
+      "category": "snacks-and-sweets",
+      "synonyms": ["lollipop", "suckers", "lollies"]
+    },
+    {
+      "key": "marshmallows",
+      "name": "Marshmallows",
+      "category": "snacks-and-sweets",
+      "synonyms": ["marshmallow", "mini marshmallows"]
+    },
+    {
+      "key": "mints",
+      "name": "Mints",
+      "category": "snacks-and-sweets",
+      "synonyms": ["breath mints", "peppermints"]
+    },
+    {
+      "key": "mixed-nuts",
+      "name": "Mixed nuts",
+      "category": "snacks-and-sweets",
+      "synonyms": ["nuts", "deluxe nuts", "pecans"]
+    },
+    {
+      "key": "peanuts",
+      "name": "Peanuts",
+      "category": "snacks-and-sweets",
+      "synonyms": ["peanut", "roasted peanuts"]
+    },
+    {
+      "key": "pistachios",
+      "name": "Pistachios",
+      "category": "snacks-and-sweets",
+      "synonyms": ["pistachio"]
+    },
+    {
+      "key": "popcorn",
+      "name": "Popcorn",
+      "category": "snacks-and-sweets",
+      "synonyms": ["microwave popcorn", "popcorn kernels"]
+    },
+    {
+      "key": "potato-chips",
+      "name": "Potato chips",
+      "category": "snacks-and-sweets",
+      "synonyms": ["chips", "crisps", "kettle chips"]
+    },
+    {
+      "key": "pretzels",
+      "name": "Pretzels",
+      "category": "snacks-and-sweets",
+      "synonyms": ["pretzel", "pretzel twists", "soft pretzels"]
+    },
+    {
+      "key": "pudding",
+      "name": "Pudding",
+      "category": "snacks-and-sweets",
+      "synonyms": ["pudding cups", "jello", "gelatin", "custard"]
+    },
+    {
+      "key": "raisins",
+      "name": "Raisins",
+      "category": "snacks-and-sweets",
+      "synonyms": ["raisin", "dried fruit", "dried cranberries", "prunes"]
+    },
+    {
+      "key": "rice-cakes",
+      "name": "Rice cakes",
+      "category": "snacks-and-sweets",
+      "synonyms": ["rice cake", "rice crackers"]
+    },
+    {
+      "key": "seaweed-snacks",
+      "name": "Seaweed snacks",
+      "category": "snacks-and-sweets",
+      "synonyms": ["seaweed", "nori", "roasted seaweed"]
+    },
+    {
+      "key": "sunflower-seeds",
+      "name": "Sunflower seeds",
+      "category": "snacks-and-sweets",
+      "synonyms": ["seeds", "pumpkin seeds", "pepitas"]
+    },
+    {
+      "key": "tortilla-chips",
+      "name": "Tortilla chips",
+      "category": "snacks-and-sweets",
+      "synonyms": ["corn chips", "nachos"]
+    },
+    {
+      "key": "trail-mix",
+      "name": "Trail mix",
+      "category": "snacks-and-sweets",
+      "synonyms": ["gorp", "snack mix"]
+    },
+    {
+      "key": "walnuts",
+      "name": "Walnuts",
+      "category": "snacks-and-sweets",
+      "synonyms": ["walnut", "walnut halves"]
+    },
+    {
+      "key": "chicken-nuggets",
+      "name": "Chicken nuggets",
+      "category": "frozen",
+      "synonyms": ["nuggets", "chicken strips", "popcorn chicken"]
+    },
+    {
+      "key": "edamame",
+      "name": "Edamame",
+      "category": "frozen",
+      "synonyms": ["soybeans", "frozen edamame"]
+    },
+    {
+      "key": "fish-sticks",
+      "name": "Fish sticks",
+      "category": "frozen",
+      "synonyms": ["fish fingers"]
+    },
+    {
+      "key": "french-fries",
+      "name": "French fries",
+      "category": "frozen",
+      "synonyms": ["fries", "frozen fries", "steak fries"]
+    },
+    {
+      "key": "frozen-berries",
+      "name": "Frozen berries",
+      "category": "frozen",
+      "synonyms": ["frozen fruit", "frozen strawberries", "frozen blueberries", "smoothie fruit"]
+    },
+    {
+      "key": "frozen-burritos",
+      "name": "Frozen burritos",
+      "category": "frozen",
+      "synonyms": ["burritos", "burrito"]
+    },
+    {
+      "key": "frozen-dinner",
+      "name": "Frozen dinner",
+      "category": "frozen",
+      "synonyms": ["tv dinner", "frozen meal", "microwave meal", "frozen entree"]
+    },
+    {
+      "key": "frozen-dumplings",
+      "name": "Frozen dumplings",
+      "category": "frozen",
+      "synonyms": ["dumplings", "potstickers", "gyoza", "pierogi", "egg rolls"]
+    },
+    {
+      "key": "frozen-peas",
+      "name": "Frozen peas",
+      "category": "frozen",
+      "synonyms": ["peas", "green peas", "frozen green peas"]
+    },
+    {
+      "key": "frozen-pizza",
+      "name": "Frozen pizza",
+      "category": "frozen",
+      "synonyms": ["pizza", "pizzas"]
+    },
+    {
+      "key": "frozen-vegetables",
+      "name": "Frozen vegetables",
+      "category": "frozen",
+      "synonyms": ["frozen veggies", "mixed vegetables", "stir fry vegetables", "frozen corn", "frozen broccoli"]
+    },
+    {
+      "key": "frozen-waffles",
+      "name": "Frozen waffles",
+      "category": "frozen",
+      "synonyms": ["waffles", "waffle", "frozen pancakes"]
+    },
+    {
+      "key": "garlic-bread",
+      "name": "Garlic bread",
+      "category": "frozen",
+      "synonyms": ["garlic toast", "texas toast"]
+    },
+    {
+      "key": "ice",
+      "name": "Ice",
+      "category": "frozen",
+      "synonyms": ["bag of ice", "ice cubes"]
+    },
+    {
+      "key": "ice-cream",
+      "name": "Ice cream",
+      "category": "frozen",
+      "synonyms": ["ice cream cones", "gelato", "frozen yogurt", "vanilla ice cream", "strawberry ice cream", "sorbet"]
+    },
+    {
+      "key": "ice-cream-sandwiches",
+      "name": "Ice cream sandwiches",
+      "category": "frozen",
+      "synonyms": ["ice cream sandwich", "ice cream bars"]
+    },
+    {
+      "key": "ice-pops",
+      "name": "Ice pops",
+      "category": "frozen",
+      "synonyms": ["popsicles", "popsicle", "ice lollies", "freezer pops"]
+    },
+    {
+      "key": "pot-pie",
+      "name": "Pot pie",
+      "category": "frozen",
+      "synonyms": ["chicken pot pie", "pot pies"]
+    },
+    {
+      "key": "tater-tots",
+      "name": "Tater tots",
+      "category": "frozen",
+      "synonyms": ["tots", "hash browns", "potato puffs"]
+    },
+    {
+      "key": "veggie-burgers",
+      "name": "Veggie burgers",
+      "category": "frozen",
+      "synonyms": ["veggie burger", "plant based burgers", "meatless burgers", "black bean burgers"]
+    },
+    {
+      "key": "apple-juice",
+      "name": "Apple juice",
+      "category": "drinks",
+      "synonyms": ["apple cider", "cider"]
+    },
+    {
+      "key": "beer",
+      "name": "Beer",
+      "category": "drinks",
+      "synonyms": ["beers", "lager", "ale", "ipa", "six pack", "beer bottles"]
+    },
+    {
+      "key": "champagne",
+      "name": "Champagne",
+      "category": "drinks",
+      "synonyms": ["sparkling wine", "prosecco", "cava"]
+    },
+    {
+      "key": "coconut-water",
+      "name": "Coconut water",
+      "category": "drinks",
+      "synonyms": ["coconut drink"]
+    },
+    {
+      "key": "coffee",
+      "name": "Coffee",
+      "category": "drinks",
+      "synonyms": ["coffee beans", "ground coffee", "whole bean coffee", "espresso", "decaf"]
+    },
+    {
+      "key": "coffee-pods",
+      "name": "Coffee pods",
+      "category": "drinks",
+      "synonyms": ["k cups", "coffee capsules", "espresso pods"]
+    },
+    {
+      "key": "cranberry-juice",
+      "name": "Cranberry juice",
+      "category": "drinks",
+      "synonyms": ["cranberry cocktail", "cran juice"]
+    },
+    {
+      "key": "energy-drinks",
+      "name": "Energy drinks",
+      "category": "drinks",
+      "synonyms": ["energy drink"]
+    },
+    {
+      "key": "grape-juice",
+      "name": "Grape juice",
+      "category": "drinks",
+      "synonyms": ["concord grape juice"]
+    },
+    {
+      "key": "hot-chocolate",
+      "name": "Hot chocolate",
+      "category": "drinks",
+      "synonyms": ["hot cocoa", "cocoa mix", "drinking chocolate"]
+    },
+    {
+      "key": "iced-tea",
+      "name": "Iced tea",
+      "category": "drinks",
+      "synonyms": ["sweet tea", "bottled tea", "ice tea"]
+    },
+    {
+      "key": "juice-boxes",
+      "name": "Juice boxes",
+      "category": "drinks",
+      "synonyms": ["juice box", "kids juice"]
+    },
+    {
+      "key": "kombucha",
+      "name": "Kombucha",
+      "category": "drinks",
+      "synonyms": ["fermented tea"]
+    },
+    {
+      "key": "lemonade",
+      "name": "Lemonade",
+      "category": "drinks",
+      "synonyms": ["pink lemonade"]
+    },
+    {
+      "key": "liquor",
+      "name": "Liquor",
+      "category": "drinks",
+      "synonyms": ["spirits", "vodka", "whiskey", "whisky", "rum", "tequila", "gin", "bourbon", "alcohol"]
+    },
+    {
+      "key": "orange-juice",
+      "name": "Orange juice",
+      "category": "drinks",
+      "synonyms": ["oj", "juice", "fresh orange juice"]
+    },
+    {
+      "key": "protein-shakes",
+      "name": "Protein shakes",
+      "category": "drinks",
+      "synonyms": ["protein shake", "meal replacement shake", "nutrition drink"]
+    },
+    {
+      "key": "red-wine",
+      "name": "Red wine",
+      "category": "drinks",
+      "synonyms": ["wine", "cabernet", "merlot", "pinot noir"]
+    },
+    {
+      "key": "smoothies",
+      "name": "Smoothies",
+      "category": "drinks",
+      "synonyms": ["smoothie", "fruit smoothie"]
+    },
+    {
+      "key": "soda",
+      "name": "Soda",
+      "category": "drinks",
+      "synonyms": ["pop", "soft drink", "cola", "root beer", "ginger ale", "soda cans"]
+    },
+    {
+      "key": "sparkling-water",
+      "name": "Sparkling water",
+      "category": "drinks",
+      "synonyms": ["seltzer", "club soda", "mineral water", "tonic water", "carbonated water"]
+    },
+    {
+      "key": "sports-drinks",
+      "name": "Sports drinks",
+      "category": "drinks",
+      "synonyms": ["sports drink", "electrolyte drink"]
+    },
+    {
+      "key": "tea",
+      "name": "Tea",
+      "category": "drinks",
+      "synonyms": ["tea bags", "green tea", "black tea", "herbal tea", "chamomile"]
+    },
+    {
+      "key": "water",
+      "name": "Water",
+      "category": "drinks",
+      "synonyms": ["bottled water", "water bottles", "spring water", "case of water"]
+    },
+    {
+      "key": "white-wine",
+      "name": "White wine",
+      "category": "drinks",
+      "synonyms": ["chardonnay", "sauvignon blanc", "pinot grigio", "riesling", "rose"]
+    },
+    {
+      "key": "air-freshener",
+      "name": "Air freshener",
+      "category": "household",
+      "synonyms": ["room spray", "odor eliminator"]
+    },
+    {
+      "key": "all-purpose-cleaner",
+      "name": "All-purpose cleaner",
+      "category": "household",
+      "synonyms": ["cleaner", "spray cleaner", "multi surface cleaner", "cleaning spray"]
+    },
+    {
+      "key": "aluminum-foil",
+      "name": "Aluminum foil",
+      "category": "household",
+      "synonyms": ["foil", "tin foil", "aluminium foil"]
+    },
+    {
+      "key": "batteries",
+      "name": "Batteries",
+      "category": "household",
+      "synonyms": ["battery", "aa batteries", "aaa batteries"]
+    },
+    {
+      "key": "bleach",
+      "name": "Bleach",
+      "category": "household",
+      "synonyms": ["chlorine bleach"]
+    },
+    {
+      "key": "candles",
+      "name": "Candles",
+      "category": "household",
+      "synonyms": ["candle", "tea lights", "birthday candles"]
+    },
+    {
+      "key": "charcoal",
+      "name": "Charcoal",
+      "category": "household",
+      "synonyms": ["briquettes", "charcoal briquettes", "grill charcoal"]
+    },
+    {
+      "key": "coffee-filters",
+      "name": "Coffee filters",
+      "category": "household",
+      "synonyms": ["coffee filter"]
+    },
+    {
+      "key": "dish-soap",
+      "name": "Dish soap",
+      "category": "household",
+      "synonyms": ["dishwashing liquid", "dish detergent", "dish liquid", "washing up liquid"]
+    },
+    {
+      "key": "dishwasher-detergent",
+      "name": "Dishwasher detergent",
+      "category": "household",
+      "synonyms": ["dishwasher pods", "dishwasher tablets", "dishwasher soap", "rinse aid"]
+    },
+    {
+      "key": "disinfecting-wipes",
+      "name": "Disinfecting wipes",
+      "category": "household",
+      "synonyms": ["cleaning wipes", "antibacterial wipes"]
+    },
+    {
+      "key": "dryer-sheets",
+      "name": "Dryer sheets",
+      "category": "household",
+      "synonyms": ["dryer sheet"]
+    },
+    {
+      "key": "fabric-softener",
+      "name": "Fabric softener",
+      "category": "household",
+      "synonyms": ["softener", "laundry softener"]
+    },
+    {
+      "key": "glass-cleaner",
+      "name": "Glass cleaner",
+      "category": "household",
+      "synonyms": ["window cleaner"]
+    },
+    {
+      "key": "laundry-detergent",
+      "name": "Laundry detergent",
+      "category": "household",
+      "synonyms": ["detergent", "laundry soap", "laundry pods", "washing powder"]
+    },
+    {
+      "key": "light-bulbs",
+      "name": "Light bulbs",
+      "category": "household",
+      "synonyms": ["light bulb", "bulbs", "led bulbs"]
+    },
+    {
+      "key": "matches",
+      "name": "Matches",
+      "category": "household",
+      "synonyms": ["matchbox", "lighter"]
+    },
+    {
+      "key": "napkins",
+      "name": "Napkins",
+      "category": "household",
+      "synonyms": ["paper napkins", "serviettes"]
+    },
+    {
+      "key": "paper-plates",
+      "name": "Paper plates",
+      "category": "household",
+      "synonyms": ["disposable plates", "paper bowls"]
+    },
+    {
+      "key": "paper-towels",
+      "name": "Paper towels",
+      "category": "household",
+      "synonyms": ["paper towel", "kitchen roll"]
+    },
+    {
+      "key": "plastic-cups",
+      "name": "Plastic cups",
+      "category": "household",
+      "synonyms": ["cups", "party cups", "disposable cups"]
+    },
+    {
+      "key": "plastic-wrap",
+      "name": "Plastic wrap",
+      "category": "household",
+      "synonyms": ["cling wrap", "cling film"]
+    },
+    {
+      "key": "rubber-gloves",
+      "name": "Rubber gloves",
+      "category": "household",
+      "synonyms": ["cleaning gloves", "dish gloves", "latex gloves"]
+    },
+    {
+      "key": "scrub-brush",
+      "name": "Scrub brush",
+      "category": "household",
+      "synonyms": ["cleaning brush", "dish brush", "toilet brush"]
+    },
+    {
+      "key": "sponges",
+      "name": "Sponges",
+      "category": "household",
+      "synonyms": ["sponge", "scrub sponge", "scouring pads", "steel wool"]
+    },
+    {
+      "key": "toilet-cleaner",
+      "name": "Toilet cleaner",
+      "category": "household",
+      "synonyms": ["toilet bowl cleaner"]
+    },
+    {
+      "key": "toilet-paper",
+      "name": "Toilet paper",
+      "category": "household",
+      "synonyms": ["tp", "toilet tissue", "bath tissue", "toilet roll"]
+    },
+    {
+      "key": "trash-bags",
+      "name": "Trash bags",
+      "category": "household",
+      "synonyms": ["garbage bags", "bin bags", "bin liners", "trash can liners"]
+    },
+    {
+      "key": "water-filter",
+      "name": "Water filter",
+      "category": "household",
+      "synonyms": ["water filter cartridge", "filter pitcher"]
+    },
+    {
+      "key": "zip-top-bags",
+      "name": "Zip-top bags",
+      "category": "household",
+      "synonyms": ["sandwich bags", "freezer bags", "storage bags", "resealable bags"]
+    },
+    {
+      "key": "allergy-medicine",
+      "name": "Allergy medicine",
+      "category": "personal-care",
+      "synonyms": ["antihistamine", "allergy pills", "allergy tablets"]
+    },
+    {
+      "key": "bandages",
+      "name": "Bandages",
+      "category": "personal-care",
+      "synonyms": ["band aids", "bandaids", "adhesive bandages", "plasters", "first aid"]
+    },
+    {
+      "key": "body-wash",
+      "name": "Body wash",
+      "category": "personal-care",
+      "synonyms": ["shower gel"]
+    },
+    {
+      "key": "conditioner",
+      "name": "Conditioner",
+      "category": "personal-care",
+      "synonyms": ["hair conditioner"]
+    },
+    {
+      "key": "cotton-swabs",
+      "name": "Cotton swabs",
+      "category": "personal-care",
+      "synonyms": ["q tips", "cotton buds", "cotton balls"]
+    },
+    {
+      "key": "cough-syrup",
+      "name": "Cough syrup",
+      "category": "personal-care",
+      "synonyms": ["cough medicine", "cold medicine", "flu medicine", "cough drops"]
+    },
+    {
+      "key": "dental-floss",
+      "name": "Dental floss",
+      "category": "personal-care",
+      "synonyms": ["floss", "floss picks"]
+    },
+    {
+      "key": "deodorant",
+      "name": "Deodorant",
+      "category": "personal-care",
+      "synonyms": ["antiperspirant"]
+    },
+    {
+      "key": "eye-drops",
+      "name": "Eye drops",
+      "category": "personal-care",
+      "synonyms": ["contact solution", "saline"]
+    },
+    {
+      "key": "feminine-care",
+      "name": "Feminine care",
+      "category": "personal-care",
+      "synonyms": ["tampons", "pads", "sanitary pads", "panty liners", "period products"]
+    },
+    {
+      "key": "hairbrushes",
+      "name": "Hairbrushes",
+      "category": "personal-care",
+      "synonyms": ["hairbrush", "hair brush", "comb"]
+    },
+    {
+      "key": "hand-sanitizer",
+      "name": "Hand sanitizer",
+      "category": "personal-care",
+      "synonyms": ["sanitizer", "hand gel"]
+    },
+    {
+      "key": "hand-soap",
+      "name": "Hand soap",
+      "category": "personal-care",
+      "synonyms": ["liquid soap", "hand wash"]
+    },
+    {
+      "key": "lip-balm",
+      "name": "Lip balm",
+      "category": "personal-care",
+      "synonyms": ["chapstick", "lip care"]
+    },
+    {
+      "key": "lotion",
+      "name": "Lotion",
+      "category": "personal-care",
+      "synonyms": ["body lotion", "moisturizer", "hand cream"]
+    },
+    {
+      "key": "makeup",
+      "name": "Makeup",
+      "category": "personal-care",
+      "synonyms": ["make up", "lipstick", "mascara", "foundation", "cosmetics"]
+    },
+    {
+      "key": "mouthwash",
+      "name": "Mouthwash",
+      "category": "personal-care",
+      "synonyms": ["mouth rinse"]
+    },
+    {
+      "key": "pain-reliever",
+      "name": "Pain reliever",
+      "category": "personal-care",
+      "synonyms": ["pain relief", "painkillers", "medicine", "ibuprofen", "acetaminophen", "aspirin"]
+    },
+    {
+      "key": "razors",
+      "name": "Razors",
+      "category": "personal-care",
+      "synonyms": ["razor", "razor blades", "shaving razor"]
+    },
+    {
+      "key": "shampoo",
+      "name": "Shampoo",
+      "category": "personal-care",
+      "synonyms": ["dry shampoo", "kids shampoo"]
+    },
+    {
+      "key": "shaving-cream",
+      "name": "Shaving cream",
+      "category": "personal-care",
+      "synonyms": ["shave gel", "shaving foam"]
+    },
+    {
+      "key": "soap",
+      "name": "Soap",
+      "category": "personal-care",
+      "synonyms": ["bar soap", "soap bar"]
+    },
+    {
+      "key": "sunscreen",
+      "name": "Sunscreen",
+      "category": "personal-care",
+      "synonyms": ["sunblock", "sun cream", "spf"]
+    },
+    {
+      "key": "tissues",
+      "name": "Tissues",
+      "category": "personal-care",
+      "synonyms": ["facial tissues", "tissue box", "kleenex"]
+    },
+    {
+      "key": "toothbrushes",
+      "name": "Toothbrushes",
+      "category": "personal-care",
+      "synonyms": ["toothbrush", "toothbrush heads"]
+    },
+    {
+      "key": "toothpaste",
+      "name": "Toothpaste",
+      "category": "personal-care",
+      "synonyms": ["tooth paste"]
+    },
+    {
+      "key": "vitamins",
+      "name": "Vitamins",
+      "category": "personal-care",
+      "synonyms": ["multivitamin", "supplements", "vitamin c", "vitamin d", "fish oil"]
+    },
+    {
+      "key": "baby-bottles",
+      "name": "Baby bottles",
+      "category": "baby",
+      "synonyms": ["baby bottle", "bottle nipples", "sippy cup"]
+    },
+    {
+      "key": "baby-food",
+      "name": "Baby food",
+      "category": "baby",
+      "synonyms": ["baby food jars", "baby food pouches", "puree"]
+    },
+    {
+      "key": "baby-formula",
+      "name": "Baby formula",
+      "category": "baby",
+      "synonyms": ["formula", "infant formula"]
+    },
+    {
+      "key": "baby-wipes",
+      "name": "Baby wipes",
+      "category": "baby",
+      "synonyms": ["wipes", "wet wipes"]
+    },
+    {
+      "key": "diapers",
+      "name": "Diapers",
+      "category": "baby",
+      "synonyms": ["diaper", "nappies", "pull ups", "training pants"]
+    },
+    {
+      "key": "pacifiers",
+      "name": "Pacifiers",
+      "category": "baby",
+      "synonyms": ["pacifier", "binky", "dummy", "soother"]
+    },
+    {
+      "key": "bird-seed",
+      "name": "Bird seed",
+      "category": "pets",
+      "synonyms": ["birdseed", "bird food"]
+    },
+    {
+      "key": "cat-food",
+      "name": "Cat food",
+      "category": "pets",
+      "synonyms": ["cat kibble", "wet cat food", "cat food cans"]
+    },
+    {
+      "key": "cat-litter",
+      "name": "Cat litter",
+      "category": "pets",
+      "synonyms": ["kitty litter", "litter"]
+    },
+    {
+      "key": "dog-food",
+      "name": "Dog food",
+      "category": "pets",
+      "synonyms": ["dog kibble", "wet dog food", "puppy food"]
+    },
+    {
+      "key": "dog-treats",
+      "name": "Dog treats",
+      "category": "pets",
+      "synonyms": ["dog biscuits", "dog chews", "rawhide"]
+    },
+    {
+      "key": "fish-food",
+      "name": "Fish food",
+      "category": "pets",
+      "synonyms": ["fish flakes", "aquarium food"]
+    },
+    {
+      "key": "flowers",
+      "name": "Flowers",
+      "category": "other",
+      "synonyms": ["bouquet", "roses", "tulips", "flower bouquet"]
+    },
+    {
+      "key": "greeting-cards",
+      "name": "Greeting cards",
+      "category": "other",
+      "synonyms": ["greeting card", "birthday card", "card", "cards", "gift card"]
+    },
+    {
+      "key": "grocery-bag",
+      "name": "Grocery bag",
+      "category": "other",
+      "synonyms": ["groceries", "shopping bag", "paper bag", "bag"]
+    }
+  ]
+}

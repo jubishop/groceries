@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="curd" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.7" stop-color="#F7F2E4"/>
+      <stop offset="1" stop-color="#E4DBC2"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="florets">
+      <circle cx="82" cy="118" r="32"/>
+      <circle cx="174" cy="118" r="32"/>
+      <circle cx="104" cy="80" r="34"/>
+      <circle cx="152" cy="80" r="34"/>
+      <circle cx="106" cy="130" r="32"/>
+      <circle cx="150" cy="130" r="32"/>
+      <circle cx="128" cy="104" r="34"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -7)">
+    <g fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round">
+      <path d="M116 196 C 76 190 38 160 26 100 C 62 104 96 126 118 164 Z"/>
+      <path d="M140 196 C 180 190 218 160 230 100 C 194 104 160 126 138 164 Z"/>
+    </g>
+    <use href="#florets" fill="#8E9AA6" stroke="#8E9AA6" stroke-width="10"/>
+    <use href="#florets" fill="url(#curd)" stroke="#8E9AA6" stroke-width="3" stroke-opacity="0.5"/>
+    <path d="M86 62 C 92 54 100 50 108 48" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+    <g fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round">
+      <path d="M128 228 C 92 228 56 210 38 176 C 70 166 104 172 128 192 Z"/>
+      <path d="M128 228 C 164 228 200 210 218 176 C 186 166 152 172 128 192 Z"/>
+    </g>
+    <g fill="none" stroke="#E6F4D2" stroke-width="4" stroke-linecap="round">
+      <path d="M118 190 C 90 174 64 148 42 112"/>
+      <path d="M138 190 C 166 174 192 148 214 112"/>
+      <path d="M124 220 C 100 210 74 196 52 180"/>
+      <path d="M132 220 C 156 210 182 196 204 180"/>
+    </g>
+  </g>
+</svg>

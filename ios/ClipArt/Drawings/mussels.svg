@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="shell" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#8798C8"/>
+      <stop offset="1" stop-color="#3A4677"/>
+    </linearGradient>
+    <linearGradient id="pearl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F3F6FC"/>
+      <stop offset="1" stop-color="#C3CDE4"/>
+    </linearGradient>
+    <linearGradient id="meat" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFBE6E"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </linearGradient>
+    <path id="shape" d="M-74 4 C -64 -18 -24 -40 28 -40 C 60 -40 78 -20 76 4 C 74 28 50 38 18 36 C -20 34 -60 22 -74 4 Z"/>
+  </defs>
+  <g transform="translate(116 90) rotate(-18)">
+    <use href="#shape" fill="url(#shell)" stroke="#1F2747" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="none" stroke="#C4CFEC" stroke-width="3.5" stroke-linecap="round" opacity="0.45">
+      <path d="M34 -36 C 54 -22 56 16 38 32"/>
+      <path d="M6 -36 C 26 -20 28 18 10 33"/>
+    </g>
+    <path d="M-48 -8 C -34 -22 -12 -30 12 -32" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+  </g>
+  <g transform="translate(138 168) rotate(10)" stroke-linejoin="round">
+    <use href="#shape" fill="url(#shell)" stroke="#1F2747" stroke-width="5"/>
+    <path d="M-62 4 C -54 -12 -20 -30 26 -30 C 52 -30 66 -14 64 4 C 62 22 44 28 18 27 C -16 26 -50 16 -62 4 Z" fill="url(#pearl)" stroke="#1F2747" stroke-width="3.5"/>
+    <path d="M-46 4 C -38 -8 -12 -20 20 -20 C 42 -20 52 -8 50 4 C 48 16 34 20 14 19 C -12 18 -38 12 -46 4 Z" fill="url(#meat)" stroke="#A84F08" stroke-width="4"/>
+    <path d="M-28 2 C -10 -4 14 -6 34 -2" fill="none" stroke="#A84F08" stroke-width="3.5" stroke-linecap="round" opacity="0.4"/>
+  </g>
+</svg>

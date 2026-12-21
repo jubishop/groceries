@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="slice" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFD866"/>
+      <stop offset="1" stop-color="#F5A623"/>
+    </linearGradient>
+    <path id="edge" d="M-96 0 L 0 50 L 96 0 L 96 8 L 0 58 L -96 8 Z"/>
+    <path id="top" d="M0 -50 L 96 0 L 0 50 L -96 0 Z"/>
+  </defs>
+  <g transform="translate(0 -15)" stroke="#A85F0A" stroke-linejoin="round">
+    <use href="#edge" x="128" y="160" fill="#E08A16" stroke-width="4"/>
+    <use href="#top" x="128" y="160" fill="url(#slice)" stroke-width="5"/>
+    <use href="#edge" x="134" y="146" fill="#E08A16" stroke-width="4"/>
+    <use href="#top" x="134" y="146" fill="url(#slice)" stroke-width="5"/>
+    <use href="#edge" x="124" y="132" fill="#E08A16" stroke-width="4"/>
+    <use href="#top" x="124" y="132" fill="url(#slice)" stroke-width="5"/>
+    <use href="#edge" x="132" y="118" fill="#E08A16" stroke-width="4"/>
+    <use href="#top" x="132" y="118" fill="url(#slice)" stroke-width="5"/>
+  </g>
+  <path d="M64 101 L 122 72" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+</svg>

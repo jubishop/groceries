@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="paper" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#E8C49A"/>
+      <stop offset="1" stop-color="#C99A66"/>
+    </linearGradient>
+    <linearGradient id="loaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F0BE78"/>
+      <stop offset="1" stop-color="#C98446"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-16 92 80)">
+    <rect x="70" y="18" width="40" height="120" rx="20" fill="url(#loaf)" stroke="#7A4520" stroke-width="5"/>
+    <path d="M80 40 L 100 32 M80 62 L 100 54 M80 84 L 100 76" stroke="#7A4520" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <path d="M136 98 C 124 70 128 42 146 24 C 156 50 154 76 144 100 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M150 100 C 154 72 170 52 196 44 C 192 70 178 90 158 104 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="166" cy="96" r="22" fill="#E04A3F" stroke="#9E2420" stroke-width="5"/>
+  <path d="M158 86 C 160 82 164 80 168 80" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+  <path d="M182 92 L 210 84 L 214 222 L 186 234 Z" fill="#B98A58" stroke="#7A5530" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M48 100 L 182 100 L 186 234 L 44 234 Z" fill="url(#paper)" stroke="#7A5530" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M48 100 L 182 100 L 182 118 L 48 118 Z" fill="#DDB283" stroke="#7A5530" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M60 132 L 62 176" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.4"/>
+</svg>

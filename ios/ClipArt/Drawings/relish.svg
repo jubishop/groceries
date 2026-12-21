@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="relish" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#BCE05A"/>
+      <stop offset="1" stop-color="#6FA828"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <clipPath id="jar">
+      <path d="M66 78 L 190 78 L 190 86 Q 208 92 208 110 L 208 202 Q 208 222 188 222 L 68 222 Q 48 222 48 202 L 48 110 Q 48 92 66 86 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M66 78 L 190 78 L 190 86 Q 208 92 208 110 L 208 202 Q 208 222 188 222 L 68 222 Q 48 222 48 202 L 48 110 Q 48 92 66 86 Z" fill="url(#relish)" stroke="#4A7A18" stroke-width="5" stroke-linejoin="round"/>
+  <g clip-path="url(#jar)">
+    <path d="M190 96 C 200 140 200 190 180 230 L 212 230 L 212 96 Z" fill="#4A7A18" opacity="0.3"/>
+  </g>
+  <g fill="#4A7A18" opacity="0.7">
+    <circle cx="104" cy="106" r="4.5"/>
+    <circle cx="186" cy="124" r="4.5"/>
+    <circle cx="128" cy="140" r="4.5"/>
+    <circle cx="64" cy="176" r="4.5"/>
+    <circle cx="150" cy="180" r="4.5"/>
+    <circle cx="84" cy="204" r="4.5"/>
+    <circle cx="168" cy="208" r="4.5"/>
+    <circle cx="110" cy="166" r="4.5"/>
+  </g>
+  <g fill="#E8F8A8">
+    <circle cx="72" cy="120" r="4.5"/>
+    <circle cx="150" cy="114" r="4.5"/>
+    <circle cx="88" cy="150" r="4.5"/>
+    <circle cx="170" cy="152" r="4.5"/>
+    <circle cx="190" cy="186" r="4.5"/>
+    <circle cx="124" cy="206" r="4.5"/>
+    <circle cx="130" cy="180" r="4.5"/>
+  </g>
+  <g fill="#E04A3F" stroke="#9E2420" stroke-width="3" stroke-linejoin="round">
+    <rect x="116" y="116" width="8" height="8"/>
+    <rect x="156" y="134" width="8" height="8"/>
+    <rect x="92" y="184" width="8" height="8"/>
+    <rect x="144" y="196" width="8" height="8"/>
+    <rect x="66" y="140" width="8" height="8"/>
+  </g>
+  <rect x="60" y="36" width="136" height="44" rx="10" fill="url(#lid)" stroke="#9E2420" stroke-width="5"/>
+  <path d="M84 46 L 84 70 M106 46 L 106 70 M128 46 L 128 70 M150 46 L 150 70 M172 46 L 172 70" stroke="#9E2420" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+  <path d="M60 120 L 60 180" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+</svg>

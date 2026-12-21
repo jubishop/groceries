@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="peel" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FFEE96"/>
+      <stop offset="0.6" stop-color="#FBCB6C"/>
+      <stop offset="1" stop-color="#F29A72"/>
+    </radialGradient>
+    <radialGradient id="flesh" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#FF9A96"/>
+      <stop offset="1" stop-color="#E44A5E"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(-4 0)">
+    <circle cx="150" cy="102" r="80" fill="url(#peel)" stroke="#B85A36" stroke-width="5"/>
+    <path d="M206.6 45.4 A 80 80 0 0 1 134.7 180.5 C 196 166 226 110 206.6 45.4 Z" fill="#B85A36" opacity="0.3"/>
+    <path d="M94 92 C 94 70 106 52 124 42" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+    <g transform="translate(96 166)">
+      <ellipse cx="4" cy="6" rx="62" ry="60" fill="url(#peel)" stroke="#B85A36" stroke-width="5"/>
+      <ellipse rx="60" ry="56" fill="#F9C070" stroke="#B85A36" stroke-width="5"/>
+      <ellipse rx="52" ry="48" fill="#FFF5E4"/>
+      <ellipse rx="47" ry="43" fill="url(#flesh)"/>
+      <path d="M-47 0 L 47 0 M-38 -25.3 L 38 25.3 M-14.5 -40.9 L 14.5 40.9 M14.5 -40.9 L -14.5 40.9 M38 -25.3 L -38 25.3" stroke="#FFF5E4" stroke-width="4" stroke-linecap="round"/>
+      <circle r="7" fill="#FFF5E4"/>
+    </g>
+  </g>
+</svg>

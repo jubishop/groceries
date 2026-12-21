@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="jug" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <clipPath id="body">
+      <path d="M84 74 L 124 74 C 140 74 150 62 168 62 C 192 62 204 78 204 100 L 204 214 Q 204 234 184 234 L 76 234 Q 56 234 56 214 L 56 118 C 56 96 66 80 84 74 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(-2 -2)">
+    <rect x="82" y="52" width="44" height="26" fill="#F3F5F7" stroke="#8E9AA6" stroke-width="5"/>
+    <path d="M84 74 L 124 74 C 140 74 150 62 168 62 C 192 62 204 78 204 100 L 204 214 Q 204 234 184 234 L 76 234 Q 56 234 56 214 L 56 118 C 56 96 66 80 84 74 Z M156 92 Q 156 84 164 84 L 178 84 Q 186 84 186 92 L 186 106 Q 186 114 178 114 L 172 114 Q 156 114 156 100 Z" fill="url(#jug)" fill-rule="evenodd" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <g clip-path="url(#body)">
+      <path d="M190 126 L 210 126 L 210 240 L 160 240 C 182 222 190 190 190 126 Z" fill="#8E9AA6" opacity="0.3"/>
+    </g>
+    <rect x="74" y="140" width="112" height="72" rx="12" fill="url(#blue)" stroke="#185A9A" stroke-width="4"/>
+    <path d="M130 154 C 140 168 146 176 146 184 A 16 16 0 0 1 114 184 C 114 176 120 168 130 154 Z" fill="#FFFFFF" stroke="#185A9A" stroke-width="3"/>
+    <path d="M70 122 C 70 106 76 96 88 90" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+    <rect x="76" y="26" width="56" height="32" rx="6" fill="url(#blue)" stroke="#185A9A" stroke-width="5"/>
+    <path d="M92 34 L 92 50 M104 34 L 104 50 M116 34 L 116 50" stroke="#185A9A" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

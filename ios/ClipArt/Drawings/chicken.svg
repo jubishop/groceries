@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="meat" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#F7BD6A"/>
+      <stop offset="1" stop-color="#D0782E"/>
+    </linearGradient>
+    <linearGradient id="bone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E2DCD0"/>
+    </linearGradient>
+    <clipPath id="leg"><path d="M150 92 C 112 66 44 86 34 146 C 26 198 70 234 120 214 C 150 202 166 168 170 116 Z"/></clipPath>
+  </defs>
+  <g transform="translate(-4 -2)">
+    <g fill="url(#bone)" stroke="#9A8E7C" stroke-width="5" stroke-linejoin="round">
+      <path d="M144 120 L 190 74 L 202 86 L 156 132 Z"/>
+      <circle cx="190" cy="58" r="17"/>
+      <circle cx="216" cy="84" r="17"/>
+      <path d="M182 70 L 200 52 L 222 74 L 204 92 Z" stroke="none"/>
+    </g>
+    <path d="M150 92 C 112 66 44 86 34 146 C 26 198 70 234 120 214 C 150 202 166 168 170 116 Z" fill="url(#meat)"/>
+    <g clip-path="url(#leg)">
+      <path d="M160 100 C 160 170 130 212 70 220 L 140 240 L 190 200 Z" fill="#A85A1E" opacity="0.35"/>
+    </g>
+    <path d="M150 92 C 112 66 44 86 34 146 C 26 198 70 234 120 214 C 150 202 166 168 170 116 Z" fill="none" stroke="#9A5A1E" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M62 120 C 72 104 88 96 104 94" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

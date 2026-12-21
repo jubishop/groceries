@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="red" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FF8478"/>
+      <stop offset="1" stop-color="#D9342C"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#A8E486"/>
+      <stop offset="1" stop-color="#4FA838"/>
+    </linearGradient>
+    <linearGradient id="yellow" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFDF7A"/>
+      <stop offset="1" stop-color="#F29B1E"/>
+    </linearGradient>
+    <g id="bear">
+      <path d="M0 -54 C 8 -54 14 -52 18 -48 C 20 -58 34 -58 34 -46 C 34 -40 30 -36 26 -34 C 30 -24 28 -14 20 -8 C 30 -8 40 -2 40 8 C 40 18 32 20 26 16 C 30 26 30 34 28 40 C 36 42 40 50 36 58 C 32 64 18 64 12 58 C 8 54 -8 54 -12 58 C -18 64 -32 64 -36 58 C -40 50 -36 42 -28 40 C -30 34 -30 26 -26 16 C -32 20 -40 18 -40 8 C -40 -2 -30 -8 -20 -8 C -28 -14 -30 -24 -26 -34 C -30 -36 -34 -40 -34 -46 C -34 -58 -20 -58 -18 -48 C -14 -52 -8 -54 0 -54 Z" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-22 -2 C -18 6 -18 12 -22 18 M22 -2 C 18 6 18 12 22 18 M-14 40 C -10 44 -6 46 -2 46" fill="none" stroke-width="3" stroke-linecap="round" opacity="0.4"/>
+      <path d="M-16 -38 C -12 -44 -6 -46 0 -46" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.65"/>
+      <path d="M-14 6 L -14 24" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.4"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -4)">
+    <use href="#bear" transform="translate(76 108) rotate(-14) scale(1.12)" fill="url(#red)" stroke="#9E2420"/>
+    <use href="#bear" transform="translate(180 104) rotate(12) scale(1.12)" fill="url(#green)" stroke="#2E7A22"/>
+    <use href="#bear" transform="translate(128 156) rotate(-2) scale(1.12)" fill="url(#yellow)" stroke="#A8640A"/>
+  </g>
+</svg>

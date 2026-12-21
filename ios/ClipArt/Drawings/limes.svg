@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="peel" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#B4E36C"/>
+      <stop offset="1" stop-color="#5A9E2A"/>
+    </radialGradient>
+    <radialGradient id="flesh" cx="0.5" cy="0.2" r="0.9">
+      <stop offset="0" stop-color="#EAF8B8"/>
+      <stop offset="1" stop-color="#B4DC62"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(3 -4)">
+    <g transform="translate(104 108) rotate(-20)">
+      <path d="M-76 0 C -76 -40 -42 -66 0 -66 C 40 -66 70 -42 74 -8 C 80 -6 84 -2 84 2 C 84 6 80 8 74 8 C 70 42 40 66 0 66 C -42 66 -76 40 -76 0 Z" fill="url(#peel)" stroke="#3A6E18" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M52 -36 C 70 -6 60 40 14 58 C 46 54 66 30 68 2 C 68 -14 62 -28 52 -36 Z" fill="#3A6E18" opacity="0.3"/>
+      <path d="M-52 -10 C -52 -32 -38 -48 -18 -54" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+    </g>
+    <g transform="translate(160 146) rotate(-12)">
+      <path d="M0 0 L 60.6 42.4 A 74 74 0 0 1 -60.6 42.4 Z" fill="url(#flesh)"/>
+      <path d="M60.6 42.4 A 74 74 0 0 1 -60.6 42.4 L -52.4 36.7 A 64 64 0 0 0 52.4 36.7 Z" fill="url(#peel)"/>
+      <path d="M52.4 36.7 A 64 64 0 0 1 -52.4 36.7 L -48.3 33.8 A 59 59 0 0 0 48.3 33.8 Z" fill="#F4FBE2"/>
+      <path d="M0 6 L 17.9 55.2 M0 6 L -17.9 55.2" stroke="#F4FBE2" stroke-width="4" stroke-linecap="round"/>
+      <path d="M0 0 L 60.6 42.4 A 74 74 0 0 1 -60.6 42.4 Z" fill="none" stroke="#3A6E18" stroke-width="5" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

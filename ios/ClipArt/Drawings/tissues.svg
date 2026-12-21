@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E6D8FB"/>
+      <stop offset="1" stop-color="#B79AEB"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B79AEB"/>
+      <stop offset="1" stop-color="#9A7BDA"/>
+    </linearGradient>
+    <linearGradient id="tissue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCE2E8"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 -7)">
+    <path d="M40 124 L 76 98 L 220 98 L 184 124 Z" fill="#F1E9FD" stroke="#7155B8" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M184 124 L 220 98 L 220 202 L 184 228 Z" fill="url(#side)" stroke="#7155B8" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="40" y="124" width="144" height="104" fill="url(#front)" stroke="#7155B8" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M40 176 C 70 162 100 190 130 176 C 150 166 168 170 184 176" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+    <ellipse cx="130" cy="111" rx="46" ry="7" fill="#7155B8"/>
+    <path d="M92 112 C 84 88 92 64 108 46 C 116 60 128 62 136 44 C 144 58 158 60 168 48 C 176 70 176 94 168 112 Z" fill="url(#tissue)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M130 106 C 128 90 130 74 136 60" fill="none" stroke="#8E9AA6" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    <path d="M56 140 L 56 160" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

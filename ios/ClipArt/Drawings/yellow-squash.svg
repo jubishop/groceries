@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="skin" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFE98A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+    <path id="body" d="M44 92 C 40 74 54 62 68 68 C 82 76 84 100 98 112 C 114 124 128 104 160 100 C 204 96 230 132 222 168 C 214 204 168 214 134 200 C 112 192 96 178 82 160 C 66 140 50 118 44 92 Z"/>
+    <clipPath id="clip"><use href="#body"/></clipPath>
+  </defs>
+  <path d="M50 74 L 36 52 Q 42 44 50 48 L 64 68 Z" fill="#8CAA4A" stroke="#556B22" stroke-width="5" stroke-linejoin="round"/>
+  <use href="#body" fill="url(#skin)"/>
+  <path d="M212 132 C 228 170 206 206 160 210 C 140 210 116 200 100 186 C 150 204 204 184 212 132 Z" fill="#B9820F" opacity="0.3" clip-path="url(#clip)"/>
+  <use href="#body" fill="none" stroke="#B9820F" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="#D99A16" opacity="0.6">
+    <circle cx="176" cy="140" r="4"/>
+    <circle cx="150" cy="170" r="4"/>
+    <circle cx="196" cy="174" r="4"/>
+    <circle cx="124" cy="150" r="4"/>
+    <circle cx="86" cy="124" r="3.5"/>
+  </g>
+  <path d="M144 116 C 158 110 174 110 188 116" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+</svg>

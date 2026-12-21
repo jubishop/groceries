@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4E9EE"/>
+    </linearGradient>
+    <linearGradient id="grain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FCE3A6"/>
+      <stop offset="1" stop-color="#EDBE62"/>
+    </linearGradient>
+    <ellipse id="kernel" cx="0" cy="-11" rx="7" ry="12" fill="url(#grain)" stroke="#B07F30" stroke-width="3"/>
+  </defs>
+  <g transform="translate(-14 -14)">
+    <path d="M158 84 L 184 74 C 188 122 188 186 184 218 L 158 230 C 162 192 162 132 158 84 Z" fill="#C9D0D7" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M160 86 L 172 108 L 183 78" fill="none" stroke="#8E9AA6" stroke-width="3" stroke-linejoin="round" opacity="0.7"/>
+    <path d="M58 84 C 54 132 54 192 58 230 L 158 230 C 162 192 162 132 158 84 Z" fill="url(#paper)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M158 84 L 184 74 L 178 48 L 154 56 Z" fill="#D6DCE2" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M58 84 L 158 84 L 154 56 L 62 56 Z" fill="#F3F5F7" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M108 214 L 108 120" stroke="#B07F30" stroke-width="4" stroke-linecap="round"/>
+    <use href="#kernel" transform="translate(106 188) rotate(-35)"/>
+    <use href="#kernel" transform="translate(110 188) rotate(35)"/>
+    <use href="#kernel" transform="translate(106 166) rotate(-35)"/>
+    <use href="#kernel" transform="translate(110 166) rotate(35)"/>
+    <use href="#kernel" transform="translate(106 144) rotate(-35)"/>
+    <use href="#kernel" transform="translate(110 144) rotate(35)"/>
+    <use href="#kernel" transform="translate(108 132)"/>
+    <path d="M70 102 L 68 150" stroke="#D6DCE2" stroke-width="7" stroke-linecap="round"/>
+    <path d="M150 236 C 138 236 136 222 146 218 C 144 206 158 198 168 204 C 174 192 196 192 198 206 C 210 204 220 214 214 224 C 222 228 218 238 208 238 Z" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="214" cy="196" r="6" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="3"/>
+    <circle cx="226" cy="210" r="4" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="3"/>
+  </g>
+</svg>

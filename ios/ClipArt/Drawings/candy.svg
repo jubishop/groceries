@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="red" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FF8A7A"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </radialGradient>
+    <radialGradient id="yellow" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFEB98"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </radialGradient>
+    <radialGradient id="green" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#A8E07E"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </radialGradient>
+    <g id="wrapper">
+      <path d="M-30 -8 L -60 -28 C -66 -12 -66 12 -60 28 L -30 8 Z M30 -8 L 60 -28 C 66 -12 66 12 60 28 L 30 8 Z" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-46 -8 L -60 -14 M-46 8 L -60 14 M46 -8 L 60 -14 M46 8 L 60 14" fill="none" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+      <ellipse rx="36" ry="30" stroke-width="5"/>
+      <path d="M-22 -12 C -18 -20 -10 -24 -2 -24" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+    </g>
+  </defs>
+  <g transform="translate(-1 2)">
+    <use href="#wrapper" transform="translate(98 74) rotate(-26) scale(0.92)" fill="url(#yellow)" stroke="#B9820F"/>
+    <use href="#wrapper" transform="translate(102 186) rotate(-14) scale(0.92)" fill="url(#green)" stroke="#3B7A2A"/>
+    <use href="#wrapper" transform="translate(162 128) rotate(14) scale(0.92)" fill="url(#red)" stroke="#9E2420"/>
+  </g>
+</svg>

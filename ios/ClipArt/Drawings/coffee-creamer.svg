@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bottle" x1="0" y1="0" x2="1" y2="0.8">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC77A"/>
+      <stop offset="1" stop-color="#EE8A2E"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E2E7EC"/>
+    </linearGradient>
+    <clipPath id="body"><path d="M104 66 C 104 82 58 90 58 116 L 58 210 C 58 224 68 232 82 232 L 174 232 C 188 232 198 224 198 210 L 198 116 C 198 90 152 82 152 66 Z"/></clipPath>
+  </defs>
+  <g transform="translate(0 -1)">
+    <path d="M104 66 C 104 82 58 90 58 116 L 58 210 C 58 224 68 232 82 232 L 174 232 C 188 232 198 224 198 210 L 198 116 C 198 90 152 82 152 66 Z" fill="url(#bottle)"/>
+    <g clip-path="url(#body)">
+      <rect x="50" y="112" width="156" height="98" fill="url(#orange)"/>
+      <path d="M50 112 L 206 112 M50 210 L 206 210" stroke="#A84F08" stroke-width="4"/>
+    </g>
+    <path d="M104 66 C 104 82 58 90 58 116 L 58 210 C 58 224 68 232 82 232 L 174 232 C 188 232 198 224 198 210 L 198 116 C 198 90 152 82 152 66 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M154 154 C 172 150 174 176 150 176" stroke="#7A4520" stroke-width="5"/>
+      <path d="M116 138 C 110 130 122 126 116 118 M138 138 C 132 130 144 126 138 118" stroke="#FFFFFF" stroke-width="4"/>
+    </g>
+    <ellipse cx="128" cy="196" rx="38" ry="7" fill="url(#cup)" stroke="#7A4520" stroke-width="4"/>
+    <path d="M100 146 L 156 146 L 152 182 C 150 192 140 196 128 196 C 116 196 106 192 104 182 Z" fill="url(#cup)" stroke="#7A4520" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="128" cy="146" rx="28" ry="7" fill="#8A5530" stroke="#7A4520" stroke-width="4"/>
+    <rect x="94" y="26" width="68" height="42" rx="9" fill="url(#orange)" stroke="#A84F08" stroke-width="5"/>
+    <path d="M112 34 L 112 58 M128 34 L 128 58 M144 34 L 144 58" stroke="#A84F08" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+    <path d="M70 120 L 70 196" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

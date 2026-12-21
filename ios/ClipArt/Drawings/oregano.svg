@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="herbs" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#BCC970"/>
+      <stop offset="1" stop-color="#6E8030"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <clipPath id="jar">
+      <rect x="58" y="72" width="140" height="158" rx="18"/>
+    </clipPath>
+  </defs>
+  <rect x="58" y="72" width="140" height="158" rx="18" fill="url(#herbs)" stroke="#4A5A1E" stroke-width="5"/>
+  <g clip-path="url(#jar)">
+    <path d="M182 80 C 192 130 192 190 170 236 L 202 236 L 202 80 Z" fill="#4A5A1E" opacity="0.3"/>
+  </g>
+  <g fill="#4A5A1E" opacity="0.6">
+    <circle cx="84" cy="94" r="4"/>
+    <circle cx="128" cy="102" r="4"/>
+    <circle cx="170" cy="92" r="4"/>
+    <circle cx="100" cy="214" r="4"/>
+    <circle cx="160" cy="212" r="4"/>
+  </g>
+  <g fill="#E2E9A8">
+    <circle cx="106" cy="90" r="4"/>
+    <circle cx="150" cy="104" r="4"/>
+    <circle cx="80" cy="212" r="4"/>
+    <circle cx="132" cy="216" r="4"/>
+    <circle cx="180" cy="214" r="4"/>
+  </g>
+  <rect x="72" y="120" width="112" height="76" rx="10" fill="#FFF8E6" stroke="#4A5A1E" stroke-width="4"/>
+  <path d="M96 188 C 116 170 140 152 172 128" fill="none" stroke="#3B7A2A" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#6DBA55" stroke="#3B7A2A" stroke-width="3">
+    <ellipse cx="108" cy="164" rx="10" ry="6" transform="rotate(-130 108 164)"/>
+    <ellipse cx="124" cy="182" rx="10" ry="6" transform="rotate(50 124 182)"/>
+    <ellipse cx="126" cy="149" rx="10" ry="6" transform="rotate(-130 126 149)"/>
+    <ellipse cx="142" cy="167" rx="10" ry="6" transform="rotate(50 142 167)"/>
+    <ellipse cx="144" cy="134" rx="10" ry="6" transform="rotate(-130 144 134)"/>
+    <ellipse cx="160" cy="152" rx="10" ry="6" transform="rotate(50 160 152)"/>
+    <ellipse cx="172" cy="128" rx="10" ry="6" transform="rotate(-40 172 128)"/>
+  </g>
+  <rect x="64" y="28" width="128" height="46" rx="10" fill="url(#cap)" stroke="#3B7A2A" stroke-width="5"/>
+  <path d="M66 46 L 190 46" stroke="#3B7A2A" stroke-width="4"/>
+  <path d="M74 38 L 96 38" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+  <path d="M68 92 L 68 108" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+    <linearGradient id="bristle" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 -6)">
+    <path d="M40 150 L 216 150 L 216 190 Q 208 204 200 190 Q 192 204 184 190 Q 176 204 168 190 Q 160 204 152 190 Q 144 204 136 190 Q 128 204 120 190 Q 112 204 104 190 Q 96 204 88 190 Q 80 204 72 190 Q 64 204 56 190 Q 48 204 40 190 Z" fill="url(#bristle)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M56 158 L 56 186 M72 158 L 72 186 M88 158 L 88 186 M104 158 L 104 186 M120 158 L 120 186 M136 158 L 136 186 M152 158 L 152 186 M168 158 L 168 186 M184 158 L 184 186 M200 158 L 200 186" stroke="#185A9A" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+    <path d="M72 118 C 72 56 184 56 184 118 L 162 118 C 162 82 94 82 94 118 Z" fill="url(#wood)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="28" y="110" width="200" height="46" rx="22" fill="url(#wood)" stroke="#7A4520" stroke-width="5"/>
+    <path d="M150 138 C 166 132 186 140 208 134" fill="none" stroke="#7A4520" stroke-width="3" stroke-linecap="round" opacity="0.4"/>
+    <path d="M46 124 L 118 124" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+    <path d="M86 92 C 94 78 108 72 122 70" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+  </g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="flesh" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFDAD2"/>
+      <stop offset="1" stop-color="#F0998E"/>
+    </linearGradient>
+    <path id="breast" d="M-8 -78 C 30 -84 58 -56 56 -18 C 54 20 36 58 6 80 C -4 87 -16 84 -20 74 C -30 50 -50 20 -52 -14 C -54 -50 -36 -74 -8 -78 Z"/>
+    <clipPath id="clip"><use href="#breast"/></clipPath>
+    <g id="piece">
+      <use href="#breast" fill="url(#flesh)"/>
+      <g clip-path="url(#clip)">
+        <path d="M60 -40 C 56 20 30 70 -10 90 L 70 90 Z" fill="#B5605A" opacity="0.3"/>
+        <path d="M-30 -52 C -38 -20 -32 20 -12 62" fill="none" stroke="#B5605A" stroke-width="3.5" stroke-linecap="round" opacity="0.4"/>
+      </g>
+      <use href="#breast" fill="none" stroke="#B5605A" stroke-width="5" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <use href="#piece" transform="translate(100 122) rotate(-30)"/>
+  <g transform="translate(166 136) rotate(-30)">
+    <use href="#piece"/>
+    <path d="M-30 -40 C -28 -58 -16 -68 0 -70" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

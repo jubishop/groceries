@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EEF1F4"/>
+      <stop offset="1" stop-color="#BCC5CD"/>
+    </linearGradient>
+    <linearGradient id="hummus" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F8E4B8"/>
+      <stop offset="1" stop-color="#DDBB80"/>
+    </linearGradient>
+  </defs>
+  <path d="M24 118 A 104 56 0 0 0 232 118 C 232 150 190 198 128 198 C 66 198 24 150 24 118 Z" fill="url(#side)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="128" cy="118" rx="104" ry="56" fill="url(#plate)" stroke="#8E9AA6" stroke-width="5"/>
+  <ellipse cx="128" cy="122" rx="84" ry="40" fill="url(#hummus)" stroke="#A88450" stroke-width="4"/>
+  <path d="M70 130 C 64 108 96 94 130 94 C 164 94 190 108 186 126 C 182 144 150 154 120 152" fill="none" stroke="#C49A5E" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+  <path d="M106 118 C 114 106 146 106 156 114 C 166 122 150 134 132 133 C 114 132 100 126 106 118 Z" fill="#D9C64A" stroke="#A89A2A" stroke-width="3"/>
+  <g fill="#C9302C">
+    <circle cx="84" cy="118" r="3.5"/>
+    <circle cx="98" cy="140" r="3.5"/>
+    <circle cx="120" cy="102" r="3.5"/>
+    <circle cx="164" cy="140" r="3.5"/>
+    <circle cx="148" cy="98" r="3.5"/>
+    <circle cx="74" cy="138" r="3.5"/>
+    <circle cx="128" cy="144" r="3.5"/>
+    <circle cx="136" cy="120" r="3.5"/>
+  </g>
+  <g fill="#F2D9A0" stroke="#A88450" stroke-width="3">
+    <circle cx="174" cy="110" r="8"/>
+    <circle cx="186" cy="124" r="8"/>
+    <circle cx="170" cy="126" r="8"/>
+  </g>
+  <path d="M52 92 C 60 82 74 76 88 72" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+</svg>

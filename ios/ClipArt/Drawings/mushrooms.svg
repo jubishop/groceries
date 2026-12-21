@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="cap" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#DDB48A"/>
+      <stop offset="1" stop-color="#A06C44"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#FFF8EC"/>
+      <stop offset="1" stop-color="#E2D0B2"/>
+    </linearGradient>
+    <radialGradient id="gills" cx="0.4" cy="0.4" r="0.7">
+      <stop offset="0" stop-color="#F2E2CC"/>
+      <stop offset="1" stop-color="#C9A884"/>
+    </radialGradient>
+  </defs>
+  <path d="M78 122 L 74 182 C 74 198 136 198 136 182 L 132 122 Z" fill="url(#stem)" stroke="#97805F" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M120 128 L 122 190 C 128 190 134 188 136 182 L 132 128 Z" fill="#97805F" opacity="0.3"/>
+  <path d="M28 114 C 28 62 70 34 105 34 C 140 34 182 62 182 114 C 182 126 172 130 162 128 C 124 120 86 120 48 128 C 38 130 28 126 28 114 Z" fill="url(#cap)" stroke="#6B4426" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M60 78 C 68 64 82 54 98 50" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  <path d="M170 138 C 126 138 100 162 100 184 C 100 206 126 230 170 230 Z" fill="url(#cap)" stroke="#6B4426" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="170" cy="184" rx="24" ry="46" fill="url(#gills)" stroke="#6B4426" stroke-width="5"/>
+  <g fill="none" stroke="#9C7650" stroke-width="3" stroke-linecap="round" opacity="0.8">
+    <path d="M170 184 L 170 144 M170 184 L 170 224 M170 184 L 154 154 M170 184 L 186 154 M170 184 L 154 214 M170 184 L 186 214 M170 184 L 148 184"/>
+  </g>
+  <path d="M170 168 L 212 180 L 210 214 L 170 202 Z" fill="url(#stem)" stroke="#97805F" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="212" cy="197" rx="9" ry="17" fill="#F3E6D0" stroke="#97805F" stroke-width="4.5"/>
+</svg>

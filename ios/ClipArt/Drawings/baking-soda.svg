@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFAE45"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E5700F"/>
+      <stop offset="1" stop-color="#C45E0B"/>
+    </linearGradient>
+    <radialGradient id="bubble" cx="0.38" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#D4EEFC"/>
+      <stop offset="1" stop-color="#6FB5EE"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(3 -6)">
+    <path d="M50 64 L 92 40 L 200 40 L 158 64 Z" fill="#FFC777" stroke="#A84F08" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M70 52 L 178 52" stroke="#A84F08" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+    <path d="M158 64 L 200 40 L 200 204 L 158 228 Z" fill="url(#side)" stroke="#A84F08" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="50" y="64" width="108" height="164" fill="url(#front)" stroke="#A84F08" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="104" cy="150" r="42" fill="#FFFFFF" stroke="#A84F08" stroke-width="4"/>
+    <g fill="url(#bubble)" stroke="#185A9A" stroke-width="3.5">
+      <circle cx="94" cy="164" r="16"/>
+      <circle cx="120" cy="144" r="11"/>
+      <circle cx="100" cy="124" r="7.5"/>
+    </g>
+    <path d="M84 160 C 85 154 89 151 94 150" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+    <path d="M64 82 L 64 120" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

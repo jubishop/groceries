@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="frosting" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4DCD6"/>
+    </linearGradient>
+    <linearGradient id="glaze" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFC4D8"/>
+      <stop offset="1" stop-color="#EE7FA6"/>
+    </linearGradient>
+    <linearGradient id="sponge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FCE3A6"/>
+      <stop offset="1" stop-color="#EDBE62"/>
+    </linearGradient>
+    <clipPath id="face">
+      <path d="M128 88 L 222 99 L 222 195 L 128 184 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(0 0)">
+    <path d="M28 88 L 28 184 A 100 32 0 0 0 128 216 L 128 120 A 100 32 0 0 1 28 88 Z M228 88 L 228 184 A 100 32 0 0 1 222 195 L 222 99 A 100 32 0 0 0 228 88 Z" fill="url(#frosting)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M128 88 L 222 99 L 222 195 L 128 184 Z" fill="url(#sponge)"/>
+    <g clip-path="url(#face)" fill="none" stroke-width="8">
+      <path d="M120 125 L 230 138 M120 158 L 230 171" stroke="#E0485A"/>
+      <path d="M120 90 L 230 103 M222 90 L 222 200" stroke="#FFFFFF" stroke-width="12"/>
+    </g>
+    <path d="M128 88 L 222 99 L 222 195 L 128 184 Z" fill="none" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M28 186 A 100 32 0 0 0 128 216 L 128 160 C 96 150 56 156 28 140 Z" fill="#8E9AA6" opacity="0.25"/>
+    <path d="M128 88 L 222 99 A 100 32 0 1 0 28 88 L 28 96 C 30 104 36 110 42 114 L 42 128 A 7 7 0 0 0 56 128 L 56 121 C 62 124 68 126 74 127 L 74 138 A 7 7 0 0 0 88 138 L 88 129 C 94 130 100 131 106 131 L 106 146 A 7 7 0 0 0 120 146 L 120 131 C 123 131 126 131 128 131 Z" fill="url(#glaze)" stroke="#B0466F" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="150" cy="76" r="14" fill="#E04A3F" stroke="#9E2420" stroke-width="5"/>
+    <path d="M150 62 C 152 52 158 44 166 40" fill="none" stroke="#3B7A2A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M62 78 C 74 70 92 66 108 66" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  </g>
+</svg>

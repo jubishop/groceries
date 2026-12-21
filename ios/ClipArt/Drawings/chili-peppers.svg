@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#F7725F"/>
+      <stop offset="1" stop-color="#D3322B"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="chili">
+      <path d="M-17 0 C -19 46 -15 98 0 132 C 9 150 21 160 34 162 C 25 152 19 138 15 120 C 9 86 15 46 17 0 Q 0 -7 -17 0 Z" fill="url(#skin)" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M14 4 C 12 46 7 86 13 120 C 15 132 19 142 24 150 C 12 142 5 132 2 118 C -2 88 4 46 5 4 Z" fill="#9E2420" opacity="0.3"/>
+      <path d="M-9 16 C -11 40 -10 66 -6 86" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+      <path d="M0 -6 C 0 -22 8 -34 22 -40" fill="none" stroke="#3B7A2A" stroke-width="12" stroke-linecap="round"/>
+      <path d="M0 -6 C 0 -22 8 -34 22 -40" fill="none" stroke="#6DBA55" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-21 4 C -22 -12 22 -12 21 4 C 12 14 -12 14 -21 4 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <g transform="translate(128 128) scale(1.02) translate(-47 -43)">
+    <use href="#chili" transform="rotate(-45)"/>
+    <use href="#chili" transform="translate(-28 28) rotate(-40)"/>
+  </g>
+</svg>

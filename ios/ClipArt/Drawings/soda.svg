@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="can" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E6EAEE"/>
+      <stop offset="0.35" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#95A1AC"/>
+    </linearGradient>
+    <radialGradient id="bubble" cx="0.38" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#BFE3FA"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(-8 0)">
+    <path d="M50 214 L 50 222 A 58 12 0 0 0 166 222 L 166 214 Z" fill="url(#metal)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M50 64 L 166 64 L 166 214 A 58 12 0 0 1 50 214 Z" fill="url(#can)" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M146 76 L 146 206 L 156 206 L 156 76 Z" fill="#9E2420" opacity="0.25"/>
+    <path d="M50 64 C 50 52 60 48 62 40 L 154 40 C 156 48 166 52 166 64 Z" fill="url(#metal)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="108" cy="40" rx="46" ry="11" fill="#D6DCE2" stroke="#67727D" stroke-width="5"/>
+    <path d="M100 38 L 122 34" stroke="#67727D" stroke-width="7" stroke-linecap="round"/>
+    <path d="M62 140 L 62 196" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+    <circle cx="200" cy="110" r="14" fill="url(#bubble)" stroke="#3D9BE9" stroke-width="4"/>
+    <circle cx="214" cy="66" r="10" fill="url(#bubble)" stroke="#3D9BE9" stroke-width="4"/>
+    <circle cx="194" cy="34" r="8" fill="url(#bubble)" stroke="#3D9BE9" stroke-width="4"/>
+  </g>
+</svg>

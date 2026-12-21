@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="nipple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FDEBCB"/>
+      <stop offset="1" stop-color="#E8BE84"/>
+    </linearGradient>
+    <linearGradient id="collar" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#B4DEF9"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#EEF6FC"/>
+      <stop offset="1" stop-color="#CFE2F0"/>
+    </linearGradient>
+    <linearGradient id="milk" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.4" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E4E9EE"/>
+    </linearGradient>
+    <clipPath id="body">
+      <path d="M80 110 L 176 110 L 176 212 C 176 226 166 234 152 234 L 104 234 C 90 234 80 226 80 212 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M94 88 C 94 72 108 66 116 58 C 110 50 110 24 128 24 C 146 24 146 50 140 58 C 148 66 162 72 162 88 Z" fill="url(#nipple)" stroke="#A8783C" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M120 34 C 118 40 118 46 120 50" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  <path d="M80 110 L 176 110 L 176 212 C 176 226 166 234 152 234 L 104 234 C 90 234 80 226 80 212 Z" fill="url(#glass)"/>
+  <g clip-path="url(#body)">
+    <path d="M70 148 L 186 148 L 186 240 L 70 240 Z" fill="url(#milk)"/>
+    <path d="M70 148 L 186 148" stroke="#8E9AA6" stroke-width="3.5" opacity="0.6"/>
+  </g>
+  <path d="M80 110 L 176 110 L 176 212 C 176 226 166 234 152 234 L 104 234 C 90 234 80 226 80 212 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M150 132 L 164 132 M156 152 L 164 152 M150 172 L 164 172 M156 192 L 164 192 M150 212 L 164 212" stroke="#3D9BE9" stroke-width="4" stroke-linecap="round"/>
+  <rect x="72" y="84" width="112" height="30" rx="8" fill="url(#collar)" stroke="#185A9A" stroke-width="5"/>
+  <path d="M84 94 L 84 104" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+  <path d="M94 128 L 94 208" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.8"/>
+</svg>

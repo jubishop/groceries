@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bowl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <linearGradient id="cheese" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFBE5C"/>
+      <stop offset="1" stop-color="#EE8A22"/>
+    </linearGradient>
+    <path id="elbow" d="M-10 -12 C -20 -4 -20 8 -8 14"/>
+    <g id="mac">
+      <use href="#elbow" fill="none" stroke="#A84F08" stroke-width="17" stroke-linecap="round"/>
+      <use href="#elbow" fill="none" stroke="#FFD37A" stroke-width="9" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -20)">
+    <ellipse cx="128" cy="124" rx="100" ry="24" fill="#2F84CC" stroke="#185A9A" stroke-width="5"/>
+    <path d="M38 124 C 50 92 90 78 128 78 C 166 78 206 92 218 124 Z" fill="url(#cheese)" stroke="#A84F08" stroke-width="5" stroke-linejoin="round"/>
+    <use href="#mac" transform="translate(84 108) rotate(20)"/>
+    <use href="#mac" transform="translate(120 96) rotate(-70)"/>
+    <use href="#mac" transform="translate(160 104) rotate(150)"/>
+    <use href="#mac" transform="translate(194 120) rotate(60)"/>
+    <use href="#mac" transform="translate(58 126) rotate(-120)"/>
+    <use href="#mac" transform="translate(142 128) rotate(100)"/>
+    <use href="#mac" transform="translate(102 130) rotate(200)"/>
+    <path d="M28 124 A 100 24 0 0 0 228 124 C 224 182 180 220 128 220 C 76 220 32 182 28 124 Z" fill="url(#bowl)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M58 164 C 66 186 84 200 104 206" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>
