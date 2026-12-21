@@ -37,10 +37,13 @@ server's tests:
    `bin/format-swift --check`.
 3. The [shared sync package](#shared-sync-package)'s tests, then the
    [sync server](#sync-server)'s, with `swift test`.
-4. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, then the
+4. A native build of `groceries-server`, from which `bin/smoke-server` serves
+   the API, as CI's `server-binary` job does from the
+   [static binary](#static-linux-binary).
+5. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, then the
    [two-phone harness](#two-phone-harness)'s, with `swift test`.
-5. A Release build of the app for the Simulator.
-6. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
+6. A Release build of the app for the Simulator.
+7. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
    tests, and the UI tests, in an iPhone Simulator that it creates on the
    newest iOS runtime and deletes afterward. A failed or skipped test, or a
    run with none passed, fails it.

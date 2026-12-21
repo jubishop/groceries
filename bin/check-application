@@ -4,12 +4,14 @@
 It needs Swift and fails on any warning. Everywhere, such as on Linux in GitHub Actions, it checks the clip art set
 with bin/check-clip-art and runs the tests of the shared sync package and the sync server with swift test. On a Mac
 with Xcode, it checks the Swift formatting of ios/, shared/, server/, and harness/ with bin/format-swift --check before
-the package tests, and after them checks the iPhone app in ios/:
+the package tests, and after them:
 
-1. GroceriesKit's tests on the Mac, with swift test.
-2. The two-phone harness's tests in harness/, with swift test.
-3. A Release build for the Simulator.
-4. The Groceries scheme's tests, which run GroceriesKit's tests again, the hosted tests, and the UI tests, in an
+1. Builds the server's groceries-server natively and serves the sync API from it with bin/smoke-server, as CI's
+   server-binary job does from the static Linux binary.
+2. Runs GroceriesKit's tests on the Mac, with swift test.
+3. Runs the two-phone harness's tests in harness/, with swift test.
+4. Makes a Release build of the iPhone app in ios/ for the Simulator.
+5. Runs the Groceries scheme's tests, which run GroceriesKit's tests again, the hosted tests, and the UI tests, in an
    iPhone Simulator it creates on the newest iOS runtime and deletes afterward. A failed or skipped test fails it.
 
 Logs and result bundles from the last run are in build/check/. See docs/development-workflow.md#checks.
@@ -33,8 +35,9 @@ OUTPUT = BUILD / "check"
 IOS_BUILD = ROOT / "ios/build"
 MINIMUM_IOS = 27
 # The minutes each step may take before the check stops it, and the seconds for each Simulator or result tool call.
-STEP_MINUTES = {"Clip art": 1, "Formatting": 5, "Shared package tests": 15, "Server tests": 15,
-                "GroceriesKit tests": 30, "Harness tests": 30, "Release build": 30, "Simulator tests": 60}
+STEP_MINUTES = {"Clip art": 1, "Formatting": 5, "Shared package tests": 15, "Server tests": 15, "Server build": 15,
+                "Server smoke test": 5, "GroceriesKit tests": 30, "Harness tests": 30, "Release build": 30,
+                "Simulator tests": 60}
 TOOL_SECONDS = 300
 SIMULATOR_NAME = re.compile(r"groceries-check-(\d+)")
 WARNING = re.compile(r"warning:", re.IGNORECASE)
@@ -215,6 +218,16 @@ def lock_checkout():
     return descriptor
 
 
+def smoke_server():
+    """Build groceries-server natively in the server tests' scratch path, which already holds most of the build, and
+    serve the sync API from it with bin/smoke-server, catching a smoke script the server no longer agrees with before
+    CI's server-binary job does."""
+    package = ["--package-path", "server", "--scratch-path", str(BUILD / "server")]
+    run("Server build", ["swift", "build", *package, "--product", "groceries-server"])
+    binary = Path(tool("swift", "build", *package, "--show-bin-path").strip()) / "groceries-server"
+    run("Server smoke test", [sys.executable, str(ROOT / "bin/smoke-server"), str(binary)])
+
+
 def check_ios():
     run("GroceriesKit tests", ["swift", "test", "--package-path", "ios/GroceriesKit",
                                "--scratch-path", str(IOS_BUILD / "GroceriesKit")])
@@ -253,9 +266,11 @@ def check():
     run("Shared package tests", ["swift", "test", "--package-path", "shared", "--scratch-path", str(BUILD / "shared")])
     run("Server tests", ["swift", "test", "--package-path", "server", "--scratch-path", str(BUILD / "server")])
     if xcode:
+        smoke_server()
         check_ios()
     else:
-        print("Skipped formatting and the iPhone app's checks: they need macOS with Xcode.", flush=True)
+        print("Skipped formatting, the server's smoke test, and the iPhone app's checks: they run only on macOS with "
+              "Xcode.", flush=True)
     print(f"The application checks passed with no warnings. Logs and result bundles are in {OUTPUT}.", flush=True)
 
 
