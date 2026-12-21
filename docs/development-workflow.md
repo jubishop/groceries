@@ -136,7 +136,10 @@ swift test --package-path harness --scratch-path build/harness \
 To see two Simulators converge, run the [local server](#sync-server) and
 Groceries Dev in two Simulators of your own, as
 [run the Dev app](ios-app.md#run-the-dev-app) shows; Dev syncs with
-`http://localhost:8080`.
+`http://localhost:8080`. When another service holds that port, serve on
+another with `GROCERIES_PORT`, and build Dev with
+`GROCERIES_SERVER_URL=http://localhost:<port>` on the `xcodebuild` command
+line.
 
 ## Runtime and toolchain versions
 
