@@ -3,57 +3,51 @@ import GroceriesSync
 import Testing
 
 struct ValidationTests {
-  private static let list = uuid("10000000-0000-4000-8000-000000000001")
   private static let store = uuid("30000000-0000-4000-8000-000000000001")
-  private static let milk = RecordID.item(listID: list, name: "Milk")
+  private static let otherStore = uuid("30000000-0000-4000-8000-000000000002")
+  private static let milk = RecordID.item(name: "Milk")
   private static let clockText = "5:0:1A000000-0000-4000-8000-000000000000"
   private static let photo = PhotoAddress.of("jpeg".utf8)
+  private static let purchase = RecordID.purchase(itemID: milk, boughtBy: memberA, at: 1_765)
 
   // One record of each type with every field set.
   private static let everyType: [SyncRecord] = [
     record(.member, memberA, clock(5), [.name: .string("Justin")]),
-    record(.household, RecordID.household, clock(5), [.listOrder: .ids([list, store])]),
     record(
-      .list,
-      list,
-      clock(5),
-      [.name: .string("Groceries"), .sectionOrder: .ids([store]), .deleted: .bool(false)]
-    ),
-    record(
-      .section,
+      .store,
       store,
       clock(5),
-      [.listID: .id(list), .name: .string("Dairy"), .deleted: .bool(true)]
-    ),
-    record(.store, store, clock(5), [.name: .string("Costco"), .deleted: .bool(false)]),
-    record(
-      .storeOrder,
-      RecordID.storeOrder(listID: list, storeID: store),
-      clock(5),
       [
-        .listID: .id(list), .storeID: .id(store), .sectionOrder: .ids([store, list]),
+        .name: .string("Costco"), .address: .string("1 Main St"), .latitude: .number(37.5),
+        .longitude: .number(-122.25), .includesItemsWithoutStores: .bool(true),
         .deleted: .bool(false),
       ]
     ),
+    record(.store, store, clock(5), [.latitude: .null, .longitude: .null]),
     record(
       .item,
       milk,
       clock(5),
       [
-        .listID: .id(list), .name: .string("Milk"), .sectionID: .id(store),
-        .stores: .idSet([list, store]), .note: .string("2%"), .photo: .string(photo),
-        .deleted: .bool(false),
+        .name: .string("Milk"), .stores: .idSet([store, otherStore]), .note: .string("2%"),
+        .photo: .string(photo), .formerIDs: .idSet([store]), .deleted: .bool(false),
       ]
     ),
-    record(.item, milk, clock(5), [.sectionID: .null, .photo: .null]),
+    record(.item, milk, clock(5), [.photo: .null]),
     record(
       .entry,
       milk,
       clock(5),
       [
-        .listID: .id(list), .checked: .bool(true), .addedBy: .id(memberA),
-        .addedAt: .integer(1_765_931_234_567), .deleted: .bool(false),
+        .checked: .bool(true), .addedBy: .id(memberA), .addedAt: .integer(1_765_931_234_567),
+        .cartedBy: .id(memberB), .cartedAt: .integer(1_765_931_234_999), .deleted: .bool(false),
       ]
+    ),
+    record(
+      .purchase,
+      purchase,
+      .zero(member: memberA),
+      [.itemID: .id(milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765)]
     ),
   ]
 
@@ -106,13 +100,14 @@ struct ValidationTests {
     #expect(Self.reason(Self.wire("item", id, [:])) == .invalidID)
   }
 
-  @Test func refusesAHouseholdWithAnotherID() {
-    #expect(Self.reason(Self.wire("household", UUID().uuidString, [:])) == .invalidID)
-    #expect(Self.reason(Self.wire("household", RecordID.household.uuidString, [:])) == nil)
+  // Lists, sections, and their orders are not records, and checked is a field of an entry, not of
+  // an item.
+  @Test(arguments: ["list", "section", "storeOrder", "household"])
+  func refusesARemovedType(_ type: String) {
+    #expect(Self.reason(Self.wire(type, UUID().uuidString, [:])) == .unknownType)
   }
 
-  // listOrder is a field of the household, not of an item.
-  @Test(arguments: ["colour", "listOrder", "Name", ""])
+  @Test(arguments: ["colour", "checked", "listID", "sectionID", "Name", ""])
   func refusesAnUnknownField(_ field: String) {
     #expect(Self.reason(Self.item([field: .string("x")])) == .unknownField)
   }
@@ -121,8 +116,8 @@ struct ValidationTests {
     arguments: [
       ("name", JSONValue.integer(1)), ("name", .null), ("note", .bool(true)),
       ("deleted", .integer(1)),
-      ("deleted", .string("true")), ("listID", .string("milk")), ("listID", .null),
-      ("sectionID", .string("")), ("stores", .string("")), ("stores", .array([.integer(1)])),
+      ("deleted", .string("true")), ("formerIDs", .string("milk")), ("formerIDs", .null),
+      ("stores", .string("")), ("stores", .array([.integer(1)])),
       ("stores", .array([.string("milk")])), ("photo", .string("abc")), ("photo", .bool(false)),
       ("name", .object(["value": .string("Milk")])), ("name", .array([.string("Milk")])),
     ]
@@ -135,10 +130,36 @@ struct ValidationTests {
   func refusesAnAddedAtThatIsNotAnInteger(_ value: JSONValue) {
     let wire = Self.wire("entry", Self.milk.uuidString, ["addedAt": value])
     #expect(Self.reason(wire) == .invalidValue)
+    let carted = Self.wire("entry", Self.milk.uuidString, ["cartedAt": value])
+    #expect(Self.reason(carted) == .invalidValue)
+  }
+
+  @Test(arguments: [JSONValue.string("37.5"), .bool(true), .array([])])
+  func refusesACoordinateThatIsNotANumber(_ value: JSONValue) {
+    let wire = Self.wire("store", Self.store.uuidString, ["latitude": value])
+    #expect(Self.reason(wire) == .invalidValue)
+  }
+
+  // JSON writes a whole number of degrees without a fraction.
+  @Test func readsAWholeCoordinateAsANumber() throws {
+    let wire = Self.wire("store", Self.store.uuidString, ["longitude": .integer(-122)])
+    #expect(try SyncRecord(pushed: wire).value(.longitude) == .number(-122))
+  }
+
+  @Test(
+    arguments: [
+      ("latitude", 90.0, true), ("latitude", -90.0, true), ("latitude", 90.5, false),
+      ("latitude", -91.0, false), ("longitude", 180.0, true), ("longitude", -180.0, true),
+      ("longitude", 180.25, false), ("longitude", -200.0, false),
+    ]
+  )
+  func checksCoordinateRanges(_ field: String, _ degrees: Double, _ allowed: Bool) {
+    let wire = Self.wire("store", Self.store.uuidString, [field: .number(degrees)])
+    #expect(Self.reason(wire) == (allowed ? nil : .outsideLimits))
   }
 
   @Test func refusesStoresThatAreUnsortedOrRepeated() {
-    let sorted = [Self.list, Self.store].sorted { $0.uuidString < $1.uuidString }
+    let sorted = [Self.otherStore, Self.store].sorted { $0.uuidString < $1.uuidString }
       .map {
         JSONValue.string($0.uuidString)
       }
@@ -164,10 +185,11 @@ struct ValidationTests {
       ("member", "name", "  " + String(repeating: "a", count: 40) + "\n", true),
       ("member", "name", "", false),
       ("member", "name", " \n\t", false),
-      ("list", "name", String(repeating: "\u{1F96C}", count: 60), true),
-      ("list", "name", String(repeating: "a", count: 61), false),
-      ("section", "name", String(repeating: "a", count: 61), false),
+      ("store", "name", String(repeating: "\u{1F96C}", count: 60), true),
       ("store", "name", String(repeating: "a", count: 61), false),
+      ("store", "address", "", true),
+      ("store", "address", String(repeating: "a", count: 300), true),
+      ("store", "address", String(repeating: "a", count: 301), false),
       ("item", "name", String(repeating: "a", count: 100), true),
       ("item", "name", String(repeating: "a", count: 101), false),
       ("item", "note", "", true),
@@ -182,52 +204,30 @@ struct ValidationTests {
   }
 
   @Test func refusesAChangedImmutableField() {
-    let current = record(.section, Self.store, .zero(member: memberA), [.listID: .id(Self.list)])
-    let moved = record(.section, Self.store, clock(9), [.listID: .id(Self.milk)])
+    let fields: [FieldName: FieldValue] = [
+      .itemID: .id(Self.milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
+    ]
+    let current = record(.purchase, Self.purchase, .zero(member: memberA), fields)
+    let moved = record(.purchase, Self.purchase, clock(9), [.boughtBy: .id(memberB)])
     #expect(Self.reason(moved, against: current) == .immutableChanged)
-    let again = record(.section, Self.store, .zero(member: memberB), [.listID: .id(Self.list)])
+    let again = record(.purchase, Self.purchase, .zero(member: memberB), fields)
     #expect(Self.reason(again, against: current) == nil)
-    #expect(Self.reason(moved, against: nil) == nil)
   }
 
-  @Test func refusesAnItemWhoseIDDoesNotDeriveFromItsListAndName() {
-    let eggs = record(
-      .item,
-      Self.milk,
-      clock(5),
-      [.listID: .id(Self.list), .name: .string("Eggs")]
-    )
+  @Test func refusesAnItemWhoseIDDoesNotDeriveFromItsName() {
+    let eggs = record(.item, Self.milk, clock(5), [.name: .string("Eggs")])
     #expect(Self.reason(eggs, against: nil) == .idNotDerived)
-    let otherList = record(
-      .item,
-      Self.milk,
-      clock(5),
-      [.listID: .id(Self.store), .name: .string("Milk")]
-    )
-    #expect(Self.reason(otherList, against: nil) == .idNotDerived)
-    let milk = record(
-      .item,
-      Self.milk,
-      clock(5),
-      [.listID: .id(Self.list), .name: .string(" MILK")]
-    )
+    let milk = record(.item, Self.milk, clock(5), [.name: .string(" MILK")])
     #expect(Self.reason(milk, against: nil) == nil)
   }
 
-  @Test func refusesANewItemWithoutItsListOrName() {
+  @Test func refusesANewItemWithoutItsName() {
     let note = record(.item, Self.milk, clock(5), [.note: .string("2%")])
     #expect(Self.reason(note, against: nil) == .idNotDerived)
-    let named = record(.item, Self.milk, clock(5), [.name: .string("Milk")])
-    #expect(Self.reason(named, against: nil) == .idNotDerived)
   }
 
   @Test func checksAnEditAgainstTheItemItChanges() {
-    let current = record(
-      .item,
-      Self.milk,
-      clock(5),
-      [.listID: .id(Self.list), .name: .string("Milk")]
-    )
+    let current = record(.item, Self.milk, clock(5), [.name: .string("Milk")])
     let note = record(.item, Self.milk, clock(9), [.note: .string("2%")])
     #expect(Self.reason(note, against: current) == nil)
     let sameName = record(.item, Self.milk, clock(9), [.name: .string("milk")])
@@ -239,20 +239,22 @@ struct ValidationTests {
     #expect(Self.reason(stale, against: current) == .idNotDerived)
   }
 
-  @Test func refusesAStoreOrderWhoseIDDoesNotDerive() {
-    let fields: [FieldName: FieldValue] = [.listID: .id(Self.list), .storeID: .id(Self.store)]
-    let order = RecordID.storeOrder(listID: Self.list, storeID: Self.store)
+  @Test func refusesAPurchaseWhoseIDDoesNotDerive() {
+    let fields: [FieldName: FieldValue] = [
+      .itemID: .id(Self.milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
+    ]
+    let zero = SyncClock.zero(member: memberA)
+    #expect(Self.reason(record(.purchase, Self.purchase, zero, fields), against: nil) == nil)
+    #expect(Self.reason(record(.purchase, UUID(), zero, fields), against: nil) == .idNotDerived)
+    var later = fields
+    later[.boughtAt] = .integer(1_766)
     #expect(
-      Self.reason(record(.storeOrder, order, .zero(member: memberA), fields), against: nil) == nil
+      Self.reason(record(.purchase, Self.purchase, zero, later), against: nil) == .idNotDerived
     )
-    #expect(
-      Self.reason(record(.storeOrder, UUID(), .zero(member: memberA), fields), against: nil)
-        == .idNotDerived
-    )
-    let current = record(.storeOrder, order, .zero(member: memberA), fields)
-    let reorder = record(.storeOrder, order, clock(9), [.sectionOrder: .ids([Self.list])])
-    #expect(Self.reason(reorder, against: current) == nil)
-    #expect(Self.reason(reorder, against: nil) == .idNotDerived)
+    let partial = record(.purchase, Self.purchase, zero, [.itemID: .id(Self.milk)])
+    #expect(Self.reason(partial, against: nil) == .idNotDerived)
+    let current = record(.purchase, Self.purchase, zero, fields)
+    #expect(Self.reason(partial, against: current) == nil)
   }
 
   @Test func pulledSkipsATypeThisBuildDoesNotKnow() throws {
@@ -266,12 +268,12 @@ struct ValidationTests {
     let long = String(repeating: "a", count: 200)
     let pulled = try SyncRecord(
       pulled: Self.wire(
-        "list",
-        Self.list.uuidString,
+        "store",
+        Self.store.uuidString,
         ["name": .string(long), "colour": .string("green"), "note": .string("weekly")]
       )
     )
-    #expect(pulled == record(.list, Self.list, clock(5), [.name: .string(long)]))
+    #expect(pulled == record(.store, Self.store, clock(5), [.name: .string(long)]))
   }
 
   @Test func pulledRefusesAMalformedKnownField() {

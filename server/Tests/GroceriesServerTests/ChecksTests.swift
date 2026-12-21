@@ -106,7 +106,7 @@ struct ChecksTests {
       let phone = Phone(client: client)
       try await phone.register()
       for (method, uri) in [
-        (HTTPRequest.Method.get, "/v1/lists"), (.delete, SyncAPI.Path.records),
+        (HTTPRequest.Method.get, "/v1/recipes"), (.delete, SyncAPI.Path.records),
       ] {
         let response = try await phone.send(method, uri)
         #expect(response.status == .notFound)

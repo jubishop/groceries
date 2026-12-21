@@ -68,10 +68,10 @@ struct PushTests {
       try await bob.register(name: "Bob")
 
       let pushes = [
-        Records.list(name: "Groceries", clock: ann.clock(2_000)),
-        Records.list(name: "Costco", clock: bob.clock(3_000)),
+        Records.store(name: "Safeway", clock: ann.clock(2_000)),
+        Records.store(name: "Costco", clock: bob.clock(3_000)),
         // Older than Bob's rename, so it loses.
-        Records.list(name: "Market", clock: ann.clock(2_500)),
+        Records.store(name: "Market", clock: ann.clock(2_500)),
       ]
       for record in pushes {
         let response = try await ann.push([record])
@@ -79,10 +79,10 @@ struct PushTests {
         #expect(try response.decode(PushResponse.self).rejections.isEmpty)
       }
 
-      let list = try await bob.pull().decode(PullResponse.self).changes.last
-      #expect(list?.id == Records.listID.uuidString)
+      let store = try await bob.pull().decode(PullResponse.self).changes.last
+      #expect(store?.id == Records.storeID.uuidString)
       #expect(
-        list?.fields["name"]
+        store?.fields["name"]
           == WireField(value: .string("Costco"), clock: bob.clock(3_000).description)
       )
     }
@@ -92,10 +92,10 @@ struct PushTests {
     try await withServer { client in
       let phone = Phone(client: client)
       try await phone.register()
-      let list = Records.list(name: "Groceries", clock: phone.clock(2_000))
-      _ = try await phone.push([list])
+      let store = Records.store(name: "Costco", clock: phone.clock(2_000))
+      _ = try await phone.push([store])
       let tag = try await phone.pull().headers[.eTag]
-      _ = try await phone.push([list])
+      _ = try await phone.push([store])
       #expect(try await phone.pull().headers[.eTag] == tag)
     }
   }
@@ -104,13 +104,16 @@ struct PushTests {
     try await withServer { client in
       let phone = Phone(client: client)
       try await phone.register()
-      let otherList = uuid("7B000000-0000-4000-8000-000000000000")
       let item = Records.item(name: "Milk", clock: phone.clock(2_000))
-      _ = try await phone.push([item])
+      let purchase = Records.purchase(of: item.id, by: phone.member, at: 2_000)
+      _ = try await phone.push([item, purchase])
 
-      var movedItem = item
-      movedItem.fields[.listID] = SyncField(.id(otherList), clock: phone.clock(3_000))
-      var unknownField = WireRecord(Records.list(name: "Groceries", clock: phone.clock(3_000)))
+      var rebought = purchase
+      rebought.fields[.boughtBy] = SyncField(
+        .id(uuid("7B000000-0000-4000-8000-000000000000")),
+        clock: phone.clock(3_000)
+      )
+      var unknownField = WireRecord(Records.store(name: "Costco", clock: phone.clock(3_000)))
       unknownField.fields["color"] = WireField(
         value: .string("red"),
         clock: phone.clock(3_000).description
@@ -118,21 +121,18 @@ struct PushTests {
       let misnamed = SyncRecord(
         type: .item,
         id: uuid("8C000000-0000-4000-8000-000000000000"),
-        fields: [
-          .listID: SyncField(.id(Records.listID), clock: .zero(member: phone.member)),
-          .name: SyncField(.string("Eggs"), clock: phone.clock(3_000)),
-        ]
+        fields: [.name: SyncField(.string("Eggs"), clock: phone.clock(3_000))]
       )
       let photoless = Records.item(
         name: "Bread",
         clock: phone.clock(3_000),
         photo: PhotoAddress.of(jpeg())
       )
-      let valid = Records.list(name: "Groceries", clock: phone.clock(3_000))
+      let valid = Records.store(name: "Costco", clock: phone.clock(3_000))
 
       let response = try await phone.push(
         wire: [
-          WireRecord(movedItem), unknownField,
+          WireRecord(rebought), unknownField,
           WireRecord(type: "recipe", id: UUID().uuidString, fields: [:]),
           WireRecord(misnamed), WireRecord(photoless), WireRecord(valid),
         ]
@@ -144,12 +144,12 @@ struct PushTests {
           .immutableChanged, .unknownField, .unknownType, .idNotDerived, .photoMissing,
         ]
       )
-      #expect(rejections[0].current == WireRecord(item))
+      #expect(rejections[0].current == WireRecord(purchase))
       #expect(rejections[1].current == nil)
-      #expect(rejections[0].id == item.id.uuidString)
+      #expect(rejections[0].id == purchase.id.uuidString)
 
       let changes = try await phone.pull().decode(PullResponse.self).changes
-      #expect(changes.map(\.type) == ["member", "item", "list"])
+      #expect(changes.map(\.type) == ["member", "item", "purchase", "store"])
     }
   }
 
@@ -157,7 +157,7 @@ struct PushTests {
     try await withServer { client in
       let phone = Phone(client: client)
       try await phone.register()
-      var record = WireRecord(Records.list(name: "Groceries", clock: phone.clock(2_000)))
+      var record = WireRecord(Records.store(name: "Costco", clock: phone.clock(2_000)))
       record.fields["name"] = WireField(value: .integer(7), clock: phone.clock(2_000).description)
       let response = try await phone.push(wire: [record])
       #expect(response.text.contains(#""current":null"#))
@@ -169,7 +169,7 @@ struct PushTests {
     try await withServer { client in
       let phone = Phone(client: client)
       try await phone.register()
-      for body in [#"{"records": [{"type": "list", "id": "x"}]}"#, "not json"] {
+      for body in [#"{"records": [{"type": "store", "id": "x"}]}"#, "not json"] {
         let response = try await phone.send(
           .post,
           SyncAPI.Path.records,
@@ -187,11 +187,11 @@ struct PushTests {
     try await withServer { client in
       let phone = Phone(client: client)
       try await phone.register()
-      let lists = (0...SyncLimits.pushRecords)
+      let stores = (0...SyncLimits.pushRecords)
         .map { _ in
-          Records.list(UUID(), name: "Groceries", clock: phone.clock(2_000))
+          Records.store(UUID(), name: "Costco", clock: phone.clock(2_000))
         }
-      let tooMany = try await phone.push(lists)
+      let tooMany = try await phone.push(stores)
       #expect(tooMany.status == .contentTooLarge)
       #expect(tooMany.errorCode == .tooLarge)
 
@@ -216,7 +216,7 @@ struct PushTests {
         FeedCursor(feedID: UUID(), seq: 1), FeedCursor(feedID: feedID, seq: 2),
       ] {
         let response = try await phone.push(
-          [Records.list(name: "Groceries", clock: phone.clock(2_000))],
+          [Records.store(name: "Costco", clock: phone.clock(2_000))],
           cursor: stale.description
         )
         #expect(response.status == .gone)
@@ -225,7 +225,7 @@ struct PushTests {
       #expect(try await phone.pull().decode(PullResponse.self).cursor == cursor)
 
       let current = try await phone.push(
-        [Records.list(name: "Groceries", clock: phone.clock(2_000))],
+        [Records.store(name: "Costco", clock: phone.clock(2_000))],
         cursor: cursor
       )
       #expect(current.status == .ok)
@@ -238,28 +238,28 @@ struct PullTests {
     try await withServer { client in
       let phone = Phone(client: client)
       try await phone.register()
-      let lists = (0..<SyncLimits.pullRecords + 1)
+      let stores = (0..<SyncLimits.pullRecords + 1)
         .map { index in
-          Records.list(UUID(), name: "List \(index)", clock: phone.clock(2_000))
+          Records.store(UUID(), name: "Store \(index)", clock: phone.clock(2_000))
         }
-      _ = try await phone.push(Array(lists[..<SyncLimits.pushRecords]))
-      _ = try await phone.push(Array(lists[SyncLimits.pushRecords...]))
-      // Renaming the first list moves it to the end of the feed, where it appears once.
+      _ = try await phone.push(Array(stores[..<SyncLimits.pushRecords]))
+      _ = try await phone.push(Array(stores[SyncLimits.pushRecords...]))
+      // Renaming the first store moves it to the end of the feed, where it appears once.
       _ = try await phone.push([
-        Records.list(lists[0].id, name: "Renamed", clock: phone.clock(3_000))
+        Records.store(stores[0].id, name: "Renamed", clock: phone.clock(3_000))
       ])
 
       let first = try await phone.pull().decode(PullResponse.self)
       #expect(first.changes.count == SyncLimits.pullRecords)
       #expect(first.more)
       #expect(first.changes.first?.type == "member")
-      #expect(first.changes.last?.id == lists[SyncLimits.pullRecords - 1].id.uuidString)
+      #expect(first.changes.last?.id == stores[SyncLimits.pullRecords - 1].id.uuidString)
 
       let second = try await phone.pull(after: first.cursor).decode(PullResponse.self)
       #expect(!second.more)
       #expect(
         second.changes.map(\.id) == [
-          lists[SyncLimits.pullRecords].id.uuidString, lists[0].id.uuidString,
+          stores[SyncLimits.pullRecords].id.uuidString, stores[0].id.uuidString,
         ]
       )
       #expect(second.changes.last?.fields["name"]?.value == .string("Renamed"))
@@ -285,7 +285,7 @@ struct PullTests {
       #expect(poll.headers[.eTag] == tag)
       #expect(poll.body.readableBytes == 0)
 
-      _ = try await phone.push([Records.list(name: "Groceries", clock: phone.clock(2_000))])
+      _ = try await phone.push([Records.store(name: "Costco", clock: phone.clock(2_000))])
       let changed = try await phone.pull(after: cursor, ifNoneMatch: tag)
       #expect(changed.status == .ok)
       #expect(try changed.decode(PullResponse.self).changes.count == 1)
@@ -321,12 +321,12 @@ struct FeedTests {
     try await server.runKeepingFiles { client in
       let phone = Phone(client: client, member: member)
       try await phone.register()
-      _ = try await phone.push([Records.list(name: "Groceries", clock: phone.clock(2_000))])
+      _ = try await phone.push([Records.store(name: "Costco", clock: phone.clock(2_000))])
     }
     try await server.runKeepingFiles { client in
       let phone = Phone(client: client, member: member)
       let pull = try await phone.pull().decode(PullResponse.self)
-      #expect(pull.changes.map(\.type) == ["member", "list"])
+      #expect(pull.changes.map(\.type) == ["member", "store"])
     }
   }
 
@@ -342,7 +342,7 @@ struct FeedTests {
       let phone = Phone(client: client, member: member)
       #expect(try await phone.pull(after: cursor.description).status == .gone)
       let fresh = try await phone.pull().decode(PullResponse.self)
-      #expect(fresh.changes.map(\.type) == ["member", "list"])
+      #expect(fresh.changes.map(\.type) == ["member", "store"])
       #expect(try #require(FeedCursor(fresh.cursor)) == FeedCursor(feedID: feedID, seq: cursor.seq))
     }
   }
@@ -352,7 +352,7 @@ struct FeedTests {
     try await server.runKeepingFiles { client in
       let phone = Phone(client: client, member: member)
       try await phone.register()
-      _ = try await phone.push([Records.list(name: "Groceries", clock: phone.clock(2_000))])
+      _ = try await phone.push([Records.store(name: "Costco", clock: phone.clock(2_000))])
       let text = try await phone.pull().decode(PullResponse.self).cursor
       cursor.withLock { $0 = FeedCursor(text) }
     }

@@ -35,32 +35,51 @@ struct WireTests {
       id: Self.entry,
       fields: [
         .stores: SyncField(.ids([Self.member]), clock: clock(7, 1, Self.member)),
-        .sectionID: SyncField(.null, clock: .zero(member: Self.member)),
+        .photo: SyncField(.null, clock: .zero(member: Self.member)),
       ]
     )
     let member = Self.member.uuidString
     #expect(
       try json(WireRecord(record))
-        == #"{"fields":{"sectionID":{"clock":"0:0:\#(member)","value":null},"#
+        == #"{"fields":{"photo":{"clock":"0:0:\#(member)","value":null},"#
         + #""stores":{"clock":"7:1:\#(member)","value":["\#(member)"]}},"#
         + #""id":"3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C","type":"item"}"#
     )
   }
 
   @Test func roundTripsEveryKindOfValueThroughJSON() throws {
-    let record = SyncRecord(
-      type: .item,
-      id: Self.entry,
-      fields: [
-        .listID: SyncField(.id(Self.member), clock: .zero(member: Self.member)),
-        .name: SyncField(.string("Caf\u{E9} \"au\" lait\n"), clock: clock(3)),
-        .stores: SyncField(.idSet([Self.member, Self.entry]), clock: clock(3)),
-        .sectionID: SyncField(.null, clock: clock(3)),
-        .deleted: SyncField(.bool(false), clock: clock(4, 2, memberB)),
-      ]
-    )
-    let text = try json(WireRecord(record))
-    #expect(try SyncRecord(pulled: decode(WireRecord.self, text)) == record)
+    let records = [
+      SyncRecord(
+        type: .item,
+        id: Self.entry,
+        fields: [
+          .name: SyncField(.string("Caf\u{E9} \"au\" lait\n"), clock: clock(3)),
+          .stores: SyncField(.idSet([Self.member, Self.entry]), clock: clock(3)),
+          .photo: SyncField(.null, clock: clock(3)),
+          .deleted: SyncField(.bool(false), clock: clock(4, 2, memberB)),
+        ]
+      ),
+      SyncRecord(
+        type: .store,
+        id: Self.entry,
+        fields: [
+          .latitude: SyncField(.number(37.774_929_5), clock: clock(3)),
+          .longitude: SyncField(.number(-122), clock: clock(3)),
+        ]
+      ),
+      SyncRecord(
+        type: .purchase,
+        id: Self.entry,
+        fields: [
+          .itemID: SyncField(.id(Self.member), clock: .zero(member: Self.member)),
+          .boughtAt: SyncField(.integer(1_765_931_234_567), clock: .zero(member: Self.member)),
+        ]
+      ),
+    ]
+    for record in records {
+      let text = try json(WireRecord(record))
+      #expect(try SyncRecord(pulled: decode(WireRecord.self, text)) == record)
+    }
   }
 
   @Test func readsEachKindOfJSONValue() throws {

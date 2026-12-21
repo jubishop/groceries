@@ -7,7 +7,7 @@ import Testing
 
 struct RecordColumnsTests {
   private let clock = SyncClock(time: 1_765_931_234_567, counter: 2, member: otherMember)
-  private let listID = uuid("6C000000-0000-4000-8000-000000000001")
+  private let storeID = uuid("6C000000-0000-4000-8000-000000000001")
   private let storeIDs = [
     uuid("6C000000-0000-4000-8000-000000000002"), uuid("6C000000-0000-4000-8000-000000000003"),
   ]
@@ -20,7 +20,7 @@ struct RecordColumnsTests {
     for field in FieldName.allCases {
       let wire = WireRecord(
         type: type.rawValue,
-        id: RecordID.household.uuidString,
+        id: UUID().uuidString,
         fields: [field.rawValue: WireField(value: .null, clock: clock.description)]
       )
       var known = true
@@ -37,11 +37,11 @@ struct RecordColumnsTests {
     try withHousehold(named: false) { household, _ in
       let item = record(
         .item,
-        RecordID.item(listID: listID, name: "Milk"),
+        RecordID.item(name: "Milk"),
         clock,
         [
-          .listID: .id(listID), .name: .string("Milk"), .sectionID: .null, .stores: .ids(storeIDs),
-          .note: .string("2%"), .photo: .null, .deleted: .bool(false),
+          .name: .string("Milk"), .stores: .ids(storeIDs), .note: .string("2%"), .photo: .null,
+          .formerIDs: .ids([storeID]), .deleted: .bool(false),
         ]
       )
       let entry = record(
@@ -49,37 +49,59 @@ struct RecordColumnsTests {
         item.id,
         clock,
         [
-          .listID: .id(listID), .checked: .bool(true), .addedBy: .id(otherMember),
-          .addedAt: .integer(1_765_931_234_000), .deleted: .bool(false),
+          .checked: .bool(true), .addedBy: .id(otherMember), .addedAt: .integer(1_765_931_234_000),
+          .cartedBy: .id(otherMember), .cartedAt: .integer(1_765_931_234_500),
+          .deleted: .bool(false),
         ]
       )
-      try household.receive(item, entry)
-      #expect(try household.record(.item, item.id) == item)
-      #expect(try household.record(.entry, entry.id) == entry)
+      let store = record(
+        .store,
+        storeID,
+        clock,
+        [
+          .name: .string("Costco"), .address: .string("1 Main St"), .latitude: .null,
+          .longitude: .null, .includesItemsWithoutStores: .bool(true), .deleted: .bool(false),
+        ]
+      )
+      let purchase = record(
+        .purchase,
+        RecordID.purchase(itemID: item.id, boughtBy: otherMember, at: 1_765_931_234_500),
+        .zero(member: otherMember),
+        [
+          .itemID: .id(item.id), .boughtBy: .id(otherMember),
+          .boughtAt: .integer(1_765_931_234_500),
+        ]
+      )
+      try household.receive(item, entry, store, purchase)
+      for saved in [item, entry, store, purchase] {
+        #expect(try household.record(saved.type, saved.id) == saved)
+      }
       // The kinds that may also be null, with values.
       let later = SyncClock(time: clock.time + 1, counter: 0, member: otherMember)
-      let sectionID = uuid("6C000000-0000-4000-8000-000000000004")
       let photo = String(repeating: "a", count: 64)
-      var placed = item
-      placed.merge(
+      var pictured = item
+      pictured.merge([.photo: SyncField(.string(photo), clock: later)])
+      var located = store
+      located.merge(
         [
-          .sectionID: SyncField(.id(sectionID), clock: later),
-          .photo: SyncField(.string(photo), clock: later),
+          .latitude: SyncField(.number(37.774_929_5), clock: later),
+          .longitude: SyncField(.number(-122), clock: later),
         ]
       )
-      try household.receive(placed)
-      #expect(try household.record(.item, item.id) == placed)
+      try household.receive(pictured, located)
+      #expect(try household.record(.item, item.id) == pictured)
+      #expect(try household.record(.store, storeID) == located)
     }
   }
 
   @Test func leaveFieldsNeverWrittenAbsent() throws {
     try withHousehold(named: false) { household, _ in
-      let list = record(.list, listID, clock, [.name: .string("Groceries")])
-      try household.receive(list)
-      let saved = try #require(try household.record(.list, listID))
-      #expect(saved == list)
+      let store = record(.store, storeID, clock, [.name: .string("Costco")])
+      try household.receive(store)
+      let saved = try #require(try household.record(.store, storeID))
+      #expect(saved == store)
       #expect(saved.fields[.deleted] == nil)
-      #expect(saved.value(.sectionOrder) == .ids([]))
+      #expect(saved.value(.latitude) == .null)
     }
   }
 
@@ -87,14 +109,14 @@ struct RecordColumnsTests {
     try withHousehold(named: false) { household, _ in
       let later = SyncClock(time: clock.time + 1, counter: 0, member: otherMember)
       try household.receive(
-        record(.list, listID, later, [.name: .string("Later")]),
-        record(.list, listID, clock, [.name: .string("Earlier"), .deleted: .bool(false)])
+        record(.store, storeID, later, [.name: .string("Later")]),
+        record(.store, storeID, clock, [.name: .string("Earlier"), .deleted: .bool(false)])
       )
-      let list = try #require(try household.record(.list, listID))
-      #expect(list.string(.name) == "Later")
-      #expect(list.fields[.deleted] == SyncField(.bool(false), clock: clock))
+      let store = try #require(try household.record(.store, storeID))
+      #expect(store.string(.name) == "Later")
+      #expect(store.fields[.deleted] == SyncField(.bool(false), clock: clock))
       let unchanged = try household.database.writer.write { db in
-        try RecordColumns.merge(record(.list, listID, clock, [.name: .string("Earlier")]), in: db)
+        try RecordColumns.merge(record(.store, storeID, clock, [.name: .string("Earlier")]), in: db)
       }
       #expect(!unchanged)
     }
@@ -102,8 +124,8 @@ struct RecordColumnsTests {
 
   @Test func refuseAValueOfTheWrongKind() throws {
     try withHousehold(named: false) { household, _ in
-      #expect(throws: RecordColumns.Failure.wrongValue(type: .list, field: .name)) {
-        try household.receive(record(.list, listID, clock, [.name: .bool(true)]))
+      #expect(throws: RecordColumns.Failure.wrongValue(type: .store, field: .name)) {
+        try household.receive(record(.store, storeID, clock, [.name: .bool(true)]))
       }
     }
   }

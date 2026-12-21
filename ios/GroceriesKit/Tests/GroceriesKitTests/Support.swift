@@ -103,13 +103,27 @@ extension Household {
     try read { db in try Household.memberName(db) }
   }
 
-  func lists() throws -> [GroceryList] {
-    try read { db in try Household.lists(db) }
+  func contents() throws -> ListContents {
+    try read { db in try Household.contents(db) }
   }
 
-  func contents(of listID: UUID) throws -> ListContents? {
-    try read { db in try Household.contents(of: listID, in: db) }
+  func history(of id: UUID) throws -> PurchaseHistory? {
+    try read { db in try Household.history(of: id, in: db) }
   }
+
+  func purchases() throws -> [SyncRecord] {
+    try read { db in try RecordColumns.fetchAll(.purchase, in: db) }
+  }
+
+  func member() throws -> UUID {
+    guard let member = try syncState()?.memberID else { throw Household.Failure.unnamed }
+    return member
+  }
+}
+
+// Milliseconds since the Unix epoch, as records hold time.
+func milliseconds(_ date: Date) -> Int {
+  Int((date.timeIntervalSince1970 * 1000).rounded(.down))
 }
 
 func record(

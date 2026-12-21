@@ -5,32 +5,33 @@ final class LaunchTests: XCTestCase {
     continueAfterFailure = false
   }
 
+  // After the name, the app opens straight to the household's one list.
   @MainActor
-  func testAsksForANameAtFirstLaunchOnly() throws {
+  func testAsksForANameAtFirstLaunchOnlyThenOpensTheList() throws {
     let app = XCUIApplication.groceries()
     XCTAssertTrue(app.navigationBars["Welcome to Groceries"].waitForExistence(timeout: 10))
     XCTAssertFalse(app.navigationBars.buttons["Continue"].isEnabled)
     try app.performGroceriesAudit()
     app.enterName("Alex")
-    XCTAssertTrue(app.staticTexts["No Lists"].exists)
+    XCTAssertTrue(app.textFields["Add Item"].exists)
     try app.performGroceriesAudit()
+    app.addItem("Milk")
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
 
     app.terminate()
     let again = XCUIApplication.groceries(fresh: false)
     XCTAssertTrue(again.navigationBars["Groceries"].waitForExistence(timeout: 10))
     XCTAssertFalse(again.textFields["Your Name"].exists)
+    XCTAssertTrue(again.entry("Milk").waitForExistence(timeout: 10))
   }
 
   @MainActor
   func testEntriesShowTheirMembersCurrentName() throws {
     let app = XCUIApplication.groceries()
     app.enterName("Alex")
-    app.createList("Weekly")
-    app.openList("Weekly")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     XCTAssertTrue(app.entry("Milk").text.contains("Added by Alex"))
-    app.goBack()
 
     app.buttons["Settings"].tap()
     let field = app.textFields["Your Name"]
@@ -44,7 +45,6 @@ final class LaunchTests: XCTestCase {
     XCTAssertEqual(app.textFields["Your Name"].text, "Sam")
     app.goBack()
 
-    app.openList("Weekly")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     XCTAssertTrue(app.entry("Milk").text.contains("Added by Sam"))
   }

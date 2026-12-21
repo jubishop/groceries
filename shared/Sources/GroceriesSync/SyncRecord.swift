@@ -2,29 +2,31 @@ import Foundation
 
 public enum RecordType: String, CaseIterable, Hashable, Sendable {
   case member
-  case household
-  case list
-  case section
   case store
-  case storeOrder
   case item
   case entry
+  case purchase
 }
 
 public enum FieldName: String, CaseIterable, Hashable, Sendable {
   case name
-  case listOrder
-  case sectionOrder
   case deleted
-  case listID
-  case storeID
-  case sectionID
+  case address
+  case latitude
+  case longitude
+  case includesItemsWithoutStores
   case stores
   case note
   case photo
+  case formerIDs
   case checked
   case addedBy
   case addedAt
+  case cartedBy
+  case cartedAt
+  case itemID
+  case boughtBy
+  case boughtAt
 }
 
 // A field's value. IDs are UUIDs on the phone and server, and uppercase UUID strings on the wire.
@@ -32,6 +34,7 @@ public enum FieldValue: Hashable, Sendable {
   case null
   case bool(Bool)
   case integer(Int)
+  case number(Double)
   case string(String)
   case id(UUID)
   case ids([UUID])
@@ -86,10 +89,12 @@ public struct SyncRecord: Hashable, Sendable {
 extension FieldName {
   var empty: FieldValue {
     switch self {
-    case .name, .note: .string("")
-    case .listOrder, .sectionOrder, .stores: .ids([])
-    case .deleted, .checked: .bool(false)
-    case .listID, .storeID, .sectionID, .photo, .addedBy, .addedAt: .null
+    case .name, .address, .note: .string("")
+    case .stores, .formerIDs: .ids([])
+    case .deleted, .includesItemsWithoutStores, .checked: .bool(false)
+    case .latitude, .longitude, .photo, .addedBy, .addedAt, .cartedBy, .cartedAt, .itemID,
+      .boughtBy, .boughtAt:
+      .null
     }
   }
 }

@@ -14,7 +14,7 @@ struct RootView: View {
   }
 }
 
-// First launch's name entry, then the household's lists.
+// First launch's name entry, then the household's list.
 private struct PhaseView: View {
   let app: AppModel
 
@@ -38,7 +38,7 @@ private struct FailureView: View {
   var body: some View {
     NavigationStack {
       ContentUnavailableView(
-        "Groceries Couldn't Open Its Lists",
+        "Groceries Couldn't Open Its List",
         systemImage: "exclamationmark.triangle",
         description: Text(reason)
       )
@@ -47,10 +47,9 @@ private struct FailureView: View {
   }
 }
 
-// The screens a navigation stack can show above the lists.
+// The screens a navigation stack can show above the list.
 enum Destination: Hashable {
-  case list(UUID)
-  case rememberedItems(UUID)
+  case rememberedItems
   case item(UUID)
   case settings
 }
@@ -62,15 +61,13 @@ private struct HomeView: View {
 
   var body: some View {
     NavigationStack(path: $path) {
-      ListsView(household: household)
+      ListView(household: household)
         .navigationDestination(for: Destination.self) { destination in
           switch destination {
-          case .list(let id):
-            ListView(household: household, listID: id)
-          case .rememberedItems(let listID):
-            RememberedItemsView(household: household, listID: listID)
+          case .rememberedItems:
+            RememberedItemsView(household: household)
           case .item(let id):
-            ItemEditorView(household: household, itemID: id)
+            ItemDetailsView(household: household, itemID: id)
           case .settings:
             SettingsView(household: household, memberName: memberName)
           }
