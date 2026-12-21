@@ -4,7 +4,8 @@ import GroceriesSync
 
 // How a record type's table holds its records: each field in a value column named for it and a
 // clock column beside it. A null clock means the field was never written. IDs are uppercase UUID
-// strings, booleans are 0 or 1, and arrays of IDs are JSON arrays of them.
+// strings, booleans are 0 or 1, arrays of IDs are JSON arrays of them, and renames are JSON objects
+// from clocks to IDs.
 enum RecordColumns {
   enum Kind {
     case text
@@ -14,6 +15,7 @@ enum RecordColumns {
     case numberOrNull
     case id
     case ids
+    case renames
   }
 
   enum Failure: Error, Equatable {
@@ -37,7 +39,7 @@ enum RecordColumns {
       ]
     case .item:
       [
-        .name: .text, .stores: .ids, .note: .text, .photo: .textOrNull, .renamedTo: .ids,
+        .name: .text, .stores: .ids, .note: .text, .photo: .textOrNull, .renamedTo: .renames,
         .deleted: .bool,
       ]
     case .entry:
@@ -156,6 +158,8 @@ enum RecordColumns {
     case (.ids, .ids(let ids)):
       String(decoding: try JSONEncoder().encode(ids.map(\.uuidString)), as: UTF8.self)
         .databaseValue
+    case (.renames, .renames(let renames)):
+      String(decoding: try JSONEncoder().encode(texts(renames)), as: UTF8.self).databaseValue
     default:
       nil
     }
@@ -185,8 +189,25 @@ enum RecordColumns {
         ids.append(id)
       }
       return .ids(ids)
+    case (.renames, .string(let text)):
+      return renames(try JSONDecoder().decode([String: String].self, from: Data(text.utf8)))
     default:
       return nil
     }
+  }
+
+  private static func texts(_ renames: [SyncClock: UUID]) -> [String: String] {
+    var texts: [String: String] = [:]
+    for (clock, id) in renames { texts[clock.description] = id.uuidString }
+    return texts
+  }
+
+  private static func renames(_ texts: [String: String]) -> FieldValue? {
+    var renames: [SyncClock: UUID] = [:]
+    for (key, text) in texts {
+      guard let clock = SyncClock(key), let id = UUID(uuidString: text) else { return nil }
+      renames[clock] = id
+    }
+    return .renames(renames)
   }
 }

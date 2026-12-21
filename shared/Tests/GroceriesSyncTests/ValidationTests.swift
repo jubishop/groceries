@@ -31,7 +31,8 @@ struct ValidationTests {
       clock(5),
       [
         .name: .string("Milk"), .stores: .idSet([store, otherStore]), .note: .string("2%"),
-        .photo: .string(photo), .renamedTo: .idSet([oatMilk]), .deleted: .bool(false),
+        .photo: .string(photo), .renamedTo: .renames([clock(4): oatMilk, clock(5): milk]),
+        .deleted: .bool(false),
       ]
     ),
     record(.item, milk, clock(5), [.photo: .null]),
@@ -118,6 +119,17 @@ struct ValidationTests {
       ("name", JSONValue.integer(1)), ("name", .null), ("note", .bool(true)),
       ("deleted", .integer(1)),
       ("deleted", .string("true")), ("renamedTo", .string("milk")), ("renamedTo", .null),
+      ("renamedTo", .array([.string(oatMilk.uuidString)])),
+      ("renamedTo", .object([clockText: .string("milk")])),
+      ("renamedTo", .object([clockText: .integer(5)])),
+      ("renamedTo", .object(["5:0": .string(oatMilk.uuidString)])),
+      (
+        "renamedTo",
+        .object([
+          clockText: .string(oatMilk.uuidString),
+          clockText.lowercased(): .string(oatMilk.uuidString),
+        ])
+      ),
       ("stores", .string("")), ("stores", .array([.integer(1)])),
       ("stores", .array([.string("milk")])), ("photo", .string("abc")), ("photo", .bool(false)),
       ("name", .object(["value": .string("Milk")])), ("name", .array([.string("Milk")])),

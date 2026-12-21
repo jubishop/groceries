@@ -372,6 +372,28 @@ struct RenameRaceTests {
     }
   }
 
+  // One phone renames an item while the other, which hasn't seen the rename, buys it under its old
+  // name. The new item counts that purchase until the old name is added again and counts it.
+  @Test func aPurchaseByAPhoneThatMissedTheRenameCountsTowardTheNewName() async throws {
+    try await withMilk { server, ann, ben, milk in
+      let oatMilk = RecordID.item(name: "Oat Milk")
+      ann.time.set(10)
+      #expect(try ann.household.editItem(milk, name: "Oat Milk", note: "") == .saved(oatMilk))
+      ben.time.set(11)
+      try ben.household.setInCart(milk, true)
+      try ben.household.clearCart([milk])
+      try await converge(ann, ben, on: server)
+      let bought = try #require(try ann.remembered(oatMilk)?.lastPurchase)
+      #expect(bought.boughtAt == PhoneTime.start.addingTimeInterval(11))
+
+      ann.time.set(20)
+      try ann.household.add("Milk")
+      try await converge(ann, ben, on: server)
+      #expect(try ben.history(of: milk)?.purchases == [bought])
+      #expect(try ben.history(of: oatMilk)?.purchases == [])
+    }
+  }
+
   // Each phone renames the same item to a different name. Both new items stay, and the later
   // rename's link wins, so only its item counts the old item's purchases.
   @Test func oneItemRenamedToTwoNamesCountsItsPurchasesInTheLater() async throws {

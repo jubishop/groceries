@@ -65,7 +65,7 @@ struct MergeTests {
     #expect(copy.value(.note) == .string(""))
     #expect(copy.value(.address) == .string(""))
     #expect(copy.value(.stores) == .ids([]))
-    #expect(copy.value(.renamedTo) == .ids([]))
+    #expect(copy.value(.renamedTo) == .renames([:]))
     #expect(copy.value(.deleted) == .bool(false))
     #expect(copy.value(.checked) == .bool(false))
     #expect(copy.value(.includesItemsWithoutStores) == .bool(false))
@@ -144,8 +144,12 @@ struct MergeTests {
     case .photo:
       Bool.random(using: &random)
         ? .null : .string(PhotoAddress.of([UInt8.random(in: 0...255, using: &random)]))
-    case .stores, .renamedTo:
+    case .stores:
       .idSet((0..<Int.random(in: 0...2, using: &random)).map { _ in random.uuid() })
+    case .renamedTo:
+      Bool.random(using: &random)
+        ? .renames([:])
+        : .renames([clock(Int.random(in: 0...4, using: &random), 0, memberC): random.uuid()])
     default: .string(String(Int.random(in: 0...999, using: &random)))
     }
   }

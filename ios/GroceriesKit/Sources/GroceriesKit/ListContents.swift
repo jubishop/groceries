@@ -54,7 +54,8 @@ public struct ListContents: Equatable, Sendable {
   public let store: Store?
 }
 
-// Every purchase of an item, newest first: those of its own ID and of the items renamed into it.
+// Every purchase of an item, newest first: those of its own ID, and those that the items renamed
+// into it held when they were renamed.
 public struct PurchaseHistory: Equatable, Sendable {
   public let purchases: [Purchase]
 
@@ -107,8 +108,10 @@ extension Household {
           if shown { onList.append(entry) }
         }
       }
+      let sources = renames.sources(of: item.id)
       let history = history(
-        renames.historyIDs(of: item.id).flatMap { purchases[$0] ?? [] },
+        sources.keys.flatMap { purchases[$0] ?? [] },
+        from: sources,
         names: names
       )
       remembered.append(
@@ -142,16 +145,24 @@ extension Household {
     guard let item = try RecordColumns.fetch(.item, id: id, in: db), !item.deleted else {
       return nil
     }
-    let renames = Renames(try RecordColumns.fetchAll(.item, in: db))
-    let purchases = try RecordColumns.purchases(of: renames.historyIDs(of: item.id), in: db)
-    return history(purchases, names: try memberNames(db))
+    let sources = Renames(try RecordColumns.fetchAll(.item, in: db)).sources(of: item.id)
+    let purchases = try RecordColumns.purchases(of: sources.keys, in: db)
+    return history(purchases, from: sources, names: try memberNames(db))
   }
 
-  // An item's history from the purchases of its history IDs. One move into the cart is one buy, so
-  // purchases with the same member and time count once, though a rename racing Clear cart records
-  // that buy under both the old item and the new.
-  private static func history(_ records: [SyncRecord], names: [UUID: String]) -> PurchaseHistory {
-    let newestFirst = records.sorted { lhs, rhs in
+  // An item's history from the purchases of its sources, leaving out those past each source's
+  // reach. One move into the cart is one buy, so purchases with the same member and time count
+  // once, though a rename racing Clear cart records that buy under both the old item and the new.
+  private static func history(
+    _ records: [SyncRecord],
+    from sources: [UUID: Reach],
+    names: [UUID: String]
+  ) -> PurchaseHistory {
+    let counted = records.filter { record in
+      guard let itemID = record.id(.itemID), let reach = sources[itemID] else { return false }
+      return reach.includes(purchasedAt: record.integer(.boughtAt) ?? 0)
+    }
+    let newestFirst = counted.sorted { lhs, rhs in
       let left = lhs.integer(.boughtAt) ?? 0
       let right = rhs.integer(.boughtAt) ?? 0
       if left != right { return left > right }
@@ -198,28 +209,61 @@ private struct Buy: Hashable {
   let time: Int?
 }
 
-// The links that renames leave, from each item to the items renamed into it, as each old item's
-// `renamedTo` names the items it moved to.
+// How much of an item's purchases a history counts: those up to a rename, or all of them, which
+// ranks above any rename.
+private enum Reach: Comparable {
+  case upTo(SyncClock)
+  case whole
+
+  // A purchase has the time of its move into the cart, whose clock is no earlier than that, so a
+  // phone that had seen the move renames with a clock no earlier either.
+  func includes(purchasedAt time: Int) -> Bool {
+    switch self {
+    case .upTo(let clock): time <= clock.time
+    case .whole: true
+    }
+  }
+}
+
+// The links that renames leave, from each item to the items renamed into it, which each old item's
+// `renamedTo` holds.
 private struct Renames {
-  private var sources: [UUID: [UUID]] = [:]
+  private struct Link {
+    let source: UUID
+    let clock: SyncClock
+    // Whether the source hasn't come back since this rename, as its `deleted` still holds the
+    // rename's write. A phone that missed the rename may still record purchases of the source,
+    // which then count toward the item it moved to.
+    let current: Bool
+  }
+
+  private var links: [UUID: [Link]] = [:]
 
   init(_ items: [SyncRecord]) {
     for item in items {
-      for target in item.ids(.renamedTo) { sources[target, default: []].append(item.id) }
+      for (clock, target) in item.renames(.renamedTo) {
+        let current = item.fields[.deleted] == SyncField(.bool(true), clock: clock)
+        links[target, default: []].append(Link(source: item.id, clock: clock, current: current))
+      }
     }
   }
 
-  // The IDs whose purchases are the item's: its own, and those of every item renamed into it,
-  // directly or through earlier renames.
-  func historyIDs(of id: UUID) -> Set<UUID> {
-    var ids: Set<UUID> = [id]
+  // The items whose purchases count toward an item, and how far each one's do: all of its own, and
+  // for each item renamed into it, directly or through earlier renames, what that item's history
+  // held at the rename. An item reached in more than one way counts by the furthest reach.
+  func sources(of id: UUID) -> [UUID: Reach] {
+    var sources: [UUID: Reach] = [id: .whole]
     var pending = [id]
     while let next = pending.popLast() {
-      for source in sources[next] ?? [] where ids.insert(source).inserted {
-        pending.append(source)
+      guard let reach = sources[next] else { continue }
+      for link in links[next] ?? [] where .upTo(link.clock) < reach {
+        let carried = link.current ? reach : .upTo(link.clock)
+        if let known = sources[link.source], known >= carried { continue }
+        sources[link.source] = carried
+        pending.append(link.source)
       }
     }
-    return ids
+    return sources
   }
 }
 
