@@ -135,9 +135,9 @@ extension Household {
   // Saves a remembered item's name, note, and stores, each only when it is given, so an edit
   // another phone made to one left out stays. A new name that matches the old regardless of case
   // and surrounding whitespace keeps the item; any other moves the item's fields, and its entry
-  // when it has one, to the new name's item, and links the old item to it, so the old item's
-  // purchases count toward it. When that item is already remembered, the move replaces its fields,
-  // so it waits for `merging`.
+  // when it has one, to the new name's item, and links the old item to it with the edit's clock, so
+  // the purchases in the old item's history by then count toward it. When that item is already
+  // remembered, the move replaces its fields, so it waits for `merging`.
   public func editItem(
     _ id: UUID,
     name text: String? = nil,
@@ -177,11 +177,9 @@ extension Household {
           .photo: item.value(.photo), .deleted: .bool(false),
         ]
       )
-      edit.write(
-        .item,
-        id,
-        [.deleted: .bool(true), .renamedTo: .idSet(item.ids(.renamedTo) + [newID])]
-      )
+      var renames = item.renames(.renamedTo)
+      renames[edit.clock] = newID
+      edit.write(.item, id, [.deleted: .bool(true), .renamedTo: .renames(renames)])
       if let entry = try edit.fetch(.entry, id), !entry.deleted {
         edit.write(.entry, id, [.deleted: .bool(true)])
         let movedFields: [FieldName] = [.checked, .addedBy, .addedAt, .cartedBy, .cartedAt]

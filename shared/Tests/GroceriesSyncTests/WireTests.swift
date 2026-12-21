@@ -36,12 +36,18 @@ struct WireTests {
       fields: [
         .stores: SyncField(.ids([Self.member]), clock: clock(7, 1, Self.member)),
         .photo: SyncField(.null, clock: .zero(member: Self.member)),
+        .renamedTo: SyncField(
+          .renames([clock(6, 0, Self.member): Self.entry]),
+          clock: clock(7, 1, Self.member)
+        ),
       ]
     )
     let member = Self.member.uuidString
     #expect(
       try json(WireRecord(record))
         == #"{"fields":{"photo":{"clock":"0:0:\#(member)","value":null},"#
+        + #""renamedTo":{"clock":"7:1:\#(member)","value":"#
+        + #"{"6:0:\#(member)":"3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C"}},"#
         + #""stores":{"clock":"7:1:\#(member)","value":["\#(member)"]}},"#
         + #""id":"3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C","type":"item"}"#
     )
@@ -55,6 +61,10 @@ struct WireTests {
         fields: [
           .name: SyncField(.string("Caf\u{E9} \"au\" lait\n"), clock: clock(3)),
           .stores: SyncField(.idSet([Self.member, Self.entry]), clock: clock(3)),
+          .renamedTo: SyncField(
+            .renames([clock(2, 1): Self.member, clock(3, 0, memberB): Self.entry]),
+            clock: clock(3)
+          ),
           .photo: SyncField(.null, clock: clock(3)),
           .deleted: SyncField(.bool(false), clock: clock(4, 2, memberB)),
         ]

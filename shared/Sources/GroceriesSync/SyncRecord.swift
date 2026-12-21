@@ -30,6 +30,7 @@ public enum FieldName: String, CaseIterable, Hashable, Sendable {
 }
 
 // A field's value. IDs are UUIDs on the phone and server, and uppercase UUID strings on the wire.
+// `renames` are the renames that moved an item, each one's clock with the item it moved to.
 public enum FieldValue: Hashable, Sendable {
   case null
   case bool(Bool)
@@ -38,6 +39,7 @@ public enum FieldValue: Hashable, Sendable {
   case string(String)
   case id(UUID)
   case ids([UUID])
+  case renames([SyncClock: UUID])
 }
 
 // A field's value and the clock of the write that set it.
@@ -79,7 +81,8 @@ public struct SyncRecord: Hashable, Sendable {
     return changed
   }
 
-  // A field's value, or for a field never written, its empty value: "", [], false, or null.
+  // A field's value, or for a field never written, its empty value: "", [], no renames, false, or
+  // null.
   public func value(_ name: FieldName) -> FieldValue {
     guard let field = fields[name] else { return name.empty }
     return field.value
@@ -90,7 +93,8 @@ extension FieldName {
   var empty: FieldValue {
     switch self {
     case .name, .address, .note: .string("")
-    case .stores, .renamedTo: .ids([])
+    case .stores: .ids([])
+    case .renamedTo: .renames([:])
     case .deleted, .includesItemsWithoutStores, .checked: .bool(false)
     case .latitude, .longitude, .photo, .addedBy, .addedAt, .cartedBy, .cartedAt, .itemID,
       .boughtBy, .boughtAt:

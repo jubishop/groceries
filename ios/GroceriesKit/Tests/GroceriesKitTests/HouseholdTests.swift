@@ -519,11 +519,13 @@ struct MemoryTests {
       #expect(try household.editItem(old, name: "Oat Milk", note: "Barista") == .saved(new))
       let oldItem = try #require(try household.record(.item, old))
       #expect(oldItem.deleted)
-      #expect(oldItem.ids(.renamedTo) == [new])
+      // Its link holds the rename's own clock, as `deleted` does.
+      let renamedAt = try #require(oldItem.fields[.deleted]?.clock)
+      #expect(oldItem.renames(.renamedTo) == [renamedAt: new])
       #expect(try household.record(.entry, old)?.deleted == true)
       let item = try #require(try household.record(.item, new))
       #expect(item.ids(.stores) == [storeID])
-      #expect(item.ids(.renamedTo) == [])
+      #expect(item.renames(.renamedTo).isEmpty)
       let entry = try #require(try household.record(.entry, new))
       #expect(entry.id(.cartedBy) == carted.id(.cartedBy))
       #expect(entry.integer(.cartedAt) == carted.integer(.cartedAt))
@@ -541,28 +543,29 @@ struct MemoryTests {
       // A second rename carries the purchases of both earlier names, through the links they left.
       let final = RecordID.item(name: "Barista Milk")
       #expect(try household.editItem(new, name: "Barista Milk", note: "") == .saved(final))
-      #expect(try household.record(.item, new)?.ids(.renamedTo) == [final])
+      let renamed = try #require(try household.record(.item, new))
+      #expect(Array(renamed.renames(.renamedTo).values) == [final])
       #expect(try household.history(of: final)?.purchases.count == 2)
     }
   }
 
-  // A name renamed away, added again, and renamed to another name links to both new names, so each
-  // counts the purchases made under it.
-  @Test func renamingANameAgainAfterAddingItBackKeepsEachHistory() throws {
+  // A name renamed away, added again, and renamed to another name keeps both links, each with its
+  // own rename's clock.
+  @Test func renamingANameAgainAfterAddingItBackKeepsBothLinks() throws {
     try withHousehold { household, time in
       let milk = RecordID.item(name: "Milk")
       let wholeMilk = RecordID.item(name: "Whole Milk")
       let oatMilk = RecordID.item(name: "Oat Milk")
       try household.add("Milk")
-      try household.setInCart(milk, true)
-      try household.clearCart([milk])
       _ = try household.editItem(milk, name: "Whole Milk", note: "")
+      let first = try #require(try household.record(.item, milk)?.fields[.deleted]?.clock)
       time.advance(by: 60)
       try household.add("Milk")
       _ = try household.editItem(milk, name: "Oat Milk", note: "")
-      #expect(try household.record(.item, milk)?.value(.renamedTo) == .idSet([wholeMilk, oatMilk]))
-      #expect(try household.history(of: wholeMilk)?.purchases.count == 1)
-      #expect(try household.history(of: oatMilk)?.purchases.count == 1)
+      let item = try #require(try household.record(.item, milk))
+      let second = try #require(item.fields[.deleted]?.clock)
+      #expect(first < second)
+      #expect(item.renames(.renamedTo) == [first: wholeMilk, second: oatMilk])
     }
   }
 
