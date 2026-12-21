@@ -28,40 +28,53 @@ it before running `direnv allow`; search does not need it.
 Follow the [check schedule](foundation/engineering-policy.md#checks).
 `bin/check --full` runs the foundation checks, then `bin/check-application`,
 which needs Swift and fails on any warning, from the compiler, linker, or
-tools. On a Mac with Xcode, it runs every step; elsewhere, such as in GitHub
-Actions on Linux, only the clip art check and the shared package's and the
-server's tests:
+tools. It starts with the [clip art](#clip-art) set. On a Mac with Xcode, it
+then:
 
-1. The [clip art](#clip-art) set, with `bin/check-clip-art`.
-2. The Swift formatting of `ios/`, `shared/`, `server/`, and `harness/`, with
-   `bin/format-swift --check`.
-3. The [shared sync package](#shared-sync-package)'s tests, then the
-   [sync server](#sync-server)'s, with `swift test`.
-4. A native build of `groceries-server`, from which `bin/smoke-server` serves
-   the API, as CI's `release` job does from the
+1. Builds `groceries-server` natively and serves the API from it with
+   `bin/smoke-server`, as CI's `release` job does from the
    [static binary](#static-linux-binary).
-5. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, then the
-   [two-phone harness](#two-phone-harness)'s, with `swift test`.
-6. A Release build of the app for the Simulator.
-7. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
-   tests, and the UI tests, in an iPhone Simulator that it creates on the
-   newest iOS runtime and deletes afterward. A failed or skipped test, or a
-   run with none passed, fails it.
+2. Runs `bin/check-ios --reuse`, the [Swift checks](#swift-checks).
 
-Each step has a time limit, and a run in one checkout waits for another
-there to finish. A run first deletes the Simulators that ended runs left
-behind. Logs and result bundles from the last run are in `build/check/`.
+Elsewhere, such as in GitHub Actions on Linux, it instead runs the
+[shared sync package](#shared-sync-package)'s and the
+[sync server](#sync-server)'s tests with `swift test`. Logs of its own steps
+are in `build/check/`.
+
 Hosted CI's `repository` job runs `bin/check --full` in the `swift:latest`
 container, so it checks neither formatting, since Xcode's `swift-format` is
 the reference, nor the app. Its `release` job builds the server's
 [static binary](#static-linux-binary), runs `bin/smoke-server` on it, and
 packages it for [deployment](#deployment), and its `check` job passes only
 when both pass.
-Run `bin/check --full` on a Mac before pushing a change to `server/`, `ios/`,
-`shared/`, `harness/`, `.swift-format`, or `bin/format-swift`. The `ios-app`
-bundle's `bin/check-ios` replaces these checks when
-[jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
-adopts it.
+
+### Swift checks
+
+`bin/check-ios`, from the [`ios-app` bundle](ios-app/README.md), checks every
+Swift part of Groceries under the settings in `.project-starter.json`:
+
+1. The Swift formatting of `ios/`, `shared/`, `server/`, and `harness/`.
+2. The tests of the shared package, the server,
+   [GroceriesKit](ios-app.md#layout), and the
+   [two-phone harness](#two-phone-harness), with `swift test`.
+3. A Release build of the app for the Simulator.
+4. The `Groceries` test plan, which runs GroceriesKit's tests again on iOS,
+   the hosted tests, and the UI tests, in an iPhone Simulator that it creates
+   and deletes afterward.
+
+A pass is recorded for the committed files under those four folders, except
+Markdown, and lasts seven days. `bin/check-ios --reuse` skips a check that has
+passed, and `bin/pre-push-application` refuses a push from a Mac that changes
+those files without a recorded pass, so run `bin/check --full` or
+`bin/check-ios` first. Evidence from the last three runs is in
+`.build/xcode/check/`.
+
+Two such checks at once run on this Mac, across every repository that uses the
+bundle. The Git config value `groceries.testHost` names a second Mac to run
+them on, in its `groceries` lane; set it once in a clone, with
+`git config groceries.testHost mac-mini`, and every worktree shares it. Until
+[jubishop/home-infra#257](https://github.com/jubishop/home-infra/issues/257)
+adds that lane, each check says so and runs here.
 
 ## Clip art
 
@@ -168,14 +181,45 @@ package, and the server need:
   `swift-tools-version: 6.4`. On a Mac it comes with **Xcode 27** or later on
   macOS 27, and CI's `swift:latest` container has the newest release.
 - **iOS 27:** `IPHONEOS_DEPLOYMENT_TARGET` in `ios/Config/Base.xcconfig` and
-  the package's platforms. `bin/check-application` requires an iOS 27 or
-  later Simulator runtime.
+  the package's platforms. The checks need an iOS 27 or later Simulator
+  runtime.
 - **GRDB 7.12.1** or later: `ios/GroceriesKit/Package.swift`, with the
   resolved version in `ios/GroceriesKit/Package.resolved`.
 - **Hummingbird 2.29.0** and **SQLiteNIO 1.13.3** or later:
   `server/Package.swift`, with the resolved versions in
   `server/Package.resolved`. The server's static binary uses the Static Linux
   SDK of the toolchain's own release.
+
+## Releasing the app
+
+`bin/testflight`, from the [`ios-app` bundle](ios-app/README.md#releases),
+releases the app to the "Groceries team" TestFlight group from a clean
+checkout of `origin/main`. It checks the commit with `bin/check-ios --reuse`,
+archives the Release app with the next build number, uploads its debug files to
+Sentry and the build to App Store Connect, tags the commit
+`ios-v<version>b<build>`, creates its GitHub release, and waits until the group
+can install the build. Its `--help` gives every step and what it needs.
+
+- **Notes:** `--notes "<text>"` gives What to Test. Without it, `llm` drafts
+  the notes from the changes since the build the group has, so the first build
+  needs it.
+- **Retrying:** running it again on the same commit resumes a release that
+  already uploaded its build, and `--distribute-only` retries what follows the
+  upload once `main` has moved on.
+- **App key:** it reads `GROCERIES_APP_KEY` from
+  `~/.config/groceries/build.env`; see the [app key](ios-app.md#app-key).
+- **Archive log:** never print the start of a release's `archive.log`, where
+  `xcodebuild` lists the key, until
+  [jubishop/project-starter#154](https://github.com/jubishop/project-starter/issues/154)
+  keeps it out.
+- **Version:** `bin/version` prints or changes the marketing version. A
+  TestFlight version has three parts, such as 1.0.1.
+- **Testers:** `--testers` lists the group, with names and email addresses,
+  which stay out of the repository, issues, and logs. A new tester must be an
+  App Store Connect user, since the group is internal. Distributing a build
+  doesn't invite a tester listed as `NOT_INVITED`; `--add-tester <email>` does.
+- **Database:** a shipped build freezes the migrations it ran, as the
+  [app's rules](../ios/AGENTS.md#project) say.
 
 ## Deployment
 

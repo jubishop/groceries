@@ -16,13 +16,34 @@ reports to the `groceries-ios` and `groceries-server` projects that
   server's build, which `bin/build-server` writes to `REVISION` beside the
   binary, ending in `-dirty` when the checkout had uncommitted changes;
   without that file, events carry no release.
-- **`groceries-ios`:** the app reports nothing until
-  [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
-  starts [AppTelemetry](../Packages/AppTelemetry/README.md#decisions) in
-  Release builds. Its events then carry their build's commit in the
+- **`groceries-ios`:** an event carries its build's full commit SHA in the
   `git-commit-hash` tag, with the release
-  `com.artisanalsoftware.Groceries@<version>+<build>`. Debug builds and the
+  `com.artisanalsoftware.Groceries@<version>+<build>`, whose commit
+  `bin/testflight` tags `ios-v<version>b<build>`. Debug builds and the
   Simulator never report.
+
+## App reports
+
+The app reports through
+[AppTelemetry](../Packages/AppTelemetry/README.md#decisions), as the
+[iPhone app guide](ios-app.md#sentry-and-feedback) describes. Beside crashes,
+fatal hangs, and MetricKit's diagnostics, it sends these errors itself, each
+with no stack trace, the exception's type and value naming what happened, and
+one Sentry issue for each type and value:
+
+| Type | Value |
+| --- | --- |
+| `LaunchFailure` | The domain and code of the error that kept the database from opening |
+| `SyncRejected` | The type of the record the server rejected in a push, and its reason |
+| `SyncRefused` | The status and code of a 4xx answer that sync can't recover from |
+| `SyncUnreadable` | The path whose response the app couldn't read |
+| `SyncFailure` | The type of an error on the phone itself, such as its database's |
+
+The app reports each sync problem once a launch, so Sentry's event counts
+understate how often it happened. The user is the member's ID, which the
+server's `member` records and `Groceries-Member` header use too. A sync that
+fails because the phone is offline, or on a timeout or a 5xx, reports nothing
+from the app; look for a 5xx in the server's reports.
 
 ## Server reports
 
