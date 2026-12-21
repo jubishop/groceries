@@ -137,11 +137,16 @@ extension Household {
   // purchases with the same member and time count once, though a rename racing Clear cart records
   // that buy under both the old item and the new.
   private static func history(_ records: [SyncRecord], names: [UUID: String]) -> PurchaseHistory {
+    let newestFirst = records.sorted { lhs, rhs in
+      let left = lhs.integer(.boughtAt) ?? 0
+      let right = rhs.integer(.boughtAt) ?? 0
+      if left != right { return left > right }
+      return lhs.id.uuidString < rhs.id.uuidString
+    }
     var buys = Set<Buy>()
-    let unique = records.sorted { $0.id.uuidString < $1.id.uuidString }
-      .filter { record in
-        buys.insert(Buy(member: record.id(.boughtBy), time: record.integer(.boughtAt))).inserted
-      }
+    let unique = newestFirst.filter { record in
+      buys.insert(Buy(member: record.id(.boughtBy), time: record.integer(.boughtAt))).inserted
+    }
     let purchases = unique.map { record in
       var boughtBy: String?
       if let member = record.id(.boughtBy) { boughtBy = names[member] }
@@ -151,12 +156,7 @@ extension Household {
         boughtAt: date(record.integer(.boughtAt) ?? 0)
       )
     }
-    return PurchaseHistory(
-      purchases: purchases.sorted { lhs, rhs in
-        if lhs.boughtAt != rhs.boughtAt { return lhs.boughtAt > rhs.boughtAt }
-        return lhs.id.uuidString < rhs.id.uuidString
-      }
-    )
+    return PurchaseHistory(purchases: purchases)
   }
 
   private static func memberNames(_ db: Database) throws -> [UUID: String] {
