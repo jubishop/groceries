@@ -30,7 +30,7 @@ struct FeedbackView: View {
       if !model.isAvailable {
         Section {
           Label(
-            "Groceries Dev sends no feedback. Send it from the TestFlight build.",
+            "This build sends no feedback. Send it from the TestFlight build.",
             systemImage: "info.circle"
           )
         }
