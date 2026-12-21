@@ -181,6 +181,7 @@ struct ModelTests {
       model.openDetails()
       let details = try #require(model.details)
       details.name = "Eggs"
+      #expect(details.note == "Dozen")
       details.add()
       // Both were added at once, so they show by name.
       #expect(try household.contents().onList.map(\.note) == ["Dozen", "2%"])
@@ -190,6 +191,28 @@ struct ModelTests {
       edit.note = ""
       edit.add()
       #expect(try household.contents().onList.map(\.note) == ["", "2%"])
+    }
+  }
+
+  // While the note is unedited, it follows the form's name, so the form adds the note it shows.
+  @Test func detailsShowTheNoteTheyAdd() throws {
+    try withHousehold { household, _ in
+      try household.add("Milk", note: "2%")
+      let model = ListModel(household: household)
+      model.draft = "Milk"
+      model.openDetails()
+      let details = try #require(model.details)
+      #expect(details.note == "2%")
+      details.name = "Oat Milk"
+      #expect(details.note == "")
+      details.name = "Milk"
+      #expect(details.note == "2%")
+      details.note = "Skim"
+      details.name = "Oat Milk"
+      #expect(details.note == "Skim")
+      details.add()
+      let added = try household.contents().onList.first { $0.name == "Oat Milk" }
+      #expect(added?.note == "Skim")
     }
   }
 

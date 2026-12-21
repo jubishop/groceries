@@ -89,8 +89,8 @@ seen, whatever its clock says.
   has made or merged, in the same database transaction as its records. A new
   clock takes time `max(now, latest.time)`, with counter `latest.counter + 1`
   when that time equals `latest.time` and 0 otherwise. One user action, such as
-  Clear cart clearing several entries and recording their purchases, stamps
-  all its writes with one clock.
+  Clear cart clearing several entries, stamps all its writes with one clock,
+  except those that take the zero clock below.
 - **Merging:** merging any record raises `latest` to the greatest clock in it.
 - **Zero clock:** `"0:0:<member ID>"` ranks below every real clock. It is used
   only as [Item identity](#item-identity) describes, and for immutable fields,

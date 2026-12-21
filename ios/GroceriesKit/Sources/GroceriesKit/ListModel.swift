@@ -124,16 +124,20 @@ public final class ListModel {
   }
 }
 
-// The details form for adding an item: its name and note. A name the household remembers starts
-// with its note, which the add changes only when the person edits it.
+// The details form for adding an item: its name and note. A name the household remembers shows
+// its note, which the add changes only when the person edits it. Until then the note follows the
+// name, so the form always shows the note the add keeps.
 @MainActor
 @Observable
 public final class AddItemModel: Identifiable {
-  public var name: String
+  public var name: String {
+    didSet { if name != oldValue { followName() } }
+  }
   public var note: String
   public var failure: String?
   private let household: Household
-  private let rememberedNote: String
+  // The note of the item the name names, or "" when the household doesn't remember it.
+  private var rememberedNote: String
   private let onAdd: @MainActor (AddOutcome) -> Void
 
   init(household: Household, name: String, onAdd: @escaping @MainActor (AddOutcome) -> Void) {
@@ -142,13 +146,10 @@ public final class AddItemModel: Identifiable {
     self.onAdd = onAdd
     var rememberedNote = ""
     var failure: String?
-    if !Names.trimmed(name).isEmpty {
-      do {
-        let id = RecordID.item(name: name)
-        rememberedNote = try household.read { db in try Household.item(id, in: db) }?.note ?? ""
-      } catch {
-        failure = error.localizedDescription
-      }
+    do {
+      rememberedNote = try Self.rememberedNote(of: name, in: household)
+    } catch {
+      failure = error.localizedDescription
     }
     self.rememberedNote = rememberedNote
     note = rememberedNote
@@ -166,6 +167,28 @@ public final class AddItemModel: Identifiable {
       onAdd(try household.add(name, note: note == rememberedNote ? nil : note))
     } catch {
       failure = error.localizedDescription
+    }
+  }
+
+  // Reads the new name's remembered note, and shows it while the person hasn't edited the note.
+  private func followName() {
+    do {
+      let remembered = try Self.rememberedNote(of: name, in: household)
+      if note == rememberedNote { note = remembered }
+      rememberedNote = remembered
+    } catch {
+      failure = error.localizedDescription
+    }
+  }
+
+  private static func rememberedNote(of name: String, in household: Household) throws -> String {
+    guard !Names.trimmed(name).isEmpty else { return "" }
+    let id = RecordID.item(name: name)
+    return try household.read { db in
+      guard let item = try RecordColumns.fetch(.item, id: id, in: db), !item.deleted else {
+        return ""
+      }
+      return item.string(.note)
     }
   }
 }
