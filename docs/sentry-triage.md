@@ -14,7 +14,8 @@ reports to the `groceries-ios` and `groceries-server` projects that
 
 - **`groceries-server`:** an event's release is the full commit SHA of the
   server's build, which `bin/build-server` writes to `REVISION` beside the
-  binary; without that file, events carry no release.
+  binary, ending in `-dirty` when the checkout had uncommitted changes;
+  without that file, events carry no release.
 - **`groceries-ios`:** the app reports nothing until
   [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
   starts [AppTelemetry](../Packages/AppTelemetry/README.md#decisions) in
@@ -38,7 +39,8 @@ The server posts its own reports, without a Sentry SDK, as the
   drops a pending count.
 - Every failure also prints one JSON line on standard error, which the
   deployed service's journal keeps; find a report's line there by its
-  `request_id`. Read the host only.
+  `request_id` tag's value, which the line holds as `requestId`. Read the
+  host only.
 
 ## Feedback
 
