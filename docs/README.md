@@ -63,6 +63,11 @@ hand-written pages to bypass failed checks.
   commands.
 - [Clip art](clip-art.md): the item clip art set's decisions, catalog, style
   guide, and tools.
+- [iOS app tooling](ios-app/README.md): Project Starter's `ios-app` bundle,
+  with its Swift checks, release commands, Sentry intake and triage, and
+  AppTelemetry.
+- [Sentry triage](sentry-triage.md): what the Sentry analysis skills need to
+  know about Groceries' releases, server reports, feedback, and privacy.
 - [Project Starter foundation](foundation/README.md): shared engineering
   and knowledge search policy.
 - [Development workflow](development-workflow.md): this project's setup,

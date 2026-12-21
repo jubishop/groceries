@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+"""Release the next App Store version of the iOS app for automatic release after App Review, or show its status.
+
+A release first reports the app commits that the newest build the TestFlight group has lacks, and asks whether to
+release anyway; without a terminal it stops. From a clean origin/main, it moves the version to the next minor
+version, such as 1.0.3 to 1.1, or to --release's, in a commit of the version file alone pushed straight to main once
+the release gate passes. llm drafts the public What's New text from the app changes since the live App Store build,
+which a terminal can use, edit, or decline, and --notes replaces; the app's first version takes none. It archives
+and uploads a fresh build as bin/testflight does, tagging it <tagPrefix><version>b<build> with the notes, then waits
+for processing, replaces an older App Store version still pending, and submits the version for automatic release
+after approval, without a phased release. It records its version, notes, and build in the clone's Git directory, so
+repeating the command resumes the same release, and deleting that record abandons it. --status only reads App Store
+Connect.
+
+Needs ASC_KEY_PATH, ASC_KEY_ID, and ASC_ISSUER_ID for the App Store Connect API key, which every request uses. A
+release that uploads also needs the sentry CLI and gh signed in, llm unless --notes is given, openssl, and Git access
+to push to origin. Processing waits up to two hours; IOS_APP_PROCESSING_TIMEOUT_SECONDS sets another wait in whole
+seconds. Only one release command runs at a time in this clone; bin/testflight holds the same lock.
+"""
+
+import argparse
+from dataclasses import asdict, dataclass
+from datetime import datetime
+from itertools import islice
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _app_store_connect as asc  # noqa: E402
+import _ios_release as rel  # noqa: E402
+
+log = rel.log
+RECEIPT = "ios-app-appstore-release.json"
+STATUSES = ("preparing", "uploading", "uploaded", "submitted")
+RETRY = "Repeat the same bin/appstore command to retry."
+FIRST_NOTES = "• The first App Store release."
+
+
+def arguments():
+    parser = argparse.ArgumentParser(prog="appstore", description=__doc__.strip().split("\n\n")[0],
+                                     epilog="\n\n".join(__doc__.strip().split("\n\n")[1:]),
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--status", action="store_true", help="show App Store and TestFlight status; change nothing")
+    parser.add_argument("--release", metavar="VERSION",
+                        help="release this version instead of the next minor one; it has zero or one dot, such as 2 "
+                             "or 2.1, and must be newer than the current version")
+    parser.add_argument("--notes", metavar="TEXT", help="use TEXT as the public What's New text instead of drafting it")
+    parser.add_argument("--build", metavar="NUMBER",
+                        help="submit this build, already uploaded and tagged for --release's version, instead of "
+                             "changing the version and uploading one")
+    args = parser.parse_args()
+    if args.status and any(value is not None for value in (args.release, args.notes, args.build)):
+        parser.error("--status can't be combined with --release, --notes, or --build")
+    if args.release is not None and not rel.STORE_VERSION.fullmatch(args.release):
+        parser.error("--release must have zero or one dot, such as 2 or 2.1")
+    if args.build is not None and (args.release is None or not re.fullmatch(r"[1-9]\d*", args.build)):
+        parser.error("--build needs --release and a build number, such as 569")
+    return args
+
+
+def when(stamp):
+    try:
+        return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+    except ValueError:
+        return stamp
+
+
+def status():
+    """Report the local version, the App Store versions and reviews, the current version's uploads, and the
+    TestFlight group's builds, reading App Store Connect only."""
+    found = rel.settings(sentry=False)
+    current = rel.read_version(found)
+    client = asc.Client(asc.credentials())
+    app = asc.find_app(client, found.bundle_id)
+    versions = asc.store_versions(client, app)
+    log(f"{app.name} ({found.bundle_id}), local app version {current}")
+    # Apple keeps every version it ever released ready for distribution; the newest is the live one.
+    live = asc.live_versions(versions)[-1:]
+    log("Live App Store version: " + (f"{live[0].version} (build {live[0].build or 'none'})" if live else "none"))
+    for version in versions:
+        if version.state not in asc.FINISHED:
+            log(f"App Store {version.version} (build {version.build or 'none'}): {version.state}; release "
+                f"{version.release}")
+    for review in asc.open_reviews(client, app):
+        log(f"Review submission {review.id}: {review.state}")
+    uploads = list(islice(asc.builds(client, {"filter[app]": app.id, "filter[preReleaseVersion.version]": current,
+                                              "sort": "-uploadedDate", "limit": "10"},
+                                     {"fields[builds]": "version,expired,processingState"}), 10))
+    log(f"Uploaded builds of {current}, newest first:" + ("" if uploads else " none"))
+    for build in uploads:
+        log(f"  {build.number}: {build.processing}{', expired' if build.expired else ''}")
+    group = asc.find_group(client, app, found.group)
+    tested, pending = asc.tested_build(client, app, group)
+    log(f'Testers in "{group.name}" have ' + (tested.label() if tested else "no build in testing") + ".")
+    if pending:
+        line = f'Build {pending.label()} hasn\'t reached "{group.name}": {pending.state(group) or "no state"}'
+        log(line + (f", submitted for review {when(pending.submitted)}." if pending.submitted else "."))
+    return 0
+
+
+@dataclass
+class Receipt:
+    version: str
+    notes: str
+    commit: str
+    build: object
+    status: str
+
+
+def receipt_path():
+    return rel.common_dir() / RECEIPT
+
+
+def load_receipt():
+    path = receipt_path()
+    if not path.exists():
+        return None
+    try:
+        found = Receipt(**json.loads(path.read_text()))
+    except (OSError, ValueError, TypeError) as error:
+        raise asc.Failure(f"Can't read the release receipt {path}: {error}") from None
+    if (found.status not in STATUSES or not all(isinstance(value, str) for value in (found.version, found.notes,
+                                                                                       found.commit))
+            or not (found.build is None or isinstance(found.build, int))):
+        raise asc.Failure(f"The release receipt {path} is invalid.")
+    return found
+
+
+def abandon(receipt):
+    return f"delete {receipt_path()} to abandon App Store {receipt.version}"
+
+
+def save(found):
+    path = receipt_path()
+    with tempfile.NamedTemporaryFile("w", dir=path.parent, prefix=path.name, delete=False) as stream:
+        json.dump(asdict(found), stream)
+    os.replace(stream.name, path)
+
+
+def report_untested(found, tags, client, app, group, end):
+    """Stop, unless the person releasing says otherwise in a terminal, when testers lack app commits."""
+    tested, pending = asc.tested_build(client, app, group)
+    if tested is None:
+        raise asc.Failure(f'No build is in testing for "{group.name}", so testers haven\'t tried this release. Run '
+                          "bin/testflight first.")
+    base = rel.tag_for_build(found, tags, tested.number, f'the newest in testing for "{group.name}"')
+    commits = rel.app_commits(found, f"{base.name}..{end}")
+    if not commits:
+        return
+    lines = [f'==> Testers in "{group.name}" don\'t have {len(commits)} app commit{"s" * (len(commits) != 1)} yet; '
+             f"their newest build is {base.name}."]
+    if pending:
+        lines.append(f"A newer build, {pending.label()}, hasn't reached them: Apple lists it as "
+                     f"{pending.state(group) or 'no state'}.")
+    lines += [rel.git("log", "-1", "--format=%as  %h  %s", commit) for commit in commits]
+    log("\n".join(lines))
+    answer = rel.ask("Release to the App Store anyway? [y/N] ")
+    if answer is None:
+        raise asc.Failure("Stopped before releasing app changes testers don't have. Run bin/testflight first, or run "
+                          "bin/appstore in a terminal and answer y.")
+    if answer.strip().lower() not in ("y", "yes"):
+        raise asc.Failure("Stopped before releasing app changes testers don't have. Run bin/testflight first.")
+
+
+def start(found, args, client, app, group, tags):
+    """Choose a new release's version and notes, check that App Store Connect can take it, and return its receipt."""
+    current = rel.read_version(found)
+    version = args.release or rel.next_minor(current)
+    end = "HEAD"
+    if args.build:
+        end = f"{found.tag_prefix}{version}b{args.build}"
+        if not any(tag.name == end for tag in tags):
+            raise asc.Failure(f"No tag {end} for build {args.build}. Fetch the tags with git fetch --tags, then "
+                              "retry.")
+    elif rel.version_key(version) <= rel.version_key(current):
+        raise asc.Failure(f"The release version must be newer than the current version, {current}.")
+    report_untested(found, tags, client, app, group, end)
+    log(f"==> Checking that App Store {version} can be submitted")
+    plan = asc.plan_submission(client, app, version, args.build)
+    notes = args.notes
+    if notes is None and plan and plan.first:
+        # Only the tag and its GitHub release hold this; Apple takes no What's New text for a first version.
+        notes = FIRST_NOTES
+    elif notes is None:
+        live = asc.live_versions(asc.store_versions(client, app))
+        if not live or not live[-1].build.isdigit():
+            raise asc.Failure("No live App Store version with a build gives the notes a starting point. Pass --notes.")
+        base = rel.tag_for_build(found, tags, int(live[-1].build), "the live App Store build")
+        notes = rel.draft_notes(found, "appstore", app.name, base.name, end)
+    head = rel.git("rev-parse", "HEAD")
+    if args.build:
+        return Receipt(version, notes, head, int(args.build), "uploaded")
+    return Receipt(version, notes, head, None, "preparing")
+
+
+def resume(found, args, receipt, head):
+    """Return the receipt to resume, failing when the command or checkout differs from what it records, or None
+    to start a new release."""
+    if receipt is None:
+        return None
+    matches = receipt.version == args.release or (args.release is None and (
+        receipt.status != "submitted" or (head == receipt.commit and args.notes in (None, receipt.notes))))
+    if not matches:
+        if receipt.status != "submitted":
+            raise asc.Failure(f"App Store {receipt.version} is unfinished. Repeat bin/appstore without --release, "
+                              f"with its original --notes if any, to finish it first, or {abandon(receipt)}.")
+        return None
+    if args.notes is not None and args.notes != receipt.notes:
+        raise asc.Failure("Retry this release with its original --notes.")
+    if args.build is not None and int(args.build) != receipt.build:
+        raise asc.Failure("Retry this release with its original build; the selected build can't change.")
+    # A version change goes on top of origin/main, so once main moves past the commit it started from, only a fresh
+    # release, which checks the new commits against what testers have, can go on.
+    if receipt.status == "preparing" and rel.git("rev-parse", f"origin/{rel.BRANCH}") != receipt.commit:
+        raise asc.Failure(f"origin/{rel.BRANCH} moved before App Store {receipt.version}'s version change was pushed, "
+                          f"so the release can't resume; {abandon(receipt)}, then run bin/appstore again.")
+    if receipt.build is None and head != receipt.commit and not (
+            receipt.status == "preparing" and rel.pending_version_commit(found)
+            and rel.git("rev-parse", "HEAD^") == receipt.commit and rel.read_version(found) == receipt.version):
+        raise asc.Failure("The checkout changed before the upload finished. Return to the release's commit, "
+                          f"{receipt.commit[:12]}, to retry, or {abandon(receipt)}.")
+    log(f"==> Resuming App Store {receipt.version}, {receipt.status}")
+    return receipt
+
+
+def upload(found, credentials, receipt, tags):
+    """Archive, upload, and tag a fresh build of the version commit, or finish one already uploaded, and return its
+    tag."""
+    head = rel.git("rev-parse", "HEAD")
+    if head != receipt.commit:
+        raise asc.Failure(f"The checkout is not at the release's commit, {receipt.commit[:12]}. Return to it to "
+                          "retry.")
+    at_head = [tag for tag in rel.release_tags(found, rel.git("tag", "--points-at", "HEAD").split())
+               if tag.version == receipt.version]
+    tag = at_head[-1] if at_head else rel.resume_upload(found, tags, head)
+    if tag is None:
+        build = rel.next_build(tags)
+        tag = rel.Tag(f"{found.tag_prefix}{receipt.version}b{build}", receipt.version, build)
+        log(f"==> Building App Store {receipt.version} ({build}) from {head[:12]} as {tag.name}")
+        rel.run_gate(found)
+        rel.archive_and_upload(found, credentials, tag, head, receipt.notes)
+        rel.tag_upload(tag, head, receipt.notes)
+    tags = sorted({*tags, tag}, key=lambda each: each.build)
+    rel.list_commits(found, tag, tags, RETRY)
+    rel.publish(tag)
+    return tag
+
+
+def release(args):
+    found = rel.settings()
+    waiting = rel.waiting()
+    credentials = asc.credentials()
+    with rel.release_lock(f"bin/appstore in {rel.ROOT}"):
+        rel.require_clean()
+        rel.fetch()
+        client = asc.Client(credentials)
+        app = asc.find_app(client, found.bundle_id)
+        group = asc.find_group(client, app, found.group)
+        tags = rel.release_tags(found)
+        head = rel.git("rev-parse", "HEAD")
+        receipt = resume(found, args, load_receipt(), head)
+        if receipt and receipt.status == "submitted":
+            log(f"==> App Store {receipt.version} ({receipt.build}) was submitted; confirming it")
+        if receipt is None:
+            # A version change another command left unpushed isn't this release's, which would push it as its own.
+            if not args.build and rel.require_main(found):
+                pending = rel.read_version(found)
+                raise asc.Failure(f"The change to {pending} is still to be pushed; run bin/version {pending} first.")
+            receipt = start(found, args, client, app, group, tags)
+            save(receipt)
+        if receipt.build is None:
+            rel.require_github()
+            rel.require_sentry()
+            rel.check_secrets(found)
+        if receipt.status == "preparing":
+            if rel.require_main(found):
+                rel.push_version(found)
+            else:
+                rel.change_version(found, receipt.version, f"bin/appstore moved to App Store version "
+                                                           f"{receipt.version}.")
+            receipt.commit, receipt.status = rel.git("rev-parse", "HEAD"), "uploading"
+            save(receipt)
+        if receipt.build is None:
+            tag = upload(found, credentials, receipt, tags)
+            receipt.build, receipt.status = tag.build, "uploaded"
+            save(receipt)
+        try:
+            build = asc.processed_build(client, app, receipt.version, receipt.build, waiting, retry="bin/appstore")
+        except asc.Failure as error:
+            # A build Apple rejected never finishes processing, so only abandoning the release ends its retries.
+            raise asc.Failure(f"{error} If App Store Connect rejected the build, {abandon(receipt)}.") from None
+        audience = build["attributes"].get("buildAudienceType")
+        if audience != "APP_STORE_ELIGIBLE":
+            raise asc.Failure(f"Build {receipt.build} isn't App Store eligible: {audience or 'unknown audience'}; "
+                              f"{abandon(receipt)}.")
+        state = asc.submit_version(client, app, receipt.version, build, receipt.notes, waiting)
+        receipt.status = "submitted"
+        save(receipt)
+    log(f"==> App Store {receipt.version} ({receipt.build}) is {state}; it releases automatically after approval.")
+    return 0
+
+
+def main():
+    args = arguments()
+    os.chdir(rel.ROOT)
+    return status() if args.status else release(args)
+
+
+if __name__ == "__main__":
+    rel.run(main)

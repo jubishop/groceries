@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Usage: bin/snissue [--list | ISSUE]
+
+Analyze an unresolved Sentry error issue from the projects that .project-starter.json's bundles.ios-app lists, with
+the analyze-sentry-issue skill in Claude Code, started in this checkout's root. ISSUE is a Sentry issue URL, a short
+ID, or a numeric issue ID. Without one, it lists the error issues with activity in the last 90 days, newest first,
+each with its GitHub tracking issue's state, and lets you pick one, with fzf when it is installed. --list prints that
+list instead, with full issue references and no colors, for an agent to show.
+"""
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _sentry import run, triage  # noqa: E402
+
+if __name__ == "__main__":
+    run(lambda: triage("issue", __doc__, sys.argv[1:]))
