@@ -1,0 +1,525 @@
+#!/usr/bin/python3 -I
+"""Run one of a vps-service app's backup jobs, or its failure alert, as the unit the kit generated for it.
+
+Usage: python3 -I /usr/local/lib/SERVICE-deploy/host-job backup | restore-check | backup-age | backup-size | alert UNIT
+
+When the settings enable backups, deployment installs SERVICE-JOB.service and SERVICE-JOB.timer for each job, and the
+template SERVICE-alert@.service that every unit's OnFailure= starts. Each runs this as the backup user, in the app's
+sandbox, with /etc/SERVICE/backup.env:
+
+    backup         Copy the database to a consistent snapshot, SQLite's through its online backup API and PostgreSQL's
+                   with pg_dump, back it up with the app's data files to the R2 bucket with restic, and keep seven
+                   daily and four weekly snapshots.
+    restore-check  Check the newest backup's age, read every byte of the repository, and restore the newest database
+                   snapshot into a scratch copy, which must pass SQLite's integrity check or pg_restore, and the
+                   settings' verifyQuery.
+    backup-age     Fail when the newest backup is more than 30 hours old.
+    backup-size    Measure the bucket, and email one warning while it stays above the settings' warnAbove.
+    alert UNIT     Email the owner when the app's UNIT failed and systemd stopped retrying it.
+
+A storage step that fails runs again after a minute, so a brief outage, such as R2 answering 502 Bad Gateway, sends no
+alert. Output never holds a credential or the app's data, since the journal keeps it. See
+docs/vps-service/README.md#backups.
+"""
+import contextlib
+import datetime
+import fcntl
+import hashlib
+import hmac
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+import xml.etree.ElementTree as ET
+
+HERE = Path(__file__).resolve()
+# The kit's digest covers every file in its directory, so importing its module must write no bytecode there.
+sys.dont_write_bytecode = True
+sys.path.append(str(HERE.parent))
+import _vps_kit as kit  # noqa: E402
+
+USAGE = 'Usage: host-job backup | restore-check | backup-age | backup-size | alert UNIT'
+RETRY_SECONDS = 60
+MAX_AGE_HOURS = 30
+RETENTION = ('--keep-daily', '7', '--keep-weekly', '4')
+# The database snapshot's name in the backup directory, which every backup records at the same path.
+SNAPSHOT = {'sqlite': 'database.sqlite3', 'postgresql': 'database.dump'}
+# restic writes Go RFC 3339 times, which can carry nanoseconds.
+TIME = re.compile(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?(Z|[+-]\d\d:\d\d)')
+RESEND = 'https://api.resend.com/emails'
+# Resend replies that a retry cannot change.
+REJECTIONS = (400, 401, 403, 404, 422)
+# Leave room for request duration and clock differences within Resend's 24-hour idempotency window.
+WARNING_RETRY_SECONDS = 23 * 3600
+# Each job's alert subject and summary.
+ALERTS = {
+    'backup': ('daily backup failed', 'The daily encrypted backup failed. Deployments run this backup first and '
+               'fail until it succeeds.'),
+    'restore-check': ('weekly restore check failed', 'The weekly restore check failed. The newest backup may be over '
+                      f'{MAX_AGE_HOURS} hours old, unreadable, or unable to restore.'),
+    'backup-age': (f'no backup in the last {MAX_AGE_HOURS} hours', 'The daily stale-backup check found no backup '
+                   f'from the last {MAX_AGE_HOURS} hours, or could not read the backup snapshots. Backups may have '
+                   'stopped running.'),
+    'backup-size': ('backup storage check failed', 'The backup storage check could not measure the backup bucket, '
+                    'save its state, or email its warning. Backups and deployments are unaffected, and it runs again '
+                    'within six hours. If its log says to reconcile, follow the backup storage steps before rerunning '
+                    'it.'),
+}
+
+
+def setting(name):
+    value = os.environ.get(name, '').strip()
+    if not value:
+        raise ValueError(f'Missing {name} in the backup settings, /etc/SERVICE/backup.env.')
+    return value
+
+
+def retried(step, what):
+    """Run a storage step, and once more after a minute when it fails."""
+    try:
+        return step()
+    except subprocess.SubprocessError:
+        print(f'{what} failed; retrying in {RETRY_SECONDS} seconds.', file=sys.stderr, flush=True)
+        time.sleep(RETRY_SECONDS)
+        return step()
+
+
+def snapshot_time(snapshot):
+    value = snapshot.get('time') if isinstance(snapshot, dict) else None
+    match = TIME.fullmatch(value) if isinstance(value, str) else None
+    if not match:
+        raise ValueError('restic listed a snapshot without a valid time.')
+    seconds, fraction, zone = match.groups()
+    moment = datetime.datetime.fromisoformat(seconds + ('+00:00' if zone == 'Z' else zone))
+    return moment.timestamp() + float('0.' + (fraction or '0'))
+
+
+def bucket_url(repository):
+    """Return the R2 bucket's URL from RESTIC_REPOSITORY, s3:https://ACCOUNT.r2.cloudflarestorage.com/BUCKET."""
+    url = urllib.parse.urlsplit(repository[3:] if repository.startswith('s3:https://') else '')
+    bucket = url.path.strip('/').split('/')[0]
+    if (not url.hostname or not url.hostname.endswith('.r2.cloudflarestorage.com') or url.username or url.password
+            or url.port or url.query or url.fragment or not bucket):
+        raise ValueError('RESTIC_REPOSITORY must be an R2 bucket, s3:https://ACCOUNT.r2.cloudflarestorage.com/BUCKET.')
+    return urllib.parse.urlunsplit(('https', url.hostname, '/' + bucket, '', ''))
+
+
+def list_bucket(url, access, secret):
+    """Return the bucket's total bytes and object count, listed with S3's ListObjectsV2 and a SigV4 signature."""
+    total, count, token, seen = 0, 0, None, set()
+    parsed = urllib.parse.urlsplit(url)
+    while True:
+        parameters = {'list-type': '2', 'max-keys': '1000', **({'continuation-token': token} if token else {})}
+        query = urllib.parse.urlencode(sorted(parameters.items()), quote_via=urllib.parse.quote)
+        stamp = datetime.datetime.fromtimestamp(time.time(), datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+        day, digest = stamp[:8], hashlib.sha256(b'').hexdigest()
+        headers = {'host': parsed.netloc, 'x-amz-content-sha256': digest, 'x-amz-date': stamp}
+        signed = ';'.join(headers)
+        canonical = '\n'.join(('GET', parsed.path, query, ''.join(f'{key}:{value}\n' for key, value in headers.items()),
+                               signed, digest))
+        scope = f'{day}/auto/s3/aws4_request'
+        to_sign = '\n'.join(('AWS4-HMAC-SHA256', stamp, scope, hashlib.sha256(canonical.encode()).hexdigest()))
+        key = ('AWS4' + secret).encode()
+        for part in (day, 'auto', 's3', 'aws4_request'):
+            key = hmac.new(key, part.encode(), hashlib.sha256).digest()
+        signature = hmac.new(key, to_sign.encode(), hashlib.sha256).hexdigest()
+        headers['Authorization'] = (f'AWS4-HMAC-SHA256 Credential={access}/{scope}, SignedHeaders={signed}, '
+                                    f'Signature={signature}')
+        with urllib.request.urlopen(urllib.request.Request(url + '?' + query, headers=headers), timeout=30) as reply:
+            root = ET.fromstring(reply.read())
+        if root.tag.split('}')[-1] != 'ListBucketResult':
+            raise ValueError('R2 answered the bucket listing with something other than a listing.')
+        for item in root.findall('{*}Contents'):
+            size = int(item.findtext('{*}Size', '-1'))
+            if size < 0:
+                raise ValueError('R2 listed an object without a size.')
+            total, count = total + size, count + 1
+        truncated = root.findtext('{*}IsTruncated')
+        if truncated == 'false':
+            return total, count
+        token = root.findtext('{*}NextContinuationToken')
+        if truncated != 'true' or not token or token in seen:
+            raise ValueError('R2 answered the bucket listing with an invalid continuation.')
+        seen.add(token)
+
+
+def deliver(message, api_key, key, agent, what, before_attempt=None, on_http_error=None):
+    """Email message through Resend in up to three attempts and return its email ID.
+
+    Every attempt sends the idempotency key, so a lost response cannot send twice. before_attempt() runs ahead of each
+    attempt, and on_http_error(status) after each HTTP error reply, so the size warning can keep its retry state.
+    """
+    for attempt in range(3):
+        if before_attempt:
+            before_attempt()
+        request = urllib.request.Request(RESEND, data=json.dumps(message).encode(), method='POST', headers={
+            'Authorization': 'Bearer ' + api_key, 'Content-Type': 'application/json', 'User-Agent': agent,
+            'Idempotency-Key': key})
+        try:
+            with urllib.request.urlopen(request, timeout=30) as response:
+                receipt = json.load(response)
+            if not isinstance(receipt, dict) or not isinstance(receipt.get('id'), str) or not receipt['id']:
+                raise ValueError('Resend accepted no email ID.')
+            return receipt['id']
+        except urllib.error.HTTPError as error:
+            error.close()
+            if on_http_error:
+                on_http_error(error.code)
+            if attempt == 2 or error.code in REJECTIONS:
+                raise ValueError(f'Resend rejected {what} (HTTP {error.code}).') from None
+        except (OSError, ValueError):
+            if attempt == 2:
+                raise ValueError(f'Resend did not accept {what} after 3 attempts.') from None
+        time.sleep(2 ** attempt)
+
+
+def load_state(path):
+    try:
+        state = json.loads(path.read_text())
+    except FileNotFoundError:
+        return {}
+    except ValueError:
+        raise ValueError(f'Invalid saved state in {path.name}.') from None
+    if not isinstance(state, dict):
+        raise ValueError(f'Invalid saved state in {path.name}.')
+    return state
+
+
+def save_state(path, state):
+    """Replace the JSON at path atomically, synced so the state survives a crash."""
+    descriptor, temporary = tempfile.mkstemp(prefix=f'.{path.stem}-', dir=path.parent)
+    try:
+        with os.fdopen(descriptor, 'w') as output:
+            json.dump(state, output, indent=2)
+            output.write('\n')
+            output.flush()
+            os.fsync(output.fileno())
+        os.replace(temporary, path)
+        directory = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+class Jobs:
+    def __init__(self, host, settings):
+        self.host, self.settings, self.config = host, settings, settings['backup']
+        self.service, self.name = settings['service'], settings['service'].capitalize()
+        self.engine = 'sqlite' if 'sqlite' in self.config else 'postgresql'
+        self.directory = kit.backup_directory(self.service)
+        # The snapshot's real path, which restic records and the restore check reads back.
+        self.snapshot = f'{self.directory}/{SNAPSHOT[self.engine]}'
+        self.tag = ('--tag', self.service)
+
+    def real(self, path):
+        """Return the host's real path for a path under its root, for a program that reads it."""
+        return '/' + str(Path(path).relative_to(self.host.root))
+
+    def run(self, program, *args, environment, stdout=None, capture=False):
+        """Run a host program by its real path; raise CalledProcessError when it fails."""
+        return subprocess.run([str(self.host.path(program)), *args], env=environment, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE if capture else stdout, text=capture, check=True).stdout
+
+    def restic(self, *args, stdout=None, capture=False):
+        environment = {**os.environ, 'RESTIC_CACHE_DIR': self.directory + '/cache'}
+        return self.run(kit.RESTIC, *args, environment=environment, stdout=stdout, capture=capture)
+
+    def postgresql(self, program, *args, capture=False):
+        database = self.config['postgresql']
+        # The server's own user connects over its socket, as Screenr's backups did; no backup secret reaches it.
+        environment = {**kit.ENVIRONMENT, 'PGHOST': database['socket'], 'PGPORT': str(database['port']),
+                       'PGUSER': database['user']}
+        return self.run(f'/usr/lib/postgresql/{database["version"]}/bin/{program}', *args, environment=environment,
+                        capture=capture)
+
+    # Jobs.
+
+    def backup(self):
+        local = self.host.path(self.snapshot)
+        missing = [path for path in self.config.get('files', []) if not self.host.path(path).exists()]
+        if missing:
+            raise ValueError(f'The data files {", ".join(missing)} do not exist. Have the app create them, or remove '
+                             'them from backup.files.')
+        # An interrupted run can leave its snapshot; this run replaces it.
+        local.unlink(missing_ok=True)
+        try:
+            if self.engine == 'sqlite':
+                self.copy_sqlite(local)
+            else:
+                self.postgresql('pg_dump', '--format=custom', '--no-owner', '--no-acl', f'--file={self.snapshot}',
+                                self.config['postgresql']['database'])
+            paths = (self.snapshot, *self.config.get('files', []))
+            # Wait for another run's repository lock, such as the weekly restore check's, rather than fail a
+            # deployment that started meanwhile.
+            retried(lambda: self.restic('backup', '--retry-lock', '2m', *self.tag, *paths), 'restic backup')
+            # Grouping by tag keeps one retention series when the backed-up paths or the host's name change.
+            retried(lambda: self.restic('forget', '--retry-lock', '2m', *self.tag, '--group-by', 'tags', *RETENTION,
+                                        '--prune'), 'restic forget')
+        finally:
+            local.unlink(missing_ok=True)
+        print(f'Backed up the {self.engine} database' + (' and data files' if self.config.get('files') else '')
+              + ', keeping seven daily and four weekly snapshots.', flush=True)
+        return 0
+
+    def copy_sqlite(self, target):
+        source = self.host.path(self.config['sqlite'])
+        if not source.is_file():
+            raise ValueError(f'The database {self.config["sqlite"]} does not exist.')
+        os.close(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+        with contextlib.closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as live, \
+                contextlib.closing(sqlite3.connect(target)) as copy:
+            # The online backup API copies one consistent state, write-ahead log included, while the app writes.
+            live.backup(copy)
+            # A rollback journal leaves the snapshot one self-contained file.
+            copy.execute('PRAGMA journal_mode=DELETE')
+        # A corrupt database fails here, before retention could replace the last good backups.
+        self.check_sqlite(target)
+
+    def check_sqlite(self, path):
+        """Require SQLite's integrity check, and the settings' verifyQuery, to pass on a copy of the database."""
+        with contextlib.closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as database:
+            problems = [row[0] for row in database.execute('PRAGMA integrity_check')]
+            if problems != ['ok']:
+                raise ValueError('The SQLite integrity check failed: ' + '; '.join(map(str, problems[:3])))
+            if self.config.get('verifyQuery'):
+                self.verify(database.execute(self.config['verifyQuery']).fetchall())
+        print('The database copy passed SQLite\'s integrity check.', flush=True)
+
+    def verify(self, rows):
+        value = rows[0][0] if len(rows) == 1 and len(rows[0]) == 1 else None
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            number = 0
+        if number <= 0 or str(number) != str(value).strip():
+            raise ValueError('backup.verifyQuery did not return one positive number.')
+        print(f'backup.verifyQuery returned {number}.', flush=True)
+
+    def restore_check(self):
+        self.backup_age()
+        # Read every byte, waiting for a backup's repository lock instead of failing.
+        retried(lambda: self.restic('check', '--retry-lock', '3m', '--read-data'), 'restic check')
+        with tempfile.TemporaryDirectory(prefix='restore-check-', dir=self.host.path(self.directory)) as directory:
+            restored = Path(directory) / SNAPSHOT[self.engine]
+
+            def fetch():
+                # Each attempt rewrites the whole file.
+                with restored.open('wb') as output:
+                    self.restic('dump', '--retry-lock', '3m', *self.tag, 'latest', self.snapshot, stdout=output)
+
+            retried(fetch, 'restic dump')
+            if self.engine == 'sqlite':
+                self.check_sqlite(restored)
+            else:
+                self.restore_postgresql(restored)
+        print('Restore check passed: restic read every backup byte, and the newest database snapshot restored.',
+              flush=True)
+        return 0
+
+    def restore_postgresql(self, dump):
+        database = self.config['postgresql']
+        role = database['role']
+        scratch = f'{database["database"]}_restore_check_{os.getpid()}'
+        self.postgresql('createdb', f'--owner={role}', scratch)
+        try:
+            self.postgresql('pg_restore', '--exit-on-error', '--no-owner', '--no-acl', f'--role={role}',
+                            f'--dbname={scratch}', self.real(dump))
+            if self.config.get('verifyQuery'):
+                output = self.postgresql('psql', '--no-psqlrc', '--quiet', '--tuples-only', '--no-align',
+                                         '--set=ON_ERROR_STOP=1', f'--dbname={scratch}', f'--command=SET ROLE "{role}"',
+                                         '--command=' + self.config['verifyQuery'], capture=True)
+                self.verify([line.split('|') for line in output.splitlines() if line.strip()])
+        finally:
+            # A stopped restore's server connection can briefly outlive pg_restore.
+            self.postgresql('dropdb', '--force', scratch)
+        print('The database snapshot restored into a scratch PostgreSQL database.', flush=True)
+
+    def backup_age(self):
+        def snapshots():
+            return self.restic('snapshots', '--no-lock', *self.tag, '--latest', '1', '--json', capture=True)
+
+        listed = json.loads(retried(snapshots, 'restic snapshots'))
+        if not isinstance(listed, list) or not listed:
+            raise ValueError('restic found no backup snapshots.')
+        newest = max(listed, key=snapshot_time)
+        hours = (time.time() - snapshot_time(newest)) / 3600
+        name = str(newest.get('short_id', 'unknown'))
+        if hours > MAX_AGE_HOURS:
+            raise ValueError(f'The newest backup, {name}, is {hours:.1f} hours old, over the {MAX_AGE_HOURS}-hour '
+                             'limit.')
+        print(f'The newest backup, {name}, is {hours:.1f} hours old.', flush=True)
+        return 0
+
+    def backup_size(self):
+        url = bucket_url(setting('RESTIC_REPOSITORY'))
+        access, secret = setting('AWS_ACCESS_KEY_ID'), setting('AWS_SECRET_ACCESS_KEY')
+        api_key, sender, recipient = self.mail()
+        limit = self.config['warnAbove']
+        threshold = kit.size_bytes(limit)
+        directory = self.host.path(self.directory)
+        path = directory / 'size.json'
+        with (directory / 'size.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            state = load_state(path)
+            total, count = list_bucket(url, access, secret)
+            if state.get('bucket') != url:
+                state = {}
+            state.update(bucket=url, bytes=total, objects=count, checked_at=time.time())
+            # Equality neither starts nor clears a warning.
+            if total < threshold:
+                state['warning'] = None
+            elif total > threshold and not state.get('warning'):
+                state['warning'] = {'key': f'{self.service}-backup-size/{uuid.uuid4()}', 'attempted_at': None,
+                                    'sent_at': None, 'message': {
+                    'from': sender, 'to': [recipient], 'subject': f'{self.name} backup storage exceeds {limit}',
+                    'text': (f'{self.name} backups use {total:,} bytes across {count:,} objects after backup '
+                             f'cleanup, over the warnAbove setting of {limit} ({threshold:,} bytes).\n\n'
+                             'Backups continue with seven daily and four weekly snapshots. No further warning is '
+                             'sent until storage falls below the threshold and exceeds it again.\n\n'
+                             'Check Cloudflare R2 storage and account usage. This measures the dedicated backup '
+                             'bucket, not other buckets or incomplete uploads. It is not an account spending cap.')}}
+            save_state(path, state)
+            print(f'Backup storage: {total} bytes in {count} objects; warning above {threshold} bytes.', flush=True)
+            if state.get('warning'):
+                self.send_warning(path, state, api_key)
+        return 0
+
+    def send_warning(self, path, state, api_key):
+        warning = state['warning']
+        if warning['sent_at'] is not None:
+            return
+        # Whether the current attempt is the warning's first, with no earlier request whose response may be lost.
+        first = False
+
+        def before_attempt():
+            nonlocal first
+            now, previous = time.time(), warning['attempted_at']
+            if previous is not None and not 0 <= now - previous < WARNING_RETRY_SECONDS:
+                raise ValueError('Email delivery is uncertain; reconcile size.json with Resend before retrying, as '
+                                 'docs/vps-service/README.md#backup-storage describes.')
+            first = previous is None
+            if first:
+                warning['attempted_at'] = now
+                save_state(path, state)
+
+        def on_http_error(status):
+            # A definite rejection of the first attempt permits a later retry; it can't resolve an earlier request
+            # whose response was lost.
+            if status in REJECTIONS + (429,) and first:
+                warning['attempted_at'] = None
+                save_state(path, state)
+
+        email = deliver(warning['message'], api_key, warning['key'], f'{self.name}-backup-monitor/1',
+                        'the backup storage warning', before_attempt, on_http_error)
+        warning.update(sent_at=time.time(), email_id=email)
+        save_state(path, state)
+        print('Backup storage warning accepted by Resend.', flush=True)
+
+    # Failure alerts.
+
+    def mail(self):
+        return setting('RESEND_API_KEY'), setting('EMAIL_FROM'), setting('BACKUP_ALERT_TO')
+
+    def alert(self, unit):
+        if not re.fullmatch(re.escape(self.service) + r'-[a-z0-9-]+\.service', unit):
+            raise ValueError(f'Refusing to alert for {unit!r}, which is not one of {self.service}\'s units.')
+        api_key, sender, recipient = self.mail()
+        output = subprocess.run([str(self.host.path(kit.SYSTEMCTL)), 'show', unit,
+                                 '--property=ActiveState,SubState,Result,NRestarts,LogNamespace'],
+                                env=kit.ENVIRONMENT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True,
+                                timeout=30, check=True).stdout
+        state = dict(line.split('=', 1) for line in output.splitlines() if '=' in line)
+        active, sub = state.get('ActiveState', ''), state.get('SubState', '')
+        # systemd starts OnFailure= units before each automatic restart too; alert only once it stops retrying.
+        if (active, sub) != ('failed', 'failed'):
+            print(f'{unit} is {active or "unknown"} ({sub or "unknown"}); no alert.', flush=True)
+            return 0
+        subject, text = self.compose(unit, state)
+        deliver({'from': sender, 'to': [recipient], 'subject': subject, 'text': text}, api_key,
+                f'{self.service}-failure-alert/{uuid.uuid4()}', f'{self.name}-failure-alert/1', 'the alert')
+        print(f'Failure alert for {unit} accepted by Resend.', flush=True)
+        return 0
+
+    def compose(self, unit, state):
+        details = f'Unit: {unit}\nResult: {state.get("Result") or "unknown"}\n'
+        if state.get('Result') == 'timeout':
+            details += 'It ran past its time limit, so systemd stopped it.\n'
+        name = unit[len(self.service) + 1:-len('.service')]
+        guide = f'https://github.com/{self.settings["repository"]}/blob/main/docs/vps-service/README.md'
+        recovery = f'After fixing the cause, rerun it: systemctl start {unit}'
+        if name in ALERTS:
+            subject, summary = ALERTS[name]
+            summary += f' See {guide}#' + ('backup-storage' if name == 'backup-size' else 'backups')
+        elif kit.app_unit(self.service, unit):
+            subject = f'{name} unit stopped'
+            summary = (f'The {self.service} {name} unit ({unit}) failed, and systemd will not restart it again. '
+                       'Usually it kept failing and reached its restart limit.')
+            details += f'Automatic restarts: {state.get("NRestarts") or "unknown"}\n'
+            recovery = f'After fixing the cause, run: systemctl reset-failed {unit} && systemctl start {unit}'
+        else:
+            subject, summary = f'{unit} failed', f'{unit} failed.'
+        # The app's units log to its journal namespace; '+' adds the main journal's lines, such as systemd's.
+        namespace = state.get('LogNamespace')
+        journal = f'journalctl --namespace=+{namespace}' if namespace else 'journalctl'
+        text = (f'{summary}\n\n{details}Host: {socket.gethostname()}\n\nInspect: {journal} -u {unit} -n 100\n'
+                f'{recovery}\n\nThis alert is sent once each time systemd stops retrying the unit.')
+        return f'{self.name} alert: {subject}', text
+
+
+def describe(error):
+    """Describe a failure with nothing that could hold a credential or the app's data, such as a response body."""
+    if isinstance(error, subprocess.CalledProcessError):
+        return f'{Path(str(error.cmd[0])).name} exited with status {error.returncode}.'
+    if isinstance(error, urllib.error.HTTPError):
+        return f'HTTP {error.code}'
+    if isinstance(error, urllib.error.URLError):
+        return type(error).__name__
+    if isinstance(error, OSError) and error.filename:
+        return f'{type(error).__name__}: {error.filename}'
+    if isinstance(error, (ValueError, sqlite3.Error)) and not isinstance(error, UnicodeError):
+        return str(error)
+    return type(error).__name__
+
+
+def stop(signum, frame):
+    # systemd sends SIGTERM when a run passes its time limit. Exit through the cleanup, which removes plaintext copies.
+    sys.exit(1)
+
+
+def main():
+    signal.signal(signal.SIGTERM, stop)
+    os.umask(0o077)
+    arguments = sys.argv[1:]
+    try:
+        host = kit.Host.from_kit(HERE)
+        settings = host.settings()
+        if not settings['backup']:
+            raise ValueError('The settings enable no backups.')
+        jobs = Jobs(host, settings)
+        if len(arguments) == 1 and arguments[0] in kit.JOBS:
+            return getattr(jobs, arguments[0].replace('-', '_'))()
+        if len(arguments) == 2 and arguments[0] == 'alert':
+            return jobs.alert(arguments[1])
+        raise ValueError(USAGE)
+    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError,
+            ET.ParseError) as error:
+        print(f'host-job {" ".join(arguments[:1])}: {describe(error)}', file=sys.stderr, flush=True)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

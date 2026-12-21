@@ -45,9 +45,10 @@ household, offline-first, with a sync server on the VPS `bishop`. Read the
   [test](ios/AGENTS.md#tests) rules.
 - **Commands:** `bin/build-server` and `bin/smoke-server` build the server's
   static Linux binary and serve the API from it, `bin/check-clip-art` checks
-  the [clip art](docs/clip-art.md) set, and the `ios-app` bundle's
-  `bin/snissue` and `bin/snfeedback` triage Sentry errors and feedback.
-  Record new commands here and in the
+  the [clip art](docs/clip-art.md) set, the `ios-app` bundle's `bin/snissue`
+  and `bin/snfeedback` triage Sentry errors and feedback, and the
+  `vps-service` bundle's `bin/install-deploy-kit` installs its deploy kit on
+  `bishop`. Record new commands here and in the
   [development workflow](docs/development-workflow.md), which describes each
   one.
 - **Mac checks:** hosted CI runs `bin/check --full` on Linux, where

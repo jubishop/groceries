@@ -7,7 +7,7 @@ with Xcode, it checks the Swift formatting of ios/, shared/, server/, and harnes
 the package tests, and after them:
 
 1. Builds the server's groceries-server natively and serves the sync API from it with bin/smoke-server, as CI's
-   server-binary job does from the static Linux binary.
+   release job does from the static Linux binary.
 2. Runs GroceriesKit's tests on the Mac, with swift test.
 3. Runs the two-phone harness's tests in harness/, with swift test.
 4. Makes a Release build of the iPhone app in ios/ for the Simulator.
@@ -221,7 +221,7 @@ def lock_checkout():
 def smoke_server():
     """Build groceries-server natively in the server tests' scratch path, which already holds most of the build, and
     serve the sync API from it with bin/smoke-server, catching a smoke script the server no longer agrees with before
-    CI's server-binary job does."""
+    CI's release job does."""
     package = ["--package-path", "server", "--scratch-path", str(BUILD / "server")]
     run("Server build", ["swift", "build", *package, "--product", "groceries-server"])
     binary = Path(tool("swift", "build", *package, "--show-bin-path").strip()) / "groceries-server"

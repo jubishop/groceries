@@ -4,11 +4,16 @@ import Hummingbird
 import Logging
 import ServiceLifecycle
 
-// Makes the server's application: it opens the database, bringing its schema up to date, and
-// serves the sync API until a graceful shutdown, which closes the database.
+// Makes the server's application: it opens the database, bringing its schema up to date, makes
+// the photos directory, which backups copy even before any photo arrives, and serves the sync API
+// until a graceful shutdown, which closes the database.
 public func buildApplication(
   _ configuration: ServerConfiguration
 ) async throws -> some ApplicationProtocol {
+  try FileManager.default.createDirectory(
+    atPath: configuration.photosDirectory,
+    withIntermediateDirectories: true
+  )
   let store = try await Store.open(path: configuration.databasePath)
   let photos = PhotoStore(
     directory: URL(filePath: configuration.photosDirectory, directoryHint: .isDirectory),
