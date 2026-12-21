@@ -28,7 +28,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[1]
 APP_KEY = "smoke-test-key"
 MEMBER = str(uuid.uuid4()).upper()
-LIST = str(uuid.uuid4()).upper()
+STORE = str(uuid.uuid4()).upper()
 CLIENT = "ios/1.0.0/1"
 
 
@@ -133,14 +133,14 @@ def first_run(server):
     if content != photo:
         raise SmokeFailure("The downloaded photo differs from the upload.")
 
-    records = [{"type": "list", "id": LIST, "fields": {"name": {"value": "Groceries", "clock": clock(2000)}}}]
+    records = [{"type": "store", "id": STORE, "fields": {"name": {"value": "Market", "clock": clock(2000)}}}]
     content, _ = server.expect(200, "POST", "/v1/records", {"records": records})
     if json.loads(content) != {"rejections": []}:
         raise SmokeFailure(f"The push was rejected: {content!r}")
 
     content, headers = server.expect(200, "GET", "/v1/changes")
     page = json.loads(content)
-    if [change["type"] for change in page["changes"]] != ["member", "list"] or page["more"]:
+    if [change["type"] for change in page["changes"]] != ["member", "store"] or page["more"]:
         raise SmokeFailure(f"The pull returned {content!r}")
     server.expect(304, "GET", f"/v1/changes?after={page['cursor']}", extra={"If-None-Match": headers["ETag"]})
     return page["cursor"]
@@ -149,7 +149,7 @@ def first_run(server):
 def second_run(server, cursor):
     server.expect(410, "GET", f"/v1/changes?after={cursor}")
     content, _ = server.expect(200, "GET", "/v1/changes")
-    if [change["type"] for change in json.loads(content)["changes"]] != ["member", "list"]:
+    if [change["type"] for change in json.loads(content)["changes"]] != ["member", "store"]:
         raise SmokeFailure(f"The restarted server's pull returned {content!r}")
 
 
