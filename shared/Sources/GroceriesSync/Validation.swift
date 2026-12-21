@@ -202,7 +202,7 @@ extension RecordType {
         .stores: .mutable(.idSet),
         .note: .mutable(.text(SyncLimits.note)),
         .photo: .mutable(.photo),
-        .formerIDs: .mutable(.idSet),
+        .renamedTo: .mutable(.idSet),
         .deleted: .mutable(.bool),
       ]
     case .entry:

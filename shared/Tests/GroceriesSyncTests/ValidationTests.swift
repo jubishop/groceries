@@ -6,6 +6,7 @@ struct ValidationTests {
   private static let store = uuid("30000000-0000-4000-8000-000000000001")
   private static let otherStore = uuid("30000000-0000-4000-8000-000000000002")
   private static let milk = RecordID.item(name: "Milk")
+  private static let oatMilk = RecordID.item(name: "Oat milk")
   private static let clockText = "5:0:1A000000-0000-4000-8000-000000000000"
   private static let photo = PhotoAddress.of("jpeg".utf8)
   private static let purchase = RecordID.purchase(itemID: milk, boughtBy: memberA, at: 1_765)
@@ -30,7 +31,7 @@ struct ValidationTests {
       clock(5),
       [
         .name: .string("Milk"), .stores: .idSet([store, otherStore]), .note: .string("2%"),
-        .photo: .string(photo), .formerIDs: .idSet([store]), .deleted: .bool(false),
+        .photo: .string(photo), .renamedTo: .idSet([oatMilk]), .deleted: .bool(false),
       ]
     ),
     record(.item, milk, clock(5), [.photo: .null]),
@@ -107,7 +108,7 @@ struct ValidationTests {
     #expect(Self.reason(Self.wire(type, UUID().uuidString, [:])) == .unknownType)
   }
 
-  @Test(arguments: ["colour", "checked", "listID", "sectionID", "Name", ""])
+  @Test(arguments: ["colour", "checked", "listID", "sectionID", "formerIDs", "Name", ""])
   func refusesAnUnknownField(_ field: String) {
     #expect(Self.reason(Self.item([field: .string("x")])) == .unknownField)
   }
@@ -116,7 +117,7 @@ struct ValidationTests {
     arguments: [
       ("name", JSONValue.integer(1)), ("name", .null), ("note", .bool(true)),
       ("deleted", .integer(1)),
-      ("deleted", .string("true")), ("formerIDs", .string("milk")), ("formerIDs", .null),
+      ("deleted", .string("true")), ("renamedTo", .string("milk")), ("renamedTo", .null),
       ("stores", .string("")), ("stores", .array([.integer(1)])),
       ("stores", .array([.string("milk")])), ("photo", .string("abc")), ("photo", .bool(false)),
       ("name", .object(["value": .string("Milk")])), ("name", .array([.string("Milk")])),

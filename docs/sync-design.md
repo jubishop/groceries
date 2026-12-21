@@ -119,7 +119,7 @@ Every record has a type and a UUID, and fields that follow these rules:
 | --- | --- | --- |
 | `member` | Random, made at first launch | `name` |
 | `store` | Random | `name`, `address`, `latitude`, `longitude`, `includesItemsWithoutStores`, `deleted` |
-| `item` | Derived from its name | `name`, `stores`, `note`, `photo`, `formerIDs`, `deleted` |
+| `item` | Derived from its name | `name`, `stores`, `note`, `photo`, `renamedTo`, `deleted` |
 | `entry` | Its item's ID | `checked`, `addedBy`, `addedAt`, `cartedBy`, `cartedAt`, `deleted` |
 | `purchase` | Derived from its fields | `itemID`, `boughtBy`, `boughtAt` (all immutable) |
 
@@ -133,8 +133,8 @@ Every record has a type and a UUID, and fields that follow these rules:
   coordinates. A new store writes `includesItemsWithoutStores: true`.
 - **Item:** an item the household remembers. Only `name` is required.
   `stores` is a set of store IDs, sent sorted, where an empty set means no
-  store, `photo` is a [photo address](#photos) or `null`, and `formerIDs` is
-  the set of item IDs it was [renamed](#item-identity) from, sent sorted.
+  store, `photo` is a [photo address](#photos) or `null`, and `renamedTo` is
+  the set of item IDs it was [renamed](#item-identity) to, sent sorted.
 - **Entry:** an item's place on the list. An item has at most one entry, so
   the entry shares its ID. `addedBy` is a member ID and `addedAt` is
   milliseconds since the epoch on the adding phone. Moving the entry into the
@@ -195,13 +195,15 @@ package owns it, and its tests show the same results on macOS and Linux.
 - **Forgetting and adding again:** forgetting deletes the item and its entry.
   A phone that adds a name it holds as forgotten starts fresh: with a real
   clock, it writes the item's name, an empty note, no photo, and empty stores,
-  or in a store's view, stores holding that store. It keeps `formerIDs`, and
+  or in a store's view, stores holding that store. It keeps `renamedTo`, and
   purchases outlive the item, so its history returns.
 - **Renaming:** a rename that keeps the normalized name only writes `name`.
   One that changes it moves the item: the phone writes the new name's item
-  with that name, `deleted: false`, the old item's stores, note, and photo,
-  and `formerIDs` holding the old item's ID and former IDs, with the new
-  item's own former IDs when it had any, and deletes the old item and entry.
+  with that name, `deleted: false`, and the old item's stores, note, and
+  photo, and deletes the old item and entry, adding the new item's ID to the
+  old item's `renamedTo`. Each rename writes that link on its own old item, so
+  renames of different items into one name, even on two phones offline, keep
+  every link.
   If the old item is on the list, the phone also writes its entry's fields
   with `deleted: false` to the new item's entry; otherwise it leaves that
   entry alone, so renaming an item that isn't on the list doesn't put it
@@ -223,10 +225,19 @@ phone writes them with the zero clock. Its ID derives from all three, so two
 phones that clear the same carted entry offline record one purchase, and the
 server checks that derivation.
 
-An item's purchases are those whose `itemID` is the item's ID or one of its
-`formerIDs`, so a rename carries them and forgetting keeps them. A name
-renamed away and later added again also counts the purchases made under it
-before the rename, as the item it moved to does.
+An item's history IDs are its own ID and those of every item whose
+`renamedTo` names one of them, so they follow renames back through every
+earlier name. Its purchases are those whose `itemID` is one of its history
+IDs, so a rename carries them and forgetting keeps them. A name renamed away
+and later added again also counts the purchases made under it before the
+rename, as the item it moved to does.
+
+One move into the cart is one buy, so an item's history counts purchases with
+the same `boughtBy` and `boughtAt` once, whichever item ID recorded them. A
+rename racing Clear cart on another phone records such a pair: the clear
+records the purchase under the old item, while the rename moves the carted
+entry, with its `cartedBy` and `cartedAt`, to the new item, where clearing it
+again records the same buy.
 
 ### Order
 
@@ -245,7 +256,7 @@ the delete was in flight:
 - A store view shows the entries whose item has that store among its
   effective stores, and, when the store's `includesItemsWithoutStores` is
   true, those whose item has no store.
-- A purchase counts toward every live item whose ID or `formerIDs` names its
+- A purchase counts toward every live item whose history IDs include its
   `itemID`, whether or not the item it was bought as is live.
 - An `addedBy` or `boughtBy` naming an unknown member shows as Someone.
 
@@ -271,6 +282,9 @@ apply the same records in any order and converge.
 | An add later than a forget | The item returns with the fields it kept |
 | An uncheck after Clear cart cleared the entry | The entry stays cleared, and its purchase stays |
 | Both clear the same carted entry offline | One purchase |
+| Both rename different items to one name offline | One item, counting both old items' purchases |
+| Both rename one item to different names offline | Both new items, and only the later rename's counts the old item's purchases |
+| An item in the cart renamed while another phone clears the cart | The new item stays in the cart, and clearing it counts the buy once |
 | A store deleted while another phone marks an item with it | Ignored; the item has no store if no other store remains |
 | A store's address changed on two phones | The later address, with its coordinates |
 | The same store name created on two phones | Two records; only items have name identity |

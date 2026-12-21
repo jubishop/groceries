@@ -140,10 +140,10 @@ struct MergeOutcomeTests {
   }
 
   // A phone that adds a name it holds as forgotten starts fresh, with a real clock, over edits made
-  // before, but keeps the names it was renamed from, so its purchases still count.
+  // before, but keeps the items it was renamed to, so they still count its earlier purchases.
   @Test(arguments: [true, false])
   func addingAForgottenItemStartsFresh(firstPushesFirst: Bool) {
-    let former = RecordID.item(name: "Whole milk")
+    let wholeMilk = RecordID.item(name: "Whole milk")
     let fresh = record(
       .item,
       Self.milk,
@@ -151,7 +151,8 @@ struct MergeOutcomeTests {
       [.name: .string("Milk"), .stores: .ids([]), .note: .string(""), .photo: .null]
     )
     let server = sync(
-      Self.base + [record(.item, Self.milk, clock(2, 0, memberA), [.formerIDs: .ids([former])])]
+      Self.base
+        + [record(.item, Self.milk, clock(2, 0, memberA), [.renamedTo: .ids([wholeMilk])])]
         + Self.forget(Self.milk, clock: clock(20, 0, memberA)) + [fresh]
         + Self.add(Self.milk, member: memberA, clock: clock(30, 0, memberA)),
       Self.base + [record(.item, Self.milk, clock(10, 0, memberB), [.note: .string("Skim")])],
@@ -160,7 +161,7 @@ struct MergeOutcomeTests {
     let item = server[.item, Self.milk]
     #expect(item?.value(.deleted) == .bool(false))
     #expect(item?.value(.note) == .string(""))
-    #expect(item?.value(.formerIDs) == .ids([former]))
+    #expect(item?.value(.renamedTo) == .ids([wholeMilk]))
   }
 
   // Clear cart records a purchase from the entry's cartedBy and cartedAt. The purchase stays,
@@ -258,40 +259,82 @@ struct MergeOutcomeTests {
     #expect(server[.store, second]?.value(.name) == .string("Safeway"))
   }
 
-  // A rename that changes the normalized name moves the item to the new name's ID, which keeps the
-  // old ID among its former IDs so the old item's purchases stay its own, and deletes the old item
-  // and entry. An edit another phone makes to the old item meanwhile stays there.
+  // A rename that changes the normalized name moves the item to the new name's ID and deletes the
+  // old item and entry, and the old item records the new one in `renamedTo`, so the old item's
+  // purchases count toward it. An edit another phone makes to the old item meanwhile stays there.
   @Test(arguments: [true, false])
   func aRenameThatMovesTheItem(firstPushesFirst: Bool) {
     let oatMilk = RecordID.item(name: "Oat milk")
-    let move = clock(20, 0, memberA)
     let carted = Self.cart(Self.milk, member: memberA, clock: clock(2, 0, memberA))
     let bought = Self.clear(Self.milk, carted: carted, clock: clock(3, 0, memberA))
     let server = sync(
       Self.base + carted + bought
-        + [
-          record(
-            .item,
-            oatMilk,
-            move,
-            [
-              .name: .string("Oat milk"), .deleted: .bool(false), .note: .string("2%"),
-              .stores: .ids([]), .photo: .null, .formerIDs: .ids([Self.milk]),
-            ]
-          ),
-          record(.item, Self.milk, move, [.deleted: .bool(true)]),
-        ],
+        + Self.rename(Self.milk, to: "Oat milk", note: "2%", clock: clock(20, 0, memberA)),
       Self.base + [record(.item, Self.milk, clock(25, 0, memberB), [.note: .string("Skim")])],
       firstPushesFirst: firstPushesFirst
     )
     let moved = server[.item, oatMilk]
     #expect(moved?.value(.note) == .string("2%"))
-    #expect(moved?.value(.formerIDs) == .ids([Self.milk]))
+    #expect(moved?.value(.renamedTo) == .ids([]))
     let old = server[.item, Self.milk]
     #expect(old?.value(.deleted) == .bool(true))
+    #expect(old?.value(.renamedTo) == .ids([oatMilk]))
     #expect(old?.value(.note) == .string("Skim"))
     let purchase = RecordID.purchase(itemID: Self.milk, boughtBy: memberA, at: 2)
     #expect(server[.purchase, purchase]?.value(.itemID) == .id(Self.milk))
+  }
+
+  // Each phone renames a different item to one new name. Each writes the link on its own old item,
+  // so both links stay, and the new item counts both old items' purchases.
+  @Test(arguments: [true, false])
+  func twoRenamesIntoOneName(firstPushesFirst: Bool) {
+    let cream = RecordID.item(name: "Cream")
+    let dairy = RecordID.item(name: "Dairy")
+    let both = Self.base + Self.firstAdd(name: "Cream", member: memberA, clock: clock(1))
+    let server = sync(
+      both + Self.rename(Self.milk, to: "Dairy", note: "2%", clock: clock(20, 0, memberA)),
+      both + Self.rename(cream, to: "Dairy", note: "", clock: clock(30, 0, memberB)),
+      firstPushesFirst: firstPushesFirst
+    )
+    #expect(server[.item, Self.milk]?.value(.renamedTo) == .ids([dairy]))
+    #expect(server[.item, cream]?.value(.renamedTo) == .ids([dairy]))
+    #expect(server[.item, dairy]?.value(.deleted) == .bool(false))
+    #expect(server[.item, dairy]?.value(.note) == .string(""))
+  }
+
+  // One phone renames an item in the cart, moving its entry with who carted it and when, while the
+  // other clears the cart, recording the purchase under the old item. The moved entry stays in the
+  // cart, so clearing it again records the same member and time under the new item, which readers
+  // count once.
+  @Test(arguments: [true, false])
+  func aRenameRacingClearCart(firstPushesFirst: Bool) {
+    let oatMilk = RecordID.item(name: "Oat milk")
+    let carted = Self.cart(Self.milk, member: memberA, clock: clock(5, 0, memberA))
+    let server = sync(
+      Self.base + carted
+        + Self.rename(Self.milk, to: "Oat milk", note: "2%", clock: clock(20, 0, memberA))
+        + [
+          record(
+            .entry,
+            oatMilk,
+            clock(20, 0, memberA),
+            [
+              .deleted: .bool(false), .checked: .bool(true), .addedBy: .id(memberA),
+              .addedAt: .integer(1), .cartedBy: .id(memberA), .cartedAt: .integer(5),
+            ]
+          )
+        ],
+      Self.base + carted + Self.clear(Self.milk, carted: carted, clock: clock(30, 0, memberB)),
+      firstPushesFirst: firstPushesFirst
+    )
+    let moved = server[.entry, oatMilk]
+    #expect(moved?.value(.deleted) == .bool(false))
+    #expect(moved?.value(.checked) == .bool(true))
+    #expect(moved?.value(.cartedAt) == .integer(5))
+    #expect(server[.entry, Self.milk]?.value(.deleted) == .bool(true))
+    #expect(server[.item, Self.milk]?.value(.renamedTo) == .ids([oatMilk]))
+    let purchase = RecordID.purchase(itemID: Self.milk, boughtBy: memberA, at: 5)
+    #expect(server[.purchase, purchase]?.value(.boughtAt) == .integer(5))
   }
 
   // An add of a name the phone has no record of: the item's name as a guess with the zero clock,
@@ -315,6 +358,30 @@ struct MergeOutcomeTests {
           .addedAt: .integer(clock.time),
         ]
       ),
+    ]
+  }
+
+  // A rename that moves an item to a new name's ID: the new item with the old one's fields, and the
+  // old item and entry deleted, with the old item linked to the new one.
+  private static func rename(
+    _ item: UUID,
+    to name: String,
+    note: String,
+    clock: SyncClock
+  ) -> [SyncRecord] {
+    let id = RecordID.item(name: name)
+    return [
+      record(
+        .item,
+        id,
+        clock,
+        [
+          .name: .string(name), .deleted: .bool(false), .note: .string(note), .stores: .ids([]),
+          .photo: .null,
+        ]
+      ),
+      record(.item, item, clock, [.deleted: .bool(true), .renamedTo: .ids([id])]),
+      record(.entry, item, clock, [.deleted: .bool(true)]),
     ]
   }
 

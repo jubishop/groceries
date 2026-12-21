@@ -54,7 +54,7 @@ public struct ListContents: Equatable, Sendable {
   public let store: Store?
 }
 
-// Every purchase of an item, newest first: those of its own ID and of the IDs it was renamed from.
+// Every purchase of an item, newest first: those of its own ID and of the items renamed into it.
 public struct PurchaseHistory: Equatable, Sendable {
   public let purchases: [Purchase]
 
@@ -68,7 +68,9 @@ extension Household {
   static func contents(_ db: Database) throws -> ListContents {
     let stores = try stores(db)
     let store = try listStore(db, among: stores)
-    let items = try RecordColumns.fetchAll(.item, in: db).filter { !$0.deleted }
+    let allItems = try RecordColumns.fetchAll(.item, in: db)
+    let renames = Renames(allItems)
+    let items = allItems.filter { !$0.deleted }
     let entries = try RecordColumns.fetchAll(.entry, in: db).filter { !$0.deleted }
     let entriesByID = Dictionary(
       entries.map { ($0.id, $0) },
@@ -105,7 +107,10 @@ extension Household {
           if shown { onList.append(entry) }
         }
       }
-      let history = history(historyIDs(of: item).flatMap { purchases[$0] ?? [] }, names: names)
+      let history = history(
+        renames.historyIDs(of: item.id).flatMap { purchases[$0] ?? [] },
+        names: names
+      )
       remembered.append(
         RememberedItem(
           id: item.id,
@@ -137,17 +142,26 @@ extension Household {
     guard let item = try RecordColumns.fetch(.item, id: id, in: db), !item.deleted else {
       return nil
     }
-    let purchases = try RecordColumns.purchases(of: historyIDs(of: item), in: db)
+    let renames = Renames(try RecordColumns.fetchAll(.item, in: db))
+    let purchases = try RecordColumns.purchases(of: renames.historyIDs(of: item.id), in: db)
     return history(purchases, names: try memberNames(db))
   }
 
-  // The IDs whose purchases are the item's: its own, and those it was renamed from.
-  private static func historyIDs(of item: SyncRecord) -> Set<UUID> {
-    Set(item.ids(.formerIDs)).union([item.id])
-  }
-
+  // An item's history from the purchases of its history IDs. One move into the cart is one buy, so
+  // purchases with the same member and time count once, though a rename racing Clear cart records
+  // that buy under both the old item and the new.
   private static func history(_ records: [SyncRecord], names: [UUID: String]) -> PurchaseHistory {
-    let purchases = records.map { record in
+    let newestFirst = records.sorted { lhs, rhs in
+      let left = lhs.integer(.boughtAt) ?? 0
+      let right = rhs.integer(.boughtAt) ?? 0
+      if left != right { return left > right }
+      return lhs.id.uuidString < rhs.id.uuidString
+    }
+    var buys = Set<Buy>()
+    let unique = newestFirst.filter { record in
+      buys.insert(Buy(member: record.id(.boughtBy), time: record.integer(.boughtAt))).inserted
+    }
+    let purchases = unique.map { record in
       var boughtBy: String?
       if let member = record.id(.boughtBy) { boughtBy = names[member] }
       return Purchase(
@@ -156,12 +170,7 @@ extension Household {
         boughtAt: date(record.integer(.boughtAt) ?? 0)
       )
     }
-    return PurchaseHistory(
-      purchases: purchases.sorted { lhs, rhs in
-        if lhs.boughtAt != rhs.boughtAt { return lhs.boughtAt > rhs.boughtAt }
-        return lhs.id.uuidString < rhs.id.uuidString
-      }
-    )
+    return PurchaseHistory(purchases: purchases)
   }
 
   private static func memberNames(_ db: Database) throws -> [UUID: String] {
@@ -180,6 +189,37 @@ extension Household {
   private static func byAddition(_ lhs: Entry, _ rhs: Entry) -> Bool {
     if lhs.addedAt != rhs.addedAt { return lhs.addedAt < rhs.addedAt }
     return byName(lhs, rhs)
+  }
+}
+
+// One move of an item into the cart: who moved it, and when.
+private struct Buy: Hashable {
+  let member: UUID?
+  let time: Int?
+}
+
+// The links that renames leave, from each item to the items renamed into it, as each old item's
+// `renamedTo` names the items it moved to.
+private struct Renames {
+  private var sources: [UUID: [UUID]] = [:]
+
+  init(_ items: [SyncRecord]) {
+    for item in items {
+      for target in item.ids(.renamedTo) { sources[target, default: []].append(item.id) }
+    }
+  }
+
+  // The IDs whose purchases are the item's: its own, and those of every item renamed into it,
+  // directly or through earlier renames.
+  func historyIDs(of id: UUID) -> Set<UUID> {
+    var ids: Set<UUID> = [id]
+    var pending = [id]
+    while let next = pending.popLast() {
+      for source in sources[next] ?? [] where ids.insert(source).inserted {
+        pending.append(source)
+      }
+    }
+    return ids
   }
 }
 
