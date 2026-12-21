@@ -16,6 +16,7 @@ public enum JSONValue: Hashable, Sendable, Codable {
     case .null: self = .null
     case .bool(let flag): self = .bool(flag)
     case .integer(let number): self = .integer(number)
+    case .number(let number): self = .number(number)
     case .string(let text): self = .string(text)
     case .id(let id): self = .string(id.uuidString)
     case .ids(let ids): self = .array(ids.map { .string($0.uuidString) })

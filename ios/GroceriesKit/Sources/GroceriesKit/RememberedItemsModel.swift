@@ -3,43 +3,41 @@ import GRDB
 import GroceriesSync
 import Observation
 
-// A list's Remembered items screen, which edits or forgets the items the list remembers.
+// The Remembered items screen, which shows every item the household remembers with when it was
+// last bought, and forgets them.
 @MainActor
 @Observable
 public final class RememberedItemsModel {
   public enum State: Equatable {
     case loading
     case shown([RememberedItem])
-    // The list was deleted, as by another phone.
-    case deleted
   }
 
-  public let listID: UUID
   public private(set) var state = State.loading
   public var failure: String?
   private let household: Household
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
-  public init(household: Household, listID: UUID) {
+  public init(household: Household) {
     self.household = household
-    self.listID = listID
   }
 
   // Starts showing the items, once.
   public func start() {
     guard observation == nil else { return }
-    let listID = listID
     observation = household.observe(
-      { db in try Household.contents(of: listID, in: db)?.remembered },
+      { db in try Household.contents(db).remembered },
       onError: { [weak self] error in self?.failure = error.localizedDescription },
-      onChange: { [weak self] items in
-        guard let items else {
-          self?.state = .deleted
-          return
-        }
-        self?.state = .shown(items)
-      }
+      onChange: { [weak self] items in self?.state = .shown(items) }
     )
+  }
+
+  // When the item was last bought and by whom, such as "Last bought Dec 12 by Sam", or nil when it
+  // never was.
+  public func lastBought(_ item: RememberedItem) -> String? {
+    guard let purchase = item.lastPurchase else { return nil }
+    let day = RelativeDay(purchase.boughtAt, now: household.time.now())
+    return "Last bought \(day.inSentence) by \(purchase.boughtBy ?? "someone")"
   }
 
   public func forget(_ item: RememberedItem) {
@@ -51,26 +49,30 @@ public final class RememberedItemsModel {
   }
 }
 
-// A remembered item's editor: its name and note, which it saves together.
+// A remembered item's details: its name and note, which it saves together, and its purchase
+// history.
 @MainActor
 @Observable
-public final class ItemEditorModel {
+public final class ItemDetailsModel {
   public enum State: Equatable {
     case editing
-    // The edit is saved or the item forgotten, so the editor closes.
+    // The edit is saved or the item forgotten, so the details close.
     case done
-    // The item was forgotten or its list deleted, as by another phone.
+    // The item was forgotten, as by another phone.
     case missing
   }
 
   public var name: String
   public var note: String
   public private(set) var state: State
+  // Every purchase, newest first, once read.
+  public private(set) var history: PurchaseHistory?
   // The remembered item whose fields saving would replace, which waits for the person to confirm.
   public var pendingMerge: String?
   public var failure: String?
   private let household: Household
   private let itemID: UUID
+  @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
   public init(household: Household, itemID: UUID) {
     self.household = household
@@ -86,6 +88,32 @@ public final class ItemEditorModel {
     note = item?.note ?? ""
     state = item == nil ? .missing : .editing
     self.failure = failure
+  }
+
+  // Starts showing the purchase history, once.
+  public func start() {
+    guard observation == nil else { return }
+    let itemID = itemID
+    observation = household.observe(
+      { db in try Household.history(of: itemID, in: db) },
+      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onChange: { [weak self] history in self?.history = history }
+    )
+  }
+
+  // How many times the item was bought, such as "Bought 3 times".
+  public var timesBought: String? {
+    guard let history else { return nil }
+    switch history.purchases.count {
+    case 0: return "Not bought yet"
+    case 1: return "Bought once"
+    case let count: return "Bought \(count) times"
+    }
+  }
+
+  // The day of a purchase, as of now.
+  public func day(of purchase: Purchase) -> RelativeDay {
+    RelativeDay(purchase.boughtAt, now: household.time.now())
   }
 
   public var canSave: Bool {

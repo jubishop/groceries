@@ -5,37 +5,61 @@ final class MemoryTests: XCTestCase {
     continueAfterFailure = false
   }
 
-  // The list remembers an item's note, suggests the item as its name is typed, and brings the
-  // note back when the item is added again.
+  // The details button beside the add field opens a form for the typed name, which adds the item
+  // with its note.
+  @MainActor
+  func testAddsAnItemWithItsDetails() throws {
+    let app = XCUIApplication.groceries()
+    app.enterName("Alex")
+    let field = app.textFields["Add Item"]
+    field.tap()
+    field.typeText("Milk")
+    app.buttons["Add with Details"].tap()
+    XCTAssertTrue(app.navigationBars["New Item"].waitForExistence(timeout: 10))
+    XCTAssertEqual(app.textFields["Name"].text, "Milk")
+    try app.performGroceriesAudit()
+    app.navigationBars.buttons["Cancel"].tap()
+    XCTAssertTrue(app.navigationBars["New Item"].waitForNonExistence(timeout: 10))
+    XCTAssertEqual(field.text, "Milk")
+    XCTAssertFalse(app.entry("Milk").exists)
+
+    app.buttons["Add with Details"].tap()
+    XCTAssertTrue(app.navigationBars["New Item"].waitForExistence(timeout: 10))
+    let note = app.textFields["Note"]
+    note.tap()
+    note.typeText("2% organic")
+    app.navigationBars.buttons["Add"].tap()
+    XCTAssertTrue(app.navigationBars["New Item"].waitForNonExistence(timeout: 10))
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
+    XCTAssertTrue(app.entry("Milk").text.hasPrefix("2% organic."))
+    XCTAssertEqual(field.text, "Add Item")
+  }
+
+  // The household remembers an item's note, suggests the item as its name is typed, and brings
+  // the note back when the item is added again.
   @MainActor
   func testRemembersAnItemsNoteAndSuggestsIt() throws {
     let app = XCUIApplication.groceries()
     app.enterName("Alex")
-    app.createList("Weekly")
-    app.openList("Weekly")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
 
     app.buttons["Remembered Items"].tap()
     app.buttons["Milk"].tap()
-    XCTAssertTrue(app.navigationBars["Edit Item"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.navigationBars["Item Details"].waitForExistence(timeout: 10))
     let note = app.textFields["Note"]
     note.tap()
     note.typeText("2% organic")
     try app.performGroceriesAudit()
     app.navigationBars.buttons["Save"].tap()
     XCTAssertTrue(app.navigationBars["Remembered Items"].waitForExistence(timeout: 10))
-    XCTAssertTrue(app.staticTexts["2% organic"].exists)
+    XCTAssertEqual(app.buttons["Milk"].text, "2% organic")
     try app.performGroceriesAudit()
     app.goBack()
     XCTAssertTrue(app.entry("Milk").text.hasPrefix("2% organic."))
 
-    app.entry("Milk").tap()
-    XCTAssertTrue(app.buttons["Clear Cart"].waitForExistence(timeout: 10))
-    app.buttons["Clear Cart"].tap()
-    XCTAssertTrue(app.buttons["Clear Cart"].waitForNonExistence(timeout: 10))
-
-    let field = app.textFields["Add an Item"]
+    app.buy("Milk")
+    let field = app.textFields["Add Item"]
     field.tap()
     field.typeText("mi")
     let suggestion = app.buttons["Add Milk"]
@@ -43,16 +67,55 @@ final class MemoryTests: XCTestCase {
     suggestion.tap()
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     XCTAssertTrue(app.entry("Milk").text.hasPrefix("2% organic."))
-    XCTAssertEqual(field.text, "Add an Item")
+    XCTAssertEqual(field.text, "Add Item")
     XCTAssertFalse(suggestion.exists)
+  }
+
+  // Each remembered item says when it was last bought and by whom, and its details show how many
+  // times, how often, and every purchase, newest first.
+  @MainActor
+  func testShowsAnItemsPurchaseHistory() throws {
+    let first = try XCTUnwrap(
+      Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 12))
+    )
+    let app = XCUIApplication.groceries(now: first)
+    app.enterName("Alex")
+    app.addItem("Milk")
+    app.buy("Milk")
+    app.terminate()
+
+    let second = first.addingTimeInterval(9 * 86_400)
+    let later = XCUIApplication.groceries(fresh: false, now: second)
+    later.addItem("Milk")
+    later.addItem("Eggs")
+    later.buy("Milk")
+    later.buttons["Remembered Items"].tap()
+    let milk = later.buttons["Milk"]
+    XCTAssertTrue(milk.waitForExistence(timeout: 10))
+    XCTAssertEqual(milk.text, "Last bought today by Alex")
+    XCTAssertEqual(later.buttons["Eggs"].text, "")
+    try later.performGroceriesAudit()
+
+    milk.tap()
+    XCTAssertTrue(later.navigationBars["Item Details"].waitForExistence(timeout: 10))
+    XCTAssertTrue(later.staticTexts["Bought 2 times"].exists)
+    XCTAssertTrue(later.staticTexts["About every 9 days"].exists)
+    // Each purchase's row reads its day, then who bought it, newest first.
+    let days = ["Today", first.formatted(.dateTime.month(.abbreviated).day())]
+    let rows = days.map { day in
+      later.descendants(matching: .any)
+        .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'Alex'", day))
+        .firstMatch
+    }
+    XCTAssertTrue(rows.allSatisfy(\.exists))
+    XCTAssertLessThan(rows[0].frame.minY, rows[1].frame.minY)
+    try later.performGroceriesAudit()
   }
 
   @MainActor
   func testRenamesAnItemAndConfirmsAMerge() throws {
     let app = XCUIApplication.groceries()
     app.enterName("Alex")
-    app.createList("Weekly")
-    app.openList("Weekly")
     app.addItem("Milk")
     app.addItem("Eggs")
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
@@ -74,7 +137,7 @@ final class MemoryTests: XCTestCase {
     let merge = app.alerts["Merge with \u{201C}Eggs\u{201D}?"]
     XCTAssertTrue(merge.waitForExistence(timeout: 10))
     merge.buttons["Cancel"].tap()
-    XCTAssertTrue(app.navigationBars["Edit Item"].exists)
+    XCTAssertTrue(app.navigationBars["Item Details"].exists)
     app.navigationBars.buttons["Save"].tap()
     XCTAssertTrue(merge.waitForExistence(timeout: 10))
     merge.buttons["Merge"].tap()
@@ -88,8 +151,6 @@ final class MemoryTests: XCTestCase {
   func testForgettingAnItemTakesItOffTheListAndOutOfSuggestions() throws {
     let app = XCUIApplication.groceries()
     app.enterName("Alex")
-    app.createList("Weekly")
-    app.openList("Weekly")
     app.addItem("Milk")
     app.addItem("Eggs")
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
@@ -112,7 +173,7 @@ final class MemoryTests: XCTestCase {
 
     XCTAssertFalse(app.entry("Milk").exists)
     XCTAssertFalse(app.entry("Eggs").exists)
-    let field = app.textFields["Add an Item"]
+    let field = app.textFields["Add Item"]
     field.tap()
     field.typeText("Egg")
     XCTAssertFalse(app.buttons["Add Eggs"].waitForExistence(timeout: 2))

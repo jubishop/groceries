@@ -15,7 +15,7 @@ extension XCUIApplication {
     return app
   }
 
-  // Enters a name at first launch, which opens the lists.
+  // Enters a name at first launch, which opens the list.
   @MainActor
   func enterName(_ name: String) {
     let field = textFields["Your Name"]
@@ -26,28 +26,10 @@ extension XCUIApplication {
     XCTAssertTrue(navigationBars["Groceries"].waitForExistence(timeout: 10))
   }
 
-  @MainActor
-  func createList(_ name: String) {
-    navigationBars["Groceries"].buttons["New List"].tap()
-    let alert = alerts["New List"]
-    XCTAssertTrue(alert.waitForExistence(timeout: 10))
-    alert.textFields.firstMatch.typeText(name)
-    alert.buttons["Create"].tap()
-    XCTAssertTrue(buttons[name].waitForExistence(timeout: 10))
-  }
-
-  @MainActor
-  func openList(_ name: String) {
-    let row = buttons[name]
-    XCTAssertTrue(row.waitForExistence(timeout: 10))
-    row.tap()
-    XCTAssertTrue(navigationBars[name].waitForExistence(timeout: 10))
-  }
-
   // Adds an item through the list's add field, which keeps the keyboard for the next one.
   @MainActor
   func addItem(_ name: String) {
-    let field = textFields["Add an Item"]
+    let field = textFields["Add Item"]
     if !field.hasKeyboardFocus { field.tap() }
     field.typeText(name + "\n")
   }
@@ -57,11 +39,37 @@ extension XCUIApplication {
     navigationBars.buttons.element(boundBy: 0).tap()
   }
 
-  // An entry's row, whose value reads its note, who added it, and when.
+  // An entry's row, whose value reads its note, who added it, and when, and which opens its
+  // details.
   @MainActor
   func entry(_ name: String) -> XCUIElement {
     buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS 'Added by'", name))
       .firstMatch
+  }
+
+  // The circle beside an entry on the list, which moves it to the cart.
+  @MainActor
+  func cartButton(_ name: String) -> XCUIElement {
+    buttons["Move \(name) to Cart"]
+  }
+
+  // The circle beside an entry in the cart, which moves it back to the list.
+  @MainActor
+  func backToListButton(_ name: String) -> XCUIElement {
+    buttons["Move \(name) Back to List"]
+  }
+
+  // Buys entries on the list: moves each to the cart, then clears it.
+  @MainActor
+  func buy(_ names: String...) {
+    for name in names {
+      let button = cartButton(name)
+      XCTAssertTrue(button.waitForExistence(timeout: 10), name)
+      button.tap()
+      XCTAssertTrue(button.waitForNonExistence(timeout: 10), name)
+    }
+    buttons["Clear Cart"].tap()
+    XCTAssertTrue(buttons["Clear Cart"].waitForNonExistence(timeout: 10))
   }
 }
 

@@ -87,7 +87,7 @@ for the Simulator, such as the checks', need no key.
 
 GroceriesKit's `AppDatabase` opens a GRDB `DatabasePool` at
 `Application Support/Database/Groceries.sqlite` and runs its migrations at
-launch. When the database can't open, the app shows why instead of its lists.
+launch. When the database can't open, the app shows why instead of the list.
 Tests open their own database in a temporary directory.
 
 Its `records` migration shapes the database as
@@ -207,5 +207,6 @@ build before Swift compiles.
   text field. Screenr's
   [toolchain notes](https://github.com/jubishop/screenr/blob/main/ios/README.md#toolchain-notes)
   give the evidence and the patterns that avoid it. The app's
-  `keyboardSafeNavigation(_:)` and `keyboardSafeAlert(item:title:actions:message:)`
-  end editing before each new screen and each alert.
+  `keyboardSafeNavigation(_:)`, `keyboardSafeSheet(item:content:)`, and
+  `keyboardSafeAlert(item:title:actions:message:)` end editing before each new
+  screen, sheet, and alert.

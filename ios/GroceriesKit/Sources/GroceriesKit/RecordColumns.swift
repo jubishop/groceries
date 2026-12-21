@@ -11,8 +11,8 @@ enum RecordColumns {
     case textOrNull
     case bool
     case integer
+    case numberOrNull
     case id
-    case idOrNull
     case ids
   }
 
@@ -30,23 +30,23 @@ enum RecordColumns {
     switch type {
     case .member:
       [.name: .text]
-    case .household:
-      [.listOrder: .ids]
-    case .list:
-      [.name: .text, .sectionOrder: .ids, .deleted: .bool]
-    case .section:
-      [.listID: .id, .name: .text, .deleted: .bool]
     case .store:
-      [.name: .text, .deleted: .bool]
-    case .storeOrder:
-      [.listID: .id, .storeID: .id, .sectionOrder: .ids, .deleted: .bool]
+      [
+        .name: .text, .address: .text, .latitude: .numberOrNull, .longitude: .numberOrNull,
+        .includesItemsWithoutStores: .bool, .deleted: .bool,
+      ]
     case .item:
       [
-        .listID: .id, .name: .text, .sectionID: .idOrNull, .stores: .ids, .note: .text,
-        .photo: .textOrNull, .deleted: .bool,
+        .name: .text, .stores: .ids, .note: .text, .photo: .textOrNull, .formerIDs: .ids,
+        .deleted: .bool,
       ]
     case .entry:
-      [.listID: .id, .checked: .bool, .addedBy: .id, .addedAt: .integer, .deleted: .bool]
+      [
+        .checked: .bool, .addedBy: .id, .addedAt: .integer, .cartedBy: .id, .cartedAt: .integer,
+        .deleted: .bool,
+      ]
+    case .purchase:
+      [.itemID: .id, .boughtBy: .id, .boughtAt: .integer]
     }
   }
 
@@ -56,19 +56,21 @@ enum RecordColumns {
     return try record(type, from: row)
   }
 
-  // Every record of a type, or those whose `listID` names the list.
-  static func fetchAll(
-    _ type: RecordType,
-    listID: UUID? = nil,
-    in db: Database
-  ) throws -> [SyncRecord] {
-    var sql = "SELECT * FROM \(table(type).quotedDatabaseIdentifier)"
-    var arguments: StatementArguments = []
-    if let listID {
-      sql += " WHERE listID = ?"
-      arguments = [listID.uuidString]
-    }
-    return try Row.fetchAll(db, sql: sql, arguments: arguments).map { try record(type, from: $0) }
+  static func fetchAll(_ type: RecordType, in db: Database) throws -> [SyncRecord] {
+    let sql = "SELECT * FROM \(table(type).quotedDatabaseIdentifier)"
+    return try Row.fetchAll(db, sql: sql).map { try record(type, from: $0) }
+  }
+
+  // The purchases of the items with these IDs.
+  static func purchases(of itemIDs: some Collection<UUID>, in db: Database) throws -> [SyncRecord] {
+    guard !itemIDs.isEmpty else { return [] }
+    let marks = Array(repeating: "?", count: itemIDs.count).joined(separator: ", ")
+    let sql = "SELECT * FROM \"purchase\" WHERE itemID IN (\(marks))"
+    let arguments = StatementArguments(itemIDs.map(\.uuidString))
+    return try Row.fetchAll(db, sql: sql, arguments: arguments)
+      .map {
+        try record(.purchase, from: $0)
+      }
   }
 
   // Merges a write, or a whole record, into its table with the shared merge rule, and returns
@@ -134,13 +136,15 @@ enum RecordColumns {
     switch (kind, value) {
     case (.text, .string(let text)), (.textOrNull, .string(let text)):
       text.databaseValue
-    case (.textOrNull, .null), (.idOrNull, .null):
+    case (.textOrNull, .null), (.numberOrNull, .null):
       .null
     case (.bool, .bool(let flag)):
       flag.databaseValue
     case (.integer, .integer(let number)):
       number.databaseValue
-    case (.id, .id(let id)), (.idOrNull, .id(let id)):
+    case (.numberOrNull, .number(let number)):
+      number.databaseValue
+    case (.id, .id(let id)):
       id.uuidString.databaseValue
     case (.ids, .ids(let ids)):
       String(decoding: try JSONEncoder().encode(ids.map(\.uuidString)), as: UTF8.self)
@@ -155,13 +159,15 @@ enum RecordColumns {
     switch (kind, stored.storage) {
     case (.text, .string(let text)), (.textOrNull, .string(let text)):
       return .string(text)
-    case (.textOrNull, .null), (.idOrNull, .null):
+    case (.textOrNull, .null), (.numberOrNull, .null):
       return .null
     case (.bool, .int64(let number)):
       return .bool(number != 0)
     case (.integer, .int64(let number)):
       return .integer(Int(number))
-    case (.id, .string(let text)), (.idOrNull, .string(let text)):
+    case (.numberOrNull, .double(let number)):
+      return .number(number)
+    case (.id, .string(let text)):
       guard let id = UUID(uuidString: text) else { return nil }
       return .id(id)
     case (.ids, .string(let text)):

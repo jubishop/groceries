@@ -1,0 +1,183 @@
+import Foundation
+import GRDB
+import GroceriesSync
+
+// What adding an item to the list did.
+public enum AddOutcome: Equatable, Sendable {
+  // The item's entry is on the list, new or back from the cart.
+  case added(UUID)
+  // The item was already on the list, unchecked, so only a note given with the add changed. Its
+  // name is the item's.
+  case alreadyOnList(name: String)
+}
+
+// What saving a remembered item's edit did.
+public enum ItemEditOutcome: Equatable, Sendable {
+  // The edit is saved, to the item with this ID, which a rename that changes the item's identity
+  // gives it.
+  case saved(UUID)
+  // The new name is another remembered item's, whose fields the edit would replace, so it waits
+  // for the person to confirm.
+  case needsMerge(into: String)
+}
+
+extension Household {
+  // Adds an item to the list by name, and sets its note when one is given. An item the household
+  // remembers keeps its note, photo, and stores; one it has forgotten starts fresh; and one it has
+  // never seen is written as a guess that never overwrites an edit another phone made to it.
+  @discardableResult
+  public func add(_ text: String, note noteText: String? = nil) throws -> AddOutcome {
+    let name = try Self.itemName(text)
+    var note: String?
+    if let noteText { note = try Self.itemNote(noteText) }
+    return try edit { edit in
+      let id = RecordID.item(name: name)
+      let item = try edit.fetch(.item, id)
+      let entry = try edit.fetch(.entry, id)
+      let live = item?.deleted == false
+      if live, let item, let entry, !entry.deleted, !entry.bool(.checked) {
+        if let note, note != item.string(.note) { edit.write(.item, id, [.note: .string(note)]) }
+        return .alreadyOnList(name: item.string(.name))
+      }
+      if item == nil {
+        edit.write(.item, id, [.name: .string(name)], clock: edit.zero)
+      } else if !live {
+        edit.write(
+          .item,
+          id,
+          [.name: .string(name), .stores: .ids([]), .note: .string(""), .photo: .null]
+        )
+      }
+      // A later write of the note in this action replaces the fresh start's.
+      if let note, note != (live ? item?.string(.note) ?? "" : "") {
+        edit.write(.item, id, [.note: .string(note)])
+      }
+      edit.write(.item, id, [.deleted: .bool(false)])
+      edit.write(
+        .entry,
+        id,
+        [
+          .checked: .bool(false), .addedBy: .id(edit.member), .addedAt: .integer(edit.now),
+          .deleted: .bool(false),
+        ]
+      )
+      return .added(id)
+    }
+  }
+
+  // Moves an entry to the cart, crediting this phone's member at this time, or back to the list.
+  public func setInCart(_ id: UUID, _ inCart: Bool) throws {
+    try edit { edit in
+      guard try Self.liveEntry(id, edit) != nil else { throw Failure.missing }
+      if inCart {
+        edit.write(
+          .entry,
+          id,
+          [.checked: .bool(true), .cartedBy: .id(edit.member), .cartedAt: .integer(edit.now)]
+        )
+      } else {
+        edit.write(.entry, id, [.checked: .bool(false)])
+      }
+    }
+  }
+
+  // Removes these entries from the cart, as Clear cart does for the ones it shows, and records a
+  // purchase of each, crediting whoever moved it into the cart, at the time they did. The household
+  // still remembers their items.
+  public func clearCart(_ ids: [UUID]) throws {
+    try edit { edit in
+      for id in ids {
+        guard let entry = try Self.liveEntry(id, edit), entry.bool(.checked) else { continue }
+        edit.write(.entry, id, [.deleted: .bool(true)])
+        let member = entry.id(.cartedBy) ?? edit.member
+        let time = entry.integer(.cartedAt) ?? edit.now
+        edit.write(
+          .purchase,
+          RecordID.purchase(itemID: id, boughtBy: member, at: time),
+          [.itemID: .id(id), .boughtBy: .id(member), .boughtAt: .integer(time)],
+          clock: edit.zero
+        )
+      }
+    }
+  }
+
+  // Saves a remembered item's name and note. A new name that matches the old regardless of case
+  // and surrounding whitespace keeps the item; any other moves the item's fields, and its entry
+  // when it has one, to the new name's item, which keeps the old IDs so their purchases stay its
+  // own. When that item is already remembered, the move replaces its fields, so it waits for
+  // `merging`.
+  public func editItem(
+    _ id: UUID,
+    name text: String,
+    note noteText: String,
+    merging: Bool = false
+  ) throws -> ItemEditOutcome {
+    let name = try Self.itemName(text)
+    let note = try Self.itemNote(noteText)
+    return try edit { edit in
+      guard let item = try edit.fetch(.item, id), !item.deleted else { throw Failure.missing }
+      let newID = RecordID.item(name: name)
+      if newID == id {
+        if item.string(.name) != name { edit.write(.item, id, [.name: .string(name)]) }
+        if item.string(.note) != note { edit.write(.item, id, [.note: .string(note)]) }
+        return .saved(id)
+      }
+      let target = try edit.fetch(.item, newID)
+      if let target, !target.deleted, !merging {
+        return .needsMerge(into: target.string(.name))
+      }
+      var formerIDs = Set(item.ids(.formerIDs)).union([id])
+      if let target { formerIDs.formUnion(target.ids(.formerIDs)) }
+      formerIDs.remove(newID)
+      edit.write(
+        .item,
+        newID,
+        [
+          .name: .string(name), .stores: item.value(.stores), .note: .string(note),
+          .photo: item.value(.photo), .formerIDs: .idSet(formerIDs), .deleted: .bool(false),
+        ]
+      )
+      edit.write(.item, id, [.deleted: .bool(true)])
+      if let entry = try edit.fetch(.entry, id), !entry.deleted {
+        edit.write(.entry, id, [.deleted: .bool(true)])
+        let movedFields: [FieldName] = [.checked, .addedBy, .addedAt, .cartedBy, .cartedAt]
+        var moved = entry.fields.filter { movedFields.contains($0.key) }.mapValues(\.value)
+        moved[.deleted] = .bool(false)
+        edit.write(.entry, newID, moved)
+      }
+      return .saved(newID)
+    }
+  }
+
+  // Forgets a remembered item, which takes its entry off the list too. Its purchases stay, and
+  // adding the name again starts the item fresh with them.
+  public func forgetItem(_ id: UUID) throws {
+    try edit { edit in
+      guard let item = try edit.fetch(.item, id), !item.deleted else { throw Failure.missing }
+      edit.write(.item, id, [.deleted: .bool(true)])
+      if let entry = try edit.fetch(.entry, id), !entry.deleted {
+        edit.write(.entry, id, [.deleted: .bool(true)])
+      }
+    }
+  }
+
+  // The entry, while it and its item are live.
+  private static func liveEntry(_ id: UUID, _ edit: Edit) throws -> SyncRecord? {
+    guard let entry = try edit.fetch(.entry, id), !entry.deleted,
+      let item = try edit.fetch(.item, id), !item.deleted
+    else { return nil }
+    return entry
+  }
+
+  static func itemName(_ text: String) throws -> String {
+    let name = Names.trimmed(text)
+    guard SyncLimits.itemName.contains(name.count) else { throw Failure.invalidName }
+    return name
+  }
+
+  static func itemNote(_ text: String) throws -> String {
+    let note = Names.trimmed(text)
+    guard note.count <= SyncLimits.note else { throw Failure.invalidNote }
+    return note
+  }
+}

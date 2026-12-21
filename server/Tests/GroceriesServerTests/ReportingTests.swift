@@ -78,7 +78,7 @@ struct ReportingTests {
       let now = Int(server.clock.now.timeIntervalSince1970 * 1_000)
 
       // An hour ahead is within the allowance.
-      let near = Records.list(name: "Groceries", clock: phone.clock(now + 3_600_000))
+      let near = Records.store(name: "Costco", clock: phone.clock(now + 3_600_000))
       #expect(try await phone.push([near]).status == .ok)
       let ahead = Records.item(name: "Secret Sauce", clock: phone.clock(now + 3_600_001))
       #expect(try await phone.push([ahead]).status == .ok)

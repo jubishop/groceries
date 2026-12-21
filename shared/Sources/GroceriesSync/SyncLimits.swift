@@ -7,8 +7,9 @@ public enum SyncLimits {
   public static let photoEdge = 1_600
   // Characters after trimming.
   public static let memberName = 1...40
-  // Characters after trimming, for lists, sections, and stores.
-  public static let name = 1...60
+  // Characters after trimming.
+  public static let storeName = 1...60
+  public static let address = 300
   // Characters after trimming.
   public static let itemName = 1...100
   public static let note = 1_000

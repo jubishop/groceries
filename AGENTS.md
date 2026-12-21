@@ -31,7 +31,7 @@ take precedence over this block and the foundation pages wherever they differ.
 
 ## Project
 
-Groceries is a native iPhone app for sharing grocery lists within a
+Groceries is a native iPhone app for sharing one grocery list within a
 household, offline-first, with a sync server on the VPS `bishop`. Read the
 [product brief](docs/product-brief.md) before product work and the
 [architecture](docs/architecture.md) before technical work.

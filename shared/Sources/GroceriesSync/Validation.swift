@@ -25,8 +25,7 @@ extension SyncRecord {
   // value of the wrong type, and a name or note outside the limits.
   public init(pushed wire: WireRecord) throws(RejectionReason) {
     guard let type = RecordType(rawValue: wire.type) else { throw .unknownType }
-    guard let id = UUID(uuidString: wire.id), type != .household || id == RecordID.household
-    else { throw .invalidID }
+    guard let id = UUID(uuidString: wire.id) else { throw .invalidID }
     let schema = type.schema
     var fields: [FieldName: SyncField] = [:]
     // In order, so a record with several faults always gets the same reason.
@@ -54,8 +53,8 @@ extension SyncRecord {
   }
 
   // Checks a pushed record against the server's copy, or nil when it has none. The record may not
-  // change an immutable field, and an item's ID must derive from its list and name, and a store
-  // order's from its list and store, both as pushed and once merged.
+  // change an immutable field, an item's ID must derive from its name, both as pushed and once
+  // merged, and a purchase's from its item, member, and time.
   public func validate(against current: SyncRecord?) throws(RejectionReason) {
     let schema = type.schema
     for (name, field) in fields where schema[name]?.immutable == true {
@@ -65,21 +64,18 @@ extension SyncRecord {
     merged.merge(fields)
     switch type {
     case .item:
-      guard case .id(let listID)? = merged.fields[.listID]?.value,
-        case .string(let name)? = merged.fields[.name]?.value,
-        RecordID.item(listID: listID, name: name) == id
+      guard case .string(let name)? = merged.fields[.name]?.value, RecordID.item(name: name) == id
       else { throw .idNotDerived }
-      if case .string(let pushed)? = fields[.name]?.value,
-        RecordID.item(listID: listID, name: pushed) != id
-      {
+      if case .string(let pushed)? = fields[.name]?.value, RecordID.item(name: pushed) != id {
         throw .idNotDerived
       }
-    case .storeOrder:
-      guard case .id(let listID)? = merged.fields[.listID]?.value,
-        case .id(let storeID)? = merged.fields[.storeID]?.value,
-        RecordID.storeOrder(listID: listID, storeID: storeID) == id
+    case .purchase:
+      guard case .id(let itemID)? = merged.fields[.itemID]?.value,
+        case .id(let member)? = merged.fields[.boughtBy]?.value,
+        case .integer(let time)? = merged.fields[.boughtAt]?.value,
+        RecordID.purchase(itemID: itemID, boughtBy: member, at: time) == id
       else { throw .idNotDerived }
-    case .member, .household, .list, .section, .store, .entry:
+    case .member, .store, .entry:
       break
     }
   }
@@ -107,14 +103,13 @@ extension FieldValue {
 enum FieldKind {
   // A string with that many characters after trimming.
   case name(ClosedRange<Int>)
-  // A string of at most SyncLimits.note characters.
-  case note
+  // A string of at most that many characters.
+  case text(Int)
   case bool
   case integer
+  // A number of degrees within the range, or null.
+  case coordinate(ClosedRange<Double>)
   case id
-  case optionalID
-  // IDs in any order, which may name deleted or unknown records.
-  case order
   // Distinct IDs sorted by their uppercase strings.
   case idSet
   // A photo address or null.
@@ -122,22 +117,24 @@ enum FieldKind {
 
   func read(_ json: JSONValue) -> FieldValue? {
     switch (self, json) {
-    case (.name, .string(let text)), (.note, .string(let text)):
+    case (.name, .string(let text)), (.text, .string(let text)):
       return .string(text)
     case (.bool, .bool(let flag)):
       return .bool(flag)
     case (.integer, .integer(let number)):
       return .integer(number)
-    case (.optionalID, .null), (.photo, .null):
+    case (.coordinate, .null), (.photo, .null):
       return .null
-    case (.id, .string(let text)), (.optionalID, .string(let text)):
+    // JSON writes a whole number of degrees without a fraction, which reads as an integer.
+    case (.coordinate, .integer(let number)):
+      return .number(Double(number))
+    case (.coordinate, .number(let number)):
+      return .number(number)
+    case (.id, .string(let text)):
       guard let id = UUID(uuidString: text) else { return nil }
       return .id(id)
     case (.photo, .string(let text)):
       return PhotoAddress.isValid(text) ? .string(text) : nil
-    case (.order, .array(let items)):
-      guard let ids = Self.ids(items) else { return nil }
-      return .ids(ids)
     case (.idSet, .array(let items)):
       guard let ids = Self.ids(items),
         zip(ids, ids.dropFirst()).allSatisfy({ $0.uuidString < $1.uuidString })
@@ -152,8 +149,10 @@ enum FieldKind {
     switch (self, value) {
     case (.name(let lengths), .string(let text)):
       lengths.contains(Names.trimmed(text).count)
-    case (.note, .string(let text)):
-      text.count <= SyncLimits.note
+    case (.text(let length), .string(let text)):
+      text.count <= length
+    case (.coordinate(let degrees), .number(let number)):
+      degrees.contains(number)
     default:
       true
     }
@@ -188,46 +187,38 @@ extension RecordType {
     switch self {
     case .member:
       [.name: .mutable(.name(SyncLimits.memberName))]
-    case .household:
-      [.listOrder: .mutable(.order)]
-    case .list:
-      [
-        .name: .mutable(.name(SyncLimits.name)),
-        .sectionOrder: .mutable(.order),
-        .deleted: .mutable(.bool),
-      ]
-    case .section:
-      [
-        .listID: .immutable(.id),
-        .name: .mutable(.name(SyncLimits.name)),
-        .deleted: .mutable(.bool),
-      ]
     case .store:
-      [.name: .mutable(.name(SyncLimits.name)), .deleted: .mutable(.bool)]
-    case .storeOrder:
       [
-        .listID: .immutable(.id),
-        .storeID: .immutable(.id),
-        .sectionOrder: .mutable(.order),
+        .name: .mutable(.name(SyncLimits.storeName)),
+        .address: .mutable(.text(SyncLimits.address)),
+        .latitude: .mutable(.coordinate(-90...90)),
+        .longitude: .mutable(.coordinate(-180...180)),
+        .includesItemsWithoutStores: .mutable(.bool),
         .deleted: .mutable(.bool),
       ]
     case .item:
       [
-        .listID: .immutable(.id),
         .name: .mutable(.name(SyncLimits.itemName)),
-        .sectionID: .mutable(.optionalID),
         .stores: .mutable(.idSet),
-        .note: .mutable(.note),
+        .note: .mutable(.text(SyncLimits.note)),
         .photo: .mutable(.photo),
+        .formerIDs: .mutable(.idSet),
         .deleted: .mutable(.bool),
       ]
     case .entry:
       [
-        .listID: .immutable(.id),
         .checked: .mutable(.bool),
         .addedBy: .mutable(.id),
         .addedAt: .mutable(.integer),
+        .cartedBy: .mutable(.id),
+        .cartedAt: .mutable(.integer),
         .deleted: .mutable(.bool),
+      ]
+    case .purchase:
+      [
+        .itemID: .immutable(.id),
+        .boughtBy: .immutable(.id),
+        .boughtAt: .immutable(.integer),
       ]
     }
   }

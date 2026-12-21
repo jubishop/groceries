@@ -63,13 +63,17 @@ struct MergeTests {
     let copy = SyncRecord(type: .item, id: item)
     #expect(copy.value(.name) == .string(""))
     #expect(copy.value(.note) == .string(""))
+    #expect(copy.value(.address) == .string(""))
     #expect(copy.value(.stores) == .ids([]))
-    #expect(copy.value(.sectionOrder) == .ids([]))
+    #expect(copy.value(.formerIDs) == .ids([]))
     #expect(copy.value(.deleted) == .bool(false))
     #expect(copy.value(.checked) == .bool(false))
-    #expect(copy.value(.sectionID) == .null)
+    #expect(copy.value(.includesItemsWithoutStores) == .bool(false))
+    #expect(copy.value(.latitude) == .null)
     #expect(copy.value(.photo) == .null)
     #expect(copy.value(.addedAt) == .null)
+    #expect(copy.value(.cartedBy) == .null)
+    #expect(copy.value(.itemID) == .null)
   }
 
   // Generated writes, each with its own clock, merged in every grouping and order, as the server
@@ -112,7 +116,7 @@ struct MergeTests {
     }
   }
 
-  private static let fields: [FieldName] = [.name, .note, .sectionID, .stores, .deleted]
+  private static let fields: [FieldName] = [.name, .note, .photo, .stores, .formerIDs, .deleted]
 
   // Writes of one to three fields, each with a clock no other write has. Times and counters repeat
   // across writes, so members break ties.
@@ -137,8 +141,11 @@ struct MergeTests {
   private static func value(of name: FieldName, using random: inout SplitMix64) -> FieldValue {
     switch name {
     case .deleted: .bool(Bool.random(using: &random))
-    case .sectionID: Bool.random(using: &random) ? .null : .id(random.uuid())
-    case .stores: .idSet((0..<Int.random(in: 0...2, using: &random)).map { _ in random.uuid() })
+    case .photo:
+      Bool.random(using: &random)
+        ? .null : .string(PhotoAddress.of([UInt8.random(in: 0...255, using: &random)]))
+    case .stores, .formerIDs:
+      .idSet((0..<Int.random(in: 0...2, using: &random)).map { _ in random.uuid() })
     default: .string(String(Int.random(in: 0...999, using: &random)))
     }
   }

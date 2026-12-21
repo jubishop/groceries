@@ -11,8 +11,8 @@ public enum Names {
     return String(scalars[first...last])
   }
 
-  // An item name's identity within its list: trimmed, put in Unicode Normalization Form C, and
-  // lowercased with Unicode's default case mapping, independent of locale.
+  // An item name's identity across the household: trimmed, put in Unicode Normalization Form C,
+  // and lowercased with Unicode's default case mapping, independent of locale.
   public static func normalized(_ name: String) -> String {
     trimmed(name).precomposedStringWithCanonicalMapping.lowercased()
   }

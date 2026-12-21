@@ -3,7 +3,7 @@ import UIKit
 
 // iOS 26 and 27 can deadlock an app that brings its keyboard back while SwiftUI animates, as when
 // UIKit restores a text field's keyboard as a screen pops or an alert closes. So the app ends
-// editing before each new screen and each alert, and never during a transition.
+// editing before each new screen, sheet, and alert, and never during a transition.
 extension View {
   // Ends text editing whenever `path`, a navigation stack's path, shows a new screen, before the
   // transition starts. A pop, which shows a screen that was already there, keeps editing as it
@@ -24,6 +24,15 @@ extension View {
     @ViewBuilder message: @escaping (Item) -> Message
   ) -> some View {
     modifier(KeyboardSafeAlert(item: item, title: title, actions: actions, message: message))
+  }
+
+  // A sheet for `item` that ends text editing before it opens, in the next update, so UIKit has no
+  // keyboard to bring back as it closes. Every sheet in the app uses it.
+  func keyboardSafeSheet<Item: Identifiable, Sheet: View>(
+    item: Binding<Item?>,
+    @ViewBuilder content: @escaping (Item) -> Sheet
+  ) -> some View {
+    modifier(KeyboardSafeSheet(item: item, sheet: content))
   }
 
   // Shows a model's failure.
@@ -76,5 +85,27 @@ private struct KeyboardSafeAlert<Item: Equatable, Actions: View, Message: View>:
   private var titleText: String {
     guard let ready else { return "" }
     return title(ready)
+  }
+}
+
+private struct KeyboardSafeSheet<Item: Identifiable, Sheet: View>: ViewModifier {
+  @Binding var item: Item?
+  let sheet: (Item) -> Sheet
+  // The item the sheet may show, set only once editing has ended.
+  @State private var ready: Item?
+
+  func body(content: Content) -> some View {
+    content
+      .sheet(
+        item: Binding(
+          get: { ready?.id == item?.id ? ready : nil },
+          set: { shown in if shown == nil { item = nil } }
+        ),
+        content: sheet
+      )
+      .onChange(of: item?.id, initial: true) { _, new in
+        if new != nil { endEditing() }
+        ready = item
+      }
   }
 }
