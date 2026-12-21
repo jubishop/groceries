@@ -30,12 +30,12 @@ Simulator runtime, which `xcodebuild -downloadPlatform iOS` installs.
 `Groceries/`, `GroceriesAppTests/`, and `GroceriesUITests/` are synchronized
 folders: a file added on disk joins its target with no `project.pbxproj`
 change. The Groceries scheme builds the app, and its test plan tests
-GroceriesKit, the hosted tests, and the UI tests. GroceriesKit builds for macOS as well as iOS,
-so `swift test` runs its tests on the Mac and a two-phone test harness can
-run it beside the server. The shared sync package sits at the repository root
-in `shared/`, and GroceriesKit depends on it as `../../shared`. It depends on
-[AppTelemetry](../Packages/AppTelemetry/README.md), the `ios-app` bundle's
-Sentry package, the same way.
+GroceriesKit, the hosted tests, and the UI tests. GroceriesKit builds for macOS
+as well as iOS, so `swift test` runs its tests on the Mac and a two-phone test
+harness can run it beside the server. The shared sync package sits at the
+repository root in `shared/`, and GroceriesKit depends on it as `../../shared`.
+It depends on [AppTelemetry](../Packages/AppTelemetry/README.md), the `ios-app`
+bundle's Sentry package, the same way.
 
 ## Variants
 
@@ -56,11 +56,12 @@ a configuration named Debug, so the names stay Debug and Release.
 `GroceriesAppTests.xcconfig`, and `GroceriesUITests.xcconfig` the target
 settings. `Config/Version.xcconfig` holds the marketing version, and local
 builds are build 1. The app target's Record Git Commit build phase writes the
-commit's full SHA to the built `Info.plist` as `GitCommit`. Both variants target iOS 27 on iPhone, in portrait only.
-`Groceries/Info.plist` passes the variant, server, and app key to the app,
-which reads them and the build's own values through GroceriesKit's `AppConfiguration` and stops at launch
-when one is missing or invalid. Xcode preprocesses that file, so Dev's local
-networking exception sits in an `#if GROCERIES_DEV` block.
+commit's full SHA to the built `Info.plist` as `GitCommit`. Both variants
+target iOS 27 on iPhone, in portrait only. `Groceries/Info.plist` passes the
+variant, server, and app key to the app, which reads them and the build's own
+values through GroceriesKit's `AppConfiguration` and stops at launch when one
+is missing or invalid. Xcode preprocesses that file, so Dev's local networking
+exception sits in an `#if GROCERIES_DEV` block.
 
 ## App key
 
@@ -78,15 +79,16 @@ GROCERIES_APP_KEY = <the production key>
 
 On the owner's Mac the key lives in two files in `~/.config/groceries`:
 `app.env`, the recovery copy of the server's settings, and `build.env`, which
-holds only the key and which [`bin/testflight`](development-workflow.md#releasing-the-app)
-passes to the archive. Change both, and the server's own copy, together. The
-key uses only letters, digits, and `-._~`, as
-`openssl rand -hex 32` makes one: an `.xcconfig` file ends a value at two
-slashes, so a key in base64's alphabet could arrive cut short. The app target's
-Check App Key build phase runs only when archiving, and fails the archive when
-the key is empty or has any other character, which `AppConfiguration` would
-reject at launch, so no build for testers lacks a usable key. Release builds
-for the Simulator, such as the checks', need no key.
+holds only the key and which
+[`bin/testflight`](development-workflow.md#releasing-the-app) passes to the
+archive. Change both, and the server's own copy, together. The key uses only
+letters, digits, and `-._~`, as `openssl rand -hex 32` makes one: an
+`.xcconfig` file ends a value at two slashes, so a key in base64's alphabet
+could arrive cut short. The app target's Check App Key build phase runs only
+when archiving, and fails the archive when the key is empty or has any other
+character, which `AppConfiguration` would reject at launch, so no build for
+testers lacks a usable key. Release builds for the Simulator, such as the
+checks', need no key.
 
 ## Local database
 
@@ -167,7 +169,8 @@ build in the Simulator, never starts Sentry.
 ## Checks
 
 `bin/check --full` on a Mac with Xcode checks the app with `bin/check-ios`,
-which fails on any warning, failed test, or skipped test; see
+which fails on any warning, failed or skipped test, or runtime diagnostic, such
+as a priority inversion; see
 [Swift checks](development-workflow.md#swift-checks). Run `bin/check-ios`
 alone to skip everything else.
 
