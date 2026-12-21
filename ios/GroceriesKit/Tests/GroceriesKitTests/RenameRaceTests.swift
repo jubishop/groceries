@@ -1,0 +1,85 @@
+import Foundation
+import GroceriesSync
+import Testing
+
+@testable import GroceriesKit
+
+// Renames racing other edits on two phones, which then merge each other's writes as sync would:
+// every purchase counts once in the history of the item it belongs to, whichever phone's edit is
+// later.
+struct RenameRaceTests {
+  // Each phone renames a different item to one new name. Each rename links its own old item to the
+  // new one, so neither link overwrites the other, and the merged item counts both histories.
+  @Test(arguments: [false, true])
+  func twoRenamesIntoOneNameKeepBothHistories(samRenamesLater: Bool) throws {
+    try withTwoPhones { alex, sam in
+      let milk = try alex.buy("Milk")
+      alex.time.advance(by: 60)
+      let cream = try alex.buy("Cream")
+      try sync(alex, sam)
+
+      let dairy = RecordID.item(name: "Dairy")
+      alex.time.advance(by: samRenamesLater ? 60 : 120)
+      #expect(try alex.household.editItem(milk, name: "Dairy", note: "") == .saved(dairy))
+      sam.time.advance(by: samRenamesLater ? 180 : 120)
+      #expect(try sam.household.editItem(cream, name: "Dairy", note: "") == .saved(dairy))
+      try sync(alex, sam)
+
+      for phone in [alex, sam] {
+        #expect(try phone.household.history(of: dairy)?.purchases.count == 2)
+        let remembered = try phone.household.contents().remembered
+        #expect(remembered.map(\.name) == ["Dairy"])
+        #expect(remembered.map(\.timesBought) == [2])
+      }
+    }
+  }
+
+  // One phone renames an item in the cart, moving its entry with who carted it and when, while the
+  // other clears the cart, recording the purchase under the old item. The moved entry stays in the
+  // cart, and clearing it again records the same buy under the new item, which counts once.
+  @Test(arguments: [false, true])
+  func aRenameRacingClearCartCountsThePurchaseOnce(clearIsLater: Bool) throws {
+    try withTwoPhones { alex, sam in
+      let milk = try alex.add("Milk")
+      try alex.household.setInCart(milk, true)
+      let cartedAt = alex.time.now
+      try sync(alex, sam)
+
+      let oatMilk = RecordID.item(name: "Oat Milk")
+      alex.time.advance(by: clearIsLater ? 60 : 120)
+      #expect(try alex.household.editItem(milk, name: "Oat Milk", note: "") == .saved(oatMilk))
+      sam.time.advance(by: clearIsLater ? 120 : 60)
+      try sam.household.clearCart([milk])
+      try sync(alex, sam)
+      #expect(try alex.household.contents().inCart.map(\.id) == [oatMilk])
+      #expect(try alex.household.history(of: oatMilk)?.purchases.count == 1)
+
+      alex.time.advance(by: 600)
+      try alex.household.clearCart([oatMilk])
+      try sync(alex, sam)
+      for phone in [alex, sam] {
+        let purchases = try #require(try phone.household.history(of: oatMilk)).purchases
+        #expect(purchases.map(\.boughtBy) == ["Alex"])
+        #expect(purchases.map(\.boughtAt) == [cartedAt])
+        #expect(try phone.household.contents().remembered.map(\.timesBought) == [1])
+      }
+    }
+  }
+}
+
+extension TestPhone {
+  // Adds an item to the list by name and returns its ID, which derives from the name.
+  func add(_ name: String) throws -> UUID {
+    try household.add(name)
+    return RecordID.item(name: name)
+  }
+
+  // Adds an item, moves it to the cart, and clears the cart, recording one purchase of it, and
+  // returns its ID.
+  func buy(_ name: String) throws -> UUID {
+    let id = try add(name)
+    try household.setInCart(id, true)
+    try household.clearCart([id])
+    return id
+  }
+}

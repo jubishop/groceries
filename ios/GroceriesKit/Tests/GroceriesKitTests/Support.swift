@@ -70,6 +70,45 @@ func withHousehold<Result>(
   }
 }
 
+// Runs `body` with two phones' households, Alex's and Sam's, each on a fresh database with its own
+// time, as two phones that sync only when a test says.
+@discardableResult
+func withTwoPhones<Result>(
+  _ body: (TestPhone, TestPhone) throws -> Result
+) throws -> Result {
+  try withHousehold { alex, alexTime in
+    try withHousehold(named: false) { sam, samTime in
+      try sam.setName("Sam")
+      return try body(TestPhone(alex, alexTime), TestPhone(sam, samTime))
+    }
+  }
+}
+
+// One phone: its household and its time.
+struct TestPhone {
+  let household: Household
+  let time: FakeTime
+
+  init(_ household: Household, _ time: FakeTime) {
+    self.household = household
+    self.time = time
+  }
+
+  // Merges every record the other phone holds, as both phones syncing through the server would.
+  func sync(with other: TestPhone) throws {
+    let records = try other.household.read { db in
+      try RecordType.allCases.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
+    }
+    try household.receive(records)
+  }
+}
+
+// Syncs both phones, so each holds every record either wrote.
+func sync(_ first: TestPhone, _ second: TestPhone) throws {
+  try first.sync(with: second)
+  try second.sync(with: first)
+}
+
 // Another phone's member, whose records arrive as sync would merge them.
 let otherMember = uuid("2B000000-0000-4000-8000-000000000000")
 
@@ -81,6 +120,10 @@ func uuid(_ text: String) -> UUID {
 extension Household {
   // Merges records as if another phone's writes had arrived, raising `latest` as sync does.
   func receive(_ records: SyncRecord...) throws {
+    try receive(records)
+  }
+
+  func receive(_ records: [SyncRecord]) throws {
     try database.writer.write { db in
       var state = try SyncState.fetch(db)
       for record in records {

@@ -37,7 +37,7 @@ enum RecordColumns {
       ]
     case .item:
       [
-        .name: .text, .stores: .ids, .note: .text, .photo: .textOrNull, .formerIDs: .ids,
+        .name: .text, .stores: .ids, .note: .text, .photo: .textOrNull, .renamedTo: .ids,
         .deleted: .bool,
       ]
     case .entry:

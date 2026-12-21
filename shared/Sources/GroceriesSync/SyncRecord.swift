@@ -18,7 +18,7 @@ public enum FieldName: String, CaseIterable, Hashable, Sendable {
   case stores
   case note
   case photo
-  case formerIDs
+  case renamedTo
   case checked
   case addedBy
   case addedAt
@@ -90,7 +90,7 @@ extension FieldName {
   var empty: FieldValue {
     switch self {
     case .name, .address, .note: .string("")
-    case .stores, .formerIDs: .ids([])
+    case .stores, .renamedTo: .ids([])
     case .deleted, .includesItemsWithoutStores, .checked: .bool(false)
     case .latitude, .longitude, .photo, .addedBy, .addedAt, .cartedBy, .cartedAt, .itemID,
       .boughtBy, .boughtAt:

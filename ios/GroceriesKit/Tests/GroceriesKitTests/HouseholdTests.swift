@@ -441,6 +441,7 @@ struct MemoryTests {
       try household.add("Milk")
       try household.setInCart(old, true)
       try household.clearCart([old])
+      time.advance(by: 60)
       try household.add("Milk")
       let addedAt = time.now
       try household.setInCart(old, true)
@@ -450,11 +451,13 @@ struct MemoryTests {
       try household.receive(record(.item, old, clock, [.stores: .ids([storeID])]))
       time.advance(by: 60)
       #expect(try household.editItem(old, name: "Oat Milk", note: "Barista") == .saved(new))
-      #expect(try household.record(.item, old)?.deleted == true)
+      let oldItem = try #require(try household.record(.item, old))
+      #expect(oldItem.deleted)
+      #expect(oldItem.ids(.renamedTo) == [new])
       #expect(try household.record(.entry, old)?.deleted == true)
       let item = try #require(try household.record(.item, new))
       #expect(item.ids(.stores) == [storeID])
-      #expect(item.ids(.formerIDs) == [old])
+      #expect(item.ids(.renamedTo) == [])
       let entry = try #require(try household.record(.entry, new))
       #expect(entry.id(.cartedBy) == carted.id(.cartedBy))
       #expect(entry.integer(.cartedAt) == carted.integer(.cartedAt))
@@ -469,12 +472,31 @@ struct MemoryTests {
       // Clearing the cart after the move records the purchase under the new name.
       try household.clearCart([new])
       #expect(try household.history(of: new)?.purchases.count == 2)
-      // A second rename keeps every earlier ID.
+      // A second rename carries the purchases of both earlier names, through the links they left.
       let final = RecordID.item(name: "Barista Milk")
       #expect(try household.editItem(new, name: "Barista Milk", note: "") == .saved(final))
-      let renamed = try #require(try household.record(.item, final))
-      #expect(Set(renamed.ids(.formerIDs)) == [old, new])
+      #expect(try household.record(.item, new)?.ids(.renamedTo) == [final])
       #expect(try household.history(of: final)?.purchases.count == 2)
+    }
+  }
+
+  // A name renamed away, added again, and renamed to another name links to both new names, so each
+  // counts the purchases made under it.
+  @Test func renamingANameAgainAfterAddingItBackKeepsEachHistory() throws {
+    try withHousehold { household, time in
+      let milk = RecordID.item(name: "Milk")
+      let wholeMilk = RecordID.item(name: "Whole Milk")
+      let oatMilk = RecordID.item(name: "Oat Milk")
+      try household.add("Milk")
+      try household.setInCart(milk, true)
+      try household.clearCart([milk])
+      _ = try household.editItem(milk, name: "Whole Milk", note: "")
+      time.advance(by: 60)
+      try household.add("Milk")
+      _ = try household.editItem(milk, name: "Oat Milk", note: "")
+      #expect(try household.record(.item, milk)?.value(.renamedTo) == .idSet([wholeMilk, oatMilk]))
+      #expect(try household.history(of: wholeMilk)?.purchases.count == 1)
+      #expect(try household.history(of: oatMilk)?.purchases.count == 1)
     }
   }
 
@@ -493,13 +515,14 @@ struct MemoryTests {
   }
 
   @Test func renamingIntoAnotherRememberedItemWaitsForConfirmationThenJoinsTheirHistories() throws {
-    try withHousehold { household, _ in
+    try withHousehold { household, time in
       let milk = RecordID.item(name: "Milk")
       let eggs = RecordID.item(name: "Eggs")
       for name in ["Milk", "Eggs"] {
         try household.add(name)
         try household.setInCart(RecordID.item(name: name), true)
         try household.clearCart([RecordID.item(name: name)])
+        time.advance(by: 60)
       }
       try household.add("Milk")
       try household.add("Eggs")

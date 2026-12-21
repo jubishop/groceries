@@ -103,9 +103,9 @@ extension Household {
 
   // Saves a remembered item's name and note. A new name that matches the old regardless of case
   // and surrounding whitespace keeps the item; any other moves the item's fields, and its entry
-  // when it has one, to the new name's item, which keeps the old IDs so their purchases stay its
-  // own. When that item is already remembered, the move replaces its fields, so it waits for
-  // `merging`.
+  // when it has one, to the new name's item, and links the old item to it, so the old item's
+  // purchases count toward it. When that item is already remembered, the move replaces its fields,
+  // so it waits for `merging`.
   public func editItem(
     _ id: UUID,
     name text: String,
@@ -126,18 +126,19 @@ extension Household {
       if let target, !target.deleted, !merging {
         return .needsMerge(into: target.string(.name))
       }
-      var formerIDs = Set(item.ids(.formerIDs)).union([id])
-      if let target { formerIDs.formUnion(target.ids(.formerIDs)) }
-      formerIDs.remove(newID)
       edit.write(
         .item,
         newID,
         [
           .name: .string(name), .stores: item.value(.stores), .note: .string(note),
-          .photo: item.value(.photo), .formerIDs: .idSet(formerIDs), .deleted: .bool(false),
+          .photo: item.value(.photo), .deleted: .bool(false),
         ]
       )
-      edit.write(.item, id, [.deleted: .bool(true)])
+      edit.write(
+        .item,
+        id,
+        [.deleted: .bool(true), .renamedTo: .idSet(item.ids(.renamedTo) + [newID])]
+      )
       if let entry = try edit.fetch(.entry, id), !entry.deleted {
         edit.write(.entry, id, [.deleted: .bool(true)])
         let movedFields: [FieldName] = [.checked, .addedBy, .addedAt, .cartedBy, .cartedAt]
