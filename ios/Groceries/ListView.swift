@@ -52,18 +52,14 @@ struct ListView: View {
         addSection
         Section {
           ForEach(contents.onList) { entry in
-            EntryRow(entry: entry, day: { model.day(of: entry) }, inCart: false) {
-              model.setInCart(entry, true)
-            }
+            row(entry, inCart: false)
           }
         }
         if !contents.inCart.isEmpty {
           Section {
             DisclosureGroup(isExpanded: $cartExpanded) {
               ForEach(contents.inCart) { entry in
-                EntryRow(entry: entry, day: { model.day(of: entry) }, inCart: true) {
-                  model.setInCart(entry, false)
-                }
+                row(entry, inCart: true)
               }
             } label: {
               Text("In Cart (\(contents.inCart.count))")
@@ -77,6 +73,16 @@ struct ListView: View {
           }
         }
       }
+    }
+  }
+
+  // An entry on the list or in the cart, which a swipe removes.
+  private func row(_ entry: Entry, inCart: Bool) -> some View {
+    EntryRow(entry: entry, day: { model.day(of: entry) }, inCart: inCart) {
+      model.setInCart(entry, !inCart)
+    }
+    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+      Button("Remove", systemImage: "minus.circle", role: .destructive) { model.remove(entry) }
     }
   }
 

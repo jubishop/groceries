@@ -240,6 +240,72 @@ struct EntryTests {
     }
   }
 
+  // Removing an entry writes only that it is deleted, so its item keeps its details and history, and
+  // adding the name again brings them back.
+  @Test(arguments: [false, true])
+  func removingAnEntryKeepsItsItemAndRecordsNoPurchase(inCart: Bool) throws {
+    try withHousehold { household, time in
+      let milk = RecordID.item(name: "Milk")
+      let storeID = uuid("6C000000-0000-4000-8000-0000000000D0")
+      let photo = String(repeating: "b", count: 64)
+      let clock = SyncClock(time: 1, counter: 0, member: otherMember)
+      try household.receive(
+        record(.store, storeID, clock, [.name: .string("Costco")]),
+        record(.item, milk, clock, [.photo: .string(photo)])
+      )
+      try household.add("Milk", note: "2%", stores: [storeID])
+      // Bought once before.
+      try household.setInCart(milk, true)
+      try household.clearCart([milk])
+      time.advance(by: 60)
+      try household.add("Milk")
+      try household.add("Eggs")
+      try household.setInCart(milk, inCart)
+      let item = try household.record(.item, milk)
+      let history = try household.history(of: milk)
+      var entry = try #require(try household.record(.entry, milk))
+
+      time.advance(by: 60)
+      try household.removeEntry(milk)
+      let contents = try household.contents()
+      #expect(contents.onList.map(\.name) == ["Eggs"])
+      #expect(contents.inCart.isEmpty)
+      let remembered = try #require(contents.remembered.first { $0.id == milk })
+      #expect(remembered.placement == .remembered)
+      #expect(remembered.note == "2%")
+      #expect(remembered.stores == [storeID])
+      #expect(remembered.timesBought == 1)
+      #expect(try household.history(of: milk) == history)
+      #expect(try household.purchases().count == 1)
+      #expect(try household.record(.item, milk) == item)
+      let removed = try #require(try household.record(.entry, milk))
+      entry.fields[.deleted] = removed.fields[.deleted]
+      #expect(removed.deleted)
+      #expect(removed == entry)
+
+      #expect(try household.add("milk") == .added(milk))
+      let added = try #require(try household.contents().onList.first { $0.id == milk })
+      #expect(added.note == "2%")
+      #expect(added.addedAt == time.now)
+      #expect(try household.record(.item, milk)?.string(.photo) == photo)
+      #expect(try household.record(.item, milk)?.ids(.stores) == [storeID])
+      #expect(try household.history(of: milk) == history)
+    }
+  }
+
+  // Another phone can remove, clear, or forget it first, which leaves nothing to do.
+  @Test func removingAnEntryAlreadyGoneWritesNothing() throws {
+    try withHousehold { household, _ in
+      let milk = RecordID.item(name: "Milk")
+      try household.add("Milk")
+      try household.removeEntry(milk)
+      let before = try household.syncState()
+      try household.removeEntry(milk)
+      try household.removeEntry(RecordID.item(name: "Eggs"))
+      #expect(try household.syncState() == before)
+    }
+  }
+
   @Test func addingARememberedItemBringsBackItsFields() throws {
     try withHousehold { household, _ in
       let id = RecordID.item(name: "Milk")

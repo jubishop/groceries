@@ -139,9 +139,9 @@ Every record has a type and a UUID, and fields that follow these rules:
   the entry shares its ID. `addedBy` is a member ID and `addedAt` is
   milliseconds since the epoch on the adding phone. Moving the entry into the
   cart writes `checked: true` with `cartedBy` and `cartedAt`, the member and
-  time it moved; moving it back writes only `checked: false`. Clear cart
-  deletes the entries it clears, and adding the item again brings its entry
-  back.
+  time it moved; moving it back writes only `checked: false`. Removing an
+  entry writes only `deleted: true`, recording no purchase. Clear cart deletes
+  the entries it clears, and adding the item again brings its entry back.
 - **Purchase:** one purchase of an item, as [Purchases](#purchases)
   describes. `itemID` is the item's ID when it was bought, `boughtBy` a member
   ID, and `boughtAt` milliseconds since the epoch.
@@ -281,6 +281,7 @@ apply the same records in any order and converge.
 | An item's note or stores edited during a forget | The item stays forgotten, holding the edit |
 | An add later than a forget | The item returns with the fields it kept |
 | An uncheck after Clear cart cleared the entry | The entry stays cleared, and its purchase stays |
+| An entry removed while another phone moves it into the cart | The entry stays removed, with no purchase |
 | Both clear the same carted entry offline | One purchase |
 | Both rename different items to one name offline | One item, counting both old items' purchases |
 | Both rename one item to different names offline | Both new items, and only the later rename's counts the old item's purchases |

@@ -142,6 +142,37 @@ struct ModelTests {
     }
   }
 
+  // A notice that an item is already on the list goes once it no longer is, as when the person
+  // then removes it.
+  @Test(.timeLimit(.minutes(1))) func removingAnEntryClearsANoticeAboutIt() async throws {
+    let time = FakeTime()
+    try await withAsyncTemporaryDirectory { directory in
+      let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+      try household.setName("Alex")
+      try household.add("Milk")
+      try household.add("Eggs")
+      let model = ListModel(household: household)
+      model.start()
+      model.draft = "milk"
+      model.add()
+      #expect(model.notice == .alreadyOnList("Milk"))
+      guard case .shown(let contents) = model.state,
+        let milk = contents.onList.first(where: { $0.name == "Milk" }),
+        let eggs = contents.onList.first(where: { $0.name == "Eggs" })
+      else {
+        Issue.record("The list isn't shown")
+        return
+      }
+      model.remove(eggs)
+      await until { model.onList == ["Milk"] }
+      #expect(model.notice == .alreadyOnList("Milk"))
+      model.remove(milk)
+      await until { model.onList == [] }
+      #expect(model.notice == nil)
+      #expect(model.failure == nil)
+    }
+  }
+
   // The details button opens a form for the draft, which adds the item with its note and closes.
   @Test func detailsAddAnItemWithItsNote() throws {
     try withHousehold { household, _ in
@@ -296,6 +327,14 @@ struct ModelTests {
       }
       #expect(later.lastBought(renamed[1]) == "Last bought yesterday by Sam")
     }
+  }
+}
+
+extension ListModel {
+  // The names of the entries the list shows, or nil while it is loading.
+  fileprivate var onList: [String]? {
+    guard case .shown(let contents) = state else { return nil }
+    return contents.onList.map(\.name)
   }
 }
 

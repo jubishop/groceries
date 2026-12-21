@@ -103,6 +103,15 @@ extension Household {
     }
   }
 
+  // Takes an entry off the list or out of the cart without recording a purchase. The household still
+  // remembers its item. An entry already gone, as when another phone removed it, stays gone.
+  public func removeEntry(_ id: UUID) throws {
+    try edit { edit in
+      guard try Self.liveEntry(id, edit) != nil else { return }
+      edit.write(.entry, id, [.deleted: .bool(true)])
+    }
+  }
+
   // Removes these entries from the cart, as Clear cart does for the ones it shows, and records a
   // purchase of each, crediting whoever moved it into the cart, at the time they did. The household
   // still remembers their items.
