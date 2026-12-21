@@ -66,9 +66,9 @@ final class Store: Sendable {
     _ = try await connection.query("PRAGMA busy_timeout = 5000")
     let version = try await connection.query("PRAGMA user_version").first?.column("user_version")?
       .integer
-    guard let version, version <= Migrations.all.count else {
-      throw StoreError.newerSchema(version)
-    }
+    guard let version else { throw StoreError.missingVersion }
+    // A version past this release's migrations is the next release's, whose deployment failed and
+    // rolled back to this one, so serve it rather than leave production down.
     for (index, statements) in Migrations.all.enumerated() where index >= version {
       try await write { transaction in
         for statement in statements {
@@ -114,8 +114,7 @@ final class Store: Sendable {
 }
 
 enum StoreError: Error {
-  // The database was made by a newer server, whose migrations this one doesn't know.
-  case newerSchema(Int?)
+  case missingVersion
   case missingMetadata
   case unreadableRecord
 }
