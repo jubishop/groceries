@@ -18,7 +18,10 @@ struct SyncModelTests {
     let activity = RecordingActivity()
 
     init(directory: URL) throws {
-      household = Household(database: try AppDatabase(directory: directory), time: FakeTime().source)
+      household = Household(
+        database: try AppDatabase(directory: directory),
+        time: FakeTime().source
+      )
       try household.setName("Alex")
       let sync = sync
       model = SyncModel(
@@ -63,7 +66,7 @@ struct SyncModelTests {
       _ = await fixture.sleeper.requests(1)
       fixture.sleeper.wake()
       _ = await fixture.sleeper.requests(2)
-      try fixture.household.createList(named: "Weekly")
+      try fixture.household.add("Milk")
       // The edit's sync replaces the poll's.
       #expect(await fixture.sleeper.requests(3) == [.zero, .seconds(3), .milliseconds(500)])
       #expect(fixture.sleeper.pendingCount == 1)
@@ -82,7 +85,9 @@ struct SyncModelTests {
         fixture.sleeper.wake()
       }
       #expect(
-        await fixture.sleeper.requests(5) == [.zero, .seconds(3), .seconds(6), .seconds(12), .seconds(24)]
+        await fixture.sleeper.requests(5) == [
+          .zero, .seconds(3), .seconds(6), .seconds(12), .seconds(24),
+        ]
       )
       #expect(fixture.model.status == .unreachable)
       #expect(
@@ -109,7 +114,7 @@ struct SyncModelTests {
       fixture.sleeper.wake()
       await fixture.model.runsEnded(1)
       #expect(fixture.model.status == .offline)
-      try fixture.household.createList(named: "Weekly")
+      try fixture.household.add("Milk")
       _ = await fixture.sleeper.requests(3)
       fixture.network.set(available: false)
       fixture.network.set(available: true)
@@ -120,7 +125,11 @@ struct SyncModelTests {
       #expect(fixture.sleeper.pendingCount == 1)
       #expect(
         fixture.model.notice
-          == SyncNotice(title: "Offline", systemImage: "wifi.slash", detail: "2 edits waiting to sync")
+          == SyncNotice(
+            title: "Offline",
+            systemImage: "wifi.slash",
+            detail: "2 edits waiting to sync"
+          )
       )
     }
   }
@@ -135,7 +144,7 @@ struct SyncModelTests {
       #expect(fixture.model.status == .updateRequired)
       #expect(fixture.model.notice == nil)
       fixture.model.setActive(true)
-      try fixture.household.createList(named: "Weekly")
+      try fixture.household.add("Milk")
       fixture.model.enterBackground()
       await fixture.model.backgroundPush()
       #expect(fixture.sleeper.pendingCount == 0)

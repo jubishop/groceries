@@ -11,31 +11,33 @@ struct OutboxTests {
     try withHousehold { household, _ in
       // Naming is the first edit.
       #expect(try household.outbox().pendingEdits == 1)
-      let listID = try household.createList(named: "Weekly")
+      let milk = try household.added("Milk")
       #expect(try household.outbox().pendingEdits == 2)
-      let (batch, _) = try #require(try household.read { db in try Outbox.nextBatch(db, cursor: nil) })
-      #expect(batch.record(.list, listID) == (try household.record(.list, listID)))
+      let (batch, _) = try #require(try household.batch())
+      #expect(batch.record(.item, milk) == (try household.record(.item, milk)))
+      #expect(batch.record(.entry, milk) == (try household.record(.entry, milk)))
       #expect(
-        batch.record(.household, RecordID.household)
-          == (try household.record(.household, RecordID.household))
+        batch.record(.member, try household.member())
+          == (try household.record(.member, try household.member()))
       )
     }
   }
 
   @Test func aBatchMergesWritesToOneRecord() throws {
     try withHousehold { household, time in
-      let listID = try household.createList(named: "Weekly")
+      let milk = try household.added("Milk")
       time.advance(by: 1)
-      try household.renameList(listID, to: "Costco")
+      _ = try household.editItem(milk, name: "Milk", note: "2%")
       time.advance(by: 1)
-      try household.renameList(listID, to: "Market")
+      _ = try household.editItem(milk, name: "Milk", note: "Whole")
       let (batch, through) = try #require(
         try household.read { db in try Outbox.nextBatch(db, cursor: "feed:3") }
       )
       #expect(batch.request.cursor == "feed:3")
+      // The member, the item, and its entry.
       #expect(batch.request.records.count == 3)
-      #expect(batch.record(.list, listID)?.string(.name) == "Market")
-      #expect(batch.record(.list, listID) == (try household.record(.list, listID)))
+      #expect(batch.record(.item, milk)?.string(.note) == "Whole")
+      #expect(batch.record(.item, milk) == (try household.record(.item, milk)))
       try household.database.writer.write { db in try Outbox.remove(through: through, in: db) }
       #expect(try household.outbox() == Outbox.Summary(pendingEdits: 0, newest: 0))
     }
@@ -45,11 +47,12 @@ struct OutboxTests {
     try withHousehold { household, _ in
       try household.edit { edit in
         for index in 0...SyncLimits.pushRecords {
-          edit.write(.list, UUID(), [.name: .string("List \(index)")])
+          let name = "Item \(index)"
+          edit.write(.item, RecordID.item(name: name), [.name: .string(name)])
         }
       }
       let (first, through) = try #require(try household.batch())
-      // The member's name, then the lists.
+      // The member's name, then the items.
       #expect(first.request.records.count == SyncLimits.pushRecords)
       try household.database.writer.write { db in try Outbox.remove(through: through, in: db) }
       let (second, _) = try #require(try household.batch())
@@ -61,14 +64,13 @@ struct OutboxTests {
     try withHousehold { household, _ in
       // Four bytes a character, so 300 notes pass the byte limit well under the record limit.
       let note = String(repeating: "\u{1F34E}", count: SyncLimits.note)
-      let listID = try household.createList(named: "Weekly")
       try household.edit { edit in
         for index in 0..<300 {
           let name = "Item \(index)"
           edit.write(
             .item,
-            RecordID.item(listID: listID, name: name),
-            [.listID: .id(listID), .name: .string(name), .note: .string(note)]
+            RecordID.item(name: name),
+            [.name: .string(name), .note: .string(note)]
           )
         }
       }
@@ -79,8 +81,8 @@ struct OutboxTests {
         total += batch.request.records.count
         try household.database.writer.write { db in try Outbox.remove(through: through, in: db) }
       }
-      // The member, the list, the household's order, and the items.
-      #expect(total == 303)
+      // The member and the items.
+      #expect(total == 301)
     }
   }
 }
@@ -100,7 +102,9 @@ struct SyncEngineTests {
       let member = try #require(try household.syncState()).memberID
       #expect(await engine.sync() == .synced)
       #expect(
-        transport.calls == ["PUT /v1/members/\(member.uuidString)", "POST /v1/records", "GET /v1/changes"]
+        transport.calls == [
+          "PUT /v1/members/\(member.uuidString)", "POST /v1/records", "GET /v1/changes",
+        ]
       )
       let registration = try SyncJSON.decode(
         RegistrationRequest.self,
@@ -111,7 +115,9 @@ struct SyncEngineTests {
         #expect(request.value(forHTTPHeaderField: "Groceries-App-Key") == "test-app-key")
         #expect(request.value(forHTTPHeaderField: "Groceries-Client") == "ios/1.0/7")
         #expect(request.value(forHTTPHeaderField: "Groceries-Member") == member.uuidString)
-        #expect(SyncAPI.isRequestID(request.value(forHTTPHeaderField: "Groceries-Request-Id") ?? ""))
+        #expect(
+          SyncAPI.isRequestID(request.value(forHTTPHeaderField: "Groceries-Request-Id") ?? "")
+        )
         #expect(request.timeoutInterval == 10)
       }
       #expect(try household.outbox().pendingEdits == 0)
@@ -121,12 +127,12 @@ struct SyncEngineTests {
       )
 
       // Registered and caught up, it pushes the new edit and polls with its cursor and ETag.
-      let listID = try household.createList(named: "Weekly")
+      let milk = try household.added("Milk")
       #expect(await engine.sync() == .synced)
       #expect(transport.calls.count == 5)
       let push = try ScriptedTransport.pushed(transport.requests[3])
-      #expect(push.map(\.type) == [.list, .household])
-      #expect(push.first == (try household.record(.list, listID)))
+      #expect(push.map(\.type) == [.item, .entry])
+      #expect(push.first == (try household.record(.item, milk)))
       let poll = transport.requests[4]
       #expect(poll.url?.query() == "after=\(cursor.description)")
       #expect(poll.value(forHTTPHeaderField: "If-None-Match") == cursor.entityTag)
@@ -139,22 +145,34 @@ struct SyncEngineTests {
   }
 
   @Test func pullsEveryPageAndRaisesLatest() async throws {
-    let listID = uuid("6C000000-0000-4000-8000-000000000001")
+    let eggs = RecordID.item(name: "Eggs")
     let clock = SyncClock(time: 9_000_000_000_000, counter: 3, member: otherMember)
-    let list = record(.list, listID, clock, [.name: .string("Theirs")])
+    let item = record(.item, eggs, clock, [.name: .string("Eggs"), .deleted: .bool(false)])
+    let entry = record(
+      .entry,
+      eggs,
+      clock,
+      [.checked: .bool(false), .addedBy: .id(otherMember), .addedAt: .integer(9_000_000_000_000)]
+    )
     let member = record(.member, otherMember, clock, [.name: .string("Sam")])
     let transport = ScriptedTransport { request in
       guard request.httpMethod == "GET" else { return try ScriptedTransport.accepting(request) }
       let page =
         request.url?.query() == nil
-        ? PullResponse(changes: [WireRecord(list)], cursor: "feed:5", more: true)
+        ? PullResponse(
+          changes: [WireRecord(item), WireRecord(entry)],
+          cursor: "feed:5",
+          more: true
+        )
         : PullResponse(changes: [WireRecord(member)], cursor: "feed:6", more: false)
       return (200, try SyncJSON.encode(page))
     }
     try await withEngine(transport: transport) { household, engine, _ throws in
       #expect(await engine.sync() == .synced)
       #expect(transport.requests.last?.url?.query() == "after=feed:5")
-      #expect(try household.lists().map(\.name) == ["Theirs"])
+      let onList = try household.contents().onList
+      #expect(onList.map(\.name) == ["Eggs"])
+      #expect(onList.map(\.addedBy) == ["Sam"])
       #expect(try household.record(.member, otherMember) == member)
       #expect(try household.progress()?.cursor == "feed:6")
       #expect(try household.syncState()?.latest == LatestClock(time: clock.time, counter: 3))
@@ -164,28 +182,33 @@ struct SyncEngineTests {
   @Test func aRejectionTakesTheServersCopy() async throws {
     let transport = ScriptedTransport()
     try await withEngine(transport: transport) { household, engine, reporter throws in
-      let kept = try household.createList(named: "Weekly")
-      let removed = try household.createList(named: "Costco")
+      let kept = try household.added("Milk")
+      let removed = try household.added("Eggs")
       let clock = SyncClock(time: 2_000, counter: 0, member: otherMember)
-      let current = record(.list, kept, clock, [.name: .string("Server's")])
+      let current = record(
+        .item,
+        kept,
+        clock,
+        [.name: .string("Milk"), .note: .string("Server's")]
+      )
       transport.answer { request in
         guard request.httpMethod == "POST" else { return try ScriptedTransport.accepting(request) }
         let rejections = [
           Rejection(
-            type: "list",
+            type: "item",
             id: kept.uuidString,
             reason: .outsideLimits,
             current: WireRecord(current)
           ),
-          Rejection(type: "list", id: removed.uuidString, reason: .outsideLimits, current: nil),
+          Rejection(type: "item", id: removed.uuidString, reason: .outsideLimits, current: nil),
         ]
         return (200, try SyncJSON.encode(PushResponse(rejections: rejections)))
       }
       #expect(await engine.sync() == .synced)
-      #expect(try household.record(.list, kept) == current)
-      #expect(try household.record(.list, removed) == nil)
+      #expect(try household.record(.item, kept) == current)
+      #expect(try household.record(.item, removed) == nil)
       #expect(try household.outbox().pendingEdits == 0)
-      #expect(reporter.reported == [.rejected(type: "list", reason: "OUTSIDE_LIMITS")])
+      #expect(reporter.reported == [.rejected(type: "item", reason: "OUTSIDE_LIMITS")])
     }
   }
 
@@ -195,15 +218,18 @@ struct SyncEngineTests {
       guard request.httpMethod == "POST" else { return try ScriptedTransport.accepting(request) }
       let rejections = try ScriptedTransport.pushed(request)
         .filter { $0.fields[.photo] != nil }
-        .map { Rejection(type: $0.type.rawValue, id: $0.id.uuidString, reason: .photoMissing, current: nil) }
+        .map {
+          Rejection(
+            type: $0.type.rawValue,
+            id: $0.id.uuidString,
+            reason: .photoMissing,
+            current: nil
+          )
+        }
       return (200, try SyncJSON.encode(PushResponse(rejections: rejections)))
     }
     try await withEngine(transport: transport) { household, engine, reporter throws in
-      let listID = try household.createList(named: "Weekly")
-      guard case .added(let itemID) = try household.add("Milk", to: listID) else {
-        Issue.record("Milk wasn't added")
-        return
-      }
+      let itemID = try household.added("Milk")
       try household.edit { edit in edit.write(.item, itemID, [.photo: .string(photo)]) }
       #expect(await engine.sync() == .synced)
       let pushes = transport.requests.filter { $0.httpMethod == "POST" }
@@ -261,7 +287,7 @@ struct SyncEngineTests {
       return (426, try SyncJSON.encode(body))
     }
     try await withEngine(transport: transport) { household, engine, _ throws in
-      try household.createList(named: "Weekly")
+      try household.add("Milk")
       #expect(await engine.sync() == .updateRequired(minimumBuild: 12))
       #expect(try household.outbox().pendingEdits == 2)
     }
@@ -300,7 +326,7 @@ struct SyncEngineTests {
         }
         return try ScriptedTransport.accepting(request)
       }
-      try household.createList(named: "Weekly")
+      try household.add("Milk")
       #expect(await engine.sync() == .synced)
       #expect(
         transport.calls.suffix(4) == [
@@ -326,15 +352,15 @@ struct SyncEngineTests {
         }
         return try ScriptedTransport.accepting(request)
       }
-      let listID = try household.createList(named: "Weekly")
+      let milk = try household.added("Milk")
       #expect(await engine.sync() == .synced)
       let requests = Array(transport.requests.suffix(4))
       #expect(requests.map(\.httpMethod) == ["POST", "POST", "POST", "GET"])
       // Every record the phone holds, whole, then the outbox, then a pull from the beginning.
       let everything = try ScriptedTransport.pushed(requests[1])
-      #expect(Set(everything.map(\.type)) == [.member, .list, .household])
-      #expect(everything.contains(try #require(try household.record(.list, listID))))
-      #expect(try ScriptedTransport.pushed(requests[2]).map(\.type) == [.list, .household])
+      #expect(Set(everything.map(\.type)) == [.member, .item, .entry])
+      #expect(everything.contains(try #require(try household.record(.item, milk))))
+      #expect(try ScriptedTransport.pushed(requests[2]).map(\.type) == [.item, .entry])
       #expect(requests[3].url?.query() == nil)
       #expect(try household.progress()?.reconciling == false)
     }

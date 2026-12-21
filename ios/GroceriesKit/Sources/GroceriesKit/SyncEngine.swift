@@ -133,7 +133,9 @@ public actor SyncEngine {
     }
     guard let record else { throw Failure.memberMissing }
     let body = try SyncJSON.encode(RegistrationRequest(fields: WireRecord(record).fields))
-    _ = try await send(server.request("PUT", SyncAPI.Path.member(member), member: member, body: body))
+    _ = try await send(
+      server.request("PUT", SyncAPI.Path.member(member), member: member, body: body)
+    )
     try await updateProgress { $0.registered = true }
   }
 
@@ -145,7 +147,8 @@ public actor SyncEngine {
     }
     var batch = try PushBatch(cursor: nil)
     for record in records {
-      guard try !batch.add(record) else { continue }
+      if try batch.add(record) { continue }
+      // The batch is full, so it goes, and the record starts the next.
       try await push(batch, through: nil, member: member)
       batch = try PushBatch(cursor: nil)
       _ = try batch.add(record)

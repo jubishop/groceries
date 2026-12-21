@@ -80,16 +80,19 @@ final class ScriptedTransport: HTTPTransport {
       if request.value(forHTTPHeaderField: "If-None-Match") == cursor.entityTag {
         return (304, Data())
       }
-      return (200, try SyncJSON.encode(PullResponse(changes: [], cursor: cursor.description, more: false)))
+      return (
+        200, try SyncJSON.encode(PullResponse(changes: [], cursor: cursor.description, more: false))
+      )
     }
   }
 
   // The records a push request carried.
   static func pushed(_ request: URLRequest) throws -> [SyncRecord] {
     let body = try #require(request.httpBody)
-    return try SyncJSON.decode(PushRequest.self, from: body).records.map { wire in
-      try #require(try SyncRecord(pulled: wire))
-    }
+    return try SyncJSON.decode(PushRequest.self, from: body).records
+      .map { wire in
+        try #require(try SyncRecord(pulled: wire))
+      }
   }
 }
 
@@ -153,7 +156,8 @@ final class ManualSleeper: SyncSleeper {
   func sleep(for duration: Duration) async throws {
     let id = UUID()
     try await withTaskCancellationHandler {
-      try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
+      try await withCheckedThrowingContinuation {
+        (continuation: CheckedContinuation<Void, any Error>) in
         let ready = state.withLock { state -> [CheckedContinuation<Void, Never>] in
           state.requested.append(duration)
           state.pending.append(Sleep(id: id, continuation: continuation))
@@ -246,5 +250,13 @@ final class RecordingActivity: BackgroundActivity {
   ) async rethrows -> Value {
     reasons.withLock { $0.append(reason) }
     return try await work()
+  }
+}
+
+extension Household {
+  // Adds an item to the list by name and returns its ID, which derives from the name.
+  func added(_ name: String) throws -> UUID {
+    try add(name)
+    return RecordID.item(name: name)
   }
 }

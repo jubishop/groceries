@@ -5,7 +5,8 @@ import Testing
 
 struct TestLaunchTests {
   private let environment = [
-    "GROCERIES_FRESH_DATA": "1", "GROCERIES_NOW": "1765931234567", "GROCERIES_FAKE_SERVER": "offline",
+    "GROCERIES_FRESH_DATA": "1", "GROCERIES_NOW": "1765931234567",
+    "GROCERIES_FAKE_SERVER": "offline",
   ]
 
   @Test func devReadsTheEnvironment() {

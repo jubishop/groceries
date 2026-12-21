@@ -41,7 +41,11 @@ struct FakeServerTransport: HTTPTransport {
         if request.value(forHTTPHeaderField: "If-None-Match") == head.entityTag {
           return (Data(), try response(304, to: url))
         }
-        return try respond(200, PullResponse(changes: [], cursor: head.description, more: false), to: url)
+        return try respond(
+          200,
+          PullResponse(changes: [], cursor: head.description, more: false),
+          to: url
+        )
       }
       return try respond(200, EmptyResponse(), to: url)
     }

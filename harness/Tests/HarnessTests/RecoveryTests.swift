@@ -10,7 +10,7 @@ struct RecoveryTests {
     try await withPhones { server, ann, ben in
       try await server.session([ann, ben]) {
         let member = try ann.member
-        try ann.household.createList(named: "Weekly")
+        try ann.household.add("Milk")
         // The registration arrives, and the push is applied, but its response is lost.
         ann.link.fail(nil, .lostResponse)
         #expect(await ann.sync() == .failed)
@@ -26,7 +26,7 @@ struct RecoveryTests {
           ]
         )
         try await converge(ann, ben, on: server)
-        #expect(try ben.visible().lists.map(\.name) == ["Weekly"])
+        #expect(try ben.entries() == (["Milk"], []))
       }
     }
   }
@@ -54,17 +54,14 @@ struct RecoveryTests {
   // record the restored server lacks.
   @Test func aRestoredServerGetsBackWhatItLost() async throws {
     try await withPhones { server, ann, ben in
-      let weekly = try await server.session([ann, ben]) {
-        let weekly = try ann.household.createList(named: "Weekly")
+      try await server.session([ann, ben]) {
+        try ann.household.add("Milk")
         #expect(await ann.sync() == .synced)
-        return weekly
       }
       try server.backUp()
       let eggs = try await server.session([ann, ben]) {
         ann.time.set(10)
-        guard case .added(let eggs) = try ann.household.add("Eggs", to: weekly) else {
-          throw HarnessFailure.unnamed
-        }
+        let eggs = try ann.add("Eggs")
         try await converge(ann, ben, on: server)
         return eggs
       }
@@ -74,8 +71,11 @@ struct RecoveryTests {
         ann.time.set(20)
         _ = try ann.household.editItem(eggs, name: "Eggs", note: "A dozen")
         try await converge(ann, ben, on: server)
-        #expect(try ann.list(named: "Weekly")?.onList.first?.note == "A dozen")
-        #expect(try await server.records(asking: ben).contains { $0.id == eggs && $0.type == .item })
+        #expect(try ann.entries() == (["Milk", "Eggs"], []))
+        #expect(try ann.visible().onList.last?.note == "A dozen")
+        #expect(
+          try await server.records(asking: ben).contains { $0.id == eggs && $0.type == .item }
+        )
         #expect(try ann.progress?.reconciling == false)
         #expect(try ben.progress?.reconciling == false)
       }
@@ -89,7 +89,7 @@ struct RecoveryTests {
       }
       try server.backUp()
       try await server.session([ann, ben]) {
-        try ben.household.createList(named: "Weekly")
+        try ben.household.add("Milk")
         #expect(await ben.sync() == .synced)
       }
       try await server.restore()
@@ -105,7 +105,7 @@ struct RecoveryTests {
           ]
         )
         try await converge(ben, ann, on: server)
-        #expect(try ann.visible().lists.map(\.name) == ["Weekly"])
+        #expect(try ann.entries() == (["Milk"], []))
       }
     }
   }
@@ -120,7 +120,8 @@ struct RecoveryTests {
         // More records than one push carries.
         try ann.write { edit in
           for index in 0..<SyncLimits.pushRecords {
-            edit.write(.list, UUID(), [.name: .string("List \(index)")])
+            let name = "Item \(index)"
+            edit.write(.item, RecordID.item(name: name), [.name: .string(name)])
           }
         }
         #expect(await ann.sync() == .synced)
@@ -135,7 +136,7 @@ struct RecoveryTests {
         #expect(try await server.records(asking: ann).count == SyncLimits.pushRecords)
 
         try await converge(ann, ben, on: server)
-        #expect(try ben.visible().lists.count == SyncLimits.pushRecords)
+        #expect(try ben.visible().remembered.count == SyncLimits.pushRecords)
       }
     }
   }
@@ -143,7 +144,7 @@ struct RecoveryTests {
   @Test func anOldBuildWaitsForTheUpdate() async throws {
     try await withPhones { server, ann, ben in
       try await server.session([ann, ben], minimumBuild: 12) {
-        try ann.household.createList(named: "Weekly")
+        try ann.household.add("Milk")
         #expect(await ann.sync() == .updateRequired(minimumBuild: 12))
         #expect(try ann.pendingEdits == 2)
         #expect(ann.link.handled.count == 1)
@@ -153,7 +154,7 @@ struct RecoveryTests {
         #expect(try updated.pendingEdits == 0)
         let newBen = try TestPhone(updating: ben, toBuild: 12)
         try await converge(updated, newBen, on: server)
-        #expect(try newBen.visible().lists.map(\.name) == ["Weekly"])
+        #expect(try newBen.entries() == (["Milk"], []))
       }
     }
   }

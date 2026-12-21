@@ -144,12 +144,6 @@ final class RecordingReporter: SyncReporter {
   }
 }
 
-// What a person sees on a phone: the lists in order and each list's contents.
-struct Visible: Equatable {
-  let lists: [GroceryList]
-  let contents: [ListContents]
-}
-
 // One phone: its own database in a temporary directory, its time, its link to the server, and its
 // sync engine.
 final class TestPhone: Sendable {
@@ -213,14 +207,14 @@ final class TestPhone: Sendable {
     get throws { try household.read { db in try Outbox.summary(db).pendingEdits } }
   }
 
-  func visible() throws -> Visible {
-    try household.read { db in
-      let lists = try Household.lists(db)
-      return Visible(
-        lists: lists,
-        contents: try lists.compactMap { list in try Household.contents(of: list.id, in: db) }
-      )
-    }
+  // What a person sees on the phone: the list, the cart, and the remembered items.
+  func visible() throws -> ListContents {
+    try household.read { db in try Household.contents(db) }
+  }
+
+  // The item's purchases, newest first, or nil when the item is forgotten or unknown.
+  func history(of id: UUID) throws -> PurchaseHistory? {
+    try household.read { db in try Household.history(of: id, in: db) }
   }
 
   func record(_ type: RecordType, _ id: UUID) throws -> SyncRecord? {
@@ -236,7 +230,7 @@ final class TestPhone: Sendable {
   }
 
   // Makes writes through the one path every local edit takes, for records the app has no editing
-  // screens for yet, such as sections and stores.
+  // screens for yet, such as stores.
   func write(_ body: (inout Edit) throws -> Void) throws {
     try household.edit(body)
   }
@@ -262,11 +256,17 @@ func byKey(_ lhs: SyncRecord, _ rhs: SyncRecord) -> Bool {
 // The sync server on its own temporary directory, which tests run in process, restart, back up,
 // and restore.
 struct TestServer: Sendable {
-  let directory = URL.temporaryDirectory.appending(path: "GroceriesHarnessServer-\(UUID().uuidString)")
+  let directory = URL.temporaryDirectory.appending(
+    path: "GroceriesHarnessServer-\(UUID().uuidString)"
+  )
 
-  var databaseFiles: [String] { ["groceries.sqlite", "groceries.sqlite-wal", "groceries.sqlite-shm"] }
+  var databaseFiles: [String] {
+    ["groceries.sqlite", "groceries.sqlite-wal", "groceries.sqlite-shm"]
+  }
 
-  var databasePath: String { directory.appending(path: "groceries.sqlite").path(percentEncoded: false) }
+  var databasePath: String {
+    directory.appending(path: "groceries.sqlite").path(percentEncoded: false)
+  }
 
   // Runs `body` while the server runs, with each phone linked to it, as one run of the server
   // between starting and stopping.
@@ -282,11 +282,12 @@ struct TestServer: Sendable {
       appKey: appKey,
       minimumBuild: minimumBuild
     )
-    return try await buildApplication(configuration).test(.router) { client in
-      for phone in phones { phone.link.connect(client) }
-      defer { for phone in phones { phone.link.connect(nil) } }
-      return try await body()
-    }
+    return try await buildApplication(configuration)
+      .test(.router) { client in
+        for phone in phones { phone.link.connect(client) }
+        defer { for phone in phones { phone.link.connect(nil) } }
+        return try await body()
+      }
   }
 
   // Copies the stopped server's database aside.
@@ -295,7 +296,9 @@ struct TestServer: Sendable {
     try FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
     for name in databaseFiles {
       let file = directory.appending(path: name)
-      guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { continue }
+      guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+        continue
+      }
       try FileManager.default.copyItem(at: file, to: backup.appending(path: name))
     }
   }
@@ -310,7 +313,9 @@ struct TestServer: Sendable {
         try FileManager.default.removeItem(at: file)
       }
       let saved = backup.appending(path: name)
-      guard FileManager.default.fileExists(atPath: saved.path(percentEncoded: false)) else { continue }
+      guard FileManager.default.fileExists(atPath: saved.path(percentEncoded: false)) else {
+        continue
+      }
       try FileManager.default.copyItem(at: saved, to: file)
     }
     _ = try await rotateFeed(databasePath: databasePath)
@@ -334,7 +339,8 @@ struct TestServer: Sendable {
       if let cursor { uri += "?\(SyncAPI.Path.after)=\(cursor)" }
       let response = try await pull(uri, asking: phone)
       try #require(response.status == .ok)
-      let page = try JSONDecoder().decode(PullResponse.self, from: Data(response.body.readableBytesView))
+      let page = try JSONDecoder()
+        .decode(PullResponse.self, from: Data(response.body.readableBytesView))
       for wire in page.changes {
         records.append(try #require(try SyncRecord(pulled: wire)))
       }
@@ -380,7 +386,7 @@ func withPhones(
 }
 
 // Syncs the first phone, the second, then the first again, then checks that both phones show the
-// same lists and hold the same records as the server.
+// same list and hold the same records as the server.
 func converge(
   _ first: TestPhone,
   _ second: TestPhone,
@@ -399,15 +405,20 @@ func converge(
 }
 
 extension TestPhone {
-  // The visible contents of the list named `name`, or nil when no live list has it.
-  func list(named name: String) throws -> ListContents? {
-    try visible().contents.first { $0.list.name == name }
+  // The names of the entries on the list and in the cart.
+  func entries() throws -> (onList: [String], inCart: [String]) {
+    let contents = try visible()
+    return (contents.onList.map(\.name), contents.inCart.map(\.name))
   }
 
-  // The names of the entries on a list, unchecked and in the cart.
-  func entries(_ listID: UUID) throws -> (onList: [String], inCart: [String]) {
-    guard let contents = try household.read({ db in try Household.contents(of: listID, in: db) })
-    else { return ([], []) }
-    return (contents.onList.map(\.name), contents.inCart.map(\.name))
+  // The remembered item with this ID, or nil when it is forgotten or unknown.
+  func remembered(_ id: UUID) throws -> RememberedItem? {
+    try visible().remembered.first { $0.id == id }
+  }
+
+  // Adds an item to the list by name and returns its ID, which derives from the name.
+  func add(_ name: String) throws -> UUID {
+    try household.add(name)
+    return RecordID.item(name: name)
   }
 }

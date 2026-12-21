@@ -41,7 +41,8 @@ public final class SyncModel {
   @ObservationIgnored private var newestEdit: Int64?
   // Runs of cycles that have ended, which tests wait on.
   @ObservationIgnored private var endedRuns = 0
-  @ObservationIgnored private var runWaiters: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+  @ObservationIgnored private var runWaiters:
+    [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
   public convenience init(household: Household, engine: SyncEngine) {
     self.init(

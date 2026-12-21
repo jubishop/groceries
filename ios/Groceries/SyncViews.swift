@@ -10,6 +10,7 @@ struct SyncNoticeBar: View {
     HStack(alignment: .firstTextBaseline, spacing: 10) {
       Image(systemName: notice.systemImage)
         .foregroundStyle(.muted)
+        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         Text(notice.title)
           .font(.subheadline.weight(.semibold))
@@ -24,10 +25,11 @@ struct SyncNoticeBar: View {
     .frame(maxWidth: .infinity)
     .background(.bar)
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("Sync Notice")
   }
 }
 
-// Shown once the server no longer serves this build. The phone keeps its lists and its waiting
+// Shown once the server no longer serves this build. The phone keeps its list and its waiting
 // edits for the updated build to sync.
 struct RequiredUpdateView: View {
   // Groceries ships only through TestFlight.
