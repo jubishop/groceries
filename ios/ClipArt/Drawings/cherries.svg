@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#F45A62"/>
+      <stop offset="1" stop-color="#B01C30"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="cherry">
+      <path d="M0 -40 C 14 -50 46 -44 46 -6 C 46 28 24 46 0 46 C -24 46 -46 28 -46 -6 C -46 -44 -14 -50 0 -40 Z" fill="url(#skin)" stroke="#74101E" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M32 -22 C 42 2 34 30 8 40 C 26 24 32 0 32 -22 Z" fill="#74101E" opacity="0.3"/>
+      <path d="M-30 -10 C -30 -22 -22 -30 -12 -32" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </defs>
+  <g transform="translate(-2 0)">
+    <path d="M84 138 C 90 104 118 74 146 52" fill="none" stroke="#6E8A2C" stroke-width="7" stroke-linecap="round"/>
+    <path d="M170 146 C 164 112 156 80 146 52" fill="none" stroke="#6E8A2C" stroke-width="7" stroke-linecap="round"/>
+    <path d="M148 52 C 160 26 200 18 222 34 C 206 60 172 66 148 52 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M156 50 C 174 42 194 36 212 35" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+    <use href="#cherry" transform="translate(84 176)"/>
+    <use href="#cherry" transform="translate(170 184)"/>
+  </g>
+</svg>

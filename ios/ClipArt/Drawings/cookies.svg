@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="dough" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#F6CC8C"/>
+      <stop offset="1" stop-color="#CF8C42"/>
+    </linearGradient>
+    <clipPath id="edge">
+      <path d="M0 -76 C 22 -78 44 -66 58 -50 C 72 -34 78 -14 76 6 C 76 28 66 48 50 62 C 34 74 14 78 -6 76 C -28 76 -48 66 -62 50 C -74 34 -78 12 -76 -8 C -74 -30 -62 -50 -46 -62 C -32 -72 -16 -76 0 -76 Z"/>
+    </clipPath>
+    <path id="chip" d="M-9 -6 C -5 -11 6 -11 9 -4 C 11 4 5 10 -2 9 C -9 9 -12 0 -9 -6 Z" fill="#6B4127" stroke="#3E2516" stroke-width="3" stroke-linejoin="round"/>
+    <g id="cookie">
+      <path d="M0 -76 C 22 -78 44 -66 58 -50 C 72 -34 78 -14 76 6 C 76 28 66 48 50 62 C 34 74 14 78 -6 76 C -28 76 -48 66 -62 50 C -74 34 -78 12 -76 -8 C -74 -30 -62 -50 -46 -62 C -32 -72 -16 -76 0 -76 Z" fill="url(#dough)"/>
+      <circle cx="56" cy="56" r="72" fill="#8A5320" opacity="0.25" clip-path="url(#edge)"/>
+      <use href="#chip" transform="translate(-34 -34) rotate(20)"/>
+      <use href="#chip" transform="translate(14 -48) rotate(-30)"/>
+      <use href="#chip" transform="translate(44 -10) rotate(60)"/>
+      <use href="#chip" transform="translate(-8 0) rotate(-10)"/>
+      <use href="#chip" transform="translate(-50 20) rotate(40)"/>
+      <use href="#chip" transform="translate(24 34) rotate(10)"/>
+      <use href="#chip" transform="translate(-14 50) rotate(-50)"/>
+      <path d="M-56 -26 C -50 -40 -40 -50 -28 -56" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+      <path d="M0 -76 C 22 -78 44 -66 58 -50 C 72 -34 78 -14 76 6 C 76 28 66 48 50 62 C 34 74 14 78 -6 76 C -28 76 -48 66 -62 50 C -74 34 -78 12 -76 -8 C -74 -30 -62 -50 -46 -62 C -32 -72 -16 -76 0 -76 Z" fill="none" stroke="#8A5320" stroke-width="5" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <g transform="translate(2 -1)">
+    <use href="#cookie" transform="translate(154 100) rotate(40) scale(0.9)"/>
+    <use href="#cookie" transform="translate(104 152)"/>
+  </g>
+</svg>

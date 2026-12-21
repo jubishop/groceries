@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="oil" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD45A"/>
+      <stop offset="1" stop-color="#E89A10"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <rect x="106" y="18" width="44" height="26" rx="6" fill="#C9302C" stroke="#9E2420" stroke-width="5"/>
+    <path d="M112 44 L 144 44 L 144 56 C 144 64 182 70 182 92 L 182 116 C 182 128 172 132 172 144 C 172 156 182 160 182 172 L 182 220 C 182 230 174 234 164 234 L 92 234 C 82 234 74 230 74 220 L 74 172 C 74 160 84 156 84 144 C 84 132 74 128 74 116 L 74 92 C 74 70 112 64 112 56 Z" fill="url(#oil)" stroke="#B9820F" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M170 172 L 170 220 C 170 224 166 226 162 226 L 154 226 C 160 206 162 188 160 172 Z" fill="#B9820F" opacity="0.3"/>
+    <path d="M90 134 L 166 134 M92 154 L 164 154" stroke="#B9820F" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+    <rect x="84" y="170" width="88" height="54" rx="8" fill="#FFF6E8" stroke="#B9820F" stroke-width="4"/>
+    <path d="M128 176 C 138 188 144 196 144 204 A 16 16 0 0 1 112 204 C 112 196 118 188 128 176 Z" fill="url(#drop)" stroke="#B9820F" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M84 116 L 84 98 C 86 88 94 80 104 76" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  </g>
+</svg>

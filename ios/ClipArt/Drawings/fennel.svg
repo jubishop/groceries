@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bulb" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FBFEF2"/>
+      <stop offset="1" stop-color="#CFE3B0"/>
+    </linearGradient>
+    <g id="stalks">
+      <path d="M112 134 C 104 108 92 90 78 74"/>
+      <path d="M128 130 L 128 62"/>
+      <path d="M144 134 C 152 108 164 90 178 74"/>
+    </g>
+    <g id="fronds">
+      <path d="M78 74 C 66 60 56 50 40 46 M66 60 L 52 70 M70 64 L 62 40 M58 52 L 44 32 M78 74 L 82 44 M80 56 L 96 38"/>
+      <path d="M128 62 C 126 46 124 36 118 24 M128 62 L 144 30 M126 46 L 106 38 M134 44 L 156 46 M122 34 L 110 22 M128 62 L 108 54"/>
+      <path d="M178 74 C 190 60 200 50 216 46 M190 60 L 204 70 M186 64 L 194 40 M198 52 L 212 32 M178 74 L 174 44 M176 56 L 160 38"/>
+    </g>
+  </defs>
+  <g transform="translate(0 5)">
+    <use href="#fronds" fill="none" stroke="#3B7A2A" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <use href="#fronds" fill="none" stroke="#7DC45A" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <use href="#stalks" fill="none" stroke="#5E8F3A" stroke-width="22" stroke-linecap="round"/>
+    <use href="#stalks" fill="none" stroke="#B9DE90" stroke-width="13" stroke-linecap="round"/>
+    <path d="M128 228 C 82 228 46 204 46 172 C 46 146 70 130 96 128 C 108 127 114 122 116 114 L 140 114 C 142 122 148 127 160 128 C 186 130 210 146 210 172 C 210 204 174 228 128 228 Z" fill="url(#bulb)" stroke="#6E8E5A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M194 158 C 200 186 186 210 160 222 C 176 202 184 184 182 156 Z" fill="#6E8E5A" opacity="0.3"/>
+    <g fill="none" stroke="#6E8E5A" stroke-width="3.5" stroke-linecap="round" opacity="0.7">
+      <path d="M102 132 C 80 150 78 192 104 224"/>
+      <path d="M154 132 C 176 150 178 192 152 224"/>
+      <path d="M118 120 C 112 150 112 190 120 226"/>
+      <path d="M138 120 C 144 150 144 190 136 226"/>
+    </g>
+    <path d="M64 168 C 66 154 74 144 86 138" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7CC45A"/>
+      <stop offset="0.3" stop-color="#9ED67E"/>
+      <stop offset="1" stop-color="#3F8A2E"/>
+    </linearGradient>
+    <linearGradient id="crust" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-7 1)">
+    <path d="M50 58 L 50 208 A 56 14 0 0 0 162 208 L 162 58 Z" fill="url(#body)" stroke="#2F6B22" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M50 96 L 50 168 A 56 14 0 0 0 162 168 L 162 96 A 56 14 0 0 1 50 96 Z" fill="#FFF8EC"/>
+    <path d="M50 96 A 56 14 0 0 0 162 96 M50 168 A 56 14 0 0 0 162 168" fill="none" stroke="#2F6B22" stroke-width="4"/>
+    <path d="M76 152 C 72 126 86 114 106 114 C 126 114 140 126 136 152 Z" fill="url(#crust)" stroke="#7A4520" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M92 130 L 100 122 M106 132 L 114 124 M120 134 L 128 126" stroke="#7A4520" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+    <path d="M46 34 L 46 60 A 60 14 0 0 0 166 60 L 166 34 Z" fill="#E9EDF1" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="106" cy="34" rx="60" ry="14" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="5"/>
+    <path d="M64 108 L 64 156" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+    <path d="M128 232 C 136 208 154 192 176 192 C 198 192 216 208 224 232 Z" fill="url(#crust)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="#7A4520" opacity="0.55">
+      <rect x="160" y="204" width="8" height="8" transform="rotate(20 164 208)"/>
+      <rect x="184" y="210" width="7" height="7" transform="rotate(-15 187 213)"/>
+      <rect x="148" y="220" width="7" height="7" transform="rotate(35 151 223)"/>
+      <rect x="198" y="222" width="7" height="7" transform="rotate(10 201 225)"/>
+      <rect x="172" y="222" width="6" height="6"/>
+    </g>
+    <g fill="#FCE3A6">
+      <rect x="174" y="200" width="7" height="7" transform="rotate(30 177 203)"/>
+      <rect x="160" y="216" width="6" height="6" transform="rotate(-20 163 219)"/>
+      <rect x="196" y="210" width="6" height="6"/>
+    </g>
+    <rect x="112" y="220" width="10" height="10" rx="2" fill="url(#crust)" stroke="#7A4520" stroke-width="3" transform="rotate(25 117 225)"/>
+  </g>
+</svg>

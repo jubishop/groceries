@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="dough" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FCE3A6"/>
+      <stop offset="1" stop-color="#EDBE62"/>
+    </linearGradient>
+    <g id="penne">
+      <path d="M-50 -24 L 70 -24 L 50 24 L -70 24 Z" fill="url(#dough)" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-52 -12 L 62 -12 M-56 0 L 56 0 M-61 12 L 52 12" stroke="#B07F30" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+      <ellipse cx="-60" cy="0" rx="10" ry="24" transform="rotate(23 -60 0)" fill="#D9A54E" stroke="#B07F30" stroke-width="5"/>
+      <ellipse cx="-60" cy="0" rx="4" ry="13" transform="rotate(23 -60 0)" fill="#B07F30" opacity="0.6"/>
+    </g>
+  </defs>
+  <g transform="translate(-7 -15.4) scale(1.12)">
+    <use href="#penne" transform="translate(112 92) rotate(20)"/>
+    <use href="#penne" transform="translate(150 118) rotate(-40)"/>
+    <use href="#penne" transform="translate(120 172) rotate(-8)"/>
+    <path d="M88 162 L 136 156" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

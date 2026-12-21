@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pastry" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#F8C878"/>
+      <stop offset="1" stop-color="#D38A2E"/>
+    </linearGradient>
+    <clipPath id="middle">
+      <path d="M89 59 Q 128 42 167 59 C 180 84 160 126 144 141 Q 128 149 112 141 C 96 126 76 84 89 59 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(6.7 13.6) scale(0.95)">
+    <g fill="url(#pastry)" stroke="#8F5718" stroke-width="5" stroke-linejoin="round">
+      <path d="M26 122 C 13 147 13 180 58 191 C 45 175 55 165 68 153 Z"/>
+      <path d="M230 122 C 243 147 243 180 198 191 C 211 175 201 165 188 153 Z"/>
+      <path d="M56 80 Q 31 102 22 135 C 23 156 46 165 61 157 Q 81 151 94 142 Z"/>
+      <path d="M200 80 Q 225 102 234 135 C 233 156 210 165 195 157 Q 175 151 162 142 Z"/>
+      <path d="M103 54 Q 68 62 46 91 C 41 115 68 140 87 144 Q 106 146 118 141 Z"/>
+      <path d="M153 54 Q 188 62 210 91 C 215 115 188 140 169 144 Q 150 146 138 141 Z"/>
+      <path d="M89 59 Q 128 42 167 59 C 180 84 160 126 144 141 Q 128 149 112 141 C 96 126 76 84 89 59 Z"/>
+    </g>
+    <g fill="none" stroke="#8F5718" stroke-width="4" stroke-linecap="round" opacity="0.5">
+      <path d="M36 118 Q 44 138 64 143"/>
+      <path d="M220 118 Q 212 138 192 143"/>
+      <path d="M70 84 Q 73 112 94 130"/>
+      <path d="M186 84 Q 183 112 162 130"/>
+    </g>
+    <g clip-path="url(#middle)">
+      <path d="M60 116 C 100 140 156 140 196 116 L 196 160 L 60 160 Z" fill="#8F5718" opacity="0.3"/>
+    </g>
+    <path d="M104 70 C 114 62 128 60 140 62" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

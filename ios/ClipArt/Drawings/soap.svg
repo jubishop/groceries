@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD3E2"/>
+      <stop offset="1" stop-color="#F391B4"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F391B4"/>
+      <stop offset="1" stop-color="#DC6890"/>
+    </linearGradient>
+    <radialGradient id="bubble" cx="0.35" cy="0.3" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#FFE0EB"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(0 8)">
+    <rect x="36" y="118" width="184" height="92" rx="40" fill="url(#side)" stroke="#B0466F" stroke-width="5"/>
+    <rect x="36" y="88" width="184" height="92" rx="40" fill="url(#top)" stroke="#B0466F" stroke-width="5"/>
+    <rect x="66" y="108" width="124" height="52" rx="26" fill="none" stroke="#B0466F" stroke-width="4" opacity="0.45"/>
+    <path d="M56 122 C 58 112 64 104 74 100" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+    <g stroke="#B0466F" stroke-width="4" fill="url(#bubble)">
+      <circle cx="176" cy="62" r="20"/>
+      <circle cx="214" cy="80" r="11"/>
+      <circle cx="140" cy="40" r="10"/>
+      <circle cx="60" cy="66" r="13"/>
+    </g>
+    <g fill="#FFFFFF">
+      <circle cx="169" cy="55" r="5"/>
+      <circle cx="55" cy="61" r="4"/>
+    </g>
+  </g>
+</svg>

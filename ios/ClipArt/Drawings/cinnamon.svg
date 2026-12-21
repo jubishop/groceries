@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E09C60"/>
+      <stop offset="1" stop-color="#A85A2C"/>
+    </linearGradient>
+    <linearGradient id="end" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6C894"/>
+      <stop offset="1" stop-color="#D08A4E"/>
+    </linearGradient>
+    <g id="stick">
+      <rect x="0" y="-15" width="176" height="30" rx="10" fill="url(#bark)" stroke="#6E3417" stroke-width="5"/>
+      <path d="M12 -5 L 166 -5" stroke="#6E3417" stroke-width="3" stroke-linecap="round" opacity="0.4"/>
+      <ellipse cx="0" cy="0" rx="9" ry="15" fill="url(#end)" stroke="#6E3417" stroke-width="4"/>
+      <path d="M3 -8 C -6 -9 -7 8 1 8 C 6 8 6 0 0 0" fill="none" stroke="#6E3417" stroke-width="3" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g transform="rotate(-24 128 128)">
+    <use href="#stick" transform="translate(48 100)"/>
+    <use href="#stick" transform="translate(36 128)"/>
+    <use href="#stick" transform="translate(44 156)"/>
+    <path d="M132 80 L 132 176 M146 80 L 146 176" stroke="#9E2420" stroke-width="10" stroke-linecap="round"/>
+    <path d="M132 80 L 132 176 M146 80 L 146 176" stroke="#F26B5B" stroke-width="5" stroke-linecap="round"/>
+    <path d="M70 92 L 150 92" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

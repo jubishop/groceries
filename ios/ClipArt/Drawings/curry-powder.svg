@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+    <linearGradient id="powder" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFD46A"/>
+      <stop offset="1" stop-color="#EE9418"/>
+    </linearGradient>
+    <clipPath id="bowl">
+      <path d="M32 124 A 96 26 0 0 0 224 124 C 220 182 176 214 128 214 C 80 214 36 182 32 124 Z"/>
+    </clipPath>
+  </defs>
+  <ellipse cx="128" cy="124" rx="96" ry="26" fill="#9A5A28" stroke="#7A4520" stroke-width="5"/>
+  <path d="M44 142 C 64 120 90 70 120 44 Q 128 38 136 44 C 166 70 192 120 212 142 Q 128 170 44 142 Z" fill="url(#powder)" stroke="#A85F08" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="#E5700F" opacity="0.55">
+    <circle cx="140" cy="76" r="4"/>
+    <circle cx="112" cy="100" r="4"/>
+    <circle cx="160" cy="112" r="4"/>
+    <circle cx="90" cy="128" r="4"/>
+    <circle cx="134" cy="124" r="4"/>
+    <circle cx="184" cy="132" r="4"/>
+  </g>
+  <path d="M112 62 C 104 74 96 88 88 102" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  <path d="M32 124 A 96 26 0 0 0 224 124 C 220 182 176 214 128 214 C 80 214 36 182 32 124 Z" fill="url(#wood)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+  <g clip-path="url(#bowl)">
+    <path d="M204 140 C 202 178 176 204 140 218 L 228 218 L 228 140 Z" fill="#7A4520" opacity="0.3"/>
+  </g>
+</svg>

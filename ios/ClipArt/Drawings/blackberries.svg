@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="drupe" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#9F7EC0"/>
+      <stop offset="1" stop-color="#3A2454"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="d">
+      <circle r="12" fill="url(#drupe)" stroke="#22133A" stroke-width="3"/>
+      <circle cx="-4" cy="-4" r="3" fill="#FFFFFF" opacity="0.55"/>
+    </g>
+    <g id="berry">
+      <ellipse rx="44" ry="49" fill="#22133A" stroke="#22133A" stroke-width="5"/>
+      <use href="#d" x="-11" y="-38"/>
+      <use href="#d" x="11" y="-38"/>
+      <use href="#d" x="-22" y="-19"/>
+      <use href="#d" x="0" y="-19"/>
+      <use href="#d" x="22" y="-19"/>
+      <use href="#d" x="-33" y="0"/>
+      <use href="#d" x="-11" y="0"/>
+      <use href="#d" x="11" y="0"/>
+      <use href="#d" x="33" y="0"/>
+      <use href="#d" x="-22" y="19"/>
+      <use href="#d" x="0" y="19"/>
+      <use href="#d" x="22" y="19"/>
+      <use href="#d" x="-11" y="38"/>
+      <use href="#d" x="11" y="38"/>
+    </g>
+  </defs>
+  <g transform="translate(-3 7)">
+    <path d="M160 74 C 170 44 200 30 226 36 C 218 62 190 78 160 74 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M168 70 C 184 58 202 46 218 40" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+    <use href="#berry" transform="translate(128 86)"/>
+    <use href="#berry" transform="translate(82 158) rotate(-14)"/>
+    <use href="#berry" transform="translate(174 158) rotate(14)"/>
+  </g>
+</svg>

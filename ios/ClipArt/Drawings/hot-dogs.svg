@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="frank" x1="0.3" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#F7A283"/>
+      <stop offset="1" stop-color="#CC553C"/>
+    </linearGradient>
+    <path id="shape" d="M-92 -4 C -92 -16 -82 -22 -70 -22 C -26 -30 26 -30 70 -22 C 82 -22 92 -16 92 -4 C 92 8 84 16 70 16 C 26 10 -26 10 -70 16 C -84 16 -92 8 -92 -4 Z"/>
+    <clipPath id="clip"><use href="#shape"/></clipPath>
+    <g id="dog">
+      <use href="#shape" fill="url(#frank)"/>
+      <path d="M-96 10 C -40 2 40 2 96 10 L 96 24 L -96 24 Z" fill="#7E2E1E" opacity="0.3" clip-path="url(#clip)"/>
+      <use href="#shape" fill="none" stroke="#7E2E1E" stroke-width="5" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <use href="#dog" transform="translate(114 106) rotate(-22)"/>
+  <g transform="translate(142 150) rotate(-22)">
+    <use href="#dog"/>
+    <path d="M-62 -13 C -34 -19 -6 -21 24 -21" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  </g>
+</svg>

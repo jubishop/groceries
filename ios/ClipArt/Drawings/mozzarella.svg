@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="ball" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+  </defs>
+  <circle cx="96" cy="138" r="62" fill="url(#ball)" stroke="#8E9AA6" stroke-width="5"/>
+  <circle cx="168" cy="158" r="54" fill="url(#ball)" stroke="#8E9AA6" stroke-width="5"/>
+  <path d="M120 82 C 128 56 156 42 180 46 C 174 70 148 86 120 82 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M126 78 C 142 66 158 56 174 50" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M116 84 C 100 62 76 56 58 62 C 68 84 92 92 116 84 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M110 82 C 96 74 80 68 64 64" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M60 116 C 64 104 72 96 82 92" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+</svg>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="inside" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D6DCE2"/>
+      <stop offset="1" stop-color="#F3F5F7"/>
+    </linearGradient>
+    <linearGradient id="bean" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B07A4A"/>
+      <stop offset="1" stop-color="#6B4423"/>
+    </linearGradient>
+    <clipPath id="wall">
+      <path d="M28 64 L 60 170 A 68 16 0 0 0 196 170 L 228 64 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M28 64 L 60 170 A 68 16 0 0 0 196 170 L 228 64 Z" fill="url(#paper)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+  <g clip-path="url(#wall)">
+    <path d="M225 71 L 194 174 M215 77 L 187 178 M199 82 L 176 181 M178 87 L 162 184 M154 89 L 146 185 M128 90 L 128 186 M102 89 L 110 185 M78 87 L 94 184 M57 82 L 80 181 M41 77 L 69 178 M31 71 L 62 174" stroke="#8E9AA6" stroke-width="3" opacity="0.35"/>
+    <path d="M196 80 L 232 80 L 232 200 L 160 200 Z" fill="#8E9AA6" opacity="0.25"/>
+  </g>
+  <path d="M31 84 L 38 88 L 37 92 L 49 96 L 54 100 L 69 102 L 80 106 L 97 106 L 111 108 L 128 107 L 145 108 L 159 106 L 176 106 L 187 102 L 202 100 L 207 96 L 219 92 L 218 88 L 225 84 M37 104 L 44 108 L 43 112 L 54 115 L 59 119 L 73 121 L 83 124 L 99 124 L 112 127 L 128 126 L 144 127 L 157 124 L 173 124 L 183 121 L 197 119 L 202 115 L 213 112 L 212 108 L 219 104 M44 124 L 50 127 L 49 131 L 59 134 L 63 137 L 77 139 L 86 142 L 101 143 L 113 145 L 128 144 L 143 145 L 155 143 L 170 142 L 179 139 L 193 137 L 197 134 L 207 131 L 206 127 L 212 124 M50 144 L 56 147 L 55 151 L 64 153 L 68 156 L 81 158 L 89 160 L 103 161 L 114 163 L 128 162 L 142 163 L 153 161 L 167 160 L 175 158 L 188 156 L 192 153 L 201 151 L 200 147 L 206 144" fill="none" stroke="#8E9AA6" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M232 64 L 223 68 L 225 73 L 212 77 L 207 81 L 190 83 L 180 87 L 161 88 L 146 91 L 128 89 L 110 91 L 95 88 L 76 87 L 66 83 L 49 81 L 44 77 L 31 73 L 33 68 L 25 64 L 33 60 L 31 55 L 44 51 L 49 47 L 66 45 L 76 41 L 95 40 L 110 37 L 128 39 L 146 37 L 161 40 L 180 41 L 190 45 L 207 47 L 212 51 L 225 55 L 223 60 Z" fill="url(#inside)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="128" cy="70" rx="68" ry="14" fill="#C9D0D7" opacity="0.6"/>
+  <path d="M50 96 L 62 150" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+  <g transform="translate(172 204) rotate(-30)">
+    <ellipse cx="0" cy="0" rx="18" ry="24" fill="url(#bean)" stroke="#4A2A12" stroke-width="5"/>
+    <path d="M0 -19 C -9 -8 9 8 0 19" fill="none" stroke="#4A2A12" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(208 192) rotate(24)">
+    <ellipse cx="0" cy="0" rx="18" ry="24" fill="url(#bean)" stroke="#4A2A12" stroke-width="5"/>
+    <path d="M0 -19 C -9 -8 9 8 0 19" fill="none" stroke="#4A2A12" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

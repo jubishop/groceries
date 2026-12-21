@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E6EAEE"/>
+      <stop offset="0.35" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#95A1AC"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#B6EED6"/>
+      <stop offset="1" stop-color="#4CB88A"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="mint">
+      <ellipse rx="21" ry="13" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="4"/>
+      <path d="M-11 -1 L 11 -1" stroke="#8E9AA6" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+    </g>
+  </defs>
+  <g transform="translate(0 3)">
+    <ellipse cx="128" cy="86" rx="92" ry="60" fill="url(#metal)" stroke="#67727D" stroke-width="5"/>
+    <ellipse cx="128" cy="84" rx="78" ry="48" fill="url(#lid)" stroke="#2A7A58" stroke-width="4"/>
+    <path d="M100 98 C 100 74 126 58 156 62 C 156 90 130 104 100 98 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M104 94 C 118 84 132 76 150 66" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+    <path d="M30 160 L 30 186 A 98 38 0 0 0 226 186 L 226 160 Z" fill="url(#metal)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="128" cy="160" rx="98" ry="38" fill="#C9D0D7" stroke="#67727D" stroke-width="5"/>
+    <ellipse cx="128" cy="162" rx="84" ry="29" fill="#95A1AC"/>
+    <use href="#mint" transform="translate(76 156)"/>
+    <use href="#mint" transform="translate(118 150)"/>
+    <use href="#mint" transform="translate(160 150)"/>
+    <use href="#mint" transform="translate(194 160)"/>
+    <use href="#mint" transform="translate(96 174)"/>
+    <use href="#mint" transform="translate(138 176)"/>
+    <use href="#mint" transform="translate(178 176)"/>
+    <path d="M42 196 L 42 182" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

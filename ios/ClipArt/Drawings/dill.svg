@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <path id="frond" d="M0 0 L 0 -70 M0 -28 L -24 -44 M0 -28 L -30 -30 M0 -28 L -12 -52 M0 -44 L 24 -60 M0 -44 L 30 -46 M0 -44 L 12 -68 M0 -70 L -22 -90 M0 -70 L -8 -98 M0 -70 L 8 -98 M0 -70 L 22 -90 M0 -70 L -28 -74 M0 -70 L 28 -74"/>
+    <g id="sprig">
+      <path d="M128 236 L 128 116"/>
+      <use href="#frond" transform="translate(128 124) rotate(-60)"/>
+      <use href="#frond" transform="translate(128 116) rotate(-22)"/>
+      <use href="#frond" transform="translate(128 116) rotate(20)"/>
+      <use href="#frond" transform="translate(128 124) rotate(58)"/>
+      <use href="#frond" transform="translate(128 172) rotate(-78) scale(0.8)"/>
+      <use href="#frond" transform="translate(128 178) rotate(76) scale(0.8)"/>
+    </g>
+  </defs>
+  <g transform="translate(128 128) scale(0.95) translate(-127 -128)">
+    <use href="#sprig" fill="none" stroke="#3D7330" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <use href="#sprig" fill="none" stroke="#A6D67A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

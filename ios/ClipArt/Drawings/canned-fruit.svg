@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E6EAEE"/>
+      <stop offset="0.35" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#95A1AC"/>
+    </linearGradient>
+    <linearGradient id="label" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#F9AEC8"/>
+      <stop offset="0.35" stop-color="#FFC4D8"/>
+      <stop offset="1" stop-color="#E26E98"/>
+    </linearGradient>
+    <radialGradient id="peach" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFC27A"/>
+      <stop offset="1" stop-color="#EE6A44"/>
+    </radialGradient>
+    <linearGradient id="flesh" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="1" stop-color="#F7A83C"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(1 -4)">
+    <path d="M56 52 L 56 214 A 72 18 0 0 0 200 214 L 200 52 Z" fill="url(#metal)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M56 84 L 56 188 A 72 18 0 0 0 200 188 L 200 84 A 72 18 0 0 1 56 84 Z" fill="url(#label)"/>
+    <path d="M56 84 A 72 18 0 0 0 200 84 M56 188 A 72 18 0 0 0 200 188" fill="none" stroke="#B0466F" stroke-width="4"/>
+    <ellipse cx="128" cy="140" rx="44" ry="40" fill="#FFF6E8" stroke="#B0466F" stroke-width="4"/>
+    <circle cx="114" cy="128" r="23" fill="url(#peach)" stroke="#A8442B" stroke-width="4"/>
+    <path d="M114 106 C 106 116 106 130 112 140" fill="none" stroke="#A8442B" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    <path d="M116 106 C 120 96 132 94 138 98 C 134 106 124 108 116 106 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M118 156 C 118 172 130 180 144 180 C 158 180 170 172 170 156 Z" fill="#F07A50" stroke="#A84F08" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="144" cy="155" rx="26" ry="14" fill="url(#flesh)" stroke="#A84F08" stroke-width="4"/>
+    <ellipse cx="146" cy="155" rx="9" ry="6" fill="#D9682C"/>
+    <ellipse cx="128" cy="52" rx="72" ry="18" fill="#D6DCE2" stroke="#67727D" stroke-width="5"/>
+    <ellipse cx="128" cy="52" rx="60" ry="13" fill="none" stroke="#95A1AC" stroke-width="4"/>
+    <path d="M66 98 L 66 176" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.35"/>
+  </g>
+</svg>

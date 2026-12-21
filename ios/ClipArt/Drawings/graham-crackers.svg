@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="face" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#F2C486"/>
+      <stop offset="1" stop-color="#C98440"/>
+    </linearGradient>
+    <g id="graham">
+      <rect x="-80" y="-41" width="160" height="88" rx="7" fill="#A8622A" stroke="#7A4520" stroke-width="5"/>
+      <rect x="-80" y="-48" width="160" height="88" rx="7" fill="url(#face)" stroke="#7A4520" stroke-width="5"/>
+      <path d="M0 -38 L 0 32" stroke="#7A4520" stroke-width="4.5" stroke-dasharray="7 7" stroke-linecap="round" opacity="0.75"/>
+      <g fill="#7A4520" opacity="0.55">
+        <circle cx="-58" cy="-26" r="4.5"/>
+        <circle cx="-22" cy="-26" r="4.5"/>
+        <circle cx="-58" cy="18" r="4.5"/>
+        <circle cx="-22" cy="18" r="4.5"/>
+        <circle cx="22" cy="-26" r="4.5"/>
+        <circle cx="58" cy="-26" r="4.5"/>
+        <circle cx="22" cy="18" r="4.5"/>
+        <circle cx="58" cy="18" r="4.5"/>
+      </g>
+      <path d="M-68 -34 L -68 -10" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+    </g>
+  </defs>
+  <g transform="translate(0 5)">
+    <use href="#graham" transform="translate(142 94) rotate(10)"/>
+    <use href="#graham" transform="translate(114 154) rotate(-8)"/>
+  </g>
+</svg>

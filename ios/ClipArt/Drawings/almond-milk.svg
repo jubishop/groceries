@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FDF6EA"/>
+      <stop offset="1" stop-color="#EBD9BC"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E5D1B1"/>
+      <stop offset="1" stop-color="#CDB18A"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#C89462"/>
+      <stop offset="1" stop-color="#9A6434"/>
+    </linearGradient>
+    <linearGradient id="nut" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#E0AA74"/>
+      <stop offset="1" stop-color="#A9682F"/>
+    </linearGradient>
+    <clipPath id="frontFace"><path d="M64 72 L 154 72 L 154 232 L 64 232 Z"/></clipPath>
+    <clipPath id="sideFace"><path d="M154 72 L 194 58 L 194 218 L 154 232 Z"/></clipPath>
+  </defs>
+  <g transform="translate(-1 -8)">
+    <path d="M64 72 L 104 58 L 194 58 L 154 72 Z" fill="#F7ECDA" stroke="#8C6A48" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M64 72 L 154 72 L 154 232 L 64 232 Z" fill="url(#front)"/>
+    <path d="M154 72 L 194 58 L 194 218 L 154 232 Z" fill="url(#side)"/>
+    <g clip-path="url(#frontFace)">
+      <path d="M56 180 C 84 168 120 192 160 174 L 160 240 L 56 240 Z" fill="url(#band)"/>
+    </g>
+    <g clip-path="url(#sideFace)">
+      <path d="M150 176 C 166 172 180 164 200 156 L 200 240 L 150 240 Z" fill="#8A5A2E"/>
+    </g>
+    <path d="M64 72 L 154 72 L 154 232 L 64 232 Z M154 72 L 194 58 L 194 218 L 154 232" fill="none" stroke="#8C6A48" stroke-width="5" stroke-linejoin="round"/>
+    <g transform="translate(111 128) rotate(24)">
+      <path d="M0 -38 C 20 -22 26 2 22 18 C 18 32 -18 32 -22 18 C -26 2 -20 -22 0 -38 Z" fill="url(#nut)" stroke="#6E4220" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-8 -16 C -12 -2 -12 10 -8 22 M8 -16 C 12 -2 12 10 8 22" fill="none" stroke="#6E4220" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+    </g>
+    <path d="M113 46 L 113 62 A 16 6 0 0 0 145 62 L 145 46 Z" fill="#B07A48" stroke="#6E4524" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="129" cy="46" rx="16" ry="6" fill="#D2A274" stroke="#6E4524" stroke-width="5"/>
+    <path d="M76 88 L 76 116" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

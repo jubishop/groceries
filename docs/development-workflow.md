@@ -29,16 +29,18 @@ Follow the [check schedule](foundation/engineering-policy.md#checks).
 `bin/check --full` runs the foundation checks, then `bin/check-application`,
 which needs Swift and fails on any warning, from the compiler, linker, or
 tools. On a Mac with Xcode, it runs every step; elsewhere, such as in GitHub
-Actions on Linux, only the shared package's and the server's tests:
+Actions on Linux, only the clip art check and the shared package's and the
+server's tests:
 
-1. The Swift formatting of `ios/`, `shared/`, `server/`, and `harness/`, with
+1. The [clip art](#clip-art) set, with `bin/check-clip-art`.
+2. The Swift formatting of `ios/`, `shared/`, `server/`, and `harness/`, with
    `bin/format-swift --check`.
-2. The [shared sync package](#shared-sync-package)'s tests, then the
+3. The [shared sync package](#shared-sync-package)'s tests, then the
    [sync server](#sync-server)'s, with `swift test`.
-3. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, then the
+4. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, then the
    [two-phone harness](#two-phone-harness)'s, with `swift test`.
-4. A Release build of the app for the Simulator.
-5. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
+5. A Release build of the app for the Simulator.
+6. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
    tests, and the UI tests, in an iPhone Simulator that it creates on the
    newest iOS runtime and deletes afterward. A failed or skipped test, or a
    run with none passed, fails it.
@@ -55,6 +57,15 @@ Run `bin/check --full` on a Mac before pushing a change to `server/`, `ios/`,
 bundle's `bin/check-ios` replaces these checks when
 [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
 adopts it.
+
+## Clip art
+
+`bin/check-clip-art` checks the [clip art](clip-art.md) set in
+`ios/ClipArt/`: that its catalog is well formed and ordered, that each item
+has exactly one drawing, and that each drawing is an SVG on the square canvas
+using only the features CoreSVG draws. It needs only Python 3. On a Mac,
+`swift ios/ClipArt/contact-sheet.swift` renders the set for review, as the
+[contact sheet](clip-art.md#contact-sheet) describes.
 
 ## Shared sync package
 

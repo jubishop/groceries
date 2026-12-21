@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="syrup" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#F2A848"/>
+      <stop offset="1" stop-color="#B8641A"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 2)">
+    <path d="M146 60 C 186 54 196 92 172 110" fill="none" stroke="#7A3E0A" stroke-width="18" stroke-linecap="round"/>
+    <path d="M146 60 C 186 54 196 92 172 110" fill="none" stroke="#E0923A" stroke-width="9" stroke-linecap="round"/>
+    <path d="M110 44 L 146 44 L 146 80 C 146 96 196 104 196 140 L 196 216 C 196 228 186 234 174 234 L 82 234 C 70 234 60 228 60 216 L 60 140 C 60 104 110 96 110 80 Z" fill="url(#syrup)" stroke="#7A3E0A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M184 144 L 184 214 C 184 220 180 224 174 224 L 164 224 C 172 196 174 168 170 140 Z" fill="#7A3E0A" opacity="0.3"/>
+    <rect x="104" y="18" width="48" height="28" rx="6" fill="#C9302C" stroke="#9E2420" stroke-width="5"/>
+    <path d="M116 26 L 116 38 M128 26 L 128 38 M140 26 L 140 38" stroke="#9E2420" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    <rect x="72" y="142" width="112" height="74" rx="10" fill="#FFF6E8" stroke="#7A3E0A" stroke-width="4"/>
+    <polygon points="128,148 134,160 141,157 139,171 152,163 150,171 160,174 148,182 151,189 132,187 130,208 126,208 124,187 105,189 108,182 96,174 106,171 104,163 117,171 115,157 122,160" fill="url(#leaf)" stroke="#9E2420" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M72 124 C 76 112 88 104 100 98" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+    <path d="M118 54 L 118 76" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

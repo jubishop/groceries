@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="rind" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#7CC85E"/>
+      <stop offset="1" stop-color="#3F8E3A"/>
+    </linearGradient>
+    <linearGradient id="flesh" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FF8078"/>
+      <stop offset="1" stop-color="#E2363C"/>
+    </linearGradient>
+    <clipPath id="wedge">
+      <path d="M128 22 L 28 195.2 A 200 200 0 0 0 228 195.2 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(0 6)">
+    <path d="M128 22 L 28 195.2 A 200 200 0 0 0 228 195.2 Z" fill="url(#rind)"/>
+    <g clip-path="url(#wedge)">
+      <path d="M40 160 L 30 230 M76 180 L 70 240 M112 186 L 110 240 M146 186 L 148 240 M182 182 L 188 240 M216 166 L 228 230" stroke="#22521F" stroke-width="10" stroke-linecap="round" opacity="0.6"/>
+    </g>
+    <path d="M128 22 L 28 195.2 A 200 200 0 0 0 228 195.2 Z" fill="none" stroke="#22521F" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M128 22 L 37 179.6 A 182 182 0 0 0 219 179.6 Z" fill="#E8F5CC"/>
+    <path d="M128 22 L 42 170.9 A 172 172 0 0 0 214 170.9 Z" fill="url(#flesh)" stroke="#A11E2A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M118 52 L 82 116" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+    <g fill="#2E2420">
+      <ellipse cx="128" cy="94" rx="4.5" ry="7.5"/>
+      <ellipse cx="106" cy="128" rx="4.5" ry="7.5" transform="rotate(12 106 128)"/>
+      <ellipse cx="150" cy="128" rx="4.5" ry="7.5" transform="rotate(-12 150 128)"/>
+      <ellipse cx="82" cy="156" rx="4.5" ry="7.5" transform="rotate(20 82 156)"/>
+      <ellipse cx="128" cy="164" rx="4.5" ry="7.5"/>
+      <ellipse cx="174" cy="156" rx="4.5" ry="7.5" transform="rotate(-20 174 156)"/>
+    </g>
+  </g>
+</svg>

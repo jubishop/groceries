@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tub" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#AEB8C2"/>
+      <stop offset="0.3" stop-color="#C8D0D8"/>
+      <stop offset="1" stop-color="#76828D"/>
+    </linearGradient>
+    <linearGradient id="label" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFA53A"/>
+      <stop offset="0.3" stop-color="#FFBE66"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8E99A4"/>
+      <stop offset="0.3" stop-color="#A9B3BD"/>
+      <stop offset="1" stop-color="#5F6B76"/>
+    </linearGradient>
+    <linearGradient id="scoop" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-4 1)">
+    <path d="M48 70 L 48 208 A 72 16 0 0 0 192 208 L 192 70 Z" fill="url(#tub)" stroke="#4F5A64" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M48 100 L 48 176 A 72 16 0 0 0 192 176 L 192 100 A 72 16 0 0 1 48 100 Z" fill="url(#label)"/>
+    <path d="M48 100 A 72 16 0 0 0 192 100 M48 176 A 72 16 0 0 0 192 176" fill="none" stroke="#A84F08" stroke-width="4"/>
+    <g fill="#FFFFFF" stroke="#A84F08" stroke-width="3" stroke-linejoin="round">
+      <rect x="92" y="138" width="56" height="8" rx="3"/>
+      <rect x="82" y="124" width="14" height="36" rx="4"/>
+      <rect x="144" y="124" width="14" height="36" rx="4"/>
+      <rect x="72" y="130" width="12" height="24" rx="4"/>
+      <rect x="156" y="130" width="12" height="24" rx="4"/>
+    </g>
+    <path d="M54 40 L 54 72 A 66 14 0 0 0 186 72 L 186 40 Z" fill="url(#lid)" stroke="#4F5A64" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="120" cy="40" rx="66" ry="14" fill="#BCC5CD" stroke="#4F5A64" stroke-width="5"/>
+    <path d="M60 112 L 60 164" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+    <path d="M176 196 L 142 214" stroke="#185A9A" stroke-width="16" stroke-linecap="round"/>
+    <path d="M176 196 L 142 214" stroke="#9AD3F7" stroke-width="7" stroke-linecap="round"/>
+    <path d="M168 184 L 172 210 C 174 222 214 222 216 210 L 220 184 Z" fill="url(#scoop)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="194" cy="184" rx="26" ry="8" fill="#FFF8EC" stroke="#185A9A" stroke-width="5"/>
+  </g>
+</svg>

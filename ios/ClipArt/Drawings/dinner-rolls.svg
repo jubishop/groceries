@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="roll" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#F6C886"/>
+      <stop offset="1" stop-color="#BE7634"/>
+    </radialGradient>
+    <path id="bun" d="M-64 22 C -70 -20 -36 -48 0 -48 C 36 -48 70 -20 64 22 C 60 38 30 44 0 44 C -30 44 -60 38 -64 22 Z"/>
+    <clipPath id="front">
+      <use href="#bun" transform="translate(128 160) scale(1.12)"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(0 -5)">
+    <g fill="url(#roll)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round">
+      <use href="#bun" transform="translate(84 104)"/>
+      <use href="#bun" transform="translate(172 104)"/>
+      <use href="#bun" transform="translate(128 160) scale(1.12)"/>
+    </g>
+    <g clip-path="url(#front)">
+      <path d="M40 190 C 90 214 166 214 216 186 L 216 240 L 40 240 Z" fill="#7A4520" opacity="0.3"/>
+    </g>
+    <path d="M90 132 C 98 120 112 114 126 112" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

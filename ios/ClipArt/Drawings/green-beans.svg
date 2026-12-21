@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pod" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9AD872"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="bean">
+      <path d="M-92 0 C -86 -9 -60 -11 -20 -10 C 20 -9 60 -11 84 -17 C 90 -19 96 -19 100 -24 C 100 -14 95 -7 86 -3 C 60 9 20 10 -20 10 C -60 11 -86 9 -92 0 Z"/>
+      <path d="M-80 -3 C -40 -6 20 -5 72 -10" fill="none" stroke="#C4EBA4" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-92 0 L -102 -3" fill="none" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g transform="translate(128 128) scale(0.92) translate(-124 -115.5)">
+    <g transform="translate(126 130) rotate(-34) scale(0.98)" fill="url(#pod)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round">
+      <use href="#bean" transform="translate(-6 -44) rotate(-4)"/>
+      <use href="#bean" transform="translate(8 -26) rotate(3)"/>
+      <use href="#bean" transform="translate(-10 -8) rotate(-2)"/>
+      <use href="#bean" transform="translate(6 10) rotate(4)"/>
+      <use href="#bean" transform="translate(-4 28) rotate(-3)"/>
+      <use href="#bean" transform="translate(10 44) rotate(2)"/>
+    </g>
+    <path d="M60 158 C 72 142 88 128 104 116" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

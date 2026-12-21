@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="meat" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#EE7470"/>
+      <stop offset="1" stop-color="#B83A35"/>
+    </linearGradient>
+    <linearGradient id="bone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E2DCD0"/>
+    </linearGradient>
+    <path id="loin" d="M-80 -30 L 60 -30 C 82 -30 92 -14 92 4 C 92 22 82 36 60 36 L -80 36 Z"/>
+    <clipPath id="clip"><use href="#loin"/></clipPath>
+  </defs>
+  <g transform="translate(127 160) rotate(-16)" stroke-linejoin="round">
+    <g fill="url(#bone)" stroke="#9A8E7C" stroke-width="5">
+      <rect x="-68" y="-118" width="16" height="100" rx="8"/>
+      <rect x="-32" y="-118" width="16" height="100" rx="8"/>
+      <rect x="4" y="-118" width="16" height="100" rx="8"/>
+      <rect x="40" y="-118" width="16" height="100" rx="8"/>
+    </g>
+    <use href="#loin" fill="url(#meat)"/>
+    <g clip-path="url(#clip)">
+      <path d="M-80 -30 L 60 -30 C 76 -30 86 -22 90 -10 C 50 -14 -20 -8 -80 -12 Z" fill="#FFF1E2"/>
+      <path d="M-90 24 C -20 30 40 30 96 0 L 96 40 L -90 40 Z" fill="#6E1F1C" opacity="0.3"/>
+      <path d="M-40 6 C -24 12 -8 10 6 2 M30 14 C 44 18 58 14 68 6" fill="none" stroke="#FFE3D4" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+    </g>
+    <use href="#loin" fill="none" stroke="#6E1F1C" stroke-width="5"/>
+    <ellipse cx="-80" cy="3" rx="18" ry="33" fill="#FFF1E2" stroke="#6E1F1C" stroke-width="5"/>
+    <ellipse cx="-78" cy="10" rx="11" ry="20" fill="url(#meat)"/>
+    <path d="M-50 -1 L -14 -2" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

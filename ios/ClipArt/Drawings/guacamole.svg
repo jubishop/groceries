@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="clay" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F2A477"/>
+      <stop offset="1" stop-color="#C0603A"/>
+    </linearGradient>
+    <linearGradient id="guac" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#B4DC70"/>
+      <stop offset="1" stop-color="#5E9A2E"/>
+    </linearGradient>
+    <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="1" stop-color="#EDB445"/>
+    </linearGradient>
+    <clipPath id="bowl">
+      <path d="M32 132 A 96 26 0 0 0 224 132 C 220 186 178 218 128 218 C 78 218 36 186 32 132 Z"/>
+    </clipPath>
+  </defs>
+  <ellipse cx="128" cy="132" rx="96" ry="26" fill="#A14D2C" stroke="#84391C" stroke-width="5"/>
+  <path d="M118 102 L 146 34 L 172 100 Z" fill="url(#chip)" stroke="#A8741A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M156 108 L 204 66 L 196 124 Z" fill="url(#chip)" stroke="#A8741A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M44 136 C 48 112 66 100 86 102 C 96 90 116 88 128 94 C 142 86 162 90 172 102 C 192 100 208 114 212 136 Q 128 170 44 136 Z" fill="url(#guac)" stroke="#3E6A1E" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="#3E6A1E" opacity="0.5">
+    <circle cx="88" cy="118" r="4"/>
+    <circle cx="150" cy="110" r="4"/>
+    <circle cx="122" cy="134" r="4"/>
+    <circle cx="186" cy="128" r="4"/>
+  </g>
+  <g stroke-width="3" stroke-linejoin="round">
+    <rect x="102" y="108" width="9" height="9" fill="#F26B5B" stroke="#9E2420"/>
+    <rect x="164" y="118" width="9" height="9" fill="#F26B5B" stroke="#9E2420"/>
+    <rect x="70" y="128" width="8" height="8" fill="#FFFFFF" stroke="#8E9AA6"/>
+    <rect x="134" y="114" width="8" height="8" fill="#FFFFFF" stroke="#8E9AA6"/>
+  </g>
+  <path d="M70 112 C 76 106 84 104 92 106" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+  <path d="M32 132 A 96 26 0 0 0 224 132 C 220 186 178 218 128 218 C 78 218 36 186 32 132 Z" fill="url(#clay)" stroke="#84391C" stroke-width="5" stroke-linejoin="round"/>
+  <g clip-path="url(#bowl)">
+    <path d="M204 148 C 202 184 176 208 140 222 L 228 222 L 228 148 Z" fill="#84391C" opacity="0.3"/>
+  </g>
+</svg>

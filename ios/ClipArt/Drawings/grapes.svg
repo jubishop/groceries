@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#C69AE6"/>
+      <stop offset="1" stop-color="#7040A8"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="grape">
+      <ellipse rx="22" ry="25" fill="url(#skin)" stroke="#47226E" stroke-width="5"/>
+      <path d="M-13 4 C -15 -6 -11 -14 -5 -18" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </defs>
+  <path d="M126 72 C 111 75 90 70 78 60 C 69 52 72 42 82 44 C 80 33 92 27 100 33 C 105 24 120 24 123 34 C 132 34 136 45 130 54 C 129 60 128 66 126 72 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M124 69 L 86 51 M124 69 L 104 38 M124 69 L 126 42" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+  <path d="M128 78 C 128 62 134 50 146 42" fill="none" stroke="#7A6230" stroke-width="8" stroke-linecap="round"/>
+  <use href="#grape" transform="translate(66 100)"/>
+  <use href="#grape" transform="translate(107 100)"/>
+  <use href="#grape" transform="translate(149 100)"/>
+  <use href="#grape" transform="translate(190 100)"/>
+  <use href="#grape" transform="translate(86 135)"/>
+  <use href="#grape" transform="translate(128 135)"/>
+  <use href="#grape" transform="translate(170 135)"/>
+  <use href="#grape" transform="translate(107 170)"/>
+  <use href="#grape" transform="translate(149 170)"/>
+  <use href="#grape" transform="translate(128 205)"/>
+</svg>

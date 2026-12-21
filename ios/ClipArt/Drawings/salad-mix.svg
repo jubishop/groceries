@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <clipPath id="bag"><path d="M54 44 L 202 44 C 212 90 212 176 202 214 L 54 214 C 44 176 44 90 54 44 Z"/></clipPath>
+    <path id="lf" d="M-40 0 C -24 -24 24 -24 40 0 C 24 24 -24 24 -40 0 Z M-34 0 L 34 0"/>
+  </defs>
+  <g clip-path="url(#bag)">
+    <rect x="40" y="40" width="176" height="180" fill="#CFEAA8"/>
+    <g stroke-width="4" stroke-linejoin="round">
+      <use href="#lf" transform="translate(88 82) rotate(-30)" fill="#8FD16A" stroke="#3B7A2A"/>
+      <use href="#lf" transform="translate(166 80) rotate(24)" fill="#D9688F" stroke="#8E2E52"/>
+      <use href="#lf" transform="translate(124 120) rotate(8)" fill="#4E9F38" stroke="#22521F"/>
+      <use href="#lf" transform="translate(74 152) rotate(36)" fill="#D8F09A" stroke="#6FA03E"/>
+      <use href="#lf" transform="translate(178 148) rotate(-32)" fill="#8FD16A" stroke="#3B7A2A"/>
+      <use href="#lf" transform="translate(128 186) rotate(-8)" fill="#D9688F" stroke="#8E2E52"/>
+      <use href="#lf" transform="translate(70 206) rotate(-20)" fill="#4E9F38" stroke="#22521F"/>
+      <use href="#lf" transform="translate(190 206) rotate(18)" fill="#D8F09A" stroke="#6FA03E"/>
+    </g>
+    <path d="M40 40 L 216 40 L 216 220 L 40 220 Z" fill="#FFFFFF" opacity="0.18"/>
+    <path d="M160 40 L 216 40 L 216 220 L 140 220 Z" fill="#8E9AA6" opacity="0.18"/>
+  </g>
+  <path d="M54 44 L 202 44 C 212 90 212 176 202 214 L 54 214 C 44 176 44 90 54 44 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M68 66 C 62 100 62 150 68 190" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+  <g fill="#EEF2F5" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round">
+    <rect x="48" y="24" width="160" height="24" rx="4"/>
+    <rect x="48" y="208" width="160" height="24" rx="4"/>
+  </g>
+  <path d="M64 30 L 64 42 M80 30 L 80 42 M96 30 L 96 42 M112 30 L 112 42 M128 30 L 128 42 M144 30 L 144 42 M160 30 L 160 42 M176 30 L 176 42 M192 30 L 192 42 M64 214 L 64 226 M80 214 L 80 226 M96 214 L 96 226 M112 214 L 112 226 M128 214 L 128 226 M144 214 L 144 226 M160 214 L 160 226 M176 214 L 176 226 M192 214 L 192 226" fill="none" stroke="#8E9AA6" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+</svg>
