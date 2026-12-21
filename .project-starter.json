@@ -82,20 +82,54 @@
   "overrides": {},
   "bundles": {
     "ios-app": {
+      "project": "ios/Groceries.xcodeproj",
+      "scheme": "Groceries",
+      "testPlan": "Groceries",
+      "destinations": [
+        "iPhone"
+      ],
+      "packageTests": [
+        "shared",
+        "server",
+        "ios/GroceriesKit",
+        "harness"
+      ],
+      "lintRoots": [
+        "ios",
+        "shared",
+        "server",
+        "harness"
+      ],
+      "checkedPaths": [
+        "ios",
+        "shared",
+        "server",
+        "harness",
+        ":(exclude,glob)**/*.md"
+      ],
+      "testHostConfig": "groceries.testHost",
+      "testLane": "groceries",
+      "bundleId": "com.artisanalsoftware.Groceries",
+      "appBinary": "Groceries",
+      "versionFile": "ios/Config/Version.xcconfig",
+      "releaseGate": [
+        "bin/check-ios",
+        "--reuse"
+      ],
+      "tagPrefix": "ios-v",
+      "testflightGroup": "Groceries team",
+      "buildSecrets": "~/.config/groceries/build.env",
+      "versionTrailers": {
+        "Groceries-Deploy": "skip",
+        "Groceries-Deploy-Reason": "changes only the iPhone app's version"
+      },
       "sentryOrg": "artisanal-software",
       "sentryProjects": [
         "groceries-ios",
         "groceries-server"
       ],
       "sentryLabels": {},
-      "sentryIntakePriority": "p2",
-      "appBinary": "Groceries",
-      "lintRoots": [
-        "ios",
-        "shared",
-        "server",
-        "harness"
-      ]
+      "sentryIntakePriority": "p2"
     },
     "vps-service": {
       "service": "groceries",

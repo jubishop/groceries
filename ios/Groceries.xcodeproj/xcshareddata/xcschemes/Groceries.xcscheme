@@ -28,38 +28,12 @@
       selectedDebuggerIdentifier = "Xcode.DebuggerFoundation.Debugger.LLDB"
       selectedLauncherIdentifier = "Xcode.DebuggerFoundation.Launcher.LLDB"
       shouldUseLaunchSchemeArgsEnv = "YES">
-      <Testables>
-         <TestableReference
-            skipped = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "GroceriesKitTests"
-               BuildableName = "GroceriesKitTests"
-               BlueprintName = "GroceriesKitTests"
-               ReferencedContainer = "container:GroceriesKit">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "6C0000000000000000000032"
-               BuildableName = "GroceriesAppTests.xctest"
-               BlueprintName = "GroceriesAppTests"
-               ReferencedContainer = "container:Groceries.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-         <TestableReference
-            skipped = "NO">
-            <BuildableReference
-               BuildableIdentifier = "primary"
-               BlueprintIdentifier = "6C000000000000000000000B"
-               BuildableName = "GroceriesUITests.xctest"
-               BlueprintName = "GroceriesUITests"
-               ReferencedContainer = "container:Groceries.xcodeproj">
-            </BuildableReference>
-         </TestableReference>
-      </Testables>
+      <TestPlans>
+         <TestPlanReference
+            reference = "container:Groceries.xctestplan"
+            default = "YES">
+         </TestPlanReference>
+      </TestPlans>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Debug"
