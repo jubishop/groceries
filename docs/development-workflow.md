@@ -51,8 +51,8 @@ checks neither formatting, since Xcode's `swift-format` is the reference, nor
 the app, and its `server-binary` job builds the server's
 [static binary](#static-linux-binary) and runs `bin/smoke-server` on it.
 Run `bin/check --full` on a Mac before pushing a change to `server/`, `ios/`,
-`shared/`, `harness/`, or `bin/format-swift`. Project Starter's `ios-app` bundle replaces
-these checks when
+`shared/`, `harness/`, or `bin/format-swift`. Project Starter's `ios-app`
+bundle replaces these checks when
 [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
 adopts it.
 

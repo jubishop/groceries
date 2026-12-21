@@ -210,10 +210,10 @@ than an SF Symbol, since Apple's SF Symbols license excludes app icons.
 
 `bin/format-swift` formats every Swift file under `ios/`, `shared/`,
 `server/`, and `harness/` with the `swift-format` in Xcode and the rules in
-`ios/.swift-format`, which match Screenr's and PodHaven's. `bin/format-swift --check` changes no files: it
-reports differences, and rule violations that formatting can't fix, so run it
-after formatting. The app target's build phase runs it, so either fails the
-build before Swift compiles.
+`ios/.swift-format`, which match Screenr's and PodHaven's.
+`bin/format-swift --check` changes no files: it reports differences, and rule
+violations that formatting can't fix, so run it after formatting. The app
+target's build phase runs it, so either fails the build before Swift compiles.
 
 ## Toolchain notes
 
