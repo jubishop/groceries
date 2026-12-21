@@ -8,16 +8,20 @@ on:
     branches: [main]
     paths-ignore:
       - '**.md'
+  # A manual run on main always deploys; see docs/development-workflow.md#deployment.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: checks-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Cancelling a run on main mid-deployment would skip its public check while the host's deployment runs on under
+  # its lock, so only pull request runs are cancelled; a newer push still replaces a run waiting in the group.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  repository:
     runs-on: ubuntu-latest
     # The newest Swift release, for the shared sync package's and the server's tests.
     container: swift:latest
@@ -38,23 +42,80 @@ jobs:
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           bin/check --full
 
-  server-binary:
+  release:
     runs-on: ubuntu-latest
     # The newest Swift release, whose Static Linux SDK bin/build-server installs.
     container: swift:latest
     timeout-minutes: 30
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      deploy: ${{ steps.decision.outputs.deploy }}
     steps:
       - uses: actions/checkout@v7
         with:
+          # bin/deployment-decision reads every commit since the last production deployment.
+          fetch-depth: 0
           persist-credentials: false
-      - name: Install Python
+      - name: Install Python and the GitHub CLI
         env:
           DEBIAN_FRONTEND: noninteractive
-        run: apt-get update && apt-get install --yes --no-install-recommends python3
+        run: apt-get update && apt-get install --yes --no-install-recommends python3 gh
+      - name: Trust the checkout
+        # The checkout belongs to the runner's user rather than the container's root, which Git otherwise refuses.
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - id: decision
+        name: Decide whether to deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REVISION: ${{ github.sha }}
+        run: bin/deployment-decision "$EVENT_NAME" "$REF" "$REVISION" >> "$GITHUB_OUTPUT"
       - name: Build the static server binary
-        run: |
-          # The checkout belongs to the runner's user rather than the container's root, which Git otherwise refuses.
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          bin/build-server
+        run: bin/build-server
       - name: Serve the API from the static binary
         run: bin/smoke-server
+      - name: Package the release
+        run: bin/package-release build/groceries-server
+      - uses: actions/upload-artifact@v7
+        if: steps.decision.outputs.deploy == 'true'
+        with:
+          name: groceries-release-${{ github.sha }}
+          path: .cache/groceries-*.tar.gz
+          overwrite: true
+          include-hidden-files: true
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  # Passes only when every other check job passed: bin/deploy-ci requires it, and it gives one result to wait on.
+  check:
+    needs: [repository, release]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every check job to pass
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            if [ "$result" != success ]; then
+              echo "::error::A check job ended with $result."
+              exit 1
+            fi
+          done
+
+  deploy:
+    needs: [check, release]
+    if: needs.release.outputs.deploy == 'true'
+    uses: ./.github/workflows/vps-deploy.yml
+    with:
+      url: https://groceries.jubishop.com
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
+    secrets: inherit

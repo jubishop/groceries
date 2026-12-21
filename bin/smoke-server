@@ -71,7 +71,7 @@ class Server:
 
     def environment(self):
         return {"GROCERIES_DATA_DIRECTORY": str(self.data / "data"), "GROCERIES_APP_KEY": APP_KEY,
-                "GROCERIES_PORT": str(self.port), "GROCERIES_IOS_MINIMUM_BUILD": "1", "PATH": "/usr/bin:/bin"}
+                "PORT": str(self.port), "GROCERIES_IOS_MINIMUM_BUILD": "1", "PATH": "/usr/bin:/bin"}
 
     def request(self, method, path, body=None, headers=None, extra=None):
         """Return the status, body, and headers of a request with a phone's headers, or `headers` instead."""

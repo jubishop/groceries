@@ -4,6 +4,7 @@ import GroceriesSync
 import HTTPTypes
 import HummingbirdTesting
 import NIOCore
+import SQLiteNIO
 import Synchronization
 import Testing
 
@@ -330,6 +331,23 @@ struct FeedTests {
     }
   }
 
+  // A deployment that fails its health checks after migrating the database rolls back to this
+  // release, which then serves the database with a migration it doesn't know.
+  @Test func aRollbackServesTheNextReleasesDatabase() async throws {
+    let server = try TestServer()
+    defer { server.remove() }
+    let member = UUID()
+    let cursor = try await pullCursor(server, member: member)
+    try await migrateToTheNextRelease(server)
+
+    try await server.runKeepingFiles { client in
+      let phone = Phone(client: client, member: member)
+      _ = try await phone.push([Records.store(name: "Safeway", clock: phone.clock(3_000))])
+      let pull = try await phone.pull(after: cursor.description).decode(PullResponse.self)
+      #expect(pull.changes.map(\.type) == ["store"])
+    }
+  }
+
   @Test func rotatingTheFeedMakesPhonesReconcile() async throws {
     let server = try TestServer()
     defer { server.remove() }
@@ -345,6 +363,21 @@ struct FeedTests {
       #expect(fresh.changes.map(\.type) == ["member", "store"])
       #expect(try #require(FeedCursor(fresh.cursor)) == FeedCursor(feedID: feedID, seq: cursor.seq))
     }
+  }
+
+  private func migrateToTheNextRelease(_ server: TestServer) async throws {
+    let connection = try await SQLiteConnection.open(storage: .file(path: server.databasePath))
+    do {
+      let version = try #require(
+        try await connection.query("PRAGMA user_version").first?.column("user_version")?.integer
+      )
+      _ = try await connection.query("ALTER TABLE records ADD COLUMN added TEXT")
+      _ = try await connection.query("PRAGMA user_version = \(version + 1)")
+    } catch {
+      try await connection.close()
+      throw error
+    }
+    try await connection.close()
   }
 
   private func pullCursor(_ server: TestServer, member: UUID) async throws -> FeedCursor {

@@ -1,0 +1,62 @@
+#!/usr/bin/python3 -I
+"""Run a release command as the app's user, with its secrets, in its units' sandbox.
+
+Usage: python3 -I /usr/local/lib/SERVICE-deploy/run-release-script RELEASE WORD...
+
+RELEASE is /opt/SERVICE/current or /opt/SERVICE/releases/REVISION. The words run the way the units run theirs: a
+static app's first word names a program in the release, and a Node app's words are Node's arguments. Activation runs
+the settings' activation commands, such as migrations, through this, and operators run other release commands the
+same way, so release code never runs outside the sandbox. The transient unit hides every other hosted app, as the
+isolation generator hides them from the units, and refuses to run while the hosted-apps list is unreadable.
+"""
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve()
+# The kit's digest covers every file in its directory, so importing its module must write no bytecode there.
+sys.dont_write_bytecode = True
+sys.path.append(str(HERE.parent))
+import _vps_kit as kit  # noqa: E402
+
+
+def main():
+    try:
+        host = kit.Host.from_kit(HERE)
+        settings = host.settings()
+        if len(sys.argv) < 3:
+            raise ValueError('Usage: run-release-script RELEASE WORD...')
+        release, words = sys.argv[1], sys.argv[2:]
+        if release != host.current and not re.fullmatch(re.escape(host.releases) + r'/[0-9a-f]{40}', release):
+            raise ValueError(f'RELEASE must be {host.current} or {host.releases}/REVISION.')
+        if not host.path(release).is_dir():
+            raise ValueError(f'{release} is not a release.')
+        problems = []
+        kit.check_command(words, settings['runtime'], 'The command', lambda ok, text: ok or problems.append(text))
+        if problems:
+            raise ValueError(problems[0] + '.')
+        hidden = kit.hidden_paths(kit.hosted_apps(host), host.service)
+        user, service = settings['user'], settings['service']
+        # During a deployment, the receiver streams the journal lines that carry its VPS_DEPLOYMENT field. journald
+        # files this unit's output under this unit, so give its lines that field too, and bound its run time.
+        field = os.environ.get('VPS_DEPLOYMENT', '')
+        deploying = re.fullmatch(r'[0-9a-f]{32}', field)
+        logged = ['-p', f'LogExtraFields=VPS_DEPLOYMENT={field}',
+                  '-p', f'RuntimeMaxSec={kit.DEPLOYMENT_COMMAND_LIMIT}'] if deploying else []
+        runtime = ['-p', 'Environment=NODE_ENV=production'] if settings['runtime'] == 'node' else []
+        properties = [*kit.sandbox(settings), 'InaccessiblePaths=' + ' '.join('-' + path for path in hidden),
+                      f'StateDirectory={service}', 'StateDirectoryMode=0700']
+        command = [str(host.path(kit.SYSTEMD_RUN)), '--quiet', '--wait', '--pipe', '--collect', f'--uid={user}',
+                   f'--gid={user}', f'--working-directory={release}', '-p', f'EnvironmentFile={host.secrets}',
+                   *runtime, *logged, *(part for value in properties for part in ('-p', value)), '--',
+                   *kit.release_command(settings, release, words)]
+        return subprocess.run(command, env=kit.ENVIRONMENT).returncode
+    except (OSError, ValueError) as error:
+        print(f'run-release-script: {error}', file=sys.stderr, flush=True)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

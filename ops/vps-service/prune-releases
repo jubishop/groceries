@@ -1,0 +1,86 @@
+#!/usr/bin/python3 -I
+"""Finalize a publicly verified release and keep two rollback releases.
+
+Usage: prune-releases /opt/SERVICE/releases/REVISION
+
+The receiver's finalize command runs this after bin/deploy-ci's public checks pass. Under the deploy lock, and only
+while that release is still active, it marks it successful, keeps it and the two most recent other successful
+releases, and removes every other release directory whose REVISION names it. A candidate whose public checks never
+passed keeps its pending marker, so it never displaces a successful rollback release.
+"""
+import fcntl
+from pathlib import Path
+import re
+import shutil
+import sys
+
+HERE = Path(__file__).resolve()
+# The kit's digest covers every file in its directory, so importing its module must write no bytecode there.
+sys.dont_write_bytecode = True
+sys.path.append(str(HERE.parent))
+import _vps_kit as kit  # noqa: E402
+
+
+def recognized_release(path):
+    if path.is_symlink() or not path.is_dir() or not kit.REVISION.fullmatch(path.name):
+        return False
+    manifest = path / 'REVISION'
+    return not manifest.is_symlink() and manifest.is_file() and manifest.read_text().strip() == path.name
+
+
+def main():
+    host = kit.Host.from_kit(HERE)
+    if len(sys.argv) != 2 or not re.fullmatch(re.escape(host.releases) + r'/[0-9a-f]{40}', sys.argv[1]):
+        raise ValueError(f'Usage: prune-releases {host.releases}/REVISION')
+    release = host.path(sys.argv[1])
+    releases, root = release.parent, host.path(host.app)
+    if releases.is_symlink() or not recognized_release(release):
+        raise ValueError('Expected a real release directory with a matching REVISION.')
+    # Take the deploy lock again after the CI runner's public checks: an older runner must never prune a newer
+    # deployment.
+    with (root / 'deploy.lock').open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError(f'Another deployment or restore holds {host.app}/deploy.lock.') from None
+        if (root / 'current').resolve(strict=True) != release.resolve(strict=True):
+            raise ValueError('The active release changed; refusing cleanup.')
+        candidates = [path for path in releases.iterdir() if recognized_release(path)]
+        for path in candidates:
+            for name in ('.deployment-success', '.deployment-pending'):
+                marker = path / name
+                if marker.is_symlink() or (marker.exists() and not marker.is_file()):
+                    raise ValueError(f'Unexpected deployment marker in {path.name}.')
+        retired = root / 'retired-releases'
+        if retired.is_symlink():
+            raise ValueError('Expected a real retired-releases directory.')
+        retired.mkdir(mode=0o700, exist_ok=True)
+        (release / '.deployment-success').touch()
+        (release / '.deployment-pending').unlink(missing_ok=True)
+
+        def success_time(path):
+            return (path / '.deployment-success').stat().st_mtime_ns
+
+        verified = [path for path in candidates if path != release and (path / '.deployment-success').exists()
+                    and not (path / '.deployment-pending').exists()]
+        keep = {release, *sorted(verified, key=lambda path: (success_time(path), path.name), reverse=True)[:2]}
+        # A deletion can fail after removing REVISION. Resume from this dedicated directory without relying on it.
+        for path in sorted(retired.iterdir()):
+            if not path.is_symlink() and path.is_dir() and kit.REVISION.fullmatch(path.name):
+                shutil.rmtree(path)
+                print(f'Removed retired release {path.name}', flush=True)
+        for path in sorted(candidates):
+            if path not in keep:
+                destination = retired / path.name
+                path.rename(destination)
+                shutil.rmtree(destination)
+                print(f'Removed inactive release {path.name}', flush=True)
+        print('Retained releases: ' + ', '.join(sorted(path.name for path in keep)), flush=True)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError) as error:
+        print(f'Release cleanup failed: {error}', file=sys.stderr)
+        sys.exit(1)
