@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="hull" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#8E99A4"/>
+      <stop offset="1" stop-color="#58626C"/>
+    </linearGradient>
+    <g id="seed">
+      <path d="M0 -66 C 18 -52 30 -16 28 20 C 26 46 14 60 0 60 C -14 60 -26 46 -28 20 C -30 -16 -18 -52 0 -66 Z" fill="url(#hull)" stroke="#353C44" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-15 -30 C -20 0 -18 30 -12 48 M15 -30 C 20 0 18 30 12 48" fill="none" stroke="#F4F6F8" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+      <path d="M0 -52 L 0 50" fill="none" stroke="#F4F6F8" stroke-width="3.5" stroke-linecap="round" opacity="0.7"/>
+    </g>
+  </defs>
+  <g transform="translate(-5 3)">
+    <use href="#seed" transform="translate(70 104) rotate(-18) scale(1.05)"/>
+    <use href="#seed" transform="translate(160 84) rotate(48) scale(1.05)"/>
+    <use href="#seed" transform="translate(132 168) rotate(76) scale(1.05)"/>
+    <use href="#seed" transform="translate(200 150) rotate(8) scale(1.05)"/>
+  </g>
+</svg>

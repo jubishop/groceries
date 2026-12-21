@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bag" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <radialGradient id="pea" cx="0.35" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#B5E68C"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </radialGradient>
+    <circle id="p" r="15" fill="url(#pea)" stroke="#2E6B25" stroke-width="4"/>
+  </defs>
+  <path d="M60 46 L 196 46 C 206 100 206 170 196 216 L 60 216 C 50 170 50 100 60 46 Z" fill="url(#bag)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M58 28 L 198 28 L 196 50 L 60 50 Z" fill="#2479C9" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M60 212 L 196 212 L 198 232 L 58 232 Z" fill="#2479C9" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M64 36 L 192 36 M64 42 L 192 42 M64 220 L 192 220 M64 226 L 192 226" stroke="#185A9A" stroke-width="2" opacity="0.6"/>
+  <ellipse cx="128" cy="148" rx="56" ry="46" fill="#E8F5FD" stroke="#185A9A" stroke-width="4"/>
+  <use href="#p" x="104" y="134"/>
+  <use href="#p" x="134" y="128"/>
+  <use href="#p" x="158" y="146"/>
+  <use href="#p" x="96" y="162"/>
+  <use href="#p" x="126" y="158"/>
+  <use href="#p" x="152" y="174"/>
+  <g stroke="#FFFFFF" stroke-width="5" stroke-linecap="round">
+    <path d="M168 66 L 168 98 M154 74 L 182 90 M154 90 L 182 74"/>
+  </g>
+  <path d="M74 66 C 70 90 70 108 72 124" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+</svg>

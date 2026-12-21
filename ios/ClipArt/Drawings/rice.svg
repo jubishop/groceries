@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sack" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F8EBCF"/>
+      <stop offset="1" stop-color="#DCC08E"/>
+    </linearGradient>
+    <linearGradient id="grain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DDE3E8"/>
+    </linearGradient>
+    <ellipse id="g" rx="8" ry="4.5" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="3"/>
+  </defs>
+  <g transform="translate(-11 -15)">
+    <path d="M98 94 L 86 62 C 82 50 98 44 106 54 C 112 44 124 44 128 54 C 134 44 146 44 150 54 C 160 46 172 54 164 64 L 152 94 Z" fill="url(#sack)" stroke="#9A7B45" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M70 96 C 46 126 40 184 52 212 Q 58 228 76 228 L 172 228 Q 190 228 196 212 C 208 184 202 126 178 96 Z" fill="url(#sack)" stroke="#9A7B45" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M170 110 C 186 136 190 180 180 214 L 166 216 C 176 180 174 140 160 112 Z" fill="#9A7B45" opacity="0.25"/>
+    <path d="M86 96 L 162 96" stroke="#C9302C" stroke-width="12" stroke-linecap="round"/>
+    <path d="M90 162 C 92 136 152 136 154 162 Z" fill="#FFFFFF" stroke="#8E9AA6" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M86 162 L 158 162 C 158 184 142 196 122 196 C 102 196 86 184 86 162 Z" fill="#3D9BE9" stroke="#185A9A" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M66 128 C 60 146 58 166 60 184" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+    <path d="M150 238 C 160 214 178 202 196 202 C 214 202 228 216 234 238 Z" fill="url(#grain)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <use href="#g" transform="translate(180 218) rotate(-20)"/>
+    <use href="#g" transform="translate(200 214) rotate(30)"/>
+    <use href="#g" transform="translate(212 228) rotate(-10)"/>
+    <use href="#g" transform="translate(172 232) rotate(15)"/>
+    <use href="#g" transform="translate(140 236) rotate(-35)"/>
+  </g>
+</svg>

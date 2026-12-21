@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bowl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="1" stop-color="#EDB445"/>
+    </linearGradient>
+    <linearGradient id="salsa" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EE5A4C"/>
+      <stop offset="1" stop-color="#B92D28"/>
+    </linearGradient>
+    <clipPath id="front">
+      <path d="M30 112 A 98 36 0 0 0 226 112 C 222 176 180 214 128 214 C 76 214 34 176 30 112 Z"/>
+    </clipPath>
+  </defs>
+  <g>
+    <ellipse cx="128" cy="112" rx="98" ry="36" fill="#2E7FCB" stroke="#185A9A" stroke-width="5"/>
+    <ellipse cx="128" cy="116" rx="86" ry="27" fill="url(#salsa)" stroke="#8E201C" stroke-width="4"/>
+    <path d="M156 118 L 186 44 L 206 112 Z" fill="url(#chip)" stroke="#A8741A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M158 116 C 170 112 186 114 204 110 L 206 118 C 188 124 170 124 158 122 Z" fill="#C9302C"/>
+    <g fill="#FF8A70" stroke="#8E201C" stroke-width="3" stroke-linejoin="round">
+      <rect x="72" y="104" width="16" height="13" rx="5" transform="rotate(-12 80 110)"/>
+      <rect x="110" y="98" width="16" height="13" rx="5" transform="rotate(15 118 104)"/>
+      <rect x="146" y="106" width="16" height="13" rx="5" transform="rotate(-20 154 112)"/>
+      <rect x="96" y="122" width="16" height="13" rx="5" transform="rotate(25 104 128)"/>
+      <rect x="132" y="124" width="16" height="13" rx="5" transform="rotate(-8 140 130)"/>
+    </g>
+    <g fill="#FFFFFF" stroke="#8E201C" stroke-width="3" stroke-linejoin="round">
+      <rect x="132" y="108" width="9" height="8" rx="3"/>
+      <rect x="84" y="122" width="9" height="8" rx="3"/>
+    </g>
+    <g fill="#4E9F38">
+      <ellipse cx="102" cy="110" rx="7" ry="4" transform="rotate(-25 102 110)"/>
+      <ellipse cx="160" cy="96" rx="7" ry="4" transform="rotate(20 160 96)"/>
+      <ellipse cx="122" cy="122" rx="7" ry="4" transform="rotate(35 122 122)"/>
+      <ellipse cx="66" cy="122" rx="7" ry="4" transform="rotate(-10 66 122)"/>
+      <ellipse cx="190" cy="124" rx="6" ry="4" transform="rotate(30 190 124)"/>
+    </g>
+    <path d="M30 112 A 98 36 0 0 0 226 112 C 222 176 180 214 128 214 C 76 214 34 176 30 112 Z" fill="url(#bowl)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <g clip-path="url(#front)">
+      <path d="M206 132 C 204 176 178 204 140 218 L 230 218 L 230 132 Z" fill="#185A9A" opacity="0.3"/>
+    </g>
+    <path d="M52 156 C 58 170 68 182 82 190" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+  </g>
+</svg>

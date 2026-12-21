@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="leafFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B2D398"/>
+      <stop offset="1" stop-color="#6E9A5C"/>
+    </linearGradient>
+    <g id="pair" fill="url(#leafFill)" stroke="#3F6236" stroke-width="3.5">
+      <ellipse cx="-10" cy="-4" rx="10" ry="6" transform="rotate(-30 -10 -4)"/>
+      <ellipse cx="10" cy="-4" rx="10" ry="6" transform="rotate(30 10 -4)"/>
+    </g>
+    <g id="sprigs">
+      <path d="M116 232 C 108 180 84 128 52 84"/>
+      <path d="M124 232 C 122 170 114 110 104 40"/>
+      <path d="M132 232 C 140 176 160 124 190 74"/>
+      <path d="M128 232 C 146 204 176 182 214 170"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -6)">
+    <use href="#sprigs" fill="none" stroke="#5E4A2E" stroke-width="9" stroke-linecap="round"/>
+    <use href="#sprigs" fill="none" stroke="#A88C64" stroke-width="3.5" stroke-linecap="round"/>
+    <use href="#pair" transform="translate(98 167) rotate(-22)"/>
+    <use href="#pair" transform="translate(89 146) rotate(-25)"/>
+    <use href="#pair" transform="translate(78 126) rotate(-29)"/>
+    <use href="#pair" transform="translate(67 106) rotate(-32)"/>
+    <use href="#pair" transform="translate(52 84) rotate(-36)"/>
+    <use href="#pair" transform="translate(119 154) rotate(-6)"/>
+    <use href="#pair" transform="translate(116 128) rotate(-7)"/>
+    <use href="#pair" transform="translate(112 101) rotate(-7)"/>
+    <use href="#pair" transform="translate(109 73) rotate(-8)"/>
+    <use href="#pair" transform="translate(104 40) rotate(-8)"/>
+    <use href="#pair" transform="translate(148 163) rotate(18)"/>
+    <use href="#pair" transform="translate(156 141) rotate(22)"/>
+    <use href="#pair" transform="translate(166 120) rotate(25)"/>
+    <use href="#pair" transform="translate(176 98) rotate(28)"/>
+    <use href="#pair" transform="translate(190 74) rotate(31)"/>
+    <use href="#pair" transform="translate(157 200) rotate(51)"/>
+    <use href="#pair" transform="translate(169 191) rotate(56)"/>
+    <use href="#pair" transform="translate(182 183) rotate(62)"/>
+    <use href="#pair" transform="translate(196 177) rotate(67)"/>
+    <use href="#pair" transform="translate(214 170) rotate(72)"/>
+  </g>
+</svg>

@@ -29,16 +29,21 @@ Follow the [check schedule](foundation/engineering-policy.md#checks).
 `bin/check --full` runs the foundation checks, then `bin/check-application`,
 which needs Swift and fails on any warning, from the compiler, linker, or
 tools. On a Mac with Xcode, it runs every step; elsewhere, such as in GitHub
-Actions on Linux, only the shared package's and the server's tests:
+Actions on Linux, only the clip art check and the shared package's and the
+server's tests:
 
-1. The Swift formatting of `ios/`, `shared/`, and `server/`, with
+1. The [clip art](#clip-art) set, with `bin/check-clip-art`.
+2. The Swift formatting of `ios/`, `shared/`, `server/`, and `harness/`, with
    `bin/format-swift --check`.
-2. The [shared sync package](#shared-sync-package)'s tests, then the
+3. The [shared sync package](#shared-sync-package)'s tests, then the
    [sync server](#sync-server)'s, with `swift test`.
-3. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, with
-   `swift test`.
-4. A Release build of the app for the Simulator.
-5. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
+4. A native build of `groceries-server`, from which `bin/smoke-server` serves
+   the API, as CI's `release` job does from the
+   [static binary](#static-linux-binary).
+5. The [iPhone app](ios-app.md)'s GroceriesKit tests on the Mac, then the
+   [two-phone harness](#two-phone-harness)'s, with `swift test`.
+6. A Release build of the app for the Simulator.
+7. The Groceries scheme's tests: GroceriesKit's again, on iOS, the hosted
    tests, and the UI tests, in an iPhone Simulator that it creates on the
    newest iOS runtime and deletes afterward. A failed or skipped test, or a
    run with none passed, fails it.
@@ -53,10 +58,19 @@ the reference, nor the app. Its `release` job builds the server's
 packages it for [deployment](#deployment), and its `check` job passes only
 when both pass.
 Run `bin/check --full` on a Mac before pushing a change to `server/`, `ios/`,
-`shared/`, or `bin/format-swift`. Project Starter's `ios-app` bundle replaces
-these checks when
+`shared/`, `harness/`, `.swift-format`, or `bin/format-swift`. The `ios-app`
+bundle's `bin/check-ios` replaces these checks when
 [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
 adopts it.
+
+## Clip art
+
+`bin/check-clip-art` checks the [clip art](clip-art.md) set in
+`ios/ClipArt/`: that its catalog is well formed and ordered, that each item
+has exactly one drawing, and that each drawing is an SVG on the square canvas
+using only the features CoreSVG draws. It needs only Python 3. On a Mac,
+`swift ios/ClipArt/contact-sheet.swift` renders the set for review, as the
+[contact sheet](clip-art.md#contact-sheet) describes.
 
 ## Shared sync package
 
@@ -121,6 +135,27 @@ is installed. The SDK needs an open-source toolchain, such as the
 `bin/smoke-server` then starts that binary, or one it is given, on a
 temporary data directory and drives registration, photos, a push, a pull, a
 poll, a clean stop, and `rotate-feed` through it.
+
+## Two-phone harness
+
+`harness/` runs two GroceriesKit sync engines, each on its own database,
+against the server's application in process, as the
+[sync design](sync-design.md#two-phone-harness) describes. It needs
+GroceriesKit, so it runs only on the Mac. Run it, or one suite with
+`--filter`, from the repository root:
+
+```sh
+swift test --package-path harness --scratch-path build/harness \
+  --filter MergeTests
+```
+
+To see two Simulators converge, run the [local server](#sync-server) and
+Groceries Dev in two Simulators of your own, as
+[run the Dev app](ios-app.md#run-the-dev-app) shows; Dev syncs with
+`http://localhost:8080`. When another service holds that port, serve on
+another with `PORT`, and build Dev with
+`GROCERIES_SERVER_URL=http://localhost:<port>` on the `xcodebuild` command
+line.
 
 ## Runtime and toolchain versions
 
@@ -197,6 +232,27 @@ runuser -u groceries -- env GROCERIES_DATA_DIRECTORY=/var/lib/groceries \
 It prints the feed's new ID. Without it, a phone that pulled past the
 restored `head` gets 410 only until new writes pass its cursor, and then
 silently skips the writes that reuse sequence numbers it already passed.
+
+## Sentry intake and triage
+
+The `ios-app` bundle's
+[Sentry intake and triage](../.agents/scripts/sentry-cli/README.md) tracks
+each unresolved error issue and feedback item of `groceries-ios` and
+`groceries-server` in a GitHub issue:
+
+- `.github/workflows/sentry-intake.yml` runs `bin/sentry-intake` every day at
+  14:00 UTC, or on `gh workflow run sentry-intake.yml`. It labels each issue
+  it files `sentry-issue` or `sentry-feedback`, and `p2`; the title's short
+  ID names the project. It reads Sentry with the `SENTRY_AUTH_TOKEN` secret
+  of the `sentry` environment, which only `main` can use, from the
+  integration that [Running Groceries](running-groceries.md#sentry) records.
+- `bin/snissue` and `bin/snfeedback` list the unresolved items with their
+  tracking issues and start Claude Code on the one picked, with the
+  `analyze-sentry-issue` or `analyze-sentry-feedback` skill, which
+  `.claude/skills` links for Claude Code. They and the skills' helpers need
+  the [`sentry` CLI](https://cli.sentry.dev) signed in.
+- The skills read [Sentry triage](sentry-triage.md) for what is particular to
+  Groceries.
 
 ## Project Starter
 

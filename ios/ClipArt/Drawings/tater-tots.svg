@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="side" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FFCF6E"/>
+      <stop offset="1" stop-color="#E0902E"/>
+    </linearGradient>
+    <linearGradient id="end" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFDC8C"/>
+      <stop offset="1" stop-color="#EDA544"/>
+    </linearGradient>
+    <g id="t">
+      <path d="M-18 -23 L 14 -23 C 26 -23 32 -12 32 0 C 32 12 26 23 14 23 L -18 23 Z" fill="url(#side)" stroke="#94521A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M0 -10 L 1 -10 M16 -2 L 17 -2 M4 12 L 5 12 M22 12 L 23 12" stroke="#B5621C" stroke-width="4.5" stroke-linecap="round" opacity="0.55"/>
+      <path d="M-2 -14 L 16 -14" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+      <ellipse cx="-18" cy="0" rx="13" ry="23" fill="url(#end)" stroke="#94521A" stroke-width="5"/>
+      <path d="M-20 -10 L -19 -10 M-15 4 L -14 4 M-22 12 L -21 12" stroke="#B5621C" stroke-width="4.5" stroke-linecap="round" opacity="0.55"/>
+    </g>
+  </defs>
+  <g transform="translate(-5.6 -19.3) scale(1.06)">
+    <use href="#t" transform="translate(66 182) rotate(16)"/>
+    <use href="#t" transform="translate(186 180) rotate(-20) scale(-1 1)"/>
+    <use href="#t" transform="translate(126 190) rotate(-6)"/>
+    <use href="#t" transform="translate(94 136) rotate(-28) scale(-1 1)"/>
+    <use href="#t" transform="translate(160 140) rotate(24)"/>
+    <use href="#t" transform="translate(128 96) rotate(-80)"/>
+  </g>
+</svg>

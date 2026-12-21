@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="shell" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#F4DBA8"/>
+      <stop offset="1" stop-color="#C99858"/>
+    </linearGradient>
+    <clipPath id="shape">
+      <path d="M0 -66 C 20 -66 33 -52 33 -36 C 33 -20 23 -12 23 0 C 23 12 35 20 35 36 C 35 56 19 68 0 68 C -19 68 -35 56 -35 36 C -35 20 -23 12 -23 0 C -23 -12 -33 -20 -33 -36 C -33 -52 -20 -66 0 -66 Z"/>
+    </clipPath>
+    <g id="peanut">
+      <path d="M0 -66 C 20 -66 33 -52 33 -36 C 33 -20 23 -12 23 0 C 23 12 35 20 35 36 C 35 56 19 68 0 68 C -19 68 -35 56 -35 36 C -35 20 -23 12 -23 0 C -23 -12 -33 -20 -33 -36 C -33 -52 -20 -66 0 -66 Z" fill="url(#shell)"/>
+      <circle cx="44" cy="44" r="46" fill="#86602E" opacity="0.28" clip-path="url(#shape)"/>
+      <path d="M-17 -52 C -21 -32 -13 -16 -13 0 C -13 16 -21 32 -17 56 M0 -58 L 0 60 M17 -52 C 21 -32 13 -16 13 0 C 13 16 21 32 17 56" fill="none" stroke="#86602E" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 9" opacity="0.55"/>
+      <path d="M-21 -46 C -25 -38 -25 -30 -23 -22" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+      <path d="M0 -66 C 20 -66 33 -52 33 -36 C 33 -20 23 -12 23 0 C 23 12 35 20 35 36 C 35 56 19 68 0 68 C -19 68 -35 56 -35 36 C -35 20 -23 12 -23 0 C -23 -12 -33 -20 -33 -36 C -33 -52 -20 -66 0 -66 Z" fill="none" stroke="#86602E" stroke-width="5" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <use href="#peanut" transform="translate(170 122) rotate(24) scale(1.3)"/>
+  <use href="#peanut" transform="translate(88 132) rotate(-22) scale(1.3)"/>
+</svg>

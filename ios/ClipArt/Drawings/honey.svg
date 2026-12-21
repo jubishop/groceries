@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pot" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+    <linearGradient id="honey" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+  </defs>
+  <path d="M146 92 L 198 30" stroke="#7A4520" stroke-width="16" stroke-linecap="round"/>
+  <path d="M146 92 L 198 30" stroke="#E3BF92" stroke-width="8" stroke-linecap="round"/>
+  <path d="M68 114 C 34 136 34 202 72 226 C 80 232 176 232 184 226 C 222 202 222 136 188 114 Z" fill="url(#pot)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M196 140 C 206 168 202 204 182 222 C 176 226 166 228 158 228 C 182 206 194 176 196 140 Z" fill="#7A4520" opacity="0.3"/>
+  <rect x="70" y="90" width="116" height="28" rx="10" fill="url(#pot)" stroke="#7A4520" stroke-width="5"/>
+  <ellipse cx="128" cy="92" rx="50" ry="8" fill="url(#honey)" stroke="#B9820F" stroke-width="4"/>
+  <path d="M80 92 C 80 104 80 112 82 122 C 84 134 98 134 98 122 L 98 110 C 100 104 106 104 108 110 L 110 146 C 112 160 128 160 128 146 L 128 112 C 130 106 136 106 138 112 L 140 124 C 142 134 154 134 154 124 L 156 92 Z" fill="url(#honey)" stroke="#B9820F" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M117 138 L 117 146" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  <path d="M146 92 L 160 76" stroke="#B9820F" stroke-width="12" stroke-linecap="round"/>
+  <path d="M146 92 L 160 76" stroke="#FFD54A" stroke-width="6" stroke-linecap="round"/>
+  <path d="M62 150 C 58 166 60 186 68 200" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+</svg>

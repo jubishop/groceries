@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="shell" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ECE6D8"/>
+      <stop offset="1" stop-color="#A99F8A"/>
+    </linearGradient>
+    <linearGradient id="pearl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCD6E8"/>
+    </linearGradient>
+    <linearGradient id="meat" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#F2EADA"/>
+      <stop offset="1" stop-color="#C6B592"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(156 84) rotate(-12)" stroke="#6B6352" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-60 10 C -66 -14 -44 -40 -10 -44 C 22 -48 56 -36 62 -10 C 68 16 46 36 14 40 C -20 44 -54 34 -60 10 Z" fill="url(#shell)" stroke-width="5"/>
+    <g fill="none" stroke-width="3.5" opacity="0.5">
+      <path d="M-48 6 C -30 -8 -6 2 14 -8 C 30 -16 44 -8 50 2"/>
+      <path d="M-40 22 C -20 12 4 22 24 12 C 38 6 48 12 52 18"/>
+      <path d="M-40 -14 C -24 -26 -4 -18 14 -28 C 26 -32 38 -28 44 -22"/>
+    </g>
+  </g>
+  <g transform="translate(124 164) rotate(-6)" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M-92 -6 C -94 22 -62 50 -14 54 C 36 58 84 40 92 0 C 70 6 -70 6 -92 -6 Z" fill="url(#shell)" stroke="#6B6352" stroke-width="5"/>
+    <g fill="none" stroke="#6B6352" stroke-width="3.5" opacity="0.5">
+      <path d="M-78 18 C -60 28 -40 18 -20 30 C 0 40 20 28 40 34 C 56 38 70 28 80 20"/>
+      <path d="M-50 40 C -30 46 -14 38 6 46 C 24 52 40 42 56 42"/>
+    </g>
+    <path d="M-92 -6 C -94 -26 -62 -38 -12 -40 C 38 -42 92 -32 92 0 C 90 18 50 24 0 24 C -50 24 -90 14 -92 -6 Z" fill="url(#pearl)" stroke="#6B6352" stroke-width="5"/>
+    <path d="M-62 -6 C -62 -22 -32 -30 4 -30 C 40 -30 66 -22 64 -6 C 62 8 36 14 2 14 C -32 14 -62 10 -62 -6 Z" fill="url(#meat)" stroke="#7E7462" stroke-width="4"/>
+    <path d="M-48 -6 C -40 -14 -32 -2 -22 -10 C -12 -18 -4 -4 6 -12 C 16 -20 24 -6 34 -14 C 42 -20 48 -10 52 -8" fill="none" stroke="#7E7462" stroke-width="3.5" opacity="0.55"/>
+    <path d="M-40 -22 C -30 -27 -18 -29 -6 -29" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.7"/>
+  </g>
+</svg>

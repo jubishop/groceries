@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tortilla" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#FFF0C4"/>
+      <stop offset="1" stop-color="#E9B95C"/>
+    </linearGradient>
+    <linearGradient id="foil" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#F4F6F8"/>
+      <stop offset="1" stop-color="#A3AEB8"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(132 125) rotate(-30)">
+    <path d="M-96 -42 L 56 -42 C 92 -42 104 -20 104 0 C 104 20 92 42 56 42 L -96 42 Z" fill="url(#tortilla)" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M-60 -42 C -44 -16 -42 14 -54 42" fill="none" stroke="#B07F30" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/>
+    <ellipse cx="-24" cy="-14" rx="9" ry="5" fill="#C98A3A" opacity="0.35"/>
+    <ellipse cx="-12" cy="22" rx="7" ry="4" fill="#C98A3A" opacity="0.35"/>
+    <path d="M-80 -30 L -10 -30" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+    <path d="M16 -46 L 58 -46 C 96 -46 108 -22 108 0 C 108 22 96 46 58 46 L 16 46 L 24 34 L 12 22 L 24 10 L 12 -2 L 24 -14 L 12 -26 L 24 -36 Z" fill="url(#foil)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M44 -40 L 52 -20 L 44 0 M72 -40 L 64 -16 M82 8 L 72 36 M94 -18 L 98 6" fill="none" stroke="#95A1AC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M40 -34 L 86 -34" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.8"/>
+    <ellipse cx="-96" cy="0" rx="18" ry="42" fill="#FFF3D6" stroke="#B07F30" stroke-width="5"/>
+    <ellipse cx="-96" cy="0" rx="12" ry="33" fill="#A0603A" stroke="#7A4520" stroke-width="3"/>
+    <circle cx="-97" cy="-17" r="5" fill="#FFFFFF"/>
+    <circle cx="-94" cy="1" r="5" fill="#5DB043"/>
+    <circle cx="-98" cy="18" r="5" fill="#F05A4A"/>
+  </g>
+</svg>

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tube" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <radialGradient id="tomato" cx="0.38" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#FF8A70"/>
+      <stop offset="1" stop-color="#D23A2E"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(13 -1) rotate(22 128 128) translate(12.8 12.8) scale(0.9)">
+    <rect x="106" y="18" width="44" height="30" rx="6" fill="url(#cap)" stroke="#3B7A2A" stroke-width="5"/>
+    <path d="M118 26 L 118 40 M128 26 L 128 40 M138 26 L 138 40" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    <rect x="116" y="46" width="24" height="12" fill="#D6DCE2" stroke="#67727D" stroke-width="4"/>
+    <path d="M92 76 C 94 64 104 58 116 58 L 140 58 C 152 58 162 64 164 76 L 178 210 L 78 210 Z" fill="url(#tube)" stroke="#9E2420" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M164 92 L 172 204 L 156 204 C 162 168 164 128 158 92 Z" fill="#9E2420" opacity="0.3"/>
+    <rect x="72" y="206" width="112" height="22" rx="4" fill="#D6DCE2" stroke="#67727D" stroke-width="5"/>
+    <path d="M90 212 L 90 222 M106 212 L 106 222 M122 212 L 122 222 M138 212 L 138 222 M154 212 L 154 222 M170 212 L 170 222" stroke="#95A1AC" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="128" cy="144" rx="34" ry="38" fill="#FFF6E8" stroke="#9E2420" stroke-width="4"/>
+    <circle cx="128" cy="150" r="22" fill="url(#tomato)" stroke="#9E2420" stroke-width="4"/>
+    <path d="M128 130 L 120 121 M128 130 L 137 122 M128 130 L 115 133 M128 130 L 141 133" stroke="#3B7A2A" stroke-width="5" stroke-linecap="round"/>
+    <path d="M100 86 C 98 110 94 150 92 186" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.45"/>
+  </g>
+</svg>

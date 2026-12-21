@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="crust" x1="0.3" y1="0" x2="0.6" y2="1">
+      <stop offset="0" stop-color="#ECB875"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+    <linearGradient id="crumb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FCE7B4"/>
+      <stop offset="1" stop-color="#F0C878"/>
+    </linearGradient>
+    <path id="loaf" d="M-114 4 C -112 -16 -96 -26 -70 -26 L 74 -26 C 100 -26 114 -14 114 -2 C 114 14 98 26 70 26 L -74 26 C -100 26 -116 18 -114 4 Z"/>
+    <clipPath id="body">
+      <use href="#loaf"/>
+    </clipPath>
+    <path id="score" d="M-20 10 C -8 0 6 -8 20 -10 C 10 -2 -4 6 -20 10 Z"/>
+  </defs>
+  <g transform="translate(128 128) rotate(-38)">
+    <use href="#loaf" fill="url(#crust)"/>
+    <g clip-path="url(#body)">
+      <path d="M-120 8 C -60 22 60 22 120 4 L 120 40 L -120 40 Z" fill="#7A4520" opacity="0.3"/>
+    </g>
+    <use href="#loaf" fill="none" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="url(#crumb)" stroke="#7A4520" stroke-width="4" stroke-linejoin="round">
+      <use href="#score" x="-72" y="-2"/>
+      <use href="#score" x="-36" y="-2"/>
+      <use href="#score" x="0" y="-2"/>
+      <use href="#score" x="36" y="-2"/>
+      <use href="#score" x="72" y="-2"/>
+    </g>
+    <path d="M-98 -10 C -92 -18 -80 -20 -66 -20" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

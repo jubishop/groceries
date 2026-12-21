@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="corn" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFDC84"/>
+      <stop offset="1" stop-color="#E9A23A"/>
+    </linearGradient>
+    <g id="chip">
+      <path d="M-7 -50 C -3 -57 3 -57 7 -50 L 48 24 C 52 32 48 36 41 36 L -41 36 C -48 36 -52 32 -48 24 Z" fill="url(#corn)" stroke="#A8691A" stroke-width="5" stroke-linejoin="round"/>
+      <g fill="#C47A22" opacity="0.55">
+        <circle cx="-14" cy="12" r="3.5"/>
+        <circle cx="16" cy="-6" r="3"/>
+        <circle cx="22" cy="20" r="3.5"/>
+        <circle cx="-30" cy="26" r="3"/>
+        <circle cx="2" cy="26" r="3"/>
+      </g>
+      <path d="M-8 -36 L -24 -6" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+    </g>
+  </defs>
+  <g transform="translate(2 -2)">
+    <use href="#chip" transform="translate(126 92) rotate(6) scale(1.1)"/>
+    <use href="#chip" transform="translate(74 124) rotate(-22) scale(1.1)"/>
+    <use href="#chip" transform="translate(182 118) rotate(28) scale(1.1)"/>
+    <use href="#chip" transform="translate(130 166) rotate(-64) scale(1.1)"/>
+  </g>
+</svg>

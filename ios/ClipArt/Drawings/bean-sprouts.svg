@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="head" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFE98F"/>
+      <stop offset="1" stop-color="#E8B020"/>
+    </radialGradient>
+    <path id="s1" d="M90 210 C 82 170 72 130 76 98 C 78 82 72 72 60 70"/>
+    <path id="s2" d="M112 214 C 108 160 102 110 108 72 C 110 58 120 50 132 50"/>
+    <path id="s3" d="M134 214 C 138 170 150 136 152 108 C 153 94 146 86 134 86"/>
+    <path id="s4" d="M154 212 C 166 170 180 130 180 98 C 180 84 188 74 200 74"/>
+    <path id="s5" d="M172 208 C 186 190 202 168 206 140 C 208 128 214 120 224 118"/>
+  </defs>
+  <g transform="translate(128 128) scale(0.94) translate(-133.5 -135.5)">
+    <g fill="none" stroke="#B59C74" stroke-width="4" stroke-linecap="round">
+      <path d="M90 210 L 86 232"/>
+      <path d="M112 214 L 114 234"/>
+      <path d="M134 214 L 130 234"/>
+      <path d="M154 212 L 158 232"/>
+      <path d="M172 208 L 182 226"/>
+    </g>
+    <g fill="none" stroke-linecap="round">
+      <use href="#s1" stroke="#8E9AA6" stroke-width="20"/>
+      <use href="#s1" stroke="#FCFBF2" stroke-width="12"/>
+      <use href="#s2" stroke="#8E9AA6" stroke-width="20"/>
+      <use href="#s2" stroke="#FCFBF2" stroke-width="12"/>
+      <use href="#s4" stroke="#8E9AA6" stroke-width="20"/>
+      <use href="#s4" stroke="#FCFBF2" stroke-width="12"/>
+      <use href="#s5" stroke="#8E9AA6" stroke-width="20"/>
+      <use href="#s5" stroke="#FCFBF2" stroke-width="12"/>
+      <use href="#s3" stroke="#8E9AA6" stroke-width="20"/>
+      <use href="#s3" stroke="#FCFBF2" stroke-width="12"/>
+    </g>
+    <g fill="url(#head)" stroke="#B9820F" stroke-width="4.5">
+      <ellipse cx="46" cy="74" rx="18" ry="13" transform="rotate(20 46 74)"/>
+      <ellipse cx="146" cy="52" rx="18" ry="13" transform="rotate(8 146 52)"/>
+      <ellipse cx="120" cy="90" rx="18" ry="13" transform="rotate(-16 120 90)"/>
+      <ellipse cx="214" cy="78" rx="18" ry="13" transform="rotate(12 214 78)"/>
+      <ellipse cx="226" cy="124" rx="13" ry="18" transform="rotate(-20 226 124)"/>
+    </g>
+    <path d="M136 46 C 139 43 143 41 147 41" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+  </g>
+</svg>

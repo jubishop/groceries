@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="kraft" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#E3BF92"/>
+      <stop offset="1" stop-color="#B98A58"/>
+    </linearGradient>
+    <linearGradient id="bean" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#A8704A"/>
+      <stop offset="1" stop-color="#6B4127"/>
+    </linearGradient>
+    <g id="bean-shape">
+      <ellipse rx="22" ry="30" fill="url(#bean)" stroke="#3E2516" stroke-width="5"/>
+      <path d="M2 -26 C -12 -10 12 10 -2 26" fill="none" stroke="#3E2516" stroke-width="5" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g transform="translate(-13 0)">
+    <path d="M56 56 L 184 56 L 188 228 L 52 228 Z" fill="url(#kraft)" stroke="#7A5530" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M52 30 L 188 30 L 186 62 L 54 62 Z" fill="#C99A66" stroke="#7A5530" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M60 44 L 180 44" stroke="#7A5530" stroke-width="3" stroke-dasharray="6 6" opacity="0.6"/>
+    <path d="M164 70 L 168 220 L 182 220 L 178 70 Z" fill="#7A5530" opacity="0.25"/>
+    <circle cx="120" cy="136" r="42" fill="#4A3020" stroke="#3E2516" stroke-width="4"/>
+    <g transform="translate(120 136) rotate(25) scale(0.9)">
+      <ellipse rx="22" ry="30" fill="#C98A5A"/>
+      <path d="M2 -26 C -12 -10 12 10 -2 26" fill="none" stroke="#4A3020" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <use href="#bean-shape" transform="translate(186 196) rotate(-30)"/>
+    <use href="#bean-shape" transform="translate(212 162) rotate(20) scale(0.85)"/>
+    <path d="M68 80 L 70 120" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.4"/>
+  </g>
+</svg>

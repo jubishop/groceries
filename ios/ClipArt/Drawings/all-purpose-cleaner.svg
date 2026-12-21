@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bottle" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#A6DD84"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(-11 -9)">
+    <path d="M108 100 L 152 100 C 152 112 182 116 182 136 L 182 218 Q 182 234 166 234 L 94 234 Q 78 234 78 218 L 78 136 C 78 116 108 112 108 100 Z" fill="url(#bottle)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M170 140 L 170 218 Q 170 226 162 226 L 152 226 C 162 200 166 170 164 134 Z" fill="#3B7A2A" opacity="0.25"/>
+    <rect x="100" y="148" width="60" height="62" rx="12" fill="#FFFFFF" stroke="#3B7A2A" stroke-width="4"/>
+    <path d="M112 178 L 112 200 L 148 200 L 148 178 Z" fill="#FFE27A" stroke="#B9820F" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M124 200 L 124 186 L 136 186 L 136 200" fill="#B9820F" stroke="#B9820F" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M104 180 L 130 158 L 156 180 Z" fill="url(#roof)" stroke="#9E2420" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M90 140 L 90 200" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+    <rect x="104" y="86" width="52" height="18" rx="4" fill="url(#white)" stroke="#8E9AA6" stroke-width="5"/>
+    <path d="M92 64 L 106 64 L 110 100 C 110 106 104 108 100 104 C 94 96 90 80 92 64 Z" fill="url(#white)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="62" y="44" width="56" height="20" rx="4" fill="url(#white)" stroke="#8E9AA6" stroke-width="5"/>
+    <path d="M112 88 L 112 58 C 112 48 120 42 130 42 L 160 42 C 172 42 178 50 176 62 L 168 88 Z" fill="url(#white)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="50" y="41" width="16" height="26" rx="4" fill="url(#bottle)" stroke="#3B7A2A" stroke-width="5"/>
+    <path d="M124 54 L 152 54" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.9"/>
+    <path d="M210 52 Q 213 69 230 72 Q 213 75 210 92 Q 207 75 190 72 Q 207 69 210 52 Z" fill="#FFE27A" stroke="#B9820F" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M206 104 Q 208 114 218 116 Q 208 118 206 128 Q 204 118 194 116 Q 204 114 206 104 Z" fill="#FFE27A" stroke="#B9820F" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FF8099"/>
+      <stop offset="0.6" stop-color="#E23B60"/>
+      <stop offset="1" stop-color="#C8244C"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="radish">
+      <g fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round">
+        <path d="M-4 -38 C -20 -56 -42 -76 -38 -104 C -14 -96 -2 -72 -4 -38 Z"/>
+        <path d="M4 -38 C 16 -62 36 -78 56 -80 C 54 -58 32 -44 4 -38 Z"/>
+        <path d="M0 -38 C -8 -70 -2 -100 14 -118 C 28 -96 22 -64 2 -38 Z"/>
+      </g>
+      <path d="M0 44 C 0 60 4 72 12 84" fill="none" stroke="#8E9AA6" stroke-width="10" stroke-linecap="round"/>
+      <path d="M0 44 C 0 60 4 72 12 84" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+      <path d="M0 -40 C 26 -40 44 -22 44 2 C 44 26 26 44 0 46 C -26 44 -44 26 -44 2 C -44 -22 -26 -40 0 -40 Z" fill="url(#skin)"/>
+      <path d="M-38 24 C -22 34 22 34 38 24 C 30 38 16 46 0 46 C -16 46 -30 38 -38 24 Z" fill="#FFFFFF"/>
+      <path d="M0 -40 C 26 -40 44 -22 44 2 C 44 26 26 44 0 46 C -26 44 -44 26 -44 2 C -44 -22 -26 -40 0 -40 Z" fill="none" stroke="#8A1530" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-30 4 C -30 -10 -24 -22 -12 -28" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+    </g>
+  </defs>
+  <use href="#radish" transform="translate(162 129) scale(0.86)"/>
+  <use href="#radish" transform="translate(94 146) scale(0.95)"/>
+</svg>

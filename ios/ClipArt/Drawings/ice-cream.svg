@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="cone" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#F4CC79"/>
+      <stop offset="1" stop-color="#D99A45"/>
+    </linearGradient>
+    <radialGradient id="strawberry" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFC4D8"/>
+      <stop offset="1" stop-color="#EE7FA6"/>
+    </radialGradient>
+    <radialGradient id="vanilla" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFFBEF"/>
+      <stop offset="1" stop-color="#F3DDA8"/>
+    </radialGradient>
+    <clipPath id="coneFace"><path d="M78 140 L 178 140 L 128 240 Z"/></clipPath>
+  </defs>
+  <g transform="translate(17.1 22.3) scale(0.87)">
+    <path d="M78 140 L 178 140 L 132 236 Q 128 242 124 236 Z" fill="url(#cone)" stroke="#9A6522" stroke-width="5" stroke-linejoin="round"/>
+    <g clip-path="url(#coneFace)" stroke="#B9822F" stroke-width="4" stroke-linecap="round">
+      <path d="M70 150 L 150 250 M96 140 L 170 232 M124 140 L 186 218 M152 140 L 196 196"/>
+      <path d="M186 150 L 106 250 M160 140 L 86 232 M132 140 L 70 218 M104 140 L 60 196"/>
+    </g>
+    <path d="M68 140 C 60 116 76 92 100 90 C 108 74 148 74 156 90 C 180 92 196 116 188 140 C 180 150 172 138 164 148 C 154 158 146 142 136 150 C 126 158 118 142 108 150 C 98 158 90 142 82 150 C 74 154 70 148 68 140 Z" fill="url(#strawberry)" stroke="#B0466F" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M80 92 C 70 60 96 30 128 30 C 160 30 186 60 176 92 C 168 100 160 92 152 98 C 142 106 136 94 128 100 C 120 106 112 94 104 100 C 96 106 88 98 80 92 Z" fill="url(#vanilla)" stroke="#B7975A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M98 52 C 104 44 114 40 124 40" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+    <path d="M84 112 C 88 104 96 100 104 100" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+    <circle cx="128" cy="24" r="10" fill="#E53950" stroke="#9E2420" stroke-width="4"/>
+    <path d="M128 14 C 130 8 136 4 142 4" fill="none" stroke="#6B4423" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

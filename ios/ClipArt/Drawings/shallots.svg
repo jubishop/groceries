@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#F6BC9E"/>
+      <stop offset="0.6" stop-color="#DA8A68"/>
+      <stop offset="1" stop-color="#C46E4E"/>
+    </radialGradient>
+    <g id="shallot">
+      <path d="M-8 92 L -12 102 M0 94 L 0 104 M8 92 L 12 102" fill="none" stroke="#A88458" stroke-width="4" stroke-linecap="round"/>
+      <path d="M0 -84 C 2 -72 8 -64 18 -56 C 40 -36 48 -4 46 32 C 44 70 26 90 0 92 C -26 90 -44 70 -46 32 C -48 -4 -40 -36 -18 -56 C -8 -64 -2 -72 0 -84 Z" fill="url(#skin)"/>
+      <path d="M18 -54 C 40 -34 48 -4 46 32 C 44 70 26 90 0 92 C 22 78 32 50 30 18 C 28 -12 26 -36 18 -54 Z" fill="#7E3B26" opacity="0.3"/>
+      <path d="M-14 -52 C -36 -24 -38 50 -10 88 M14 -52 C 36 -24 38 50 10 88" fill="none" stroke="#7E3B26" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+      <path d="M0 -84 C 2 -72 8 -64 18 -56 C 40 -36 48 -4 46 32 C 44 70 26 90 0 92 C -26 90 -44 70 -46 32 C -48 -4 -40 -36 -18 -56 C -8 -64 -2 -72 0 -84 Z" fill="none" stroke="#7E3B26" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M0 -80 C -2 -92 2 -100 8 -106" fill="none" stroke="#7E3B26" stroke-width="11" stroke-linecap="round"/>
+      <path d="M0 -80 C -2 -92 2 -100 8 -106" fill="none" stroke="#E0A07C" stroke-width="4" stroke-linecap="round"/>
+      <path d="M-32 4 C -32 -16 -26 -32 -16 -42" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+    </g>
+  </defs>
+  <use href="#shallot" transform="translate(162 134) rotate(14) scale(0.92)"/>
+  <use href="#shallot" transform="translate(94 132) rotate(-12)"/>
+</svg>

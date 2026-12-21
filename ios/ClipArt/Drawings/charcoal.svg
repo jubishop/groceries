@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="sack" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E3BF92"/>
+      <stop offset="1" stop-color="#B98A58"/>
+    </linearGradient>
+    <radialGradient id="flame" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FFC56B"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </radialGradient>
+    <linearGradient id="coal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A7B0B9"/>
+      <stop offset="1" stop-color="#6B7580"/>
+    </linearGradient>
+    <g id="brick">
+      <path d="M-28 0 C -28 -16 -20 -20 0 -20 C 20 -20 28 -16 28 0 C 28 16 20 20 0 20 C -20 20 -28 16 -28 0 Z" fill="url(#coal)" stroke="#3D444B" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-22 2 L 22 2" stroke="#3D444B" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+      <path d="M-16 -10 L 4 -12" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -4.5)">
+    <path d="M54 62 L 198 62 L 202 206 L 50 206 Z" fill="url(#sack)" stroke="#7A5530" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M186 70 L 196 70 L 200 200 L 178 200 C 190 160 190 110 186 70 Z" fill="#7A5530" opacity="0.25"/>
+    <path d="M52 34 L 88 28 L 124 34 L 160 28 L 200 34 L 198 64 L 54 64 Z" fill="#CFA36E" stroke="#7A5530" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M56 50 L 196 50" stroke="#7A5530" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+    <path d="M126 78 C 142 100 162 114 162 142 C 162 166 146 180 126 180 C 106 180 90 166 90 142 C 90 126 98 116 104 104 C 108 116 112 120 116 122 C 114 106 118 92 126 78 Z" fill="url(#flame)" stroke="#A84F08" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M126 124 C 136 138 144 146 144 158 A 18 18 0 0 1 108 158 C 108 146 116 138 126 124 Z" fill="#FFE27A"/>
+    <path d="M66 76 L 66 150" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+    <use href="#brick" transform="translate(172 188) rotate(8)"/>
+    <use href="#brick" transform="translate(68 214) rotate(-6)"/>
+    <use href="#brick" transform="translate(126 218) rotate(4)"/>
+    <use href="#brick" transform="translate(186 214) rotate(-10)"/>
+  </g>
+</svg>

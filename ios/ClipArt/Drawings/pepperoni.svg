@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="casing" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#EE7656"/>
+      <stop offset="1" stop-color="#A9341F"/>
+    </linearGradient>
+    <linearGradient id="inside" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#F58062"/>
+      <stop offset="1" stop-color="#CC452C"/>
+    </linearGradient>
+    <g id="slice">
+      <circle r="30" fill="url(#inside)" stroke="#6E1F14" stroke-width="5"/>
+      <g fill="#FFE0CC" opacity="0.85">
+        <circle cx="-14" cy="-10" r="4"/>
+        <circle cx="6" cy="-17" r="3"/>
+        <circle cx="15" cy="2" r="4"/>
+        <circle cx="-3" cy="5" r="3"/>
+        <circle cx="-16" cy="13" r="3"/>
+        <circle cx="7" cy="18" r="3.5"/>
+      </g>
+    </g>
+  </defs>
+  <g transform="translate(5 -8)">
+    <g transform="translate(146 96) rotate(-28)">
+      <path d="M-80 -21 L 62 -21 L 62 21 L -80 21 A 21 21 0 0 1 -80 -21 Z" fill="url(#casing)" stroke="#6E1F14" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-86 12 L 62 12" stroke="#6E1F14" stroke-width="9" opacity="0.3"/>
+      <g fill="#FFE0CC" opacity="0.5">
+        <circle cx="-60" cy="-6" r="3"/>
+        <circle cx="-30" cy="4" r="3"/>
+        <circle cx="0" cy="-8" r="3"/>
+        <circle cx="30" cy="2" r="3"/>
+      </g>
+      <ellipse cx="62" cy="0" rx="11" ry="21" fill="url(#inside)" stroke="#6E1F14" stroke-width="5"/>
+      <path d="M-72 -12 L -30 -12" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+    </g>
+    <use href="#slice" x="150" y="190"/>
+    <use href="#slice" x="62" y="184"/>
+    <use href="#slice" x="106" y="196"/>
+  </g>
+</svg>

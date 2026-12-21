@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.45" stop-color="#FBFCFD"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <g id="mallow">
+      <path d="M-46 -30 C -50 -44 -30 -48 0 -48 C 30 -48 50 -44 46 -30 C 50 -10 50 14 46 30 C 44 44 24 48 0 48 C -24 48 -44 44 -46 30 C -50 14 -50 -10 -46 -30 Z" fill="url(#side)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-44 -30 C -40 -18 -20 -14 0 -14 C 20 -14 40 -18 44 -30" fill="none" stroke="#8E9AA6" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>
+      <path d="M-34 -4 L -34 26" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.9"/>
+      <path d="M-34 -34 C -24 -38 -12 -40 0 -40" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+    </g>
+  </defs>
+  <use href="#mallow" transform="translate(80 168) rotate(-4)"/>
+  <use href="#mallow" transform="translate(176 170) rotate(5)"/>
+  <use href="#mallow" transform="translate(126 90) rotate(-8)"/>
+</svg>

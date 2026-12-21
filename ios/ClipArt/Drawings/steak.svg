@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="meat" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#E8645C"/>
+      <stop offset="1" stop-color="#B83A35"/>
+    </linearGradient>
+    <path id="cut" d="M44 112 C 48 72 108 60 156 66 C 206 72 230 104 222 136 C 214 166 178 176 146 172 C 116 168 100 188 72 182 C 42 176 40 142 44 112 Z"/>
+    <path id="lean" d="M62 116 C 66 86 112 78 152 82 C 192 88 210 110 204 132 C 198 154 172 160 146 156 C 118 152 102 168 80 164 C 60 160 58 138 62 116 Z"/>
+  </defs>
+  <g transform="translate(-4 -6)">
+    <use href="#cut" y="22" fill="#8C2A26" stroke="#6E1F1C" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M44 120 L 44 142 M222 140 L 222 160" stroke="#6E1F1C" stroke-width="5"/>
+    <use href="#cut" fill="#FFF1E2" stroke="#6E1F1C" stroke-width="5" stroke-linejoin="round"/>
+    <use href="#lean" fill="url(#meat)"/>
+    <g fill="none" stroke="#FFE3D4" stroke-width="4" stroke-linecap="round" opacity="0.85">
+      <path d="M82 102 C 96 108 106 120 110 136 C 112 144 120 148 128 150"/>
+      <path d="M110 136 C 100 138 92 146 88 152"/>
+      <path d="M142 92 C 150 104 164 110 180 108"/>
+      <path d="M164 109 C 166 120 174 128 186 132"/>
+    </g>
+  </g>
+</svg>

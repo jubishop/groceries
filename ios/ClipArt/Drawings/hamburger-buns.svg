@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="crust" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#F4BE72"/>
+      <stop offset="1" stop-color="#C27A36"/>
+    </linearGradient>
+    <linearGradient id="crumb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF0CC"/>
+      <stop offset="1" stop-color="#F2D598"/>
+    </linearGradient>
+    <path id="seed" d="M0 -6 C 4 -6 5 0 0 6 C -5 0 -4 -6 0 -6 Z"/>
+    <clipPath id="dome">
+      <path d="M28 132 C 26 74 74 40 128 40 C 182 40 230 74 228 132 C 228 142 214 146 200 146 L 56 146 C 42 146 28 142 28 132 Z"/>
+    </clipPath>
+  </defs>
+  <path d="M32 172 C 32 204 70 220 128 220 C 186 220 224 204 224 172 Z" fill="url(#crust)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="128" cy="170" rx="96" ry="18" fill="url(#crumb)" stroke="#B07F30" stroke-width="5"/>
+  <path d="M28 132 C 26 74 74 40 128 40 C 182 40 230 74 228 132 C 228 142 214 146 200 146 L 56 146 C 42 146 28 142 28 132 Z" fill="url(#crust)"/>
+  <g clip-path="url(#dome)">
+    <path d="M20 120 C 70 140 186 140 236 116 L 236 150 L 20 150 Z" fill="#7A4520" opacity="0.3"/>
+  </g>
+  <path d="M28 132 C 26 74 74 40 128 40 C 182 40 230 74 228 132 C 228 142 214 146 200 146 L 56 146 C 42 146 28 142 28 132 Z" fill="none" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="#FFF6E0">
+    <use href="#seed" transform="translate(96 70) rotate(-30)"/>
+    <use href="#seed" transform="translate(130 60) rotate(10)"/>
+    <use href="#seed" transform="translate(166 70) rotate(40)"/>
+    <use href="#seed" transform="translate(70 100) rotate(-50)"/>
+    <use href="#seed" transform="translate(112 96) rotate(-10)"/>
+    <use href="#seed" transform="translate(150 98) rotate(20)"/>
+    <use href="#seed" transform="translate(190 102) rotate(60)"/>
+    <use href="#seed" transform="translate(132 124) rotate(80)"/>
+    <use href="#seed" transform="translate(88 124) rotate(-70)"/>
+    <use href="#seed" transform="translate(176 126) rotate(70)"/>
+  </g>
+  <path d="M54 102 C 60 82 74 68 92 60" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#B98056"/>
+      <stop offset="1" stop-color="#714229"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#C99368"/>
+      <stop offset="1" stop-color="#8E5634"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F3F5F7"/>
+      <stop offset="1" stop-color="#A9B3BC"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 5)">
+    <ellipse cx="160" cy="58" rx="56" ry="26" transform="rotate(-24 160 58)" fill="url(#metal)" stroke="#67727D" stroke-width="5"/>
+    <ellipse cx="160" cy="58" rx="42" ry="17" transform="rotate(-24 160 58)" fill="none" stroke="#95A1AC" stroke-width="3.5"/>
+    <path d="M44 104 L 68 206 A 60 16 0 0 0 188 206 L 212 104 Z" fill="url(#cup)" stroke="#3E2516" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M62 128 L 76 194" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.4"/>
+    <ellipse cx="128" cy="104" rx="84" ry="24" fill="none" stroke="#8E9AA6" stroke-width="13"/>
+    <ellipse cx="128" cy="104" rx="84" ry="24" fill="url(#top)" stroke="#F3F5F7" stroke-width="6"/>
+    <path d="M96 104 C 108 94 140 94 152 102 C 160 108 146 116 130 112" fill="none" stroke="#5E3520" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>
+    <path d="M116 100 L 70 30" stroke="#67727D" stroke-width="17" stroke-linecap="round"/>
+    <path d="M116 100 L 70 30" stroke="url(#metal)" stroke-width="8" stroke-linecap="round"/>
+    <ellipse cx="118" cy="104" rx="16" ry="6" fill="#8E5634"/>
+  </g>
+</svg>

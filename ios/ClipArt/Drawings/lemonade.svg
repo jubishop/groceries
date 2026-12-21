@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="drink" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#FFF4A8"/>
+      <stop offset="1" stop-color="#F7D449"/>
+    </linearGradient>
+    <linearGradient id="rind" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+    <clipPath id="body"><path d="M40 32 C 56 36 70 38 84 38 L 178 38 L 176 60 C 190 100 194 150 186 208 Q 183 232 160 232 L 86 232 Q 63 232 60 208 C 52 150 56 100 70 62 C 62 46 52 38 40 32 Z"/></clipPath>
+    <g id="wheel">
+      <circle r="31" fill="url(#rind)" stroke="#B9820F" stroke-width="5"/>
+      <circle r="24" fill="#FFF6C8"/>
+      <path d="M-24 0 L 24 0 M0 -24 L 0 24 M-17 -17 L 17 17 M-17 17 L 17 -17" stroke="#F2C838" stroke-width="4" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g transform="translate(-5 -3)">
+    <path d="M176 64 C 214 62 230 88 226 120 C 222 150 206 168 186 176 L 182 156 C 198 148 208 136 209 118 C 211 96 200 82 178 84 Z" fill="#EEF5F9" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M40 32 C 56 36 70 38 84 38 L 178 38 L 176 60 C 190 100 194 150 186 208 Q 183 232 160 232 L 86 232 Q 63 232 60 208 C 52 150 56 100 70 62 C 62 46 52 38 40 32 Z" fill="#EEF5F9"/>
+    <g clip-path="url(#body)">
+      <rect x="30" y="76" width="170" height="160" fill="url(#drink)"/>
+      <path d="M30 76 L 200 76" stroke="#B9920F" stroke-width="3" opacity="0.5"/>
+      <use href="#wheel" transform="translate(122 156)"/>
+      <path d="M178 96 C 184 140 182 190 172 218 L 194 218 L 194 96 Z" fill="#B9920F" opacity="0.25"/>
+    </g>
+    <path d="M40 32 C 56 36 70 38 84 38 L 178 38 L 176 60 C 190 100 194 150 186 208 Q 183 232 160 232 L 86 232 Q 63 232 60 208 C 52 150 56 100 70 62 C 62 46 52 38 40 32 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M74 92 C 68 120 68 150 72 180" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

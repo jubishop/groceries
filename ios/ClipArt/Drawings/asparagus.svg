@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="spearFill" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0" stop-color="#B2DE84"/>
+      <stop offset="1" stop-color="#5E9F3E"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B98AE0"/>
+      <stop offset="1" stop-color="#7E4FB8"/>
+    </linearGradient>
+    <g id="spear">
+      <path d="M-12 56 L -12 -112 C -12 -128 -7 -142 0 -148 C 7 -142 12 -128 12 -112 L 12 56 Q 0 60 -12 56 Z"/>
+      <path d="M-12 -112 C -12 -128 -7 -142 0 -148 C 7 -142 12 -128 12 -112 L 6 -120 L 0 -110 L -6 -120 Z" fill="#3B7A2A" stroke="none" opacity="0.4"/>
+      <path d="M-12 -72 L -4 -64 M12 -40 L 4 -32 M-12 -8 L -4 0" fill="none" stroke="#3B7A2A" stroke-width="3.5" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <g fill="url(#spearFill)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round">
+    <use href="#spear" transform="translate(98 166) rotate(-5) scale(0.92)"/>
+    <use href="#spear" transform="translate(128 164) scale(0.92)"/>
+    <use href="#spear" transform="translate(158 166) rotate(5) scale(0.92)"/>
+    <use href="#spear" transform="translate(82 178) rotate(-8) scale(0.9)"/>
+    <use href="#spear" transform="translate(113 180) rotate(-3) scale(0.9)"/>
+    <use href="#spear" transform="translate(143 180) rotate(3) scale(0.9)"/>
+    <use href="#spear" transform="translate(174 178) rotate(8) scale(0.9)"/>
+  </g>
+  <path d="M64 160 Q 128 172 192 160 L 192 180 Q 128 192 64 180 Z" fill="url(#band)" stroke="#4E2A80" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M77 82 L 77 128" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+</svg>

@@ -43,7 +43,7 @@ for the layout, variants, and commands, and the
 - **Warnings:** warnings are errors. Every build and test run ends with zero
   warnings; `bin/check-application` enforces it.
 - **Formatting:** run `bin/format-swift`, which formats every Swift file in
-  `ios/`, `shared/`, and `server/`. The app's build phase fails on
+  `ios/`, `shared/`, `server/`, and `harness/`. The app's build phase fails on
   unformatted Swift: 2-space indents and 100-column lines.
 - **Errors:** no `try?`; use `do`/`catch`. Catch where the code can recover or
   report the failure, and otherwise propagate. Never turn an error into a

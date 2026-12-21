@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="leaf" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#6DBA55"/>
+      <stop offset="1" stop-color="#2E6F2C"/>
+    </linearGradient>
+    <linearGradient id="stalk" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0" stop-color="#FBFDF4"/>
+      <stop offset="1" stop-color="#CFE3B4"/>
+    </linearGradient>
+  </defs>
+  <g fill="url(#leaf)" stroke="#22521F" stroke-width="5" stroke-linejoin="round">
+    <path d="M74 140 C 42 126 28 86 38 56 C 48 28 86 24 102 48 C 114 68 114 106 108 136 Z"/>
+    <path d="M182 140 C 214 126 228 86 218 56 C 208 28 170 24 154 48 C 142 68 142 106 148 136 Z"/>
+    <path d="M104 126 C 92 92 94 52 114 30 C 122 22 134 22 142 30 C 162 52 164 92 152 126 Z"/>
+  </g>
+  <g fill="none" stroke="#E8F3D6" stroke-width="5" stroke-linecap="round">
+    <path d="M90 132 C 82 104 72 78 62 56"/>
+    <path d="M166 132 C 174 104 184 78 194 56"/>
+    <path d="M128 120 C 128 92 128 64 128 40"/>
+  </g>
+  <g fill="url(#stalk)" stroke="#7E9C6A" stroke-width="5" stroke-linejoin="round">
+    <path d="M122 230 C 96 222 78 196 74 162 L 72 130 L 108 130 C 110 170 116 206 128 230 Z"/>
+    <path d="M134 230 C 160 222 178 196 182 162 L 184 130 L 148 130 C 146 170 140 206 128 230 Z"/>
+    <path d="M128 234 C 110 226 100 198 102 162 L 104 120 L 152 120 L 154 162 C 156 198 146 226 128 234 Z"/>
+  </g>
+  <path d="M120 140 C 118 170 120 200 126 222 M138 140 C 140 170 138 200 132 222" fill="none" stroke="#7E9C6A" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>
+  <path d="M114 54 C 110 66 108 80 108 92" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+</svg>

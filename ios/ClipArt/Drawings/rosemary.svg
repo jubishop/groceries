@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <path id="needles" d="M0 -22 L -18 -36 M0 -22 L 18 -36 M0 -38 L -18 -52 M0 -38 L 18 -52 M0 -54 L -18 -68 M0 -54 L 18 -68 M0 -70 L -17 -84 M0 -70 L 17 -84 M0 -86 L -17 -100 M0 -86 L 17 -100 M0 -102 L -16 -116 M0 -102 L 16 -116 M0 -118 L -15 -132 M0 -118 L 15 -132 M0 -134 L -13 -147 M0 -134 L 13 -147 M0 -150 L -10 -162 M0 -150 L 10 -162 M0 -158 L 0 -174"/>
+    <path id="stem" d="M0 4 L 0 -158"/>
+    <g id="needlesAll">
+      <use href="#needles" transform="translate(112 212) rotate(-22)"/>
+      <use href="#needles" transform="translate(144 212) rotate(22)"/>
+      <use href="#needles" transform="translate(128 214)"/>
+    </g>
+    <g id="stems">
+      <use href="#stem" transform="translate(112 212) rotate(-22)"/>
+      <use href="#stem" transform="translate(144 212) rotate(22)"/>
+      <use href="#stem" transform="translate(128 214)"/>
+    </g>
+  </defs>
+  <use href="#needlesAll" fill="none" stroke="#2F5A3A" stroke-width="11" stroke-linecap="round"/>
+  <use href="#stems" fill="none" stroke="#5A3D22" stroke-width="10" stroke-linecap="round"/>
+  <use href="#stems" fill="none" stroke="#A07448" stroke-width="4" stroke-linecap="round"/>
+  <use href="#needlesAll" fill="none" stroke="#7FAE84" stroke-width="5" stroke-linecap="round"/>
+</svg>

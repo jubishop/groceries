@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bottle" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#C24B66"/>
+      <stop offset="1" stop-color="#7E1F3A"/>
+    </linearGradient>
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#B8304E"/>
+      <stop offset="1" stop-color="#7E1F3A"/>
+    </linearGradient>
+    <linearGradient id="wine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E04A66"/>
+      <stop offset="1" stop-color="#A31C3A"/>
+    </linearGradient>
+    <clipPath id="bowl"><path d="M132 96 L 212 96 C 214 142 200 170 172 172 C 144 170 130 142 132 96 Z"/></clipPath>
+  </defs>
+  <g transform="translate(-3 0)">
+    <path d="M78 24 L 102 24 L 102 80 C 102 98 130 100 130 118 L 130 222 Q 130 234 118 234 L 62 234 Q 50 234 50 222 L 50 118 C 50 100 78 98 78 80 Z" fill="url(#bottle)" stroke="#511226" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M118 124 L 118 220 Q 118 226 112 226 L 104 226 C 110 196 112 156 110 124 Z" fill="#511226" opacity="0.3"/>
+    <rect x="56" y="144" width="68" height="52" rx="4" fill="#FFF6E2" stroke="#511226" stroke-width="4"/>
+    <rect x="76" y="20" width="28" height="40" rx="3" fill="url(#foil)" stroke="#511226" stroke-width="5"/>
+    <path d="M60 134 L 60 120 C 60 112 66 106 74 102" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+    <path d="M132 96 L 212 96 C 214 142 200 170 172 172 C 144 170 130 142 132 96 Z" fill="#EEF5F9"/>
+    <g clip-path="url(#bowl)">
+      <rect x="124" y="126" width="96" height="50" fill="url(#wine)"/>
+      <path d="M124 126 L 220 126" stroke="#6A0F22" stroke-width="3" opacity="0.5"/>
+      <path d="M200 126 C 202 150 192 164 176 170 L 210 176 L 210 126 Z" fill="#6A0F22" opacity="0.25"/>
+    </g>
+    <path d="M132 96 L 212 96 C 214 142 200 170 172 172 C 144 170 130 142 132 96 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="168" y="172" width="8" height="50" fill="#EEF5F9" stroke="#8E9AA6" stroke-width="5"/>
+    <ellipse cx="172" cy="226" rx="32" ry="8" fill="#EEF5F9" stroke="#8E9AA6" stroke-width="5"/>
+    <path d="M146 110 L 146 132" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+  </g>
+</svg>

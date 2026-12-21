@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="skin" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FFD480"/>
+      <stop offset="1" stop-color="#F2922A"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="apricot">
+      <path d="M0 -50 C 0 -60 2 -66 8 -70" fill="none" stroke="#7A5230" stroke-width="6" stroke-linecap="round"/>
+      <path d="M0 -50 C 18 -62 58 -52 58 -4 C 58 36 32 58 0 58 C -32 58 -58 36 -58 -4 C -58 -52 -18 -62 0 -50 Z" fill="url(#skin)" stroke="#B0600E" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M24 -44 C 52 -30 58 12 34 42 C 26 50 18 52 10 54 C 34 28 40 -12 24 -44 Z" fill="#E0482A" opacity="0.3"/>
+      <path d="M2 -48 C -12 -20 -14 20 -4 54" fill="none" stroke="#B0600E" stroke-width="4" stroke-linecap="round" opacity="0.45"/>
+      <path d="M-40 -6 C -40 -24 -32 -36 -20 -42" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.55"/>
+    </g>
+  </defs>
+  <g transform="translate(2 8)">
+    <path d="M92 46 C 104 22 138 16 158 28 C 146 50 116 56 92 46 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M100 44 C 116 37 134 32 150 30" fill="none" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round"/>
+    <use href="#apricot" transform="translate(86 110)"/>
+    <use href="#apricot" transform="translate(166 158)"/>
+  </g>
+</svg>

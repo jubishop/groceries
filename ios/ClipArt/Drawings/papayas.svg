@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#C8E06A"/>
+      <stop offset="0.5" stop-color="#FFC84A"/>
+      <stop offset="1" stop-color="#F0942E"/>
+    </linearGradient>
+    <linearGradient id="flesh" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB474"/>
+      <stop offset="1" stop-color="#F2743A"/>
+    </linearGradient>
+    <path id="shape" d="M-100 0 C -100 -30 -70 -46 -20 -46 C 40 -46 70 -34 92 -18 C 104 -10 104 10 92 18 C 70 34 40 46 -20 46 C -70 46 -100 30 -100 0 Z"/>
+    <clipPath id="whole">
+      <path d="M-100 0 C -100 -30 -70 -46 -20 -46 C 40 -46 70 -34 92 -18 C 104 -10 104 10 92 18 C 70 34 40 46 -20 46 C -70 46 -100 30 -100 0 Z"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(0 -3)">
+    <g transform="translate(116 96) rotate(-30)">
+      <circle cx="102" cy="0" r="6" fill="#6B8A2A"/>
+      <use href="#shape" fill="url(#skin)"/>
+      <g clip-path="url(#whole)">
+        <path d="M-90 30 C -40 40 40 40 100 4 L 104 50 L -100 50 Z" fill="#9A5A12" opacity="0.3"/>
+      </g>
+      <use href="#shape" fill="none" stroke="#9A5A12" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-70 -30 C -40 -38 -10 -40 20 -38" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+    </g>
+    <g transform="translate(142 160) rotate(-30)">
+      <use href="#shape" fill="url(#skin)" stroke="#9A5A12" stroke-width="5" stroke-linejoin="round"/>
+      <use href="#shape" transform="translate(-2 0) scale(0.9 0.84)" fill="url(#flesh)"/>
+      <path d="M-66 0 C -66 -16 -40 -22 -10 -20 C 20 -18 40 -10 46 0 C 40 10 20 18 -10 20 C -40 22 -66 16 -66 0 Z" fill="#E0602A" opacity="0.6"/>
+      <g fill="#2A1E1A">
+        <circle cx="-52" cy="-4" r="5"/>
+        <circle cx="-40" cy="7" r="5"/>
+        <circle cx="-36" cy="-10" r="5"/>
+        <circle cx="-22" cy="2" r="5"/>
+        <circle cx="-18" cy="-13" r="5"/>
+        <circle cx="-6" cy="11" r="5"/>
+        <circle cx="-2" cy="-5" r="5"/>
+        <circle cx="12" cy="6" r="5"/>
+        <circle cx="16" cy="-9" r="5"/>
+        <circle cx="30" cy="0" r="5"/>
+      </g>
+    </g>
+  </g>
+</svg>

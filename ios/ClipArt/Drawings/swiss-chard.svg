@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="leaf" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#6CBA55"/>
+      <stop offset="1" stop-color="#2E6F2C"/>
+    </linearGradient>
+    <path id="blade" d="M-15.5 -34 A 20.5 20.5 0 0 1 -33.9 -54.3 A 17.3 17.3 0 0 1 -44.9 -74.6 A 15.6 15.6 0 0 1 -49.8 -94.9 A 15.2 15.2 0 0 1 -48.4 -115.1 A 16.2 16.2 0 0 1 -40.8 -135.4 A 18.5 18.5 0 0 1 -26.8 -155.7 A 26.1 26.1 0 0 1 0 -178 A 26.1 26.1 0 0 1 26.8 -155.7 A 18.5 18.5 0 0 1 40.8 -135.4 A 16.2 16.2 0 0 1 48.4 -115.1 A 15.2 15.2 0 0 1 49.8 -94.9 A 15.6 15.6 0 0 1 44.9 -74.6 A 17.3 17.3 0 0 1 33.9 -54.3 A 20.5 20.5 0 0 1 15.5 -34 Z"/>
+    <path id="stem" d="M0 52 L 0 -150 M0 -60 L -30 -84 M0 -96 L -30 -122 M0 -60 L 30 -84 M0 -96 L 30 -122"/>
+  </defs>
+  <g transform="translate(0 -12)">
+    <g transform="translate(112 190) rotate(-34) scale(0.76)">
+      <use href="#blade" fill="url(#leaf)" stroke="#22521F" stroke-width="5" stroke-linejoin="round"/>
+      <use href="#stem" fill="none" stroke="#7A1E2A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+      <use href="#stem" fill="none" stroke="#E2475A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g transform="translate(144 190) rotate(34) scale(0.76)">
+      <use href="#blade" fill="url(#leaf)" stroke="#22521F" stroke-width="5" stroke-linejoin="round"/>
+      <use href="#stem" fill="none" stroke="#A8740A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+      <use href="#stem" fill="none" stroke="#FFC93A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g transform="translate(128 192) scale(0.86)">
+      <use href="#blade" fill="url(#leaf)" stroke="#22521F" stroke-width="5" stroke-linejoin="round"/>
+      <use href="#stem" fill="none" stroke="#7A1E2A" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+      <use href="#stem" fill="none" stroke="#E2475A" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M-32 -90 C -34 -110 -26 -130 -12 -146" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.45"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bag" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#F2FAFE"/>
+      <stop offset="1" stop-color="#B4DCF7"/>
+    </linearGradient>
+    <linearGradient id="cube" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#A9D6F5"/>
+    </linearGradient>
+    <clipPath id="inside"><path d="M112 60 C 104 82 58 94 50 142 C 42 192 66 226 128 226 C 190 226 214 192 206 142 C 198 94 152 82 144 60 Z"/></clipPath>
+    <g id="c">
+      <rect x="-20" y="-20" width="40" height="40" rx="9" fill="url(#cube)" stroke="#3D9BE9" stroke-width="4"/>
+      <path d="M-11 -4 L -11 -11 L -4 -11" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <g transform="translate(0 3)">
+    <path d="M114 54 C 104 46 94 34 92 24 C 102 30 110 32 118 30 C 120 24 124 20 128 20 C 132 20 136 24 138 30 C 146 32 154 30 164 24 C 162 34 152 46 142 54 Z" fill="url(#bag)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M112 60 C 104 82 58 94 50 142 C 42 192 66 226 128 226 C 190 226 214 192 206 142 C 198 94 152 82 144 60 Z" fill="url(#bag)"/>
+    <g clip-path="url(#inside)">
+      <use href="#c" transform="translate(104 104) rotate(12)"/>
+      <use href="#c" transform="translate(148 102) rotate(-10)"/>
+      <use href="#c" transform="translate(78 146) rotate(-8)"/>
+      <use href="#c" transform="translate(122 148) rotate(6)"/>
+      <use href="#c" transform="translate(166 144) rotate(14)"/>
+      <use href="#c" transform="translate(90 192) rotate(10)"/>
+      <use href="#c" transform="translate(134 194) rotate(-6)"/>
+      <use href="#c" transform="translate(176 186) rotate(-12)"/>
+    </g>
+    <path d="M112 60 C 104 82 58 94 50 142 C 42 192 66 226 128 226 C 190 226 214 192 206 142 C 198 94 152 82 144 60 Z" fill="none" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="104" y="48" width="48" height="14" rx="7" fill="#3D9BE9" stroke="#185A9A" stroke-width="4"/>
+    <path d="M62 132 C 58 152 58 172 64 190" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+  </g>
+</svg>

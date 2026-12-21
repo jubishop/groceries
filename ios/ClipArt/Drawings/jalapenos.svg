@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="0.3">
+      <stop offset="0" stop-color="#8FD268"/>
+      <stop offset="1" stop-color="#3F8F35"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B5CF6E"/>
+      <stop offset="1" stop-color="#6F8C33"/>
+    </linearGradient>
+    <radialGradient id="ring" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#8FD268"/>
+      <stop offset="1" stop-color="#3F8F35"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(92 68) rotate(-42) scale(1.1)">
+    <path d="M-30 10 C -40 48 -36 102 -16 136 C -6 152 12 156 20 142 C 32 118 34 92 34 62 C 34 40 32 22 28 10 C 18 -4 -20 -4 -30 10 Z" fill="url(#skin)" stroke="#2A5F22" stroke-width="4.6" stroke-linejoin="round"/>
+    <path d="M26 14 C 32 40 32 96 18 136 C 14 146 8 150 2 148 C 12 128 18 96 18 66 C 18 42 16 26 12 14 Z" fill="#2A5F22" opacity="0.3"/>
+    <path d="M-24 34 C -28 58 -26 84 -18 106" fill="none" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round" opacity="0.5"/>
+    <path d="M0 -6 C 0 -22 -6 -34 -18 -42" fill="none" stroke="#3E5020" stroke-width="12" stroke-linecap="round"/>
+    <path d="M0 -6 C 0 -22 -6 -34 -18 -42" fill="none" stroke="#9CB85A" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-24 12 C -28 -4 -14 -12 0 -12 C 14 -12 28 -4 24 12 C 18 8 14 18 8 12 C 4 20 -4 20 -8 12 C -14 18 -18 8 -24 12 Z" fill="url(#cap)" stroke="#3E5020" stroke-width="4.6" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(78 180)">
+    <circle r="42" fill="url(#ring)" stroke="#2A5F22" stroke-width="5"/>
+    <circle r="29" fill="#F2F8DC" stroke="#5E9A3E" stroke-width="3"/>
+    <path d="M0 0 L 0 -28 M0 0 L 24 14 M0 0 L -24 14" stroke="#D3E6A8" stroke-width="5" stroke-linecap="round"/>
+    <circle r="9" fill="#FFF3C4" stroke="#B9A055" stroke-width="3"/>
+    <g fill="#FFF3C4" stroke="#B9A055" stroke-width="3">
+      <ellipse cx="0" cy="-17" rx="4" ry="5"/>
+      <ellipse cx="15" cy="-8" rx="5" ry="4"/>
+      <ellipse cx="13" cy="10" rx="5" ry="4"/>
+      <ellipse cx="-2" cy="18" rx="4" ry="5"/>
+      <ellipse cx="-15" cy="7" rx="5" ry="4"/>
+      <ellipse cx="-13" cy="-11" rx="5" ry="4"/>
+    </g>
+  </g>
+</svg>

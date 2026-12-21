@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="skin" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#AC80AC"/>
+      <stop offset="1" stop-color="#603262"/>
+    </linearGradient>
+    <radialGradient id="flesh" cx="0.45" cy="0.55" r="0.6">
+      <stop offset="0" stop-color="#F57E94"/>
+      <stop offset="1" stop-color="#C8385C"/>
+    </radialGradient>
+    <ellipse id="seed" rx="2.5" ry="3.5" fill="#FFF0C4"/>
+  </defs>
+  <g transform="translate(4 14)">
+    <g transform="translate(92 116) rotate(-8)">
+      <path d="M0 -76 C 0 -86 2 -92 8 -98" fill="none" stroke="#6E7A2E" stroke-width="8" stroke-linecap="round"/>
+      <path d="M0 -78 C 14 -78 18 -60 26 -46 C 40 -24 58 -6 56 22 C 54 50 30 64 0 64 C -30 64 -54 50 -56 22 C -58 -6 -40 -24 -26 -46 C -18 -60 -14 -78 0 -78 Z" fill="url(#skin)" stroke="#3E1C42" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M40 -6 C 54 18 46 46 16 58 C 34 40 42 18 40 -6 Z" fill="#3E1C42" opacity="0.3"/>
+      <path d="M-14 -44 C -28 -10 -30 28 -18 58 M14 -44 C 24 -10 26 28 18 58" fill="none" stroke="#3E1C42" stroke-width="3" stroke-linecap="round" opacity="0.35"/>
+      <path d="M-38 0 C -42 14 -40 28 -34 38" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.45"/>
+    </g>
+    <g transform="translate(164 150) rotate(16)">
+      <path d="M0 -68 C 12 -68 16 -54 22 -42 C 36 -20 52 -4 50 20 C 48 46 26 58 0 58 C -26 58 -48 46 -50 20 C -52 -4 -36 -20 -22 -42 C -16 -54 -12 -68 0 -68 Z" fill="url(#skin)" stroke="#3E1C42" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M0 -60 C 8 -60 10 -48 15 -38 C 28 -18 43 -4 42 18 C 40 40 22 50 0 50 C -22 50 -40 40 -42 18 C -43 -4 -28 -18 -15 -38 C -10 -48 -8 -60 0 -60 Z" fill="#FBEBD2"/>
+      <path d="M0 -40 C 8 -30 18 -16 28 -4 C 36 8 34 28 22 36 C 12 42 -12 42 -22 36 C -34 28 -36 8 -28 -4 C -18 -16 -8 -30 0 -40 Z" fill="url(#flesh)" stroke="#A82A50" stroke-width="3" stroke-linejoin="round"/>
+      <use href="#seed" x="-2" y="-22"/>
+      <use href="#seed" x="-12" y="-6"/>
+      <use href="#seed" x="8" y="-8"/>
+      <use href="#seed" x="-22" y="12"/>
+      <use href="#seed" x="-2" y="8"/>
+      <use href="#seed" x="20" y="10"/>
+      <use href="#seed" x="-14" y="26"/>
+      <use href="#seed" x="8" y="26"/>
+      <use href="#seed" x="24" y="24"/>
+    </g>
+  </g>
+</svg>

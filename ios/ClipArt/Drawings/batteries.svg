@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="copper" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFC27A"/>
+      <stop offset="0.3" stop-color="#FFAE45"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7DBEF2"/>
+      <stop offset="0.3" stop-color="#5AAEF0"/>
+      <stop offset="1" stop-color="#2479C9"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#E6EAEE"/>
+      <stop offset="1" stop-color="#95A1AC"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 -4)">
+    <rect x="72" y="30" width="24" height="20" rx="4" fill="url(#metal)" stroke="#67727D" stroke-width="5"/>
+    <path d="M50 100 L 118 100 L 118 210 Q 118 222 106 222 L 62 222 Q 50 222 50 210 Z" fill="url(#body)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M50 100 L 50 58 Q 50 46 62 46 L 106 46 Q 118 46 118 58 L 118 100 Z" fill="url(#copper)" stroke="#A84F08" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M92 116 L 68 160 L 84 160 L 76 200 L 102 150 L 86 150 Z" fill="#FFE27A" stroke="#B9820F" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M61 60 L 61 86 M61 114 L 61 204" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+    <rect x="156" y="42" width="24" height="20" rx="4" fill="url(#metal)" stroke="#67727D" stroke-width="5"/>
+    <path d="M134 112 L 202 112 L 202 222 Q 202 234 190 234 L 146 234 Q 134 234 134 222 Z" fill="url(#body)" stroke="#185A9A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M134 112 L 134 70 Q 134 58 146 58 L 190 58 Q 202 58 202 70 L 202 112 Z" fill="url(#copper)" stroke="#A84F08" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M176 128 L 152 172 L 168 172 L 160 212 L 186 162 L 170 162 Z" fill="#FFE27A" stroke="#B9820F" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M145 72 L 145 98 M145 126 L 145 216" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+  </g>
+</svg>

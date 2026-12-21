@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A9D873"/>
+      <stop offset="0.45" stop-color="#E4F3CF"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6DBA55"/>
+      <stop offset="1" stop-color="#2E6F2C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(128 128) rotate(32) scale(0.8) translate(-9 19)">
+    <path d="M-18 108 C -22 116 -28 120 -34 124 M0 110 L 0 126 M18 108 C 22 116 28 120 34 124" fill="none" stroke="#B8A584" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-32 -14 C -46 -60 -70 -96 -92 -110 C -62 -110 -34 -80 -8 -20 Z" fill="url(#leaf)" stroke="#22521F" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M8 -20 C 26 -66 50 -96 84 -108 C 68 -78 48 -46 32 -14 Z" fill="url(#leaf)" stroke="#22521F" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M-20 -16 C -20 -70 -10 -112 8 -140 C 24 -110 26 -66 22 -16 Z" fill="url(#leaf)" stroke="#22521F" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M-32 -22 L -32 80 C -32 100 -18 110 0 110 C 18 110 32 100 32 80 L 32 -22 Z" fill="url(#shaft)"/>
+    <path d="M12 -22 L 32 -22 L 32 80 C 32 100 18 110 0 110 C 12 104 12 94 12 80 Z" fill="#6F8F5A" opacity="0.25"/>
+    <path d="M-32 -22 L -32 80 C -32 100 -18 110 0 110 C 18 110 32 100 32 80 L 32 -22 Z" fill="none" stroke="#6F8F5A" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M-14 -20 L 0 -2 L 14 -20" fill="none" stroke="#3B7A2A" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+    <path d="M-18 10 L -18 78" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity="0.7"/>
+  </g>
+</svg>

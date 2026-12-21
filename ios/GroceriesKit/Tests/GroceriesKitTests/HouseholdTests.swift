@@ -82,18 +82,13 @@ struct ClockTests {
     }
   }
 
-  // Sync adds its own columns to `syncState` in a later migration, which an edit keeps.
+  // Sync keeps its own columns in `syncState`, which an edit keeps.
   @Test func anEditKeepsTheSyncStateItDoesNotWrite() throws {
     try withHousehold { household, _ in
-      try household.database.writer.write { db in
-        try db.execute(sql: "ALTER TABLE syncState ADD COLUMN cursor TEXT")
-        try db.execute(sql: "UPDATE syncState SET cursor = 'page 3'")
-      }
+      let progress = SyncProgress(registered: true, cursor: "page 3", reconciling: true)
+      try household.database.writer.write { db in try progress.save(db) }
       try household.add("Milk")
-      let cursor = try household.read { db in
-        try String.fetchOne(db, sql: "SELECT cursor FROM syncState")
-      }
-      #expect(cursor == "page 3")
+      #expect(try household.read { db in try SyncProgress.fetch(db) } == progress)
     }
   }
 }

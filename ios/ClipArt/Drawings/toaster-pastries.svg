@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="crust" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F2C88C"/>
+      <stop offset="1" stop-color="#C98446"/>
+    </linearGradient>
+    <linearGradient id="icing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC4D8"/>
+      <stop offset="1" stop-color="#EE7FA6"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(126 126) rotate(-10)">
+    <rect x="-66" y="-90" width="144" height="192" rx="16" fill="#B56E32" stroke="#7A4520" stroke-width="5"/>
+    <rect x="-72" y="-96" width="144" height="192" rx="16" fill="url(#crust)" stroke="#7A4520" stroke-width="5"/>
+    <path d="M-48 -88 L -48 -80 M-24 -88 L -24 -80 M0 -88 L 0 -80 M24 -88 L 24 -80 M48 -88 L 48 -80 M-48 80 L -48 88 M-24 80 L -24 88 M0 80 L 0 88 M24 80 L 24 88 M48 80 L 48 88 M-64 -48 L -56 -48 M-64 0 L -56 0 M-64 48 L -56 48 M56 -48 L 64 -48 M56 0 L 64 0 M56 48 L 64 48" stroke="#7A4520" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+    <rect x="-50" y="-72" width="100" height="144" rx="18" fill="url(#icing)" stroke="#B0466F" stroke-width="4"/>
+    <g stroke-width="7" stroke-linecap="round">
+      <path d="M-30 -50 L -20 -44 M10 -12 L 20 -18 M-26 28 L -16 34 M18 50 L 28 44" stroke="#3D9BE9"/>
+      <path d="M8 -52 L 18 -58 M-30 -6 L -20 -12 M28 14 L 30 26 M-10 50 L -4 60" stroke="#F2B825"/>
+      <path d="M28 -30 L 34 -20 M-12 -28 L -2 -24 M-4 10 L 6 16 M-32 54 L -24 46" stroke="#F26B5B"/>
+      <path d="M-14 -56 L -6 -60 M30 -2 L 36 -10 M-30 14 L -36 22 M4 34 L 14 32" stroke="#4E9F38"/>
+    </g>
+    <path d="M-38 -54 L -38 -20" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

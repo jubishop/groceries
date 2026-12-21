@@ -61,12 +61,20 @@ Screenr's are.
 | --- | --- |
 | Project `groceries-ios` (Apple iOS), ID `4512614188187648` | App crashes, errors, and feedback; its DSN is compiled into Release builds |
 | Project `groceries-server` (Other), ID `4512614188253184` | The Swift server's failure reports, which it posts as envelopes without a Sentry SDK; its DSN is in production's `app.env` |
+| Internal integration "groceries GitHub Sentry intake", slug `groceries-github-sentry-intake-85f334`, with `org:read`, `project:read`, `event:read`, and `event:write` | Its token, ID `11182760`, is the `SENTRY_AUTH_TOKEN` secret of this repository's GitHub `sentry` environment, which accepts only `main`, for the [Sentry intake](development-workflow.md#sentry-intake-and-triage) (jubishop/groceries#14); no other copy exists |
 
 The `groceries-ios` DSN is public, because the Release app contains it:
 
 ```text
 https://7284b8eee32297cf41252591d515e352@o4508469263663104.ingest.us.sentry.io/4512614188187648
 ```
+
+**Intake token:** Sentry mints tokens only for a signed-in session, so the
+integration's token came from the owner's signed-in Safari on 2026-12-21,
+through Sentry's `POST /api/0/sentry-apps/<slug>/api-tokens/`; the API, with
+the owner's user token, created the integration. To replace the token, mint
+a new one the same way, store it with
+`gh secret set SENTRY_AUTH_TOKEN --env sentry`, and delete the old one.
 
 ## Production server
 

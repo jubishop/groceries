@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="dough" x1="0" y1="0" x2="0.3" y2="1">
+      <stop offset="0" stop-color="#FCE3A6"/>
+      <stop offset="1" stop-color="#EDBE62"/>
+    </linearGradient>
+    <g id="sheet">
+      <path d="M-95 -24 Q -90 -33 -85 -24 T -75 -24 T -65 -24 T -55 -24 T -45 -24 T -35 -24 T -25 -24 T -15 -24 T -5 -24 T 5 -24 T 15 -24 T 25 -24 T 35 -24 T 45 -24 T 55 -24 T 65 -24 T 75 -24 T 85 -24 T 95 -24 L 95 24 Q 90 33 85 24 T 75 24 T 65 24 T 55 24 T 45 24 T 35 24 T 25 24 T 15 24 T 5 24 T -5 24 T -15 24 T -25 24 T -35 24 T -45 24 T -55 24 T -65 24 T -75 24 T -85 24 T -95 24 Z" fill="url(#dough)" stroke="#B07F30" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-86 -12 L 86 -12 M-86 12 L 86 12" stroke="#B07F30" stroke-width="3" stroke-linecap="round" opacity="0.45"/>
+    </g>
+  </defs>
+  <use href="#sheet" transform="translate(136 84) rotate(-12)"/>
+  <use href="#sheet" transform="translate(128 128) rotate(-12)"/>
+  <use href="#sheet" transform="translate(120 172) rotate(-12)"/>
+  <path d="M46 174 L 96 163" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+</svg>

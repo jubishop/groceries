@@ -1,0 +1,73 @@
+import Foundation
+import GroceriesSync
+
+// An in-process stand-in for the server, which Groceries Dev uses in place of the network when a UI
+// test asks for one.
+public enum FakeServer: String, Sendable, CaseIterable {
+  // Accepts every request and holds no other phone's changes.
+  case accepting
+  // The phone has no network connection.
+  case offline
+  // The server no longer serves this build.
+  case updateRequired = "update-required"
+
+  // The feed the accepting server's cursors name.
+  static let feedID = UUID(uuid: (0x0F, 0xEE, 0xD0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1))
+
+  public var transport: any HTTPTransport { FakeServerTransport(server: self) }
+}
+
+struct FakeServerTransport: HTTPTransport {
+  let server: FakeServer
+
+  func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    guard let url = request.url else { throw URLError(.badURL) }
+    switch server {
+    case .offline:
+      throw URLError(.notConnectedToInternet)
+    case .updateRequired:
+      let body = ErrorResponse(
+        error: "Update Groceries to continue.",
+        code: .updateRequired,
+        minimumBuild: 1_000_000
+      )
+      return try respond(426, body, to: url)
+    case .accepting:
+      if request.httpMethod == "POST" {
+        return try respond(200, PushResponse(rejections: []), to: url)
+      }
+      if request.httpMethod == "GET" {
+        let head = FeedCursor(feedID: FakeServer.feedID, seq: 0)
+        if request.value(forHTTPHeaderField: "If-None-Match") == head.entityTag {
+          return (Data(), try response(304, to: url))
+        }
+        return try respond(
+          200,
+          PullResponse(changes: [], cursor: head.description, more: false),
+          to: url
+        )
+      }
+      return try respond(200, EmptyResponse(), to: url)
+    }
+  }
+
+  private func respond(
+    _ status: Int,
+    _ body: some Encodable,
+    to url: URL
+  ) throws -> (Data, HTTPURLResponse) {
+    (try SyncJSON.encode(body), try response(status, to: url))
+  }
+
+  private func response(_ status: Int, to url: URL) throws -> HTTPURLResponse {
+    guard
+      let response = HTTPURLResponse(
+        url: url,
+        statusCode: status,
+        httpVersion: "HTTP/1.1",
+        headerFields: ["Content-Type": "application/json"]
+      )
+    else { throw URLError(.badServerResponse) }
+    return response
+  }
+}
