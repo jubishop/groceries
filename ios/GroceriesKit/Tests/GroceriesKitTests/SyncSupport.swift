@@ -1,0 +1,262 @@
+import Foundation
+import GroceriesSync
+import Synchronization
+import Testing
+
+@testable import GroceriesKit
+
+let testServer = SyncServer(
+  url: url("https://groceries.test"),
+  appKey: "test-app-key",
+  client: clientHeader(build: 7)
+)
+
+func url(_ text: String) -> URL {
+  guard let url = URL(string: text) else { fatalError("\(text) is not a URL") }
+  return url
+}
+
+func clientHeader(build: Int) -> ClientHeader {
+  guard let header = ClientHeader(version: "1.0", build: build) else {
+    fatalError("ios/1.0/\(build) is not a client header")
+  }
+  return header
+}
+
+// A transport that answers each request with its handler, by default as a server holding nothing
+// else would, and keeps the requests.
+final class ScriptedTransport: HTTPTransport {
+  typealias Handler = @Sendable (URLRequest) throws -> (status: Int, body: Data)
+
+  private struct State {
+    var requests: [URLRequest] = []
+    var handler: Handler
+  }
+
+  private let state: Mutex<State>
+
+  init(_ handler: @escaping Handler = ScriptedTransport.accepting) {
+    state = Mutex(State(handler: handler))
+  }
+
+  var requests: [URLRequest] { state.withLock { $0.requests } }
+
+  // Each request as "<method> <path>".
+  var calls: [String] {
+    requests.map { "\($0.httpMethod ?? "") \($0.url?.path() ?? "")" }
+  }
+
+  func answer(_ handler: @escaping Handler) {
+    state.withLock { $0.handler = handler }
+  }
+
+  func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    let handler = state.withLock { state in
+      state.requests.append(request)
+      return state.handler
+    }
+    let (status, body) = try handler(request)
+    guard
+      let url = request.url,
+      let response = HTTPURLResponse(
+        url: url,
+        statusCode: status,
+        httpVersion: "HTTP/1.1",
+        headerFields: nil
+      )
+    else { throw URLError(.badURL) }
+    return (body, response)
+  }
+
+  static let feed = uuid("FEED0000-0000-4000-8000-000000000000")
+
+  // Registers, accepts every push, and has no changes after the first page.
+  static let accepting: Handler = { request in
+    switch request.httpMethod {
+    case "PUT": return (200, try SyncJSON.encode(EmptyResponse()))
+    case "POST": return (200, try SyncJSON.encode(PushResponse(rejections: [])))
+    default:
+      let cursor = FeedCursor(feedID: feed, seq: 1)
+      if request.value(forHTTPHeaderField: "If-None-Match") == cursor.entityTag {
+        return (304, Data())
+      }
+      return (
+        200, try SyncJSON.encode(PullResponse(changes: [], cursor: cursor.description, more: false))
+      )
+    }
+  }
+
+  // The records a push request carried.
+  static func pushed(_ request: URLRequest) throws -> [SyncRecord] {
+    let body = try #require(request.httpBody)
+    return try SyncJSON.decode(PushRequest.self, from: body).records
+      .map { wire in
+        try #require(try SyncRecord(pulled: wire))
+      }
+  }
+}
+
+final class RecordingReporter: SyncReporter {
+  private let problems = Mutex<[SyncProblem]>([])
+
+  var reported: [SyncProblem] { problems.withLock { $0 } }
+
+  func report(_ problem: SyncProblem) {
+    problems.withLock { $0.append(problem) }
+  }
+}
+
+// Runs `body` with a named household and a sync engine on its database.
+func withEngine<Result>(
+  transport: ScriptedTransport = ScriptedTransport(),
+  named: Bool = true,
+  _ body: (Household, SyncEngine, RecordingReporter) async throws -> Result
+) async throws -> Result {
+  try await withAsyncTemporaryDirectory { directory in
+    let time = FakeTime()
+    let database = try AppDatabase(directory: directory)
+    let household = Household(database: database, time: time.source)
+    if named { try household.setName("Alex") }
+    let reporter = RecordingReporter()
+    let engine = SyncEngine(
+      database: database,
+      server: testServer,
+      transport: transport,
+      reporter: reporter
+    )
+    return try await body(household, engine, reporter)
+  }
+}
+
+extension Household {
+  func outbox() throws -> Outbox.Summary {
+    try read { db in try Outbox.summary(db) }
+  }
+
+  func progress() throws -> SyncProgress? {
+    try read { db in try SyncProgress.fetch(db) }
+  }
+}
+
+// Sleeps that the test ends, keeping every duration asked for.
+final class ManualSleeper: SyncSleeper {
+  private struct Sleep {
+    let id: UUID
+    let continuation: CheckedContinuation<Void, any Error>
+  }
+
+  private struct State {
+    var requested: [Duration] = []
+    var pending: [Sleep] = []
+    var waiting: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+  }
+
+  private let state = Mutex(State())
+
+  func sleep(for duration: Duration) async throws {
+    let id = UUID()
+    try await withTaskCancellationHandler {
+      try await withCheckedThrowingContinuation {
+        (continuation: CheckedContinuation<Void, any Error>) in
+        let ready = state.withLock { state -> [CheckedContinuation<Void, Never>] in
+          state.requested.append(duration)
+          state.pending.append(Sleep(id: id, continuation: continuation))
+          let count = state.requested.count
+          let ready = state.waiting.filter { $0.count <= count }.map(\.continuation)
+          state.waiting.removeAll { $0.count <= count }
+          return ready
+        }
+        for waiter in ready { waiter.resume() }
+      }
+    } onCancel: {
+      let sleep = state.withLock { state -> Sleep? in
+        guard let index = state.pending.firstIndex(where: { $0.id == id }) else { return nil }
+        return state.pending.remove(at: index)
+      }
+      sleep?.continuation.resume(throwing: CancellationError())
+    }
+  }
+
+  // The first `count` durations asked for, once that many sleeps have begun.
+  func requests(_ count: Int) async -> [Duration] {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      let ready = state.withLock { state in
+        guard state.requested.count < count else { return true }
+        state.waiting.append((count, continuation))
+        return false
+      }
+      if ready { continuation.resume() }
+    }
+    return state.withLock { Array($0.requested.prefix(count)) }
+  }
+
+  // The sleeps neither ended nor cancelled.
+  var pendingCount: Int { state.withLock { $0.pending.count } }
+
+  // Ends the newest sleep still pending.
+  func wake() {
+    let sleep = state.withLock { $0.pending.popLast() }
+    sleep?.continuation.resume()
+  }
+}
+
+// A sync whose outcomes the test sets, counting its cycles.
+final class FakeSync: Sendable {
+  private struct State {
+    var outcome = SyncOutcome.synced
+    var cycles = 0
+  }
+
+  private let state = Mutex(State())
+
+  var cycles: Int { state.withLock { $0.cycles } }
+
+  func answer(_ outcome: SyncOutcome) {
+    state.withLock { $0.outcome = outcome }
+  }
+
+  func sync() async -> SyncOutcome {
+    state.withLock { state in
+      state.cycles += 1
+      return state.outcome
+    }
+  }
+}
+
+// A network path the test turns on and off.
+final class FakeNetwork: NetworkMonitor {
+  private let stream: AsyncStream<Bool>
+  private let continuation: AsyncStream<Bool>.Continuation
+
+  init() {
+    (stream, continuation) = AsyncStream.makeStream(of: Bool.self)
+  }
+
+  func paths() -> AsyncStream<Bool> { stream }
+
+  func set(available: Bool) {
+    continuation.yield(available)
+  }
+}
+
+final class RecordingActivity: BackgroundActivity {
+  private let reasons = Mutex<[String]>([])
+
+  var recorded: [String] { reasons.withLock { $0 } }
+
+  func keepRunning<Value>(
+    _ reason: String,
+    during work: () async throws -> Value
+  ) async rethrows -> Value {
+    reasons.withLock { $0.append(reason) }
+    return try await work()
+  }
+}
+
+extension Household {
+  // Adds an item to the list by name and returns its ID, which derives from the name.
+  func added(_ name: String) throws -> UUID {
+    try add(name)
+    return RecordID.item(name: name)
+  }
+}

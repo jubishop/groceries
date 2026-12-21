@@ -21,6 +21,8 @@ worktrees/
 /shared/.swiftpm/
 /server/.build/
 /server/.swiftpm/
+/harness/.build/
+/harness/.swiftpm/
 xcuserdata/
 # SourceKit-LSP's index build, from a language server started here
 /.build/

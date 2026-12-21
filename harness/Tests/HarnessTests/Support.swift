@@ -1,0 +1,424 @@
+import Foundation
+import GRDB
+import GroceriesServer
+import GroceriesSync
+import HTTPTypes
+import HummingbirdTesting
+import NIOCore
+import Synchronization
+import Testing
+
+@testable import GroceriesKit
+
+let appKey = "harness-app-key"
+
+func uuid(_ text: String) -> UUID {
+  guard let id = UUID(uuidString: text) else { fatalError("\(text) is not a UUID") }
+  return id
+}
+
+// What a phone's link to the server does to a request.
+enum Fault: Equatable, Sendable {
+  // The phone has no network connection, so the request never leaves it.
+  case offline
+  // The server handles the request, but its response never arrives.
+  case lostResponse
+  // The link answers with this status, as a failing proxy would, and the server never sees it.
+  case status(Int)
+}
+
+// A phone's connection to the server running in process, through the test client of the session
+// that is running, with the faults the test sets.
+final class ServerLink: HTTPTransport {
+  private struct State {
+    var client: (any TestClientProtocol)?
+    // The fault every request shows, such as being offline.
+    var steady: Fault?
+    // Faults the next requests show, in order, before the steady one applies again.
+    var next: [Fault?] = []
+    // "<method> <path>" of each request the server handled.
+    var handled: [String] = []
+  }
+
+  private let state = Mutex(State())
+
+  var client: (any TestClientProtocol)? { state.withLock { $0.client } }
+
+  var handled: [String] { state.withLock { $0.handled } }
+
+  func connect(_ client: (any TestClientProtocol)?) {
+    state.withLock { $0.client = client }
+  }
+
+  func goOffline() {
+    state.withLock { $0.steady = .offline }
+  }
+
+  func reconnect() {
+    state.withLock { $0.steady = nil }
+  }
+
+  // Applies `faults` to the next requests, one each, where nil lets a request through.
+  func fail(_ faults: Fault?...) {
+    state.withLock { $0.next = faults }
+  }
+
+  func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    guard let url = request.url, let method = HTTPRequest.Method(request.httpMethod ?? "GET")
+    else { throw URLError(.badURL) }
+    let (client, fault) = state.withLock { state in
+      (state.client, state.next.isEmpty ? state.steady : state.next.removeFirst())
+    }
+    switch fault {
+    case .offline:
+      throw URLError(.notConnectedToInternet)
+    case .status(let status):
+      return (Data(), try Self.response(url, status: status, headers: [:]))
+    case .lostResponse, nil:
+      break
+    }
+    // Between sessions, as while the server restarts, nothing answers.
+    guard let client else { throw URLError(.cannotConnectToHost) }
+    var uri = url.path(percentEncoded: true)
+    if let query = url.query(percentEncoded: true) { uri += "?" + query }
+    var headers = HTTPFields()
+    for (name, value) in request.allHTTPHeaderFields ?? [:] {
+      guard let field = HTTPField.Name(name) else { continue }
+      headers[field] = value
+    }
+    var body: ByteBuffer?
+    if let data = request.httpBody { body = ByteBuffer(bytes: data) }
+    let answer = try await client.executeRequest(
+      uri: uri,
+      method: method,
+      headers: headers,
+      body: body
+    )
+    state.withLock { $0.handled.append("\(method.rawValue) \(url.path(percentEncoded: false))") }
+    if fault == .lostResponse { throw URLError(.networkConnectionLost) }
+    var fields: [String: String] = [:]
+    for field in answer.headers { fields[field.name.rawName] = field.value }
+    return (
+      Data(answer.body.readableBytesView),
+      try Self.response(url, status: Int(answer.status.code), headers: fields)
+    )
+  }
+
+  private static func response(
+    _ url: URL,
+    status: Int,
+    headers: [String: String]
+  ) throws -> HTTPURLResponse {
+    guard
+      let response = HTTPURLResponse(
+        url: url,
+        statusCode: status,
+        httpVersion: "HTTP/1.1",
+        headerFields: headers
+      )
+    else { throw URLError(.badServerResponse) }
+    return response
+  }
+}
+
+// A phone's time, which the test sets: seconds after a fixed start.
+final class PhoneTime: Sendable {
+  static let start = Date(timeIntervalSince1970: 1_765_931_234)
+
+  private let date = Mutex(PhoneTime.start)
+
+  var source: TimeSource { TimeSource { [self] in date.withLock { $0 } } }
+
+  func set(_ seconds: Int) {
+    date.withLock { $0 = Self.start.addingTimeInterval(TimeInterval(seconds)) }
+  }
+}
+
+final class RecordingReporter: SyncReporter {
+  private let problems = Mutex<[SyncProblem]>([])
+
+  var reported: [SyncProblem] { problems.withLock { $0 } }
+
+  func report(_ problem: SyncProblem) {
+    problems.withLock { $0.append(problem) }
+  }
+}
+
+// One phone: its own database in a temporary directory, its time, its link to the server, and its
+// sync engine.
+final class TestPhone: Sendable {
+  let directory: URL
+  let time: PhoneTime
+  let link: ServerLink
+  let reporter = RecordingReporter()
+  let household: Household
+  let engine: SyncEngine
+  // The Groceries-Client header of the phone's build.
+  let client: ClientHeader
+
+  // A phone on a new database, named `name` unless it is nil.
+  convenience init(named name: String?, build: Int = 10) throws {
+    let directory = URL.temporaryDirectory.appending(path: "GroceriesHarness-\(UUID().uuidString)")
+    try self.init(directory: directory, time: PhoneTime(), link: ServerLink(), build: build)
+    if let name { try household.setName(name) }
+  }
+
+  // The same phone, its database and link kept, updated to another build.
+  convenience init(updating phone: TestPhone, toBuild build: Int) throws {
+    try self.init(directory: phone.directory, time: phone.time, link: phone.link, build: build)
+  }
+
+  private init(directory: URL, time: PhoneTime, link: ServerLink, build: Int) throws {
+    self.directory = directory
+    self.time = time
+    self.link = link
+    let database = try AppDatabase(directory: directory)
+    household = Household(database: database, time: time.source)
+    guard let client = ClientHeader(version: "1.0", build: build),
+      let url = URL(string: "https://groceries.test")
+    else { fatalError("The harness's server settings are invalid") }
+    self.client = client
+    engine = SyncEngine(
+      database: database,
+      server: SyncServer(url: url, appKey: appKey, client: client),
+      transport: link,
+      reporter: reporter
+    )
+  }
+
+  func sync() async -> SyncOutcome {
+    await engine.sync()
+  }
+
+  var member: UUID {
+    get throws {
+      guard let state = try household.read({ db in try SyncState.fetch(db) }) else {
+        throw HarnessFailure.unnamed
+      }
+      return state.memberID
+    }
+  }
+
+  var progress: SyncProgress? {
+    get throws { try household.read { db in try SyncProgress.fetch(db) } }
+  }
+
+  var pendingEdits: Int {
+    get throws { try household.read { db in try Outbox.summary(db).pendingEdits } }
+  }
+
+  // What a person sees on the phone: the list, the cart, and the remembered items.
+  func visible() throws -> ListContents {
+    try household.read { db in try Household.contents(db) }
+  }
+
+  // The item's purchases, newest first, or nil when the item is forgotten or unknown.
+  func history(of id: UUID) throws -> PurchaseHistory? {
+    try household.read { db in try Household.history(of: id, in: db) }
+  }
+
+  func record(_ type: RecordType, _ id: UUID) throws -> SyncRecord? {
+    try household.read { db in try RecordColumns.fetch(type, id: id, in: db) }
+  }
+
+  // Every record the phone holds, by type and ID.
+  func records() throws -> [SyncRecord] {
+    try household.read { db in
+      try RecordType.allCases.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
+    }
+    .sorted(by: byKey)
+  }
+
+  // Makes writes through the one path every local edit takes, for records the app has no editing
+  // screens for yet, such as stores.
+  func write(_ body: (inout Edit) throws -> Void) throws {
+    try household.edit(body)
+  }
+
+  func remove() {
+    do {
+      try FileManager.default.removeItem(at: directory)
+    } catch {
+      Issue.record(error, "Could not remove \(directory)")
+    }
+  }
+}
+
+enum HarnessFailure: Error {
+  case unnamed
+  case noSession
+}
+
+func byKey(_ lhs: SyncRecord, _ rhs: SyncRecord) -> Bool {
+  (lhs.type.rawValue, lhs.id.uuidString) < (rhs.type.rawValue, rhs.id.uuidString)
+}
+
+// The sync server on its own temporary directory, which tests run in process, restart, back up,
+// and restore.
+struct TestServer: Sendable {
+  let directory = URL.temporaryDirectory.appending(
+    path: "GroceriesHarnessServer-\(UUID().uuidString)"
+  )
+
+  var databaseFiles: [String] {
+    ["groceries.sqlite", "groceries.sqlite-wal", "groceries.sqlite-shm"]
+  }
+
+  var databasePath: String {
+    directory.appending(path: "groceries.sqlite").path(percentEncoded: false)
+  }
+
+  // Runs `body` while the server runs, with each phone linked to it, as one run of the server
+  // between starting and stopping.
+  func session<Value: Sendable>(
+    _ phones: [TestPhone],
+    minimumBuild: Int? = nil,
+    _ body: @Sendable () async throws -> Value
+  ) async throws -> Value {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let configuration = ServerConfiguration(
+      databasePath: databasePath,
+      photosDirectory: directory.appending(path: "photos").path(percentEncoded: false),
+      appKey: appKey,
+      minimumBuild: minimumBuild
+    )
+    return try await buildApplication(configuration)
+      .test(.router) { client in
+        for phone in phones { phone.link.connect(client) }
+        defer { for phone in phones { phone.link.connect(nil) } }
+        return try await body()
+      }
+  }
+
+  // Copies the stopped server's database aside.
+  func backUp() throws {
+    let backup = directory.appending(path: "backup")
+    try FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
+    for name in databaseFiles {
+      let file = directory.appending(path: name)
+      guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else {
+        continue
+      }
+      try FileManager.default.copyItem(at: file, to: backup.appending(path: name))
+    }
+  }
+
+  // Restores the stopped server's database from the backup and gives it a new feed ID, as a
+  // restore does.
+  func restore() async throws {
+    let backup = directory.appending(path: "backup")
+    for name in databaseFiles {
+      let file = directory.appending(path: name)
+      if FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) {
+        try FileManager.default.removeItem(at: file)
+      }
+      let saved = backup.appending(path: name)
+      guard FileManager.default.fileExists(atPath: saved.path(percentEncoded: false)) else {
+        continue
+      }
+      try FileManager.default.copyItem(at: saved, to: file)
+    }
+    _ = try await rotateFeed(databasePath: databasePath)
+  }
+
+  func remove() {
+    do {
+      try FileManager.default.removeItem(at: directory)
+    } catch {
+      Issue.record(error, "Could not remove \(directory)")
+    }
+  }
+
+  // Every record the server holds, as a pull from the beginning reads them, asked for as the
+  // phone's member during a session.
+  func records(asking phone: TestPhone) async throws -> [SyncRecord] {
+    var records: [SyncRecord] = []
+    var cursor: String?
+    repeat {
+      var uri = SyncAPI.Path.changes
+      if let cursor { uri += "?\(SyncAPI.Path.after)=\(cursor)" }
+      let response = try await pull(uri, asking: phone)
+      try #require(response.status == .ok)
+      let page = try JSONDecoder()
+        .decode(PullResponse.self, from: Data(response.body.readableBytesView))
+      for wire in page.changes {
+        records.append(try #require(try SyncRecord(pulled: wire)))
+      }
+      cursor = page.more ? page.cursor : nil
+    } while cursor != nil
+    return records.sorted(by: byKey)
+  }
+
+  // The ETag of a pull from the beginning, which names the feed's head.
+  func feedTag(asking phone: TestPhone) async throws -> String? {
+    try await pull(SyncAPI.Path.changes, asking: phone).headers[.eTag]
+  }
+
+  // A pull as the phone's member and build, which bypasses the phone's link and its faults.
+  private func pull(_ uri: String, asking phone: TestPhone) async throws -> TestResponse {
+    guard let client = phone.link.client else { throw HarnessFailure.noSession }
+    var headers = HTTPFields()
+    for (name, value) in [
+      SyncAPI.Header.appKey: appKey, SyncAPI.Header.client: phone.client.description,
+      SyncAPI.Header.member: try phone.member.uuidString,
+    ] {
+      guard let field = HTTPField.Name(name) else { continue }
+      headers[field] = value
+    }
+    return try await client.executeRequest(uri: uri, method: .get, headers: headers, body: nil)
+  }
+}
+
+// Runs `body` with a new server and two named phones, Ann's and Ben's, removing their files after.
+func withPhones(
+  _ body: @Sendable (TestServer, TestPhone, TestPhone) async throws -> Void
+) async throws {
+  let server = TestServer()
+  let ann = try TestPhone(named: "Ann")
+  let ben = try TestPhone(named: "Ben")
+  ben.time.set(1)
+  defer {
+    server.remove()
+    ann.remove()
+    ben.remove()
+  }
+  try await body(server, ann, ben)
+}
+
+// Syncs the first phone, the second, then the first again, then checks that both phones show the
+// same list and hold the same records as the server.
+func converge(
+  _ first: TestPhone,
+  _ second: TestPhone,
+  on server: TestServer,
+  sourceLocation: SourceLocation = #_sourceLocation
+) async throws {
+  for phone in [first, second, first] {
+    #expect(await phone.sync() == .synced, sourceLocation: sourceLocation)
+  }
+  #expect(try first.visible() == second.visible(), sourceLocation: sourceLocation)
+  let records = try first.records()
+  #expect(try second.records() == records, sourceLocation: sourceLocation)
+  #expect(try await server.records(asking: first) == records, sourceLocation: sourceLocation)
+  #expect(try first.pendingEdits == 0, sourceLocation: sourceLocation)
+  #expect(try second.pendingEdits == 0, sourceLocation: sourceLocation)
+}
+
+extension TestPhone {
+  // The names of the entries on the list and in the cart.
+  func entries() throws -> (onList: [String], inCart: [String]) {
+    let contents = try visible()
+    return (contents.onList.map(\.name), contents.inCart.map(\.name))
+  }
+
+  // The remembered item with this ID, or nil when it is forgotten or unknown.
+  func remembered(_ id: UUID) throws -> RememberedItem? {
+    try visible().remembered.first { $0.id == id }
+  }
+
+  // Adds an item to the list by name and returns its ID, which derives from the name.
+  func add(_ name: String) throws -> UUID {
+    try household.add(name)
+    return RecordID.item(name: name)
+  }
+}

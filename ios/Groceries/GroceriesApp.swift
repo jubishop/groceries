@@ -12,6 +12,9 @@ struct GroceriesApp: App {
     } catch {
       fatalError("The build's Groceries settings are invalid: \(error)")
     }
+    guard let server = SyncServer(configuration: configuration) else {
+      fatalError("The build's version can't name it to the server.")
+    }
     let test = TestLaunch(
       environment: ProcessInfo.processInfo.environment,
       variant: configuration.variant
@@ -19,7 +22,12 @@ struct GroceriesApp: App {
     do {
       let directory = URL.applicationSupportDirectory.appending(path: "Database")
       let database = try test.openDatabase(in: directory)
-      launch = .ready(AppModel(household: Household(database: database, time: test.time)))
+      let household = Household(database: database, time: test.time)
+      let engine = SyncEngine(database: database, server: server, transport: test.transport)
+      launch = .ready(
+        AppModel(household: household),
+        SyncModel(household: household, engine: engine)
+      )
     } catch {
       launch = .failed(error.localizedDescription)
     }
@@ -32,9 +40,9 @@ struct GroceriesApp: App {
   }
 }
 
-// What the app has to show once it starts: the household on its local database, or why that
-// database didn't open.
+// What the app has to show once it starts: the household on its local database, with its sync, or
+// why that database didn't open.
 enum Launch {
-  case ready(AppModel)
+  case ready(AppModel, SyncModel)
   case failed(String)
 }
