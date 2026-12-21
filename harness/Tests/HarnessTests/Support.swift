@@ -229,8 +229,8 @@ final class TestPhone: Sendable {
     .sorted(by: byKey)
   }
 
-  // Makes writes through the one path every local edit takes, for records the app has no editing
-  // screens for yet, such as stores.
+  // Makes writes through the one path every local edit takes, so a test can write any fields of
+  // any record.
   func write(_ body: (inout Edit) throws -> Void) throws {
     try household.edit(body)
   }

@@ -40,6 +40,11 @@ final class StoreTests: XCTestCase {
     try app.performGroceriesAudit()
     store.tap()
     XCTAssertTrue(app.navigationBars["Store"].waitForExistence(timeout: 10))
+    // An existing store's search starts with its name, and choosing a place comes back to its form.
+    app.buttons["Change Address"].tap()
+    XCTAssertTrue(place.waitForExistence(timeout: 10))
+    place.tap()
+    XCTAssertTrue(app.navigationBars["Store"].waitForExistence(timeout: 10))
     app.buttons["Remove Address"].tap()
     XCTAssertTrue(app.buttons["Choose Address"].waitForExistence(timeout: 10))
     try app.performGroceriesAudit()

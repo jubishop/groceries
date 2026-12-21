@@ -15,7 +15,7 @@ public final class ListModel {
   }
 
   public enum Notice: Equatable {
-    // Adding an item already on the list, unchecked, didn't add it again.
+    // Adding an item already on the list, unchecked, didn't add it again, and the view shows it.
     case alreadyOnList(String)
     // The item is on the list, but the store whose view the list shows leaves it out.
     case outsideView(String, store: String)
@@ -127,11 +127,13 @@ public final class ListModel {
     draft = ""
     switch outcome {
     case .added(let id): notice = outsideView(id)
-    case .alreadyOnList(let name): notice = .alreadyOnList(name)
+    case .alreadyOnList(let name):
+      notice = outsideView(RecordID.item(name: name)) ?? .alreadyOnList(name)
     }
   }
 
-  // Says so when the store whose view the list shows leaves out the entry just added.
+  // Says so when the store whose view the list shows leaves out the entry just added, or
+  // already there.
   private func outsideView(_ id: UUID) -> Notice? {
     do {
       let contents = try household.read(Household.contents)

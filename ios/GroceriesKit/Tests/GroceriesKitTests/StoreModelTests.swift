@@ -213,6 +213,13 @@ struct StoreModelTests {
       model.add()
       #expect(model.notice == .outsideView("Bread", store: "Market"))
       #expect(try household.shown().onList == ["Milk"])
+      // Adding it again says so too, since the view doesn't show it, unlike an item it shows.
+      model.draft = "Bread"
+      model.add()
+      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      model.draft = "milk"
+      model.add()
+      #expect(model.notice == .alreadyOnList("Milk"))
       model.show(nil)
       #expect(model.notice == nil)
       await until { model.store == nil }
