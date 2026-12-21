@@ -44,10 +44,13 @@ The server posts its own reports, without a Sentry SDK, as the
 
 ## Feedback
 
-Sentry's spam detection is on for `groceries-ios`, and it archives feedback
-it judges spam, which the intake and `bin/snfeedback` then skip, since they
-read unresolved items only. When someone says their feedback went
-unanswered, look for it among the project's archived feedback.
+Sentry's AI spam detection is off for `groceries-ios` and
+`groceries-server`, so every piece of feedback reaches the intake and
+`bin/snfeedback`, which read unresolved items only. Detection archives
+feedback it judges spam on arrival, where neither would see it, so keep it
+off, as the [setup](../.agents/scripts/sentry-cli/README.md#setup) describes;
+the intake fails while either project has it on. Real spam gets a tracking
+issue, which triage closes.
 
 ## Privacy
 
