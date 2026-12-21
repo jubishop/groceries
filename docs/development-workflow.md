@@ -51,8 +51,8 @@ checks neither formatting, since Xcode's `swift-format` is the reference, nor
 the app, and its `server-binary` job builds the server's
 [static binary](#static-linux-binary) and runs `bin/smoke-server` on it.
 Run `bin/check --full` on a Mac before pushing a change to `server/`, `ios/`,
-`shared/`, `harness/`, or `bin/format-swift`. Project Starter's `ios-app`
-bundle replaces these checks when
+`shared/`, `harness/`, `.swift-format`, or `bin/format-swift`. The `ios-app`
+bundle's `bin/check-ios` replaces these checks when
 [jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
 adopts it.
 
@@ -169,6 +169,27 @@ deploys the server's static binary to `bishop`. When the project first
 deploys, describe how it deploys, how nonfunctional changes skip deployment,
 and the manual override, following the
 [deployment policy](foundation/engineering-policy.md#deployment-decisions).
+
+## Sentry intake and triage
+
+The `ios-app` bundle's
+[Sentry intake and triage](../.agents/scripts/sentry-cli/README.md) tracks
+each unresolved error issue and feedback item of `groceries-ios` and
+`groceries-server` in a GitHub issue:
+
+- `.github/workflows/sentry-intake.yml` runs `bin/sentry-intake` every day at
+  14:00 UTC, or on `gh workflow run sentry-intake.yml`. It labels each issue
+  it files `sentry-issue` or `sentry-feedback`, and `p2`; the title's short
+  ID names the project. It reads Sentry with the `SENTRY_AUTH_TOKEN` secret
+  of the `sentry` environment, which only `main` can use, from the
+  integration that [Running Groceries](running-groceries.md#sentry) records.
+- `bin/snissue` and `bin/snfeedback` list the unresolved items with their
+  tracking issues and start Claude Code on the one picked, with the
+  `analyze-sentry-issue` or `analyze-sentry-feedback` skill, which
+  `.claude/skills` links for Claude Code. They and the skills' helpers need
+  the [`sentry` CLI](https://cli.sentry.dev) signed in.
+- The skills read [Sentry triage](sentry-triage.md) for what is particular to
+  Groceries.
 
 ## Project Starter
 

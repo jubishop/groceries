@@ -44,14 +44,16 @@ household, offline-first, with a sync server on the VPS `bishop`. Read the
   `shared/`, and `harness/` follow the app's [Swift](ios/AGENTS.md#swift) and
   [test](ios/AGENTS.md#tests) rules.
 - **Commands:** `bin/build-server` and `bin/smoke-server` build the server's
-  static Linux binary and serve the API from it. Record new commands here and
-  in the [development workflow](docs/development-workflow.md), which describes
-  each one.
+  static Linux binary and serve the API from it, and the `ios-app` bundle's
+  `bin/snissue` and `bin/snfeedback` triage Sentry errors and feedback.
+  Record new commands here and in the
+  [development workflow](docs/development-workflow.md), which describes each
+  one.
 - **Mac checks:** hosted CI runs `bin/check --full` on Linux, where
   `bin/check-application` skips formatting and the app, so run
   `bin/check --full` on a Mac before every push that changes `ios/`,
-  `shared/`, `server/`, `harness/`, or `bin/format-swift`; see
-  [checks](docs/development-workflow.md#checks).
+  `shared/`, `server/`, `harness/`, `.swift-format`, or `bin/format-swift`;
+  see [checks](docs/development-workflow.md#checks).
 - **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
   improvement found in one to all three, except where an app's differences
   call for its own approach. See

@@ -61,6 +61,11 @@ hand-written pages to bypass failed checks.
   feed, requests, photos, the repository layout, and the two-phone harness.
 - [iPhone app guide](ios-app.md): the app's layout, variants, app key, and
   commands.
+- [iOS app tooling](ios-app/README.md): Project Starter's `ios-app` bundle,
+  with its Swift checks, release commands, Sentry intake and triage, and
+  AppTelemetry.
+- [Sentry triage](sentry-triage.md): what the Sentry analysis skills need to
+  know about Groceries' releases, server reports, feedback, and privacy.
 - [Project Starter foundation](foundation/README.md): shared engineering
   and knowledge search policy.
 - [Development workflow](development-workflow.md): this project's setup,

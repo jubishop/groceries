@@ -123,7 +123,7 @@ tests. `SyncModel` decides when it runs, as that design's **When** and
 **Failures** say, and what the app shows: a bar below the list while the phone
 is offline or can't reach the server, saying how many edits wait, and the
 required-update screen once the server answers 426. Until Sentry arrives with
-[jubishop/groceries#14](https://github.com/jubishop/groceries/issues/14),
+[jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15),
 sync logs its problems instead of reporting them, and photos, which no build
 takes yet, sync with
 [jubishop/groceries#11](https://github.com/jubishop/groceries/issues/11).
@@ -208,12 +208,13 @@ than an SF Symbol, since Apple's SF Symbols license excludes app icons.
 
 ## Formatting
 
-`bin/format-swift` formats every Swift file under `ios/`, `shared/`,
-`server/`, and `harness/` with the `swift-format` in Xcode and the rules in
-`ios/.swift-format`, which match Screenr's and PodHaven's.
-`bin/format-swift --check` changes no files: it reports differences, and rule
-violations that formatting can't fix, so run it after formatting. The app
-target's build phase runs it, so either fails the build before Swift compiles.
+`bin/format-swift`, from the [`ios-app` bundle](ios-app/README.md), formats
+the Swift files Git lists under `ios/`, `shared/`, `server/`, and `harness/`,
+its `lintRoots` setting, with the `swift-format` in Xcode and the bundle's
+rules in `.swift-format`, which PodHaven and Screenr share. `bin/format-swift
+--check` changes no files: it reports differences, and rule violations that
+formatting can't fix, so run it after formatting. The app target's build
+phase runs it, so either fails the build before Swift compiles.
 
 ## Toolchain notes
 

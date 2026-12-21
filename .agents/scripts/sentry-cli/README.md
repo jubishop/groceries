@@ -1,0 +1,98 @@
+# Sentry intake and triage
+
+Project Starter's `ios-app` bundle manages these files; improve them there.
+The bundle's [page](../../../docs/ios-app/README.md) gives the rest of its
+setup. These files track every unresolved Sentry error issue and feedback
+item of the app's Sentry projects in one GitHub issue, and triage each with
+an analysis skill:
+
+- `.github/workflows/sentry-intake.yml` runs `bin/sentry-intake` each morning.
+  It files a tracking issue for each untracked item, labeled `sentry-issue` or
+  `sentry-feedback`, the project's `sentryLabels`, and
+  `sentryIntakePriority`, with a comment that makes the item's analysis a
+  `fix-issue` prerequisite, and files a recurrence issue for an error whose
+  tracking issues all closed.
+- `bin/snissue` and `bin/snfeedback` list the unresolved items with their
+  tracking issues' states and start Claude Code on the one picked, with the
+  `analyze-sentry-issue` or `analyze-sentry-feedback` skill.
+- The skills follow the home `track-sentry-findings` skill and use the
+  helpers here.
+
+Each command's and helper's `--help` gives its contract.
+
+## Setup
+
+1. Record the settings `bin/sync` names under `bundles.ios-app` in
+   `.project-starter.json`, as `bin/_sentry.py` describes them, such as:
+
+   ```json
+   "sentryOrg": "example-org",
+   "sentryProjects": ["app-ios", "app-server"],
+   "sentryLabels": {"app-ios": ["area: ios"], "app-server": ["area: server"]},
+   "sentryIntakePriority": "p2"
+   ```
+
+   Until the app has a Sentry project, `"sentryProjects": []` is the only
+   Sentry setting it needs: the intake has nothing to do, the triage commands
+   have nothing to list, and the helpers that read a Sentry item stop, naming
+   the setting. `summarize_metrickit_diagnostic.py` also reads `appBinary`,
+   the app's executable name, which the release commands share.
+2. Create the labels `sentry-issue`, `sentry-feedback`, the priority, and
+   every label in `sentryLabels`, since `gh issue create` refuses a missing
+   label.
+3. Give the repository a GitHub environment named `sentry` that accepts only
+   the default branch, holding a `SENTRY_AUTH_TOKEN` secret that can read and
+   update the projects' issues and read the organization's projects.
+4. Link `.claude/skills` to `../.agents/skills` so Claude Code finds the
+   skills, and install and authenticate the `sentry` CLI
+   (<https://cli.sentry.dev>) where people triage.
+5. Optionally write `docs/sentry-triage.md`, which the skills read for the
+   project's own triage knowledge: how a release maps to a commit, what its
+   attachments and logs hold and how to read them, other evidence such as a
+   server's journal, tags worth distributing, known test reports and
+   reporting checks that are no defect, and privacy rules beyond the shared
+   ones.
+
+## Helpers
+
+| Helper | Reads |
+| --- | --- |
+| `find_tracking_issues.py` | The GitHub issues that track Sentry items, which the intake and commands match the same way |
+| `fetch_issue_bundle.py` | An error issue, representative field events, counts, and tag distributions |
+| `fetch_feedback_bundle.py` | A feedback item, its event, activity, notes, and every attachment |
+| `download_event_attachments.py` | An event's attachment list, and the attachments named |
+| `search_related_errors.py` | Error events across the projects in a window, or near a feedback submission |
+| `summarize_metrickit_diagnostic.py` | The raw MetricKit diagnostic a MetricKit event attaches, and the app's dSYM for it in the app's project, which the release commands upload |
+| `close_sentry_issue.py` | The closeout, the one helper that changes Sentry: it resolves or archives an item and reads it back |
+
+Each helper that saves evidence writes it to a fresh path the caller names.
+Keep those paths outside the repository: they hold Sentry data, which can
+identify people.
+
+## Response contracts
+
+`sentry api <endpoint> --json` returns an envelope with an integer `status`, a
+`statusText`, and a `body`. The helpers accept only a 2xx status and a body
+of the expected shape, and name the endpoint, never the response, when either
+is wrong. Attachment downloads bypass JSON and keep Sentry's bytes exactly.
+`sentry issue view`, `issue events`, `issue list`, and `explore` print their
+own JSON, which the helpers check before use.
+
+Events tagged `diagnostic-run` come from controlled probes, never the field:
+the intake doesn't track them, the triage commands don't list them, and
+`fetch_issue_bundle.py` leaves them out of its events, counts, and tag
+distributions unless asked. An error that only probes regressed gets its
+resolution back from the intake instead of an issue.
+
+Optional evidence, such as counts, tag distributions, activities, and notes,
+prints a warning when Sentry can't give it, and its file is left out: a
+missing file never means zero. An empty list Sentry did give is saved and
+shown as empty.
+
+## Tests
+
+Project Starter's `bundles/ios-app/tests` runs the intake, commands, and
+helpers in a fixture adopter against fake `sentry`, `gh`, `claude`, and
+`atos` commands, a fake Sentry API, and synthetic MetricKit diagnostics.
+Never copy real Sentry fields, feedback, or attachment bytes, such as a
+person's MetricKit diagnostic, into fixtures.
