@@ -1,7 +1,7 @@
 #!/bin/sh
-# Format the Swift files of the iPhone app, the shared sync package, and the
-# sync server with the swift-format that ships with Xcode and the rules in
-# ios/.swift-format.
+# Format the Swift files of the iPhone app, the shared sync package, the sync
+# server, and the two-phone harness with the swift-format that ships with Xcode
+# and the rules in ios/.swift-format.
 # With --check, report differences as errors without changing files; the
 # Groceries target's build phase runs it.
 set -eu
@@ -21,7 +21,7 @@ esac
 }
 
 # Generated build output and Xcode's package state hold no project sources.
-find "$root/ios" "$root/shared" "$root/server" \
+find "$root/ios" "$root/shared" "$root/server" "$root/harness" \
   \( -name build -o -name .build -o -name .swiftpm -o -name '*.xcodeproj' \) -prune \
   -o -name '*.swift' -type f -exec xcrun swift-format "$mode" "$option" --parallel \
   --configuration "$root/ios/.swift-format" {} +
