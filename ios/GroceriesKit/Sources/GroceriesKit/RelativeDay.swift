@@ -1,8 +1,8 @@
 import Foundation
 
-// The day an entry was added, as its row reads it: Today, Yesterday, then a calendar date, with
-// its year only when that isn't the current year.
-public enum AddedDay: Hashable, Sendable {
+// The day something happened, such as an entry's addition or a purchase, as rows read it: Today,
+// Yesterday, then a calendar date, with its year only when that isn't the current year.
+public enum RelativeDay: Hashable, Sendable {
   case today
   case yesterday
   case thisYear(Date)
@@ -28,6 +28,15 @@ public enum AddedDay: Hashable, Sendable {
     case .yesterday: "Yesterday"
     case .thisYear(let date): date.formatted(.dateTime.month(.abbreviated).day())
     case .otherYear(let date): date.formatted(.dateTime.month(.abbreviated).day().year())
+    }
+  }
+
+  // The day within a sentence, such as "Last bought today by Sam".
+  public var inSentence: String {
+    switch self {
+    case .today: "today"
+    case .yesterday: "yesterday"
+    case .thisYear, .otherYear: text
     }
   }
 }

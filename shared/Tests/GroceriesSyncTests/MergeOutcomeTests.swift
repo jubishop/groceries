@@ -4,31 +4,23 @@ import Testing
 
 // Each row of the design's merge outcomes, and the item identity rules that rest on the merge: two
 // phones make their writes offline, then sync, pushing in either order, and every copy holds the
-// outcome. Rules that readers apply, such as an item in a deleted section showing in Unsorted, read
-// the merged records these tests check.
+// outcome. Rules that readers apply, such as an item marked with a deleted store having no store,
+// read the merged records these tests check.
 struct MergeOutcomeTests {
-  private static let list = uuid("10000000-0000-4000-8000-000000000001")
-  private static let section = uuid("20000000-0000-4000-8000-000000000001")
-  private static let otherSection = uuid("20000000-0000-4000-8000-000000000002")
   private static let store = uuid("30000000-0000-4000-8000-000000000001")
-  private static let milk = RecordID.item(listID: list, name: "Milk")
+  private static let otherStore = uuid("30000000-0000-4000-8000-000000000002")
+  private static let milk = RecordID.item(name: "Milk")
 
-  // A live list with two sections and a store, and Milk on it, unchecked, as both phones hold them.
+  // A live store, and Milk on the list, unchecked, as both phones hold them.
   private static let base: [SyncRecord] = [
     record(
-      .list,
-      list,
+      .store,
+      store,
       clock(1),
-      [.name: .string("Groceries"), .sectionOrder: .ids([section, otherSection])]
+      [.name: .string("Costco"), .includesItemsWithoutStores: .bool(true)]
     ),
-    record(.section, section, .zero(member: memberA), [.listID: .id(list)]),
-    record(.section, section, clock(1), [.name: .string("Dairy")]),
-    record(.section, otherSection, .zero(member: memberA), [.listID: .id(list)]),
-    record(.section, otherSection, clock(1), [.name: .string("Produce")]),
-    record(.store, store, clock(1), [.name: .string("Costco")]),
-    record(.item, milk, .zero(member: memberA), [.listID: .id(list), .name: .string("Milk")]),
+    record(.item, milk, .zero(member: memberA), [.name: .string("Milk")]),
     record(.item, milk, clock(1), [.deleted: .bool(false), .note: .string("2%")]),
-    record(.entry, milk, .zero(member: memberA), [.listID: .id(list)]),
     record(
       .entry,
       milk,
@@ -55,36 +47,24 @@ struct MergeOutcomeTests {
     let server = sync(
       Self.base + [record(.item, Self.milk, clock(20, 0, memberA), [.note: .string("Skim")])],
       Self.base + [
-        record(.item, Self.milk, clock(10, 0, memberB), [.sectionID: .id(Self.section)])
+        record(.item, Self.milk, clock(10, 0, memberB), [.stores: .idSet([Self.store])])
       ],
       firstPushesFirst: firstPushesFirst
     )
     let item = server[.item, Self.milk]
     #expect(item?.value(.note) == .string("Skim"))
-    #expect(item?.value(.sectionID) == .id(Self.section))
+    #expect(item?.value(.stores) == .ids([Self.store]))
   }
 
-  // Each phone has no record of Eggs, so each writes its name and suggested section as first-seen
-  // guesses with the zero clock.
+  // Each phone has no record of Eggs, so each writes its name as a first-seen guess with the zero
+  // clock.
   @Test(arguments: [true, false])
   func bothAddTheSameNameOffline(firstPushesFirst: Bool) {
-    let eggs = RecordID.item(listID: Self.list, name: "Eggs")
-    #expect(RecordID.item(listID: Self.list, name: "  eggs\n") == eggs)
+    let eggs = RecordID.item(name: "Eggs")
+    #expect(RecordID.item(name: "  eggs\n") == eggs)
     let server = sync(
-      Self.base
-        + Self.firstAdd(
-          name: "Eggs",
-          section: Self.section,
-          member: memberA,
-          clock: clock(20, 0, memberA)
-        ),
-      Self.base
-        + Self.firstAdd(
-          name: "  eggs\n",
-          section: Self.otherSection,
-          member: memberB,
-          clock: clock(10, 0, memberB)
-        ),
+      Self.base + Self.firstAdd(name: "Eggs", member: memberA, clock: clock(20, 0, memberA)),
+      Self.base + Self.firstAdd(name: "  eggs\n", member: memberB, clock: clock(10, 0, memberB)),
       firstPushesFirst: firstPushesFirst
     )
     var before = Replica()
@@ -96,11 +76,10 @@ struct MergeOutcomeTests {
     #expect(entry?.value(.deleted) == .bool(false))
     // Between two first-seen guesses the higher member ID wins, though its add was earlier.
     #expect(server[.item, eggs]?.value(.name) == .string("  eggs\n"))
-    #expect(server[.item, eggs]?.value(.sectionID) == .id(Self.otherSection))
   }
 
-  // A name or section written with a real clock, as by an edit, beats a first-seen guess, which
-  // leaves the note, stores, and photo untouched.
+  // A name written with a real clock, as by an edit, beats a first-seen guess, which leaves the
+  // note, stores, and photo untouched.
   @Test(arguments: [true, false])
   func aFirstSeenGuessLosesToAnEdit(firstPushesFirst: Bool) {
     let server = sync(
@@ -110,15 +89,14 @@ struct MergeOutcomeTests {
             .item,
             Self.milk,
             clock(5, 0, memberA),
-            [.name: .string("MILK"), .sectionID: .id(Self.section), .stores: .idSet([Self.store])]
+            [.name: .string("MILK"), .stores: .idSet([Self.store])]
           )
         ],
-      Self.firstAdd(name: "milk", section: Self.otherSection, member: memberC, clock: clock(30)),
+      Self.firstAdd(name: "milk", member: memberC, clock: clock(30)),
       firstPushesFirst: firstPushesFirst
     )
     let item = server[.item, Self.milk]
     #expect(item?.value(.name) == .string("MILK"))
-    #expect(item?.value(.sectionID) == .id(Self.section))
     #expect(item?.value(.note) == .string("2%"))
     #expect(item?.value(.stores) == .ids([Self.store]))
     #expect(server[.entry, Self.milk]?.value(.addedBy) == .id(memberC))
@@ -134,7 +112,7 @@ struct MergeOutcomeTests {
             .item,
             Self.milk,
             clock(30, 0, memberB),
-            [.note: .string("Oat"), .sectionID: .id(Self.otherSection)]
+            [.note: .string("Oat"), .stores: .idSet([Self.store])]
           )
         ],
       firstPushesFirst: firstPushesFirst
@@ -142,7 +120,7 @@ struct MergeOutcomeTests {
     let item = server[.item, Self.milk]
     #expect(item?.value(.deleted) == .bool(true))
     #expect(item?.value(.note) == .string("Oat"))
-    #expect(item?.value(.sectionID) == .id(Self.otherSection))
+    #expect(item?.value(.stores) == .ids([Self.store]))
     #expect(server[.entry, Self.milk]?.value(.deleted) == .bool(true))
   }
 
@@ -162,20 +140,19 @@ struct MergeOutcomeTests {
   }
 
   // A phone that adds a name it holds as forgotten starts fresh, with a real clock, over edits made
-  // before.
+  // before, but keeps the names it was renamed from, so its purchases still count.
   @Test(arguments: [true, false])
   func addingAForgottenItemStartsFresh(firstPushesFirst: Bool) {
+    let former = RecordID.item(name: "Whole milk")
     let fresh = record(
       .item,
       Self.milk,
       clock(30, 0, memberA),
-      [
-        .name: .string("Milk"), .sectionID: .id(Self.section), .stores: .ids([]),
-        .note: .string(""), .photo: .null, .deleted: .bool(false),
-      ]
+      [.name: .string("Milk"), .stores: .ids([]), .note: .string(""), .photo: .null]
     )
     let server = sync(
-      Self.base + Self.forget(Self.milk, clock: clock(20, 0, memberA)) + [fresh]
+      Self.base + [record(.item, Self.milk, clock(2, 0, memberA), [.formerIDs: .ids([former])])]
+        + Self.forget(Self.milk, clock: clock(20, 0, memberA)) + [fresh]
         + Self.add(Self.milk, member: memberA, clock: clock(30, 0, memberA)),
       Self.base + [record(.item, Self.milk, clock(10, 0, memberB), [.note: .string("Skim")])],
       firstPushesFirst: firstPushesFirst
@@ -183,18 +160,18 @@ struct MergeOutcomeTests {
     let item = server[.item, Self.milk]
     #expect(item?.value(.deleted) == .bool(false))
     #expect(item?.value(.note) == .string(""))
-    #expect(item?.value(.sectionID) == .id(Self.section))
+    #expect(item?.value(.formerIDs) == .ids([former]))
   }
 
+  // Clear cart records a purchase from the entry's cartedBy and cartedAt. The purchase stays,
+  // whatever happens to the entry.
   @Test(arguments: [true, false])
   func anUncheckAfterClearCartClearedTheEntry(firstPushesFirst: Bool) {
-    let checked = record(.entry, Self.milk, clock(5, 0, memberA), [.checked: .bool(true)])
+    let carted = Self.cart(Self.milk, member: memberB, clock: clock(5, 0, memberB))
     let server = sync(
-      Self.base + [
-        checked, record(.entry, Self.milk, clock(20, 0, memberA), [.deleted: .bool(true)]),
-      ],
-      Self.base + [
-        checked, record(.entry, Self.milk, clock(30, 0, memberB), [.checked: .bool(false)]),
+      Self.base + carted + Self.clear(Self.milk, carted: carted, clock: clock(20, 0, memberA)),
+      Self.base + carted + [
+        record(.entry, Self.milk, clock(30, 0, memberB), [.checked: .bool(false)])
       ],
       firstPushesFirst: firstPushesFirst
     )
@@ -202,126 +179,71 @@ struct MergeOutcomeTests {
     #expect(entry?.value(.deleted) == .bool(true))
     #expect(entry?.value(.checked) == .bool(false))
     #expect(server[.item, Self.milk]?.value(.deleted) == .bool(false))
+    let purchase = RecordID.purchase(itemID: Self.milk, boughtBy: memberB, at: 5)
+    #expect(server[.purchase, purchase]?.value(.boughtBy) == .id(memberB))
   }
 
-  // Readers count a section, store order, item, or entry of a deleted list as deleted.
+  // Both phones clear the same carted entry, so both derive the same purchase.
   @Test(arguments: [true, false])
-  func aListDeletedWhileAnotherPhoneEditsInIt(firstPushesFirst: Bool) {
-    let eggs = RecordID.item(listID: Self.list, name: "Eggs")
+  func bothPhonesClearTheSameCartEntryOffline(firstPushesFirst: Bool) {
+    let carted = Self.cart(Self.milk, member: memberA, clock: clock(5, 0, memberA))
     let server = sync(
-      Self.base + [record(.list, Self.list, clock(20, 0, memberA), [.deleted: .bool(true)])],
-      Self.base
-        + [
-          record(
-            .list,
-            Self.list,
-            clock(30, 0, memberB),
-            [.sectionOrder: .ids([Self.otherSection])]
-          ),
-          record(.section, Self.section, clock(30, 0, memberB), [.name: .string("Cold")]),
-          record(.item, Self.milk, clock(30, 0, memberB), [.note: .string("Skim")]),
-        ]
-        + Self.firstAdd(name: "Eggs", section: nil, member: memberB, clock: clock(30, 0, memberB)),
+      Self.base + carted + Self.clear(Self.milk, carted: carted, clock: clock(20, 0, memberA)),
+      Self.base + carted + Self.clear(Self.milk, carted: carted, clock: clock(30, 0, memberB)),
       firstPushesFirst: firstPushesFirst
     )
-    #expect(server[.list, Self.list]?.value(.deleted) == .bool(true))
-    for (type, id) in [
-      (RecordType.section, Self.section), (.item, Self.milk), (.item, eggs), (.entry, eggs),
-    ] {
-      #expect(server[type, id]?.value(.listID) == .id(Self.list))
-    }
+    let purchases = server.records.values.filter { $0.type == .purchase }
+    #expect(purchases.count == 1)
+    #expect(purchases.first?.value(.itemID) == .id(Self.milk))
+    #expect(purchases.first?.value(.boughtAt) == .integer(5))
   }
 
-  // Readers show an item whose section is deleted in Unsorted.
+  // Readers leave a deleted store out of an item's stores.
   @Test(arguments: [true, false])
-  func aSectionDeletedWhileAnotherPhoneMovesAnItemIntoIt(firstPushesFirst: Bool) {
-    let server = sync(
-      Self.base + [record(.section, Self.section, clock(20, 0, memberA), [.deleted: .bool(true)])],
-      Self.base + [
-        record(.item, Self.milk, clock(30, 0, memberB), [.sectionID: .id(Self.section)])
-      ],
-      firstPushesFirst: firstPushesFirst
-    )
-    #expect(server[.section, Self.section]?.value(.deleted) == .bool(true))
-    #expect(server[.item, Self.milk]?.value(.sectionID) == .id(Self.section))
-  }
-
-  // Readers leave a deleted store out of an item's stores and count its store order as deleted.
-  @Test(arguments: [true, false])
-  func aStoreDeletedWhileAnotherPhoneMarksAnItemWithItOrOrdersIt(firstPushesFirst: Bool) {
-    let order = RecordID.storeOrder(listID: Self.list, storeID: Self.store)
+  func aStoreDeletedWhileAnotherPhoneMarksAnItemWithIt(firstPushesFirst: Bool) {
     let server = sync(
       Self.base + [record(.store, Self.store, clock(20, 0, memberA), [.deleted: .bool(true)])],
-      Self.base
-        + [
-          record(.item, Self.milk, clock(30, 0, memberB), [.stores: .idSet([Self.store])]),
-          record(
-            .storeOrder,
-            order,
-            .zero(member: memberB),
-            [.listID: .id(Self.list), .storeID: .id(Self.store)]
-          ),
-          record(
-            .storeOrder,
-            order,
-            clock(30, 0, memberB),
-            [.sectionOrder: .ids([Self.otherSection, Self.section])]
-          ),
-        ],
+      Self.base + [
+        record(.item, Self.milk, clock(30, 0, memberB), [.stores: .idSet([Self.store])])
+      ],
       firstPushesFirst: firstPushesFirst
     )
     #expect(server[.store, Self.store]?.value(.deleted) == .bool(true))
     #expect(server[.item, Self.milk]?.value(.stores) == .ids([Self.store]))
-    #expect(server[.storeOrder, order]?.value(.storeID) == .id(Self.store))
   }
 
-  // Creating a section appends it to the list's order in the same action; a later reorder
-  // replaces the whole order, so readers show the new section after it.
+  // Each address change writes the address and its coordinates with one clock, so they win
+  // together.
   @Test(arguments: [true, false])
-  func twoReordersOfOneOrder(firstPushesFirst: Bool) {
-    let added = uuid("20000000-0000-4000-8000-000000000003")
+  func aStoresAddressChangedOnTwoPhones(firstPushesFirst: Bool) {
     let server = sync(
       Self.base
         + [
-          record(.section, added, .zero(member: memberA), [.listID: .id(Self.list)]),
-          record(.section, added, clock(20, 0, memberA), [.name: .string("Bakery")]),
           record(
-            .list,
-            Self.list,
-            clock(20, 0, memberA),
-            [.sectionOrder: .ids([Self.section, Self.otherSection, added])]
-          ),
+            .store,
+            Self.store,
+            clock(30, 0, memberA),
+            [.address: .string("1 Main St"), .latitude: .number(37.5), .longitude: .number(-122)]
+          )
         ],
       Self.base
         + [
           record(
-            .list,
-            Self.list,
-            clock(30, 0, memberB),
-            [.sectionOrder: .ids([Self.otherSection, Self.section])]
+            .store,
+            Self.store,
+            clock(20, 0, memberB),
+            [.address: .string("Elm Ave"), .latitude: .null, .longitude: .null]
           )
         ],
       firstPushesFirst: firstPushesFirst
     )
-    #expect(
-      server[.list, Self.list]?.value(.sectionOrder) == .ids([Self.otherSection, Self.section])
-    )
-    #expect(server[.section, added]?.value(.name) == .string("Bakery"))
+    let store = server[.store, Self.store]
+    #expect(store?.value(.address) == .string("1 Main St"))
+    #expect(store?.value(.latitude) == .number(37.5))
+    #expect(store?.value(.longitude) == .number(-122))
   }
 
-  @Test(arguments: [true, false])
-  func aListRenamedWhileAnotherPhoneDeletesIt(firstPushesFirst: Bool) {
-    let server = sync(
-      Self.base + [record(.list, Self.list, clock(30, 0, memberA), [.name: .string("Weekly")])],
-      Self.base + [record(.list, Self.list, clock(20, 0, memberB), [.deleted: .bool(true)])],
-      firstPushesFirst: firstPushesFirst
-    )
-    let list = server[.list, Self.list]
-    #expect(list?.value(.deleted) == .bool(true))
-    #expect(list?.value(.name) == .string("Weekly"))
-  }
-
-  // Lists, sections, and stores have random IDs, so only items have name identity.
+  // Stores have random IDs, so only items have name identity.
   @Test(arguments: [true, false])
   func theSameStoreNameCreatedOnTwoPhones(firstPushesFirst: Bool) {
     var random = SplitMix64(seed: 7)
@@ -336,52 +258,47 @@ struct MergeOutcomeTests {
     #expect(server[.store, second]?.value(.name) == .string("Safeway"))
   }
 
-  // A rename that changes the normalized name moves the item to the new name's ID and deletes the
-  // old item and entry. An edit another phone makes to the old item meanwhile stays there.
+  // A rename that changes the normalized name moves the item to the new name's ID, which keeps the
+  // old ID among its former IDs so the old item's purchases stay its own, and deletes the old item
+  // and entry. An edit another phone makes to the old item meanwhile stays there.
   @Test(arguments: [true, false])
   func aRenameThatMovesTheItem(firstPushesFirst: Bool) {
-    let oatMilk = RecordID.item(listID: Self.list, name: "Oat milk")
+    let oatMilk = RecordID.item(name: "Oat milk")
     let move = clock(20, 0, memberA)
+    let carted = Self.cart(Self.milk, member: memberA, clock: clock(2, 0, memberA))
+    let bought = Self.clear(Self.milk, carted: carted, clock: clock(3, 0, memberA))
     let server = sync(
-      Self.base
+      Self.base + carted + bought
         + [
-          record(.item, oatMilk, .zero(member: memberA), [.listID: .id(Self.list)]),
           record(
             .item,
             oatMilk,
             move,
             [
               .name: .string("Oat milk"), .deleted: .bool(false), .note: .string("2%"),
-              .sectionID: .null, .stores: .ids([]), .photo: .null,
+              .stores: .ids([]), .photo: .null, .formerIDs: .ids([Self.milk]),
             ]
           ),
           record(.item, Self.milk, move, [.deleted: .bool(true)]),
-          record(.entry, Self.milk, move, [.deleted: .bool(true)]),
-        ] + Self.add(oatMilk, member: memberA, clock: move),
+        ],
       Self.base + [record(.item, Self.milk, clock(25, 0, memberB), [.note: .string("Skim")])],
       firstPushesFirst: firstPushesFirst
     )
-    #expect(server[.item, oatMilk]?.value(.note) == .string("2%"))
-    #expect(server[.entry, oatMilk]?.value(.deleted) == .bool(false))
+    let moved = server[.item, oatMilk]
+    #expect(moved?.value(.note) == .string("2%"))
+    #expect(moved?.value(.formerIDs) == .ids([Self.milk]))
     let old = server[.item, Self.milk]
     #expect(old?.value(.deleted) == .bool(true))
     #expect(old?.value(.note) == .string("Skim"))
+    let purchase = RecordID.purchase(itemID: Self.milk, boughtBy: memberA, at: 2)
+    #expect(server[.purchase, purchase]?.value(.itemID) == .id(Self.milk))
   }
 
-  // An add of a name the phone has no record of: the item's name and suggested section as guesses
-  // with the zero clock, and the add itself.
-  private static func firstAdd(
-    name: String,
-    section: UUID?,
-    member: UUID,
-    clock: SyncClock
-  ) -> [SyncRecord] {
-    let id = RecordID.item(listID: list, name: name)
-    var guesses: [FieldName: FieldValue] = [.listID: .id(list), .name: .string(name)]
-    if let section {
-      guesses[.sectionID] = .id(section)
-    }
-    return [record(.item, id, .zero(member: member), guesses)]
+  // An add of a name the phone has no record of: the item's name as a guess with the zero clock,
+  // and the add itself.
+  private static func firstAdd(name: String, member: UUID, clock: SyncClock) -> [SyncRecord] {
+    let id = RecordID.item(name: name)
+    return [record(.item, id, .zero(member: member), [.name: .string(name)])]
       + add(id, member: member, clock: clock)
   }
 
@@ -389,7 +306,6 @@ struct MergeOutcomeTests {
   private static func add(_ item: UUID, member: UUID, clock: SyncClock) -> [SyncRecord] {
     [
       record(.item, item, clock, [.deleted: .bool(false)]),
-      record(.entry, item, .zero(member: member), [.listID: .id(list)]),
       record(
         .entry,
         item,
@@ -406,6 +322,41 @@ struct MergeOutcomeTests {
     [
       record(.item, item, clock, [.deleted: .bool(true)]),
       record(.entry, item, clock, [.deleted: .bool(true)]),
+    ]
+  }
+
+  // A move into the cart, which credits the member and the time.
+  private static func cart(_ item: UUID, member: UUID, clock: SyncClock) -> [SyncRecord] {
+    [
+      record(
+        .entry,
+        item,
+        clock,
+        [.checked: .bool(true), .cartedBy: .id(member), .cartedAt: .integer(clock.time)]
+      )
+    ]
+  }
+
+  // Clear cart's writes for one entry: the entry's deletion and its purchase, whose immutable
+  // fields take the zero clock.
+  private static func clear(
+    _ item: UUID,
+    carted: [SyncRecord],
+    clock: SyncClock
+  ) -> [SyncRecord] {
+    var entry = SyncRecord(type: .entry, id: item)
+    for write in carted { entry.merge(write.fields) }
+    guard case .id(let member) = entry.value(.cartedBy),
+      case .integer(let time) = entry.value(.cartedAt)
+    else { return [] }
+    return [
+      record(.entry, item, clock, [.deleted: .bool(true)]),
+      record(
+        .purchase,
+        RecordID.purchase(itemID: item, boughtBy: member, at: time),
+        .zero(member: clock.member),
+        [.itemID: .id(item), .boughtBy: .id(member), .boughtAt: .integer(time)]
+      ),
     ]
   }
 }

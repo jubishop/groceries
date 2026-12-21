@@ -1,12 +1,12 @@
 import GroceriesKit
 import SwiftUI
 
-// The items a list remembers, to edit or forget.
+// Every item the household remembers, with when it was last bought and by whom, to open or forget.
 struct RememberedItemsView: View {
   @State private var model: RememberedItemsModel
 
-  init(household: Household, listID: UUID) {
-    _model = State(initialValue: RememberedItemsModel(household: household, listID: listID))
+  init(household: Household) {
+    _model = State(initialValue: RememberedItemsModel(household: household))
   }
 
   var body: some View {
@@ -20,20 +20,13 @@ struct RememberedItemsView: View {
     switch model.state {
     case .loading:
       Color.clear
-    case .deleted:
-      ContentUnavailableView("List Deleted", systemImage: "trash")
     case .shown(let items):
       List {
         ForEach(items) { item in
-          NavigationLink(value: Destination.item(item.id)) {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(item.name)
-              if !item.note.isEmpty {
-                Text(item.note)
-                  .font(.subheadline)
-                  .foregroundStyle(.muted)
-              }
-            }
+          // An unchanged list doesn't render again, so the row reads the day each minute, as when
+          // the app returns after midnight.
+          TimelineView(.everyMinute) { _ in
+            row(item, lastBought: model.lastBought(item))
           }
           .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("Forget", systemImage: "trash", role: .destructive) { model.forget(item) }
@@ -45,34 +38,60 @@ struct RememberedItemsView: View {
           ContentUnavailableView(
             "No Remembered Items",
             systemImage: "clock.arrow.circlepath",
-            description: Text("Items added to this list appear here.")
+            description: Text("Items added to the list appear here.")
           )
         }
       }
     }
   }
+
+  private func row(_ item: RememberedItem, lastBought: String?) -> some View {
+    NavigationLink(value: Destination.item(item.id)) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(item.name)
+        if !item.note.isEmpty {
+          Text(item.note)
+            .font(.subheadline)
+            .foregroundStyle(.muted)
+        }
+        if let lastBought {
+          Text(lastBought)
+            .font(.footnote)
+            .foregroundStyle(.muted)
+        }
+      }
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel(item.name)
+    .accessibilityValue(
+      [item.note, lastBought ?? ""].filter { !$0.isEmpty }.joined(separator: ". ")
+    )
+  }
 }
 
-// A remembered item's name and note, and forgetting it.
-struct ItemEditorView: View {
-  @State private var model: ItemEditorModel
+// A remembered item's details: its name and note, its purchase history, and forgetting it.
+struct ItemDetailsView: View {
+  @State private var model: ItemDetailsModel
   @State private var forgetting: String?
   @Environment(\.dismiss) private var dismiss
 
   init(household: Household, itemID: UUID) {
-    _model = State(initialValue: ItemEditorModel(household: household, itemID: itemID))
+    _model = State(initialValue: ItemDetailsModel(household: household, itemID: itemID))
   }
 
   var body: some View {
     content
-      .navigationTitle("Edit Item")
+      .navigationTitle("Item Details")
       .keyboardSafeAlert(item: $model.pendingMerge) { other in
         "Merge with \u{201C}\(other)\u{201D}?"
       } actions: { _ in
         Button("Merge") { model.save(merging: true) }
         Button("Cancel", role: .cancel) {}
       } message: { other in
-        Text("The list already remembers \(other). Merging replaces its note and details.")
+        Text(
+          "\(other) is already remembered. Merging replaces its note and details and joins their "
+            + "purchase histories."
+        )
       }
       .keyboardSafeAlert(item: $forgetting) { name in
         "Forget \u{201C}\(name)\u{201D}?"
@@ -80,12 +99,16 @@ struct ItemEditorView: View {
         Button("Forget", role: .destructive) { model.forget() }
         Button("Cancel", role: .cancel) {}
       } message: { _ in
-        Text("The list forgets its note and details, and takes it off the list.")
+        Text(
+          "Groceries forgets its note and details and takes it off the list. Its purchases return "
+            + "if it's added again."
+        )
       }
       .failureAlert($model.failure)
       .onChange(of: model.state) { _, state in
         if state == .done { dismiss() }
       }
+      .onAppear { model.start() }
   }
 
   @ViewBuilder private var content: some View {
@@ -96,6 +119,28 @@ struct ItemEditorView: View {
           TextField("Name", text: $model.name)
             .submitLabel(.done)
           TextField("Note", text: $model.note, axis: .vertical)
+        }
+        if let history = model.history {
+          Section {
+            if let timesBought = model.timesBought {
+              Text(timesBought)
+            }
+            if let gap = history.typicalGap {
+              Text(gap.text)
+            }
+            ForEach(history.purchases) { purchase in
+              // An unchanged history doesn't render again, so the row reads the day each minute.
+              TimelineView(.everyMinute) { _ in
+                HStack {
+                  Text(model.day(of: purchase).text)
+                  Spacer()
+                  Text(purchase.boughtBy ?? "Someone")
+                    .foregroundStyle(.muted)
+                }
+                .accessibilityElement(children: .combine)
+              }
+            }
+          }
         }
         Section {
           Button(role: .destructive) {

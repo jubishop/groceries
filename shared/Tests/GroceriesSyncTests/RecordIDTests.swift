@@ -3,50 +3,34 @@ import GroceriesSync
 import Testing
 
 struct RecordIDTests {
-  private let list = uuid("10000000-0000-4000-8000-000000000001")
+  private let milk = uuid("BEDB500B-0392-8E58-B9AC-EA362432EA46")
 
-  // Expected IDs are from an independent SHA-256 of each key: "item:<list ID>:<normalized name>"
-  // and "storeOrder:<list ID>:<store ID>".
-  @Test func derivesAnItemIDFromItsListAndNormalizedName() {
-    let milk = uuid("40808DA4-A3A0-8261-9481-2A6FDD954DBD")
-    #expect(RecordID.item(listID: list, name: "milk") == milk)
-    #expect(RecordID.item(listID: list, name: " Milk\n") == milk)
-    #expect(RecordID.item(listID: list, name: "MILK") == milk)
-    #expect(
-      RecordID.item(listID: list, name: "  Cafe\u{301}")
-        == uuid("BED4985E-0260-812C-8CB6-0B5BDA148BA3")
-    )
+  // Expected IDs are from an independent SHA-256 of each key: "item:<normalized name>" and
+  // "purchase:<item ID>:<member ID>:<time>".
+  @Test func derivesAnItemIDFromItsNormalizedNameAlone() {
+    #expect(RecordID.item(name: "milk") == milk)
+    #expect(RecordID.item(name: " Milk\n") == milk)
+    #expect(RecordID.item(name: "MILK") == milk)
+    #expect(RecordID.item(name: "  Cafe\u{301}") == uuid("0DAB5AFB-7F3D-80D5-A991-9AB8AC41B75B"))
   }
 
-  @Test func derivesDifferentIDsForOtherNamesAndLists() {
-    let milk = RecordID.item(listID: list, name: "Milk")
-    #expect(RecordID.item(listID: list, name: "Oat milk") != milk)
-    #expect(
-      RecordID.item(listID: uuid("10000000-0000-4000-8000-000000000002"), name: "Milk") != milk
-    )
+  @Test func derivesDifferentIDsForOtherNames() {
+    #expect(RecordID.item(name: "Oat milk") != milk)
+    #expect(RecordID.item(name: "Milks") != milk)
   }
 
-  @Test func derivesAStoreOrderIDFromItsListAndStore() {
-    let store = uuid("30000000-0000-4000-8000-000000000001")
-    #expect(
-      RecordID.storeOrder(listID: list, storeID: store)
-        == uuid("4E0FC6A3-F910-8A84-B544-30484DA4DE8D")
-    )
-    #expect(
-      RecordID.storeOrder(listID: store, storeID: list)
-        != RecordID.storeOrder(listID: list, storeID: store)
-    )
+  @Test func derivesAPurchaseIDFromItsItemMemberAndTime() {
+    let purchase = RecordID.purchase(itemID: milk, boughtBy: memberA, at: 1_765_931_234_567)
+    #expect(purchase == uuid("DD2B859D-F454-84A5-A3AD-951182D3A70A"))
+    #expect(RecordID.purchase(itemID: milk, boughtBy: memberB, at: 1_765_931_234_567) != purchase)
+    #expect(RecordID.purchase(itemID: milk, boughtBy: memberA, at: 1_765_931_234_568) != purchase)
   }
 
   @Test func setsTheVersion8AndVariantBits() {
     for name in ["Milk", "Eggs", "Bread", "Oat milk", "Coffee"] {
-      let id = RecordID.item(listID: list, name: name).uuid
+      let id = RecordID.item(name: name).uuid
       #expect(id.6 >> 4 == 8)
       #expect(id.8 >> 6 == 0b10)
     }
-  }
-
-  @Test func fixesTheHouseholdID() {
-    #expect(RecordID.household.uuidString == "00000000-0000-0000-0000-000000000000")
   }
 }

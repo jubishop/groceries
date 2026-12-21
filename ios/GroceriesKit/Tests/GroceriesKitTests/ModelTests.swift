@@ -38,9 +38,8 @@ struct ModelTests {
 
   @Test func listShowsItsContentsAtOnce() throws {
     try withHousehold { household, _ in
-      let listID = try household.createList(named: "Weekly")
-      try household.add("Milk", to: listID)
-      let model = ListModel(household: household, listID: listID)
+      try household.add("Milk")
+      let model = ListModel(household: household)
       #expect(model.state == .loading)
       model.start()
       guard case .shown(let contents) = model.state else {
@@ -53,8 +52,7 @@ struct ModelTests {
 
   @Test func addingSaysWhenAnItemIsAlreadyOnTheList() throws {
     try withHousehold { household, _ in
-      let listID = try household.createList(named: "Weekly")
-      let model = ListModel(household: household, listID: listID)
+      let model = ListModel(household: household)
       model.draft = "Milk"
       model.add()
       #expect(model.draft == "")
@@ -67,29 +65,33 @@ struct ModelTests {
     }
   }
 
-  @Test func suggestsRememberedItemsThatStartWithThenContainTheDraft() throws {
-    try withHousehold { household, _ in
-      let listID = try household.createList(named: "Weekly")
-      for name in ["Oat Milk", "Milk", "Mint", "Eggs", "Milkshake"] {
-        try household.add(name, to: listID)
+  // Suggestions match anywhere in the name, leave out what is already on the list, and rank the
+  // most often bought first, then by name.
+  @Test func suggestsRememberedItemsByHowOftenTheyWereBought() throws {
+    try withHousehold { household, time in
+      for (name, purchases) in [("Oat Milk", 1), ("Milk", 3), ("Mint", 0), ("Milkshake", 1)] {
+        for _ in 0..<purchases {
+          try household.add(name)
+          try household.setInCart(RecordID.item(name: name), true)
+          try household.clearCart([RecordID.item(name: name)])
+          time.advance(by: 60)
+        }
       }
-      let milkshake = RecordID.item(listID: listID, name: "Milkshake")
-      let mint = RecordID.item(listID: listID, name: "Mint")
-      for id in [milkshake, mint] { try household.setInCart(id, true) }
-      try household.clearCart([mint])
-      let model = ListModel(household: household, listID: listID)
+      try household.add("Mint")
+      try household.forgetItem(RecordID.item(name: "Mint"))
+      try household.add("Eggs")
+      try household.add("Almond Milk")
+      let model = ListModel(household: household)
       model.start()
       model.draft = " MIL"
-      // Milk and Oat Milk are on the list already.
-      #expect(model.suggestions.map(\.name) == ["Milkshake"])
-      try household.forgetItem(RecordID.item(listID: listID, name: "Oat Milk"))
-      try household.setInCart(RecordID.item(listID: listID, name: "Milk"), true)
-      try household.add("Almond Milk", to: listID)
-      try household.setInCart(RecordID.item(listID: listID, name: "Almond Milk"), true)
-      let later = ListModel(household: household, listID: listID)
+      #expect(model.suggestions.map(\.name) == ["Milk", "Milkshake", "Oat Milk"])
+      try household.setInCart(RecordID.item(name: "Almond Milk"), true)
+      try household.add("Mint")
+      try household.add("Milk")
+      let later = ListModel(household: household)
       later.start()
       later.draft = "mi"
-      #expect(later.suggestions.map(\.name) == ["Milk", "Milkshake", "Mint", "Almond Milk"])
+      #expect(later.suggestions.map(\.name) == ["Milkshake", "Oat Milk", "Almond Milk"])
       later.draft = ""
       #expect(later.suggestions.isEmpty)
     }
@@ -97,17 +99,14 @@ struct ModelTests {
 
   @Test func suggestsAtMostFive() throws {
     try withHousehold { household, _ in
-      let listID = try household.createList(named: "Weekly")
-      var ids: [UUID] = []
       for number in 1...7 {
-        guard case .added(let id) = try household.add("Item \(number)", to: listID) else {
+        guard case .added(let id) = try household.add("Item \(number)") else {
           Issue.record("Item \(number) wasn't added")
           return
         }
-        ids.append(id)
+        try household.setInCart(id, true)
       }
-      for id in ids { try household.setInCart(id, true) }
-      let model = ListModel(household: household, listID: listID)
+      let model = ListModel(household: household)
       model.start()
       model.draft = "item"
       #expect(model.suggestions.count == ListModel.suggestionLimit)
@@ -119,10 +118,9 @@ struct ModelTests {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: time.source)
       try household.setName("Alex")
-      let listID = try household.createList(named: "Weekly")
-      try household.add("Milk", to: listID)
-      try household.add("Eggs", to: listID)
-      let model = ListModel(household: household, listID: listID)
+      try household.add("Milk")
+      try household.add("Eggs")
+      let model = ListModel(household: household)
       model.start()
       guard case .shown(let contents) = model.state,
         let milk = contents.onList.first(where: { $0.name == "Milk" })
@@ -137,52 +135,166 @@ struct ModelTests {
         return !contents.inCart.isEmpty
       }
       model.clearCart()
-      let cleared = try #require(try household.contents(of: listID))
+      let cleared = try household.contents()
       #expect(cleared.inCart.isEmpty)
       #expect(cleared.onList.map(\.name) == ["Eggs"])
+      #expect(try household.history(of: milk.id)?.purchases.count == 1)
     }
   }
 
-  @Test func editorWaitsToMergeIntoAnotherRememberedItem() throws {
+  // The details button opens a form for the draft, which adds the item with its note and closes.
+  @Test func detailsAddAnItemWithItsNote() throws {
     try withHousehold { household, _ in
-      let listID = try household.createList(named: "Weekly")
-      try household.add("Milk", to: listID)
-      try household.add("Eggs", to: listID)
-      let editor = ItemEditorModel(
-        household: household,
-        itemID: RecordID.item(listID: listID, name: "Milk")
-      )
-      #expect(editor.name == "Milk")
-      editor.name = "Eggs"
-      editor.save()
-      #expect(editor.pendingMerge == "Eggs")
-      #expect(editor.state == .editing)
-      editor.save(merging: true)
-      #expect(editor.state == .done)
-      #expect(try household.contents(of: listID)?.remembered.map(\.name) == ["Eggs"])
+      let model = ListModel(household: household)
+      model.draft = " Milk"
+      model.openDetails()
+      let details = try #require(model.details)
+      #expect(details.name == " Milk")
+      #expect(details.note == "")
+      details.name = ""
+      #expect(!details.canAdd)
+      details.name = "Milk"
+      details.note = "2%"
+      #expect(details.canAdd)
+      details.add()
+      #expect(model.details == nil)
+      #expect(model.draft == "")
+      #expect(try household.contents().onList.map(\.note) == ["2%"])
+
+      model.draft = "MILK"
+      model.openDetails()
+      let again = try #require(model.details)
+      #expect(again.note == "2%")
+      again.add()
+      #expect(model.notice == .alreadyOnList("Milk"))
     }
   }
 
-  @Test func editorOfAForgottenItemIsMissing() throws {
+  // A remembered item keeps its note unless the details form changes it, even when the form's name
+  // changes to another remembered item.
+  @Test func detailsChangeANoteOnlyWhenEdited() throws {
     try withHousehold { household, _ in
-      let listID = try household.createList(named: "Weekly")
-      try household.add("Milk", to: listID)
-      let id = RecordID.item(listID: listID, name: "Milk")
+      try household.add("Milk", note: "2%")
+      try household.add("Eggs", note: "Dozen")
+      let model = ListModel(household: household)
+      model.draft = "Milk"
+      model.openDetails()
+      let details = try #require(model.details)
+      details.name = "Eggs"
+      #expect(details.note == "Dozen")
+      details.add()
+      // Both were added at once, so they show by name.
+      #expect(try household.contents().onList.map(\.note) == ["Dozen", "2%"])
+      model.draft = "Eggs"
+      model.openDetails()
+      let edit = try #require(model.details)
+      edit.note = ""
+      edit.add()
+      #expect(try household.contents().onList.map(\.note) == ["", "2%"])
+    }
+  }
+
+  // While the note is unedited, it follows the form's name, so the form adds the note it shows.
+  @Test func detailsShowTheNoteTheyAdd() throws {
+    try withHousehold { household, _ in
+      try household.add("Milk", note: "2%")
+      let model = ListModel(household: household)
+      model.draft = "Milk"
+      model.openDetails()
+      let details = try #require(model.details)
+      #expect(details.note == "2%")
+      details.name = "Oat Milk"
+      #expect(details.note == "")
+      details.name = "Milk"
+      #expect(details.note == "2%")
+      details.note = "Skim"
+      details.name = "Oat Milk"
+      #expect(details.note == "Skim")
+      details.add()
+      let added = try household.contents().onList.first { $0.name == "Oat Milk" }
+      #expect(added?.note == "Skim")
+    }
+  }
+
+  @Test func detailsWaitToMergeIntoAnotherRememberedItem() throws {
+    try withHousehold { household, _ in
+      try household.add("Milk")
+      try household.add("Eggs")
+      let details = ItemDetailsModel(household: household, itemID: RecordID.item(name: "Milk"))
+      #expect(details.name == "Milk")
+      details.name = "Eggs"
+      details.save()
+      #expect(details.pendingMerge == "Eggs")
+      #expect(details.state == .editing)
+      details.save(merging: true)
+      #expect(details.state == .done)
+      #expect(try household.contents().remembered.map(\.name) == ["Eggs"])
+    }
+  }
+
+  @Test func detailsOfAForgottenItemAreMissing() throws {
+    try withHousehold { household, _ in
+      try household.add("Milk")
+      let id = RecordID.item(name: "Milk")
       try household.forgetItem(id)
-      #expect(ItemEditorModel(household: household, itemID: id).state == .missing)
+      #expect(ItemDetailsModel(household: household, itemID: id).state == .missing)
     }
   }
 
-  @Test func deletedListShowsAsDeleted() throws {
-    try withHousehold { household, _ in
-      let listID = try household.createList(named: "Weekly")
-      try household.deleteList(listID)
-      let model = ListModel(household: household, listID: listID)
+  @Test func detailsShowThePurchaseHistory() throws {
+    try withHousehold { household, time in
+      let milk = RecordID.item(name: "Milk")
+      try household.add("Milk")
+      let details = ItemDetailsModel(household: household, itemID: milk)
+      details.start()
+      #expect(details.history == PurchaseHistory(purchases: []))
+      #expect(details.timesBought == "Not bought yet")
+      #expect(details.history?.typicalGap == nil)
+      let first = time.now
+      try household.setInCart(milk, true)
+      try household.clearCart([milk])
+      let once = ItemDetailsModel(household: household, itemID: milk)
+      once.start()
+      #expect(once.timesBought == "Bought once")
+      time.advance(by: 9 * 86_400)
+      try household.add("Milk")
+      try household.setInCart(milk, true)
+      try household.clearCart([milk])
+      let twice = ItemDetailsModel(household: household, itemID: milk)
+      twice.start()
+      #expect(twice.timesBought == "Bought 2 times")
+      #expect(twice.history?.typicalGap?.text == "About every 9 days")
+      let purchases = try #require(twice.history?.purchases)
+      #expect(purchases.map(\.boughtAt) == [time.now, first])
+      #expect(purchases.map(\.boughtBy) == ["Alex", "Alex"])
+      #expect(twice.day(of: purchases[0]) == .today)
+    }
+  }
+
+  @Test func rememberedItemsSayWhenEachWasLastBoughtAndByWhom() throws {
+    try withHousehold { household, time in
+      let milk = RecordID.item(name: "Milk")
+      try household.add("Milk")
+      try household.add("Eggs")
+      try household.setInCart(milk, true)
+      try household.clearCart([milk])
+      let model = RememberedItemsModel(household: household)
       model.start()
-      #expect(model.state == .deleted)
-      let remembered = RememberedItemsModel(household: household, listID: listID)
-      remembered.start()
-      #expect(remembered.state == .deleted)
+      guard case .shown(let items) = model.state else {
+        Issue.record("The items aren't shown: \(model.state)")
+        return
+      }
+      #expect(items.map(\.name) == ["Eggs", "Milk"])
+      #expect(items.map(model.lastBought) == [nil, "Last bought today by Alex"])
+      try household.setName("Sam")
+      time.advance(by: 86_400)
+      let later = RememberedItemsModel(household: household)
+      later.start()
+      guard case .shown(let renamed) = later.state else {
+        Issue.record("The items aren't shown: \(later.state)")
+        return
+      }
+      #expect(later.lastBought(renamed[1]) == "Last bought yesterday by Sam")
     }
   }
 }
@@ -201,7 +313,7 @@ func until(_ condition: @escaping @MainActor () -> Bool) async {
   }
 }
 
-struct AddedDayTests {
+struct RelativeDayTests {
   private let calendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "America/Los_Angeles") ?? .gmt
@@ -214,13 +326,23 @@ struct AddedDayTests {
 
   @Test func readsTodayYesterdayThenADate() throws {
     let now = try date("2026-12-16T00:30:00-08:00")
-    #expect(AddedDay(try date("2026-12-16T00:00:00-08:00"), now: now, calendar: calendar) == .today)
+    let today = RelativeDay(try date("2026-12-16T00:00:00-08:00"), now: now, calendar: calendar)
+    #expect(today == .today)
     #expect(
-      AddedDay(try date("2026-12-15T23:59:00-08:00"), now: now, calendar: calendar) == .yesterday
+      RelativeDay(try date("2026-12-15T23:59:00-08:00"), now: now, calendar: calendar)
+        == .yesterday
     )
     let earlier = try date("2026-12-14T23:59:00-08:00")
-    #expect(AddedDay(earlier, now: now, calendar: calendar) == .thisYear(earlier))
+    #expect(RelativeDay(earlier, now: now, calendar: calendar) == .thisYear(earlier))
     let lastYear = try date("2025-12-31T12:00:00-08:00")
-    #expect(AddedDay(lastYear, now: now, calendar: calendar) == .otherYear(lastYear))
+    #expect(RelativeDay(lastYear, now: now, calendar: calendar) == .otherYear(lastYear))
+  }
+
+  @Test func lowercasesTodayAndYesterdayInASentence() throws {
+    #expect(RelativeDay.today.text == "Today")
+    #expect(RelativeDay.today.inSentence == "today")
+    #expect(RelativeDay.yesterday.inSentence == "yesterday")
+    let earlier = try date("2026-12-14T12:00:00-08:00")
+    #expect(RelativeDay.thisYear(earlier).inSentence == RelativeDay.thisYear(earlier).text)
   }
 }

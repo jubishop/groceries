@@ -4,7 +4,7 @@ status: current
 
 # Sync design
 
-This page defines how every phone's full copy of the household's lists stays
+This page defines how every phone's full copy of the household's list stays
 in step through the server: the records and their fields, the clocks and merge
 rules that settle concurrent edits, the change feed and requests, photos, the
 repository layout, and the harness that tests two phones against the server.
@@ -89,11 +89,12 @@ seen, whatever its clock says.
   has made or merged, in the same database transaction as its records. A new
   clock takes time `max(now, latest.time)`, with counter `latest.counter + 1`
   when that time equals `latest.time` and 0 otherwise. One user action, such as
-  creating a list with its default sections, stamps all its writes with one
-  clock.
+  Clear cart clearing several entries, stamps all its writes with one clock,
+  except those that take the zero clock below.
 - **Merging:** merging any record raises `latest` to the greatest clock in it.
 - **Zero clock:** `"0:0:<member ID>"` ranks below every real clock. It is used
-  only as [Item identity](#item-identity) describes, and for immutable fields.
+  only as [Item identity](#item-identity) describes, and for immutable fields,
+  such as every field of a purchase.
 - **Server:** the server never makes clocks. It reports to Sentry, at most
   once an hour, a clock more than an hour ahead of its own time.
 
@@ -110,38 +111,43 @@ Every record has a type and a UUID, and fields that follow these rules:
   never change value. Phones write them with the zero clock, and the server
   rejects a write that changes one.
 - **Deletion:** `deleted` is an ordinary field. Deleting writes `true`, and
-  the record stays as a tombstone. Lists, sections, and stores are never
-  undeleted. Items, entries, and store orders, whose IDs derive from what they
-  are, come back when a later write sets `deleted` to `false`.
+  the record stays as a tombstone. Stores are never undeleted. Items and
+  entries, whose IDs derive from what they are, come back when a later write
+  sets `deleted` to `false`. Purchases are never deleted.
 
 | Type | ID | Fields |
 | --- | --- | --- |
 | `member` | Random, made at first launch | `name` |
-| `household` | Fixed: `00000000-0000-0000-0000-000000000000` | `listOrder` |
-| `list` | Random | `name`, `sectionOrder`, `deleted` |
-| `section` | Random | `listID` (immutable), `name`, `deleted` |
-| `store` | Random | `name`, `deleted` |
-| `storeOrder` | Derived from list and store | `listID`, `storeID` (both immutable), `sectionOrder`, `deleted` |
-| `item` | Derived from list and name | `listID` (immutable), `name`, `sectionID`, `stores`, `note`, `photo`, `deleted` |
-| `entry` | Its item's ID | `listID` (immutable), `checked`, `addedBy`, `addedAt`, `deleted` |
+| `store` | Random | `name`, `address`, `latitude`, `longitude`, `includesItemsWithoutStores`, `deleted` |
+| `item` | Derived from its name | `name`, `stores`, `note`, `photo`, `formerIDs`, `deleted` |
+| `entry` | Its item's ID | `checked`, `addedBy`, `addedAt`, `cartedBy`, `cartedAt`, `deleted` |
+| `purchase` | Derived from its fields | `itemID`, `boughtBy`, `boughtAt` (all immutable) |
 
 - **Member:** one per app install, as the brief's
   [no sign-in decision](product-brief.md#one-household-no-sign-in--2026-12-16)
   implies, so reinstalling makes a new member with the name entered again.
   Members aren't deleted.
-- **Item:** a remembered item of one list. `sectionID` is a section or `null`
-  for Unsorted, `stores` is a set of store IDs, sent sorted, where an empty
-  set means available anywhere, and `photo` is a
-  [photo address](#photos) or `null`.
-- **Entry:** an item's place on its list. An item has at most one entry, so
+- **Store:** `address` is text, or `""` for none, and `latitude` and
+  `longitude` are degrees or `null`. Each change of address writes all three
+  in one action, so a merge never pairs one address with another's
+  coordinates. A new store writes `includesItemsWithoutStores: true`.
+- **Item:** an item the household remembers. Only `name` is required.
+  `stores` is a set of store IDs, sent sorted, where an empty set means no
+  store, `photo` is a [photo address](#photos) or `null`, and `formerIDs` is
+  the set of item IDs it was [renamed](#item-identity) from, sent sorted.
+- **Entry:** an item's place on the list. An item has at most one entry, so
   the entry shares its ID. `addedBy` is a member ID and `addedAt` is
-  milliseconds since the epoch on the adding phone. Clear cart deletes the
-  entries it clears, and adding the item again brings its entry back.
-- **Orders:** `listOrder` and each `sectionOrder` are arrays of IDs, replaced
-  whole by a reorder, as [Orders](#orders) describes.
+  milliseconds since the epoch on the adding phone. Moving the entry into the
+  cart writes `checked: true` with `cartedBy` and `cartedAt`, the member and
+  time it moved; moving it back writes only `checked: false`. Clear cart
+  deletes the entries it clears, and adding the item again brings its entry
+  back.
+- **Purchase:** one purchase of an item, as [Purchases](#purchases)
+  describes. `itemID` is the item's ID when it was bought, `boughtBy` a member
+  ID, and `boughtAt` milliseconds since the epoch.
 
-Field values are JSON: strings, booleans, integers, `null`, and arrays of
-UUID strings.
+Field values are JSON: strings, booleans, integers, numbers, `null`, and
+arrays of UUID strings.
 
 ### IDs
 
@@ -150,33 +156,35 @@ Phones make every ID:
 - **Random IDs** are version 4 UUIDs.
 - **Derived IDs** are version 8 UUIDs, which RFC 9562 allows to carry a
   hash: the first 16 bytes of the SHA-256 of a UTF-8 key, with the version
-  and variant bits set. An item's key is `item:<list ID>:<normalized name>`
-  and a store order's is `storeOrder:<list ID>:<store ID>`, with UUIDs in
-  uppercase.
+  and variant bits set. An item's key is `item:<normalized name>` and a
+  purchase's is `purchase:<itemID>:<boughtBy>:<boughtAt>`, with UUIDs in
+  uppercase and the time in decimal digits.
 
 Derived IDs give two phones that make the same thing offline the same record.
-A derived item ID doesn't spell out its name, but anyone holding its list ID
-can confirm a guessed name against it, so Sentry reports, which carry no list
-content, leave derived IDs out too.
+A derived item ID doesn't spell out its name, but anyone can confirm a guessed
+name against it, so Sentry reports, which carry no list content, leave
+derived IDs out too.
 The shared package implements SHA-256 itself against published test vectors,
 so it needs no crypto dependency on Linux.
 
 ### Item identity
 
-Item names match within a list regardless of case and surrounding whitespace.
+Item names match across the household regardless of case and surrounding
+whitespace.
 The normalized name trims leading and trailing Unicode whitespace and
 newlines, puts the result in Unicode Normalization Form C, and lowercases it
 with Unicode's default case mapping, independent of locale. The shared
 package owns it, and its tests show the same results on macOS and Linux.
 
-- **Same name on two phones:** two phones that add `Milk` and `milk ` to a
-  list while offline derive the same item ID, so their writes merge into one
+- **Same name on two phones:** two phones that add `Milk` and `milk ` while
+  offline derive the same item ID, so their writes merge into one
   item and one entry by the ordinary merge rule, with no special case.
 - **First-seen guesses:** a phone adding a name it has no record of writes the
-  item's `name` and any suggested `sectionID` with the zero clock, and
-  `deleted: false` with a real clock. If another phone already has the item,
-  a name or section written there with a real clock, as by an edit, wins, and
-  the note, stores, and photo, which a creation leaves absent, are untouched.
+  item's `name` with the zero clock, and `deleted: false` with a real clock.
+  If another phone already has the item, a name written there with a real
+  clock, as by an edit, wins, and the note, stores, and photo, which a
+  creation leaves absent, are untouched. A note given with the add is the
+  person's edit, so it takes a real clock.
   Between two first-seen guesses the higher member ID wins, even when one was
   made long before the other.
 - **Adding:** an add, unless the item is already on the list unchecked,
@@ -185,38 +193,43 @@ package owns it, and its tests show the same results on macOS and Linux.
   brings the item back.
 - **Forgetting and adding again:** forgetting deletes the item and its entry.
   A phone that adds a name it holds as forgotten starts fresh: it writes the
-  item's name, suggested section, empty stores and note, and no photo, with a
-  real clock.
+  item's name, empty stores and note, and no photo, with a real clock. It
+  keeps `formerIDs`, and purchases outlive the item, so its history returns.
 - **Renaming:** a rename that keeps the normalized name only writes `name`.
   One that changes it moves the item: the phone writes the new name's item
-  with that name, `deleted: false`, and the old item's section, stores, note,
-  and photo, and deletes the old item and entry. If the old item is on the
-  list, the phone also writes its entry's fields with `deleted: false` to the
-  new item's entry; otherwise it leaves that entry alone, so renaming an item
-  that isn't on the list doesn't put it there. If the new name is already a
-  live item, the moved fields overwrite its own, so the app confirms that
-  merge first; a forgotten one comes back holding them. An edit another phone
-  makes to the old item during the move stays on the deleted item.
+  with that name, `deleted: false`, the old item's stores, note, and photo,
+  and `formerIDs` holding the old item's ID and former IDs, with the new
+  item's own former IDs when it had any, and deletes the old item and entry.
+  If the old item is on the list, the phone also writes its entry's fields
+  with `deleted: false` to the new item's entry; otherwise it leaves that
+  entry alone, so renaming an item that isn't on the list doesn't put it
+  there. If the new name is already a live item, the moved fields overwrite
+  its own, so the app confirms that merge first; a forgotten one comes back
+  holding them. An edit another phone makes to the old item during the move
+  stays on the deleted item.
 
-The server checks that each item's ID derives from its list and name, so
-every live item in a list has a distinct normalized name.
+The server checks that each item's ID derives from its name, so every live
+item has a distinct normalized name.
 
-### Orders
+### Purchases
 
-An order is an array of IDs that a reorder replaces whole. Creating a list or
-section appends it to the order in the same action. An order may name deleted
-or unknown records, which readers skip and the next reorder drops.
+Clear cart records a purchase of each entry it clears, in the same action
+that deletes the entry: `itemID` is the entry's item, and `boughtBy` and
+`boughtAt` are the entry's `cartedBy` and `cartedAt`, so whoever moved it into
+the cart is credited, at the time they did. Its fields never change, so the
+phone writes them with the zero clock. Its ID derives from all three, so two
+phones that clear the same carted entry offline record one purchase, and the
+server checks that derivation.
 
-- **Lists:** `household.listOrder`, then lists missing from it by name.
-- **A list's sections:** the list's `sectionOrder`, then its other sections by
-  name. Unsorted is always first.
-- **A store view's sections:** the live `storeOrder` for that list and store,
-  then the list's other sections in the default order. Without one, the
-  default order. Resetting deletes the store order.
-- **Stores:** by name.
+An item's purchases are those whose `itemID` is the item's ID or one of its
+`formerIDs`, so a rename carries them and forgetting keeps them. A name
+renamed away and later added again also counts the purchases made under it
+before the rename, as the item it moved to does.
 
-A section added while someone else reorders is missing from the winning
-order, so it shows after it.
+### Order
+
+No record holds an order. Entries show in the order they were added, by
+`addedAt`, then by name, and stores and remembered items show by name.
 
 ### References and deletion
 
@@ -224,16 +237,15 @@ Deleting writes only the deleted record. Instead of the delete rewriting what
 points to it, readers apply these rules, which also cover writes made while
 the delete was in flight:
 
-- A section, store order, item, or entry of a deleted list counts as deleted.
 - An entry whose item is deleted or unknown counts as deleted.
-- A `sectionID` naming a deleted, unknown, or other list's section means
-  Unsorted.
 - An item's effective stores leave out deleted and unknown stores, and an
-  item left with none is available anywhere. A store order for a deleted store
-  counts as deleted.
-- A store view shows the entries whose item is available anywhere or at that
-  store.
-- An `addedBy` naming an unknown member shows as Someone.
+  item left with none has no store.
+- A store view shows the entries whose item has that store among its
+  effective stores, and, when the store's `includesItemsWithoutStores` is
+  true, those whose item has no store.
+- A purchase counts toward every live item whose ID or `formerIDs` names its
+  `itemID`, whether or not the item it was bought as is live.
+- An `addedBy` or `boughtBy` naming an unknown member shows as Someone.
 
 ## Merge rules
 
@@ -252,16 +264,14 @@ apply the same records in any order and converge.
 | --- | --- |
 | Two phones change the same field | The later clock's value |
 | Two phones change different fields of one record | Both changes |
-| Both add the same name to a list offline | One item and one entry, credited to the later add |
-| An item's note or section edited during a forget | The item stays forgotten, holding the edit |
+| Both add the same name offline | One item and one entry, credited to the later add |
+| An item's note or stores edited during a forget | The item stays forgotten, holding the edit |
 | An add later than a forget | The item returns with the fields it kept |
-| An uncheck after Clear cart cleared the entry | The entry stays cleared |
-| A list deleted while another phone edits in it | The list and everything in it stay deleted |
-| A section deleted while another phone moves an item into it | The item shows in Unsorted |
-| A store deleted while another phone marks an item with it or orders it | Ignored; the item is available anywhere if no other store remains |
-| Two reorders of one order | The later order; sections added meanwhile follow it |
-| A list renamed while another phone deletes it | The list stays deleted |
-| The same list, section, or store name created on two phones | Two records; only items have name identity |
+| An uncheck after Clear cart cleared the entry | The entry stays cleared, and its purchase stays |
+| Both clear the same carted entry offline | One purchase |
+| A store deleted while another phone marks an item with it | Ignored; the item has no store if no other store remains |
+| A store's address changed on two phones | The later address, with its coordinates |
+| The same store name created on two phones | Two records; only items have name identity |
 
 ## Change feed
 
@@ -276,7 +286,8 @@ apply the same records in any order and converge.
   appears once, with its current fields.
 - **Tombstones:** deleted records stay forever, so a stale write can't revive
   them and a new phone learns every deletion. A household's records number in
-  the thousands; revisit this if a pull from the start passes 5 MB.
+  the thousands, and purchases add a few thousand a year; revisit this if a
+  pull from the start passes 5 MB.
 
 ## Requests
 
@@ -341,9 +352,10 @@ A record on the wire:
   reconciles before it pushes edits to records the restored server lacks. The
   server validates each record and merges the valid ones in one transaction.
   It rejects a record, not the request, for an unknown type or field, a wrong
-  value type or malformed clock, a name or note outside the
-  [limits](#limits), a changed immutable field, an ID that doesn't derive from
-  its list and name or store, or a photo it doesn't hold, with reason
+  value type or malformed clock, a name, note, address, or coordinate outside
+  the [limits](#limits), a changed immutable field, an item ID that doesn't
+  derive from its name or a purchase ID that doesn't derive from its fields,
+  or a photo it doesn't hold, with reason
   `PHOTO_MISSING`. The response lists each rejection as
   `{"type", "id", "reason", "current"}`, where `current` is the server's copy
   or `null`.
@@ -546,7 +558,7 @@ requires:
   timers. Each phone's transport can go offline, lose a response after the
   server handled the request, or answer with a chosen status.
 - **Convergence:** once the first phone, the second, and the first again have
-  synced, both phones' visible lists match each other and the server's
+  synced, both phones' visible list matches the other's and the server's
   records.
 
 Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
@@ -572,7 +584,9 @@ checks, and storage.
 | Pull page | 500 records |
 | Photo | JPEG, 1 MiB, 1,600 pixels on the long edge |
 | Member name | 1 to 40 characters after trimming |
-| List, section, and store names | 1 to 60 characters after trimming |
+| Store name | 1 to 60 characters after trimming |
+| Store address | 300 characters |
+| Latitude and longitude | -90 to 90 and -180 to 180 degrees |
 | Item name | 1 to 100 characters after trimming |
 | Note | 1,000 characters |
 | Request timeout | 10 seconds |

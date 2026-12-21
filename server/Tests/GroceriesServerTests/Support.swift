@@ -168,26 +168,38 @@ extension TestResponse {
 
 // Records as phones write them.
 enum Records {
-  static let listID = uuid("6A3F1B2C-4D5E-4F60-8172-93A4B5C6D7E8")
+  static let storeID = uuid("6A3F1B2C-4D5E-4F60-8172-93A4B5C6D7E8")
 
-  static func list(_ id: UUID = listID, name: String, clock: SyncClock) -> SyncRecord {
-    SyncRecord(type: .list, id: id, fields: [.name: SyncField(.string(name), clock: clock)])
+  static func store(_ id: UUID = storeID, name: String, clock: SyncClock) -> SyncRecord {
+    SyncRecord(type: .store, id: id, fields: [.name: SyncField(.string(name), clock: clock)])
   }
 
   static func item(
-    list: UUID = listID,
     name: String,
     clock: SyncClock,
     photo: String? = nil,
     deleted: Bool = false
   ) -> SyncRecord {
     var fields: [FieldName: SyncField] = [
-      .listID: SyncField(.id(list), clock: .zero(member: clock.member)),
       .name: SyncField(.string(name), clock: clock),
       .deleted: SyncField(.bool(deleted), clock: clock),
     ]
     if let photo { fields[.photo] = SyncField(.string(photo), clock: clock) }
-    return SyncRecord(type: .item, id: RecordID.item(listID: list, name: name), fields: fields)
+    return SyncRecord(type: .item, id: RecordID.item(name: name), fields: fields)
+  }
+
+  // A purchase of the item, credited to the member at the time, as Clear cart records it.
+  static func purchase(of itemID: UUID, by member: UUID, at time: Int) -> SyncRecord {
+    let zero = SyncClock.zero(member: member)
+    return SyncRecord(
+      type: .purchase,
+      id: RecordID.purchase(itemID: itemID, boughtBy: member, at: time),
+      fields: [
+        .itemID: SyncField(.id(itemID), clock: zero),
+        .boughtBy: SyncField(.id(member), clock: zero),
+        .boughtAt: SyncField(.integer(time), clock: zero),
+      ]
+    )
   }
 }
 

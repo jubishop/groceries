@@ -1,24 +1,36 @@
 import GroceriesKit
 import SwiftUI
 
-// One list: an add field with suggestions from what the list remembers, the entries on the list,
-// and a collapsed In Cart group at the bottom with Clear Cart.
+// The household's list: an add field with suggestions from what the household remembers and a
+// details button, the entries on the list, and a collapsed In Cart group at the bottom with Clear
+// Cart.
 struct ListView: View {
   @State private var model: ListModel
   @State private var cartExpanded = false
   @FocusState private var adding: Bool
 
-  init(household: Household, listID: UUID) {
-    _model = State(initialValue: ListModel(household: household, listID: listID))
+  init(household: Household) {
+    _model = State(initialValue: ListModel(household: household))
   }
 
   var body: some View {
     content
+      .navigationTitle("Groceries")
       .toolbar {
+        ToolbarItem(placement: .topBarLeading) {
+          NavigationLink(value: Destination.settings) {
+            Label("Settings", systemImage: "gearshape")
+          }
+        }
         ToolbarItem(placement: .topBarTrailing) {
-          NavigationLink(value: Destination.rememberedItems(model.listID)) {
+          NavigationLink(value: Destination.rememberedItems) {
             Label("Remembered Items", systemImage: "clock.arrow.circlepath")
           }
+        }
+      }
+      .keyboardSafeSheet(item: $model.details) { details in
+        NavigationStack {
+          AddItemView(model: details)
         }
       }
       .failureAlert($model.failure)
@@ -29,8 +41,6 @@ struct ListView: View {
     switch model.state {
     case .loading:
       Color.clear
-    case .deleted:
-      ContentUnavailableView("List Deleted", systemImage: "trash")
     case .shown(let contents):
       List {
         addSection
@@ -61,20 +71,29 @@ struct ListView: View {
           }
         }
       }
-      .navigationTitle(contents.list.name)
     }
   }
 
   private var addSection: some View {
     Section {
-      TextField("Add an Item", text: $model.draft)
-        .submitLabel(.done)
-        .focused($adding)
-        .onSubmit {
-          model.add()
-          // Keep the keyboard for the next item.
-          adding = true
+      HStack {
+        // A short placeholder, which the details button's width leaves room for at every text size.
+        TextField("Add Item", text: $model.draft)
+          .submitLabel(.done)
+          .focused($adding)
+          .onSubmit {
+            model.add()
+            // Keep the keyboard for the next item.
+            adding = true
+          }
+        Button("Add with Details", systemImage: "info.circle") {
+          model.openDetails()
         }
+        .labelStyle(.iconOnly)
+        .imageScale(.large)
+        .frame(minWidth: 44, minHeight: 44)
+        .buttonStyle(.borderless)
+      }
       ForEach(model.suggestions) { item in
         Button {
           model.add(item)
@@ -92,12 +111,12 @@ struct ListView: View {
   }
 }
 
-// An entry: its item's name and note, who added it, and when. Tapping it moves it to the cart or
-// back.
+// An entry: a circle that moves it to the cart or back, and its item's name and note, who added
+// it, and when, which opens the item's details.
 private struct EntryRow: View {
   let entry: Entry
   // The day it was added, as of now.
-  let day: () -> AddedDay
+  let day: () -> RelativeDay
   let inCart: Bool
   let toggle: () -> Void
 
@@ -109,12 +128,18 @@ private struct EntryRow: View {
     }
   }
 
-  private func row(_ day: AddedDay) -> some View {
-    Button(action: toggle) {
-      HStack(alignment: .firstTextBaseline, spacing: 12) {
+  private func row(_ day: RelativeDay) -> some View {
+    HStack(spacing: 4) {
+      Button(action: toggle) {
         Image(systemName: inCart ? "checkmark.circle.fill" : "circle")
           .foregroundStyle(inCart ? Color.accentColor : .muted)
           .imageScale(.large)
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.borderless)
+      .accessibilityLabel(inCart ? "Move \(entry.name) Back to List" : "Move \(entry.name) to Cart")
+      NavigationLink(value: Destination.item(entry.id)) {
         VStack(alignment: .leading, spacing: 2) {
           Text(entry.name)
             .foregroundStyle(.primary)
@@ -127,20 +152,50 @@ private struct EntryRow: View {
             .font(.footnote)
             .foregroundStyle(.muted)
         }
-        Spacer(minLength: 0)
       }
-      .contentShape(.rect)
+      .accessibilityElement(children: .combine)
+      .accessibilityLabel(entry.name)
+      .accessibilityValue(details(day))
+      .accessibilityHint("Shows its details.")
     }
-    .buttonStyle(.plain)
-    .accessibilityElement(children: .combine)
-    .accessibilityLabel(entry.name)
-    .accessibilityValue(details(day))
-    .accessibilityAddTraits(inCart ? .isSelected : [])
-    .accessibilityHint(inCart ? "Moves it back to the list." : "Moves it to the cart.")
   }
 
-  private func details(_ day: AddedDay) -> String {
+  private func details(_ day: RelativeDay) -> String {
     let added = "Added by \(entry.addedBy ?? "someone"), \(day.text)"
     return entry.note.isEmpty ? added : "\(entry.note). \(added)"
+  }
+}
+
+// The details form for adding an item: its name and note.
+private struct AddItemView: View {
+  @Bindable var model: AddItemModel
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    Form {
+      Section {
+        TextField("Name", text: $model.name)
+          .submitLabel(.done)
+        TextField("Note", text: $model.note, axis: .vertical)
+      }
+    }
+    .navigationTitle("New Item")
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItem(placement: .cancellationAction) {
+        Button("Cancel", systemImage: "xmark", role: .cancel) {
+          endEditing()
+          dismiss()
+        }
+      }
+      ToolbarItem(placement: .confirmationAction) {
+        Button("Add", systemImage: "checkmark", role: .confirm) {
+          endEditing()
+          model.add()
+        }
+        .disabled(!model.canAdd)
+      }
+    }
+    .failureAlert($model.failure)
   }
 }

@@ -2,8 +2,8 @@ import Foundation
 import GRDB
 import GroceriesSync
 
-// The household's lists on this phone: what the app reads from its database, and the person's
-// edits to it. Each edit is one user action, which stamps its writes with one clock and merges them
+// The household's list on this phone: what the app reads from its database, and the person's edits
+// to it. Each edit is one user action, which stamps its writes with one clock and merges them
 // into the record tables with the shared merge in one transaction.
 public struct Household: Sendable {
   public enum Failure: Error, Equatable, LocalizedError {
@@ -11,7 +11,7 @@ public struct Household: Sendable {
     case unnamed
     case invalidName
     case invalidNote
-    // The list or item was deleted, as by another phone, or never existed.
+    // The item or its entry was forgotten or cleared, as by another phone, or never existed.
     case missing
 
     public var errorDescription: String? {
@@ -19,7 +19,7 @@ public struct Household: Sendable {
       case .unnamed: "Enter your name first."
       case .invalidName: "That name is empty or too long."
       case .invalidNote: "That note is too long."
-      case .missing: "It was deleted."
+      case .missing: "That item is no longer there."
       }
     }
   }

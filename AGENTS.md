@@ -31,26 +31,26 @@ take precedence over this block and the foundation pages wherever they differ.
 
 ## Project
 
-Groceries is a native iPhone app for sharing grocery lists within a
+Groceries is a native iPhone app for sharing one grocery list within a
 household, offline-first, with a sync server on the VPS `bishop`. Read the
 [product brief](docs/product-brief.md) before product work and the
 [architecture](docs/architecture.md) before technical work.
 
-- **Stack:** a Swift iPhone app on Screenr's structure plus GRDB, a Swift
-  Hummingbird server with SQLite, and a shared Swift package of sync types and
-  merge rules that both use. The app is in `ios/`, with its own
-  [rules](ios/AGENTS.md) and [guide](docs/ios-app.md). The shared package,
-  which has no dependencies, is in `shared/`, and the server is in `server/`;
-  both follow the app's [Swift](ios/AGENTS.md#swift) and
-  [test](ios/AGENTS.md#tests) rules. `bin/format-swift` formats the Swift in
-  all three, and `bin/check-application`, which `bin/check --full` runs, tests
-  the shared package and the server on any platform and checks the app on a
-  Mac; see [checks](docs/development-workflow.md#checks). `bin/build-server`
-  builds the server's static Linux binary, and `bin/smoke-server` serves the
-  API from it; see the
-  [static binary](docs/development-workflow.md#static-linux-binary). Record
-  new commands here and in the
-  [development workflow](docs/development-workflow.md) as they arrive.
+- **Stack:** Swift throughout: the iPhone app in `ios/`, on Screenr's
+  structure plus GRDB, with its own [rules](ios/AGENTS.md) and
+  [guide](docs/ios-app.md); a Hummingbird server with SQLite in `server/`; and
+  `shared/`, a dependency-free package of sync types and merge rules that both
+  use. The server and `shared/` follow the app's [Swift](ios/AGENTS.md#swift)
+  and [test](ios/AGENTS.md#tests) rules.
+- **Commands:** `bin/build-server` and `bin/smoke-server` build the server's
+  static Linux binary and serve the API from it. Record new commands here and
+  in the [development workflow](docs/development-workflow.md), which describes
+  each one.
+- **Mac checks:** hosted CI runs `bin/check --full` on Linux, where
+  `bin/check-application` skips formatting and the app, so run
+  `bin/check --full` on a Mac before every push that changes `ios/`,
+  `shared/`, `server/`, or `bin/format-swift`; see
+  [checks](docs/development-workflow.md#checks).
 - **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
   improvement found in one to all three, except where an app's differences
   call for its own approach. See

@@ -4,16 +4,18 @@ status: current
 
 # Product brief
 
-Groceries is a native iPhone app that lets one household share grocery lists.
-Each phone keeps a full copy of every list, so it works without signal, and
+Groceries is a native iPhone app that lets one household share one grocery
+list. Each phone keeps a full copy of it, so it works without signal, and
 edits sync between phones through a small server. Its users are the owner and
 the second household member, and it has no plan to go public. The
 [architecture](architecture.md) records how it is built, and
 [jubishop/groceries#1](https://github.com/jubishop/groceries/issues/1) tracks
 v1.
 
-The owner made every decision below on 2026-12-16 in a design interview. Where
-the reason was the agent's recommendation, the owner accepted it.
+The owner made every decision below on 2026-12-16, in a design interview and
+then in simplifying the product the same day, except those marked as the
+agent's. Where the reason was the agent's recommendation, the owner accepted
+it.
 
 ## Accepted decisions
 
@@ -39,65 +41,73 @@ household.
 name. The [app key](architecture.md#app-key-gate--2026-12-16) keeps other
 clients off the server.
 
-### Many shared lists — 2026-12-16
+### One household list — 2026-12-16
 
-**Decision:** The household has many named lists, and everyone sees every
-list.
+**Decision:** The household has exactly one list, and nobody creates,
+renames, reorders, or deletes lists. The app opens straight to it, and its
+entries show in the order they were added (agent).
 
-**Why:** Adding lists later would change the sync protocol and migrate data on
-the phones and the server, so they cost little now and much more later.
-
-### Editable sections per list — 2026-12-16
-
-**Decision:** Each list has its own sections, which people can edit and
-reorder.
-
-**Why:** The owner doesn't want to be stuck with fixed sections such as Dairy
-and Produce. Per-list sections let a Target list hold Household and Pharmacy
-while a grocery list holds Produce and Dairy.
+**Why:** The owner simplified the product, giving no further reason. This
+replaces the design interview's many named lists, editable sections per list,
+section order per store, item memory per list, and section suggestions from
+Apple Intelligence: the list has no sections, Unsorted group, or section
+orders. Nothing had shipped, so the model was replaced in place, as
+[jubishop/groceries#25](https://github.com/jubishop/groceries/issues/25)
+records.
 
 ### Household stores and store views — 2026-12-16
 
-**Decision:** The household defines stores, and every list shares them. Each
-remembered item can be marked with the stores that carry it, and an item with
-no stores is available anywhere. A store view of a list shows only the items
-available at that store, including those available anywhere.
+**Decision:** The household defines stores, each with a name, one address,
+and a setting for whether its view includes items with no store. Each
+remembered item can be marked with the stores that carry it. A store view
+shows the items marked with that store, and the items with no store when its
+setting includes them.
 
 **Why:** Shopping at one store, the owner wants to see only what that store
-carries. The owner first chose stores per list, then changed to household
-stores the same day, so each store is defined once for every list. With
-unmarked items available anywhere, only store-specific items need marking, and
-a new item never disappears from the view someone is shopping in.
+carries. The owner first chose stores per list, then household stores the
+same day. The address lets the phone later pick the store it is in, as
+[jubishop/groceries#26](https://github.com/jubishop/groceries/issues/26)
+plans; the owner gave no separate reason for the setting.
+[jubishop/groceries#9](https://github.com/jubishop/groceries/issues/9)
+builds the store screens and views.
 
-### Section order per store — 2026-12-16
+### Household item memory — 2026-12-16
 
-**Decision:** Each list has a default section order and can set its own order
-for each store. A store view uses that store's order when one is set, and the
-default otherwise.
+**Decision:** The household remembers each item it has added, by name. An
+item needs only its name; its note, photo, and stores are optional and belong
+to it, so adding it again brings them back. The Remembered items screen edits
+or forgets any of them. Forgetting an item drops it from Remembered items and
+suggestions and clears its note, photo, and stores, but keeps its purchases,
+so adding the name again brings its history back.
 
-**Why:** Each store's order can follow the way people walk that store. The
-owner chose to build it in v1, though the agent had recommended deferring it.
+**Why:** With one list, memory per list becomes the household-wide memory the
+agent first recommended. The owner decided that the note and photo belong to
+the remembered item rather than to one entry.
 
-### Item memory per list — 2026-12-16
+### Adding items — 2026-12-16
 
-**Decision:** Each list remembers its items. A remembered item's section,
-stores, note, and photo belong to it, so re-adding the item to that list
-brings them back.
+**Decision:** Typing a name and pressing Return adds it at once, with
+suggestions from remembered items as the name is typed. A details button
+beside the name field opens a form for the name, note, photo, and stores,
+which adds the item with them. Tapping any entry edits its item's details.
 
-**Why:** The owner chose memory per list over the household-wide catalog the
-agent recommended, giving no reason, and decided that the note and photo
-belong to the remembered item rather than to one entry.
+**Why:** The owner gave no reason beyond the decision. Suggestions rank items
+by how often they were bought, then by name (agent), so staples come first.
 
-### Suggested section for new items — 2026-12-16
+### Purchase history — 2026-12-16
 
-**Decision:** An item new to a list gets a section suggested by on-device
-Apple Intelligence, chosen from the list's sections. Without a suggestion, it
-goes to an Unsorted group. Either way, the list remembers the section, and
-anyone can change it.
+**Decision:** Groceries keeps every purchase of each item: who bought it and
+when. A purchase is recorded when Clear cart clears the item, crediting
+whoever moved it into the cart, at the time they did. Items left in the cart
+don't count until it is cleared, and adds aren't recorded. Each remembered
+item's row shows when it was last bought and by whom, such as "Last bought
+Dec 12 by Sam". Its details show how many times it was bought, the typical
+gap between purchases, such as "About every 9 days", and every purchase,
+newest first.
 
-**Why:** PantryDates already suggests icons with on-device Foundation Models,
-and Unsorted covers phones without Apple Intelligence or a confident
-suggestion.
+**Why:** The owner wants to see when each item was last bought, how often,
+and who buys it. The typical gap is the median of the gaps between purchases
+(agent), so one long gap doesn't skew it.
 
 ### Who added each entry, and when — 2026-12-16
 
@@ -107,11 +117,14 @@ suggestion.
 
 ### In cart and Clear cart — 2026-12-16
 
-**Decision:** Checked entries move to a collapsed In cart group. Clear cart
-removes them, and the list still remembers their items.
+**Decision:** The circle beside an entry moves it to a collapsed In cart
+group. Clear cart removes the entries there, records their purchases, and the
+household still remembers their items.
 
 **Why:** Checked entries stay out of the way but are easy to uncheck after a
 mistaken tap, and cleared items stay available to autocomplete and re-add.
+Tapping an entry edits its details, so a separate circle moves it to the cart
+(agent).
 
 ### Offline-first sync — 2026-12-16
 

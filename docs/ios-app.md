@@ -87,7 +87,7 @@ for the Simulator, such as the checks', need no key.
 
 GroceriesKit's `AppDatabase` opens a GRDB `DatabasePool` at
 `Application Support/Database/Groceries.sqlite` and runs its migrations at
-launch. When the database can't open, the app shows why instead of its lists.
+launch. When the database can't open, the app shows why instead of the list.
 Tests open their own database in a temporary directory.
 
 Its `records` migration shapes the database as
@@ -116,7 +116,7 @@ they read.
 `bin/check --full` runs `bin/check-application`, which on a Mac with Xcode
 checks the app and fails on any warning, failed test, or skipped test; see
 [checks](development-workflow.md#checks). Run `bin/check-application` alone to
-check the app and the shared package. Its logs and result bundles are in
+skip the foundation checks. Its logs and result bundles are in
 `build/check/`.
 
 ## Run one test
@@ -207,5 +207,6 @@ build before Swift compiles.
   text field. Screenr's
   [toolchain notes](https://github.com/jubishop/screenr/blob/main/ios/README.md#toolchain-notes)
   give the evidence and the patterns that avoid it. The app's
-  `keyboardSafeNavigation(_:)` and `keyboardSafeAlert(item:title:actions:message:)`
-  end editing before each new screen and each alert.
+  `keyboardSafeNavigation(_:)`, `keyboardSafeSheet(item:content:)`, and
+  `keyboardSafeAlert(item:title:actions:message:)` end editing before each new
+  screen, sheet, and alert.

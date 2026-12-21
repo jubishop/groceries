@@ -6,17 +6,15 @@ final class EntryTests: XCTestCase {
   }
 
   @MainActor
-  func testCheckingMovesAnEntryToTheCollapsedCartAndBack() throws {
+  func testTheCircleMovesAnEntryToTheCollapsedCartAndBack() throws {
     let app = XCUIApplication.groceries()
     app.enterName("Alex")
-    app.createList("Weekly")
-    app.openList("Weekly")
     app.addItem("Milk")
     app.addItem("Eggs")
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
     try app.performGroceriesAudit()
 
-    app.entry("Milk").tap()
+    app.cartButton("Milk").tap()
     let cart = app.buttons["In Cart (1)"]
     XCTAssertTrue(cart.waitForExistence(timeout: 10))
     XCTAssertFalse(app.entry("Milk").exists)
@@ -25,27 +23,43 @@ final class EntryTests: XCTestCase {
     XCTAssertGreaterThan(cart.frame.minY, app.entry("Eggs").frame.maxY)
 
     cart.tap()
-    let milk = app.entry("Milk")
-    XCTAssertTrue(milk.waitForExistence(timeout: 10))
-    XCTAssertTrue(milk.isSelected)
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     try app.performGroceriesAudit()
-    milk.tap()
+    app.backToListButton("Milk").tap()
     XCTAssertTrue(cart.waitForNonExistence(timeout: 10))
-    XCTAssertTrue(app.entry("Milk").exists)
-    XCTAssertFalse(app.entry("Milk").isSelected)
+    XCTAssertTrue(app.cartButton("Milk").exists)
+  }
+
+  // Tapping an entry opens its item's details rather than moving it to the cart.
+  @MainActor
+  func testTappingAnEntryEditsItsDetails() throws {
+    let app = XCUIApplication.groceries()
+    app.enterName("Alex")
+    app.addItem("Milk")
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
+
+    app.entry("Milk").tap()
+    XCTAssertTrue(app.navigationBars["Item Details"].waitForExistence(timeout: 10))
+    XCTAssertEqual(app.textFields["Name"].text, "Milk")
+    XCTAssertTrue(app.staticTexts["Not bought yet"].exists)
+    let note = app.textFields["Note"]
+    note.tap()
+    note.typeText("2%")
+    app.navigationBars.buttons["Save"].tap()
+    XCTAssertTrue(app.navigationBars["Groceries"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.entry("Milk").text.hasPrefix("2%."))
+    XCTAssertFalse(app.buttons["In Cart (1)"].exists)
   }
 
   @MainActor
-  func testClearCartRemovesTheCartsEntriesAndTheListRemembersThem() throws {
+  func testClearCartRemovesTheCartsEntriesAndRecordsTheirPurchases() throws {
     let app = XCUIApplication.groceries()
     app.enterName("Alex")
-    app.createList("Weekly")
-    app.openList("Weekly")
     for name in ["Milk", "Eggs", "Bread"] { app.addItem(name) }
     XCTAssertTrue(app.entry("Bread").waitForExistence(timeout: 10))
-    app.entry("Milk").tap()
+    app.cartButton("Milk").tap()
     XCTAssertTrue(app.buttons["In Cart (1)"].waitForExistence(timeout: 10))
-    app.entry("Eggs").tap()
+    app.cartButton("Eggs").tap()
     XCTAssertTrue(app.buttons["In Cart (2)"].waitForExistence(timeout: 10))
 
     app.buttons["Clear Cart"].tap()
@@ -59,14 +73,15 @@ final class EntryTests: XCTestCase {
     for name in ["Bread", "Eggs", "Milk"] {
       XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 10), name)
     }
+    XCTAssertEqual(app.buttons["Bread"].text, "")
+    XCTAssertEqual(app.buttons["Milk"].text, "Last bought today by Alex")
+    XCTAssertEqual(app.buttons["Eggs"].text, "Last bought today by Alex")
   }
 
   @MainActor
   func testAddingAnItemAlreadyOnTheListSaysSo() throws {
     let app = XCUIApplication.groceries()
     app.enterName("Alex")
-    app.createList("Weekly")
-    app.openList("Weekly")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     app.addItem(" milk")
@@ -84,8 +99,6 @@ final class EntryTests: XCTestCase {
     )
     let app = XCUIApplication.groceries(now: added)
     app.enterName("Alex")
-    app.createList("Weekly")
-    app.openList("Weekly")
     app.addItem("Milk")
     app.addItem("Eggs")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
@@ -93,17 +106,17 @@ final class EntryTests: XCTestCase {
 
     app.terminate()
     let nextDay = XCUIApplication.groceries(fresh: false, now: added.addingTimeInterval(86_400))
-    nextDay.openList("Weekly")
+    XCTAssertTrue(nextDay.entry("Milk").waitForExistence(timeout: 10))
     XCTAssertTrue(nextDay.entry("Milk").text.hasSuffix("Added by Alex, Yesterday"))
 
     nextDay.terminate()
     let later = added.addingTimeInterval(30 * 86_400)
     let app2 = XCUIApplication.groceries(fresh: false, now: later)
-    app2.openList("Weekly")
+    XCTAssertTrue(app2.entry("Milk").waitForExistence(timeout: 10))
     let date = added.formatted(.dateTime.month(.abbreviated).day())
     XCTAssertTrue(app2.entry("Milk").text.hasSuffix("Added by Alex, \(date)"))
 
-    app2.entry("Milk").tap()
+    app2.cartButton("Milk").tap()
     XCTAssertTrue(app2.buttons["In Cart (1)"].waitForExistence(timeout: 10))
     app2.addItem("Milk")
     XCTAssertTrue(app2.buttons["In Cart (1)"].waitForNonExistence(timeout: 10))

@@ -4,16 +4,16 @@ import Foundation
 // first 16 bytes of the SHA-256 of a key, so two phones that make the same thing offline make the
 // same record.
 public enum RecordID {
-  public static let household = UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
-
-  // An item's ID, from its list and its name, which matches regardless of case and surrounding
-  // whitespace.
-  public static func item(listID: UUID, name: String) -> UUID {
-    derived(key: "item:\(listID.uuidString):\(Names.normalized(name))")
+  // An item's ID, from its name alone, which matches regardless of case and surrounding
+  // whitespace across the household.
+  public static func item(name: String) -> UUID {
+    derived(key: "item:\(Names.normalized(name))")
   }
 
-  public static func storeOrder(listID: UUID, storeID: UUID) -> UUID {
-    derived(key: "storeOrder:\(listID.uuidString):\(storeID.uuidString)")
+  // A purchase's ID, from the item bought and the member who moved it into the cart and when, so
+  // two phones that clear the same cart entry record one purchase.
+  public static func purchase(itemID: UUID, boughtBy member: UUID, at time: Int) -> UUID {
+    derived(key: "purchase:\(itemID.uuidString):\(member.uuidString):\(time)")
   }
 
   private static func derived(key: String) -> UUID {

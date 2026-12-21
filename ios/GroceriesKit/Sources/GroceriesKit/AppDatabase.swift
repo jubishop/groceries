@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-// The phone's local database, which keeps the household's lists so the app works offline. The
+// The phone's local database, which keeps the household's list so the app works offline. The
 // schema changes only through migrations that `migrator` registers in order: once a build that
 // ran a migration ships, that migration never changes.
 public struct AppDatabase: Sendable {
@@ -29,56 +29,40 @@ public struct AppDatabase: Sendable {
             "id" TEXT PRIMARY KEY NOT NULL,
             "name" TEXT, "nameClock" TEXT
           );
-          CREATE TABLE "household" (
-            "id" TEXT PRIMARY KEY NOT NULL,
-            "listOrder" TEXT, "listOrderClock" TEXT
-          );
-          CREATE TABLE "list" (
-            "id" TEXT PRIMARY KEY NOT NULL,
-            "name" TEXT, "nameClock" TEXT,
-            "sectionOrder" TEXT, "sectionOrderClock" TEXT,
-            "deleted" INTEGER, "deletedClock" TEXT
-          );
-          CREATE TABLE "section" (
-            "id" TEXT PRIMARY KEY NOT NULL,
-            "listID" TEXT, "listIDClock" TEXT,
-            "name" TEXT, "nameClock" TEXT,
-            "deleted" INTEGER, "deletedClock" TEXT
-          );
-          CREATE INDEX "section_listID" ON "section"("listID");
           CREATE TABLE "store" (
             "id" TEXT PRIMARY KEY NOT NULL,
             "name" TEXT, "nameClock" TEXT,
+            "address" TEXT, "addressClock" TEXT,
+            "latitude" REAL, "latitudeClock" TEXT,
+            "longitude" REAL, "longitudeClock" TEXT,
+            "includesItemsWithoutStores" INTEGER, "includesItemsWithoutStoresClock" TEXT,
             "deleted" INTEGER, "deletedClock" TEXT
           );
-          CREATE TABLE "storeOrder" (
-            "id" TEXT PRIMARY KEY NOT NULL,
-            "listID" TEXT, "listIDClock" TEXT,
-            "storeID" TEXT, "storeIDClock" TEXT,
-            "sectionOrder" TEXT, "sectionOrderClock" TEXT,
-            "deleted" INTEGER, "deletedClock" TEXT
-          );
-          CREATE INDEX "storeOrder_listID" ON "storeOrder"("listID");
           CREATE TABLE "item" (
             "id" TEXT PRIMARY KEY NOT NULL,
-            "listID" TEXT, "listIDClock" TEXT,
             "name" TEXT, "nameClock" TEXT,
-            "sectionID" TEXT, "sectionIDClock" TEXT,
             "stores" TEXT, "storesClock" TEXT,
             "note" TEXT, "noteClock" TEXT,
             "photo" TEXT, "photoClock" TEXT,
+            "formerIDs" TEXT, "formerIDsClock" TEXT,
             "deleted" INTEGER, "deletedClock" TEXT
           );
-          CREATE INDEX "item_listID" ON "item"("listID");
           CREATE TABLE "entry" (
             "id" TEXT PRIMARY KEY NOT NULL,
-            "listID" TEXT, "listIDClock" TEXT,
             "checked" INTEGER, "checkedClock" TEXT,
             "addedBy" TEXT, "addedByClock" TEXT,
             "addedAt" INTEGER, "addedAtClock" TEXT,
+            "cartedBy" TEXT, "cartedByClock" TEXT,
+            "cartedAt" INTEGER, "cartedAtClock" TEXT,
             "deleted" INTEGER, "deletedClock" TEXT
           );
-          CREATE INDEX "entry_listID" ON "entry"("listID");
+          CREATE TABLE "purchase" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "itemID" TEXT, "itemIDClock" TEXT,
+            "boughtBy" TEXT, "boughtByClock" TEXT,
+            "boughtAt" INTEGER, "boughtAtClock" TEXT
+          );
+          CREATE INDEX "purchase_itemID" ON "purchase"("itemID");
           CREATE TABLE "syncState" (
             "id" INTEGER PRIMARY KEY NOT NULL CHECK ("id" = 1),
             "memberID" TEXT NOT NULL,

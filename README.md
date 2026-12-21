@@ -1,7 +1,7 @@
 # Groceries
 
-A native iPhone app for sharing grocery lists within a household. Each phone
-keeps a full copy and works offline, and edits sync through a small Swift
+A native iPhone app for sharing one grocery list within a household. Each
+phone keeps a full copy and works offline, and edits sync through a small Swift
 server. It will ship only through TestFlight. See the
 [product brief](docs/product-brief.md) and the
 [architecture](docs/architecture.md).

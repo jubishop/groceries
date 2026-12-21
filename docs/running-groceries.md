@@ -42,11 +42,12 @@ build. Change it in the app's App Information while no version is live.
 signed-in Safari session, through App Store Connect's internal
 `POST /iris/v1/apps`, with the request body fastlane's `produce` sends.
 
-**Testers:** the owner is in the group. The second household member was
-invited on 2026-12-16 as a Marketing-role App Store Connect user with only
-Groceries visible, and joins the group once they accept, since App Store
-Connect adds only team users to an internal group
-(jubishop/groceries#16). The member's name and email stay in
+**Testers:** the group has both household members: the owner, and the
+second member, a Marketing-role App Store Connect user with only Groceries
+visible. App Store Connect adds only team users to an internal group, so the
+member joined it on 2026-12-21, after accepting the user invitation sent on
+2026-12-16 (jubishop/groceries#16). With no build uploaded yet, TestFlight
+listed both as `NOT_INVITED` that day. The member's name and email stay in
 `~/.config/groceries/testflight.env`, outside this repository.
 
 ## Sentry
