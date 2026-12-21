@@ -43,12 +43,16 @@ struct WelcomeView: View {
   }
 }
 
-// Settings: the person's name, which every entry they added shows.
+// Settings: the person's name, which every entry they added shows, and Send Feedback.
 struct SettingsView: View {
   @State private var model: NameModel
+  // The feedback form's model while its sheet shows.
+  @State private var feedback: FeedbackModel?
+  private let sender: (any FeedbackSender)?
 
-  init(household: Household, memberName: String) {
+  init(household: Household, memberName: String, feedback sender: (any FeedbackSender)?) {
     _model = State(initialValue: NameModel(household: household, current: memberName))
+    self.sender = sender
   }
 
   var body: some View {
@@ -62,6 +66,14 @@ struct SettingsView: View {
         Text("Everyone in the household sees your name beside the items you add.")
           .foregroundStyle(.muted)
       }
+      Section {
+        Button("Send Feedback", systemImage: "exclamationmark.bubble") {
+          feedback = FeedbackModel(sender: sender)
+        }
+      } footer: {
+        Text("Tell us what works, what doesn't, and what you'd like Groceries to do.")
+          .foregroundStyle(.muted)
+      }
     }
     .navigationTitle("Settings")
     .toolbar {
@@ -70,6 +82,7 @@ struct SettingsView: View {
           .disabled(!model.canSave)
       }
     }
+    .keyboardSafeSheet(item: $feedback) { FeedbackView(model: $0) }
     .failureAlert($model.failure)
   }
 

@@ -18,21 +18,31 @@ public final class AppModel {
   public let household: Household
   // Where store forms search for addresses.
   public let placeSearch: any PlaceSearch
+  // Where the Send Feedback form sends, or nil in a build that sends none.
+  public let feedback: (any FeedbackSender)?
   public private(set) var phase = Phase.loading
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
-  public init(household: Household, placeSearch: any PlaceSearch) {
+  // `onMember` gets the member's opaque ID once the person has a name.
+  public init(
+    household: Household,
+    placeSearch: any PlaceSearch,
+    feedback: (any FeedbackSender)?,
+    onMember: @escaping @MainActor (UUID) -> Void
+  ) {
     self.household = household
     self.placeSearch = placeSearch
+    self.feedback = feedback
     observation = household.observe(
-      Household.memberName,
+      Household.member,
       onError: { [weak self] error in self?.phase = .failed(error.localizedDescription) },
-      onChange: { [weak self] name in
-        guard let name else {
+      onChange: { [weak self] member in
+        guard let member else {
           self?.phase = .naming
           return
         }
-        self?.phase = .named(name)
+        onMember(member.id)
+        self?.phase = .named(member.name)
       }
     )
   }

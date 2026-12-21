@@ -6,20 +6,24 @@ struct AppConfigurationTests {
   private static var dev: [String: Any] {
     [
       "GroceriesVariant": "dev",
+      "CFBundleIdentifier": "com.artisanalsoftware.Groceries.dev",
       "GroceriesServerURL": "http://localhost:8080",
       "GroceriesAppKey": "groceries-local-development-key",
       "CFBundleShortVersionString": "1.0",
       "CFBundleVersion": "1",
+      "GitCommit": "1d852446366909f8bd7bcbfa219127ff7a27a9d4",
     ]
   }
 
   private static func release(_ changes: [String: Any] = [:]) -> [String: Any] {
     [
       "GroceriesVariant": "release",
+      "CFBundleIdentifier": "com.artisanalsoftware.Groceries",
       "GroceriesServerURL": "https://groceries.jubishop.com",
       "GroceriesAppKey": "Zm9vYmFy-_.~",
       "CFBundleShortVersionString": "1.0.1",
       "CFBundleVersion": "42",
+      "GitCommit": "1d852446366909f8bd7bcbfa219127ff7a27a9d4",
     ]
     .merging(changes) { $1 }
   }
@@ -27,6 +31,7 @@ struct AppConfigurationTests {
   @Test func readsDevSettings() throws {
     let configuration = try AppConfiguration(infoDictionary: Self.dev)
     #expect(configuration.variant == .dev)
+    #expect(configuration.bundleID == "com.artisanalsoftware.Groceries.dev")
     #expect(configuration.serverURL == URL(string: "http://localhost:8080"))
     #expect(configuration.appKey == "groceries-local-development-key")
     #expect(configuration.version == "1.0")
@@ -36,10 +41,12 @@ struct AppConfigurationTests {
   @Test func readsReleaseSettings() throws {
     let configuration = try AppConfiguration(infoDictionary: Self.release())
     #expect(configuration.variant == .release)
+    #expect(configuration.bundleID == "com.artisanalsoftware.Groceries")
     #expect(configuration.serverURL == URL(string: "https://groceries.jubishop.com"))
     #expect(configuration.appKey == "Zm9vYmFy-_.~")
     #expect(configuration.version == "1.0.1")
     #expect(configuration.build == 42)
+    #expect(configuration.gitCommit == "1d852446366909f8bd7bcbfa219127ff7a27a9d4")
   }
 
   @Test func releaseNeedsHTTPS() {
@@ -61,8 +68,8 @@ struct AppConfigurationTests {
 
   @Test(
     arguments: [
-      "GroceriesVariant", "GroceriesServerURL", "GroceriesAppKey", "CFBundleShortVersionString",
-      "CFBundleVersion",
+      "GroceriesVariant", "CFBundleIdentifier", "GroceriesServerURL", "GroceriesAppKey",
+      "CFBundleShortVersionString", "CFBundleVersion", "GitCommit",
     ]
   )
   func needsEachSetting(_ key: String) {
@@ -77,6 +84,13 @@ struct AppConfigurationTests {
   func rejectsAnInvalidBuild(_ build: String) {
     #expect(throws: AppConfiguration.Failure.invalidValue(key: "CFBundleVersion")) {
       try AppConfiguration(infoDictionary: Self.release(["CFBundleVersion": build]))
+    }
+  }
+
+  @Test(arguments: ["", "1d85244", "1D852446366909F8BD7BCBFA219127FF7A27A9D4"])
+  func rejectsAnythingButAFullCommit(_ commit: String) {
+    #expect(throws: AppConfiguration.Failure.invalidValue(key: "GitCommit")) {
+      try AppConfiguration(infoDictionary: Self.release(["GitCommit": commit]))
     }
   }
 }

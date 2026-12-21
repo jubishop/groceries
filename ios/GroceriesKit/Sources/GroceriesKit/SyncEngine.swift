@@ -29,7 +29,7 @@ public enum SyncProblem: Hashable, Sendable {
   case failure(String)
 }
 
-// Where sync's problems go. The app logs them until it reports to Sentry.
+// Where sync's problems go: to Sentry and the phone's log in the app.
 public protocol SyncReporter: Sendable {
   func report(_ problem: SyncProblem)
 }

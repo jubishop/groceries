@@ -54,13 +54,12 @@ public struct Household: Sendable {
     try database.writer.read(fetch)
   }
 
-  // The name this phone's member goes by, or nil before the person enters one.
-  static func memberName(_ db: Database) throws -> String? {
-    guard let state = try SyncState.fetch(db) else { return nil }
-    guard let member = try RecordColumns.fetch(.member, id: state.memberID, in: db) else {
-      return nil
-    }
-    return member.string(.name)
+  // This phone's member, or nil before the person enters a name.
+  static func member(_ db: Database) throws -> Member? {
+    guard let state = try SyncState.fetch(db),
+      let record = try RecordColumns.fetch(.member, id: state.memberID, in: db)
+    else { return nil }
+    return Member(id: state.memberID, name: record.string(.name))
   }
 
   // Sets the member's name. The first name entered on this phone makes its member.
@@ -104,6 +103,12 @@ public struct Household: Sendable {
       return result
     }
   }
+}
+
+// The person this phone belongs to: their opaque ID and the name the household sees.
+struct Member: Equatable {
+  let id: UUID
+  let name: String
 }
 
 // One user action's writes, all stamped with its clock except those it writes with the zero
