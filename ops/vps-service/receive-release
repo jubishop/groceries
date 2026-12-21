@@ -1,0 +1,391 @@
+#!/usr/bin/python3 -I
+"""Forced command for a vps-service app's deploy key.
+
+bin/install-deploy-kit installs this file as /usr/local/sbin/SERVICE-receive-release. Root's authorized_keys entry
+for the app's GitHub Actions deploy key forces it:
+
+    restrict,command="/usr/local/sbin/SERVICE-receive-release" ssh-ed25519 KEY SERVICE-github-actions-production
+
+The key can then run only these commands, read from SSH_ORIGINAL_COMMAND:
+
+    status                       Print the active revision and the installed kit's digest as JSON.
+    upload REVISION SHA256       Check the release archive on stdin and keep it for deployment.
+    deploy REVISION SHA256 KIT   Deploy the kept archive with the installed kit.
+    discard                      Remove the kept archive.
+    finalize REVISION            Run the installed kit's release cleanup after public checks.
+
+Root runs only the deploy kit that bin/install-deploy-kit installed from Git in /usr/local/lib/SERVICE-deploy.
+Nothing that arrives over the connection is run or installed as root; the release runs as the app's user.
+
+A deployment runs as the transient unit SERVICE-deploy-REVISION.service, with its output in the journal, so losing
+the SSH session cannot stop activation or rollback. The receiver streams the unit's lines to the session while it can.
+
+Arguments, which the forced command never passes, select two local modes:
+
+    SERVICE-receive-release extract ARCHIVE /opt/SERVICE/releases/REVISION REVISION
+    SERVICE-receive-release kit
+
+deploy-release extracts the kept archive with the first. It checks the archive again and extracts it with the same
+parser, so no difference between tar implementations can let an entry past the checks. The second prints the
+installed kit's digest: deploy-release rechecks the kit under the deploy lock with it, and bin/install-deploy-kit
+confirms an installation.
+"""
+import contextlib
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import resource
+import secrets
+import signal
+import subprocess
+import sys
+import tarfile
+import tempfile
+import zlib
+
+# Import the kit's shared module from the kit, after the standard library. The kit's digest covers every file
+# in its directory, so the import must write no bytecode there.
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve()
+sys.path.append(str(HERE.parents[1] / 'lib' / (HERE.name[:-len('-receive-release')] + '-deploy')))
+import _vps_kit as kit  # noqa: E402
+
+# journalctl needs moments to stop streaming and show the deployment's last lines; only a session that stopped
+# reading holds it longer.
+STREAM_SECONDS = 30
+ARCHIVE_LIMIT = 512 * 1024 * 1024
+CONTENT_LIMIT = 2 * 1024 * 1024 * 1024
+MEMBER_LIMIT = 100_000
+# Far longer than any release path; keeps every path well under PATH_MAX.
+NAME_LIMIT = 1024
+# tarfile reads a long-name or pax header's whole body into memory, so refuse a large one before it does.
+HEADER_LIMIT = 64 * 1024
+EXTENDED_HEADERS = {tarfile.GNUTYPE_LONGNAME, tarfile.GNUTYPE_LONGLINK, tarfile.XHDTYPE, tarfile.XGLTYPE,
+                    tarfile.SOLARIS_XHDTYPE}
+# Upload and extraction cap their address space, so a crafted archive cannot exhaust the shared host's memory.
+MEMORY_LIMIT = 512 * 1024 * 1024
+# A stalled client must not keep an upload open forever.
+TRANSFER_SECONDS = 15 * 60
+COMMANDS = {
+    'status': re.compile(r'status'),
+    'upload': re.compile(r'upload ([0-9a-f]{40}) ([0-9a-f]{64})'),
+    'deploy': re.compile(r'deploy ([0-9a-f]{40}) ([0-9a-f]{64}) ([0-9a-f]{64})'),
+    'discard': re.compile(r'discard'),
+    'finalize': re.compile(r'finalize ([0-9a-f]{40})'),
+}
+# Deployment and cleanup write these markers; a release cannot supply them.
+RESERVED = {'.deployment-pending', '.deployment-success'}
+
+
+def lock_held(host):
+    return (f'Another deployment, release cleanup, or restore holds {host.app}/deploy.lock. '
+            f'Wait for it to finish, then {kit.RETRY}.')
+
+
+class BoundedHeaders(tarfile.TarInfo):
+    """Refuse oversized extended headers and sparse files before tarfile reads their bodies."""
+
+    def _proc_member(self, archive):
+        if self.type in EXTENDED_HEADERS and self.size > HEADER_LIMIT:
+            raise ValueError(f'Release archive has a {self.size}-byte extended header; '
+                             f'the limit is {HEADER_LIMIT} bytes.')
+        if self.type == tarfile.GNUTYPE_SPARSE:
+            raise ValueError('Release archive contains a sparse file.')
+        return super()._proc_member(archive)
+
+
+def limit_memory():
+    try:
+        resource.setrlimit(resource.RLIMIT_AS, (MEMORY_LIMIT, MEMORY_LIMIT))
+    except (ValueError, OSError):
+        # macOS, where only tests run the kit, refuses an address-space limit; the Linux host must apply it.
+        if sys.platform == 'linux':
+            raise
+
+
+def active_revision(host):
+    """Return the active revision, or None on a provisioned host that never activated one."""
+    current, releases = host.path(host.current), host.path(host.releases)
+    try:
+        active = (current / 'REVISION').read_text().strip()
+    except OSError:
+        # Only a host with no active release and an empty releases directory is new. Any other state fails closed.
+        if not current.exists() and not current.is_symlink() and releases.is_dir() and not any(releases.iterdir()):
+            return None
+        raise ValueError('Could not read the active production revision.') from None
+    if not kit.REVISION.fullmatch(active):
+        raise ValueError('Could not read the active production revision.')
+    return active
+
+
+@contextlib.contextmanager
+def exclusive(path, message):
+    with path.open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError(message) from None
+        yield
+
+
+def deploy_lock(host):
+    return exclusive(host.path(host.app + '/deploy.lock'), lock_held(host))
+
+
+@contextlib.contextmanager
+def deadline(seconds):
+    def expire(signum, frame):
+        raise TimeoutError(f'Release upload did not finish within {seconds} seconds.')
+
+    previous = signal.signal(signal.SIGALRM, expire)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def release_path(raw):
+    """Return a member's path inside the release, rejecting absolute, parent, and overlong paths."""
+    path = PurePosixPath(raw)
+    if raw.startswith('/') or '..' in path.parts or len(raw.encode()) > NAME_LIMIT:
+        raise ValueError(f'Release archive entry {raw!r} points outside the release.')
+    return str(path)
+
+
+def check_links(names, links):
+    """Require every link to resolve inside the release without passing through another link."""
+    for name in names:
+        for parent in PurePosixPath(name).parents:
+            if str(parent) in links:
+                raise ValueError(f'Release archive entry {name} is inside the link {parent}.')
+    for name, target in links.items():
+        if name == '.':
+            raise ValueError('Release archive entry . cannot be a link.')
+        if not target or target.startswith('/') or len(target.encode()) > NAME_LIMIT:
+            raise ValueError(f'Release archive link {name} has an empty, absolute, or overlong target.')
+        parts = list(PurePosixPath(name).parent.parts)
+        steps = [step for step in target.split('/') if step not in ('', '.')]
+        for index, step in enumerate(steps):
+            if step == '..':
+                if not parts:
+                    raise ValueError(f'Release archive link {name} points outside the release.')
+                parts.pop()
+                continue
+            parts.append(step)
+            if index < len(steps) - 1 and '/'.join(parts) in links:
+                raise ValueError(f'Release archive link {name} resolves through another link.')
+
+
+def check_archive(path, revision):
+    """Accept only directories, regular files, and contained links, with a REVISION file that names the revision."""
+    names, links, manifest, total = set(), {}, None, 0
+    try:
+        with tarfile.open(path, 'r:gz', tarinfo=BoundedHeaders) as archive:
+            for member in archive:
+                if len(names) >= MEMBER_LIMIT:
+                    raise ValueError(f'Release archive has more than {MEMBER_LIMIT} entries.')
+                name = release_path(member.name)
+                if name in names:
+                    raise ValueError(f'Release archive repeats {name}.')
+                names.add(name)
+                if name in RESERVED:
+                    raise ValueError(f'Release archive contains the deployment marker {name}.')
+                if member.issparse():
+                    raise ValueError(f'Release archive entry {name} is a sparse file.')
+                if member.issym():
+                    links[name] = member.linkname
+                    continue
+                if member.isreg():
+                    total += member.size
+                    if total > CONTENT_LIMIT:
+                        raise ValueError(f'Release archive unpacks to more than {CONTENT_LIMIT} bytes.')
+                    manifest = member if name == 'REVISION' and member.size <= 64 else manifest
+                elif not member.isdir():
+                    raise ValueError(f'Release archive entry {name} is not a file, directory, or link.')
+                if member.mode & 0o7002:
+                    raise ValueError(f'Release archive entry {name} is setuid, setgid, sticky, or world-writable.')
+            check_links(names, links)
+            if manifest is None:
+                raise ValueError('Release archive needs a REVISION file.')
+            content = archive.extractfile(manifest)
+            if content is None or content.read().strip() != revision.encode():
+                raise ValueError(f'Release archive REVISION does not match {revision}.')
+    except MemoryError:
+        raise ValueError(f"Release archive needs more than the receiver's {MEMORY_LIMIT}-byte memory limit.") from None
+    except (tarfile.TarError, EOFError, zlib.error, OSError) as error:
+        raise ValueError(f'Release archive is unreadable: {error}') from None
+
+
+def upload(host, revision, checksum, stdin):
+    """Keep a checked archive at the upload path; only a fully checked archive ever appears there."""
+    limit_memory()
+    kept = host.path(host.upload)
+    kept.parent.mkdir(mode=0o700, exist_ok=True)
+    kept.parent.chmod(0o700)
+    partial = kept.with_name(kept.name + '.partial')
+    # One transfer at a time, under its own lock and deadline. The transfer never holds the deploy lock, so a slow
+    # client cannot block deployments, cleanup, or restores.
+    held = f'Another upload is in progress. Wait for it to finish, then {kit.RETRY}.'
+    with exclusive(host.path(host.app + '/upload.lock'), held), deadline(TRANSFER_SECONDS):
+        with deploy_lock(host):
+            kept.unlink(missing_ok=True)
+        try:
+            # A killed upload can leave a partial file; this upload owns the name now.
+            partial.unlink(missing_ok=True)
+            digest, size = hashlib.sha256(), 0
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+            with os.fdopen(os.open(partial, flags, 0o600), 'wb') as output:
+                while chunk := stdin.read(1024 * 1024):
+                    size += len(chunk)
+                    if size > ARCHIVE_LIMIT:
+                        raise ValueError(f'Release archive exceeds {ARCHIVE_LIMIT} bytes.')
+                    digest.update(chunk)
+                    output.write(chunk)
+            if digest.hexdigest() != checksum:
+                raise ValueError('Release archive checksum does not match the upload command.')
+            # Check and keep it under the deploy lock, so the kept archive never changes while a deployment
+            # extracts it.
+            with deploy_lock(host):
+                check_archive(partial, revision)
+                partial.rename(kept)
+        finally:
+            partial.unlink(missing_ok=True)
+    print(f'Received and checked release {revision}.', flush=True)
+    return 0
+
+
+def extract(host, archive, destination, revision):
+    """Check the archive again, then extract it into the revision's new, empty release directory."""
+    destination = Path(destination)
+    if (archive != str(host.path(host.upload)) or destination != host.path(f'{host.releases}/{revision}')
+            or destination.is_symlink() or not destination.is_dir() or any(destination.iterdir())):
+        raise ValueError(f'Unexpected extraction of {archive} into {destination}.')
+    limit_memory()
+    check_archive(Path(archive), revision)
+    try:
+        with tarfile.open(archive, 'r:gz', tarinfo=BoundedHeaders) as release:
+            release.extractall(destination, filter='data')
+    except MemoryError:
+        raise ValueError(f"Release archive needs more than the receiver's {MEMORY_LIMIT}-byte memory limit.") from None
+    except (tarfile.TarError, EOFError, zlib.error) as error:
+        raise ValueError(f'Release archive could not be extracted: {error}') from None
+    return 0
+
+
+def deploy(host, revision, checksum, expected):
+    installed = kit.kit_digest(host.kit_files())
+    if installed != expected:
+        raise ValueError(f'The installed deploy kit ({installed[:12]}) does not match the kit at {revision} '
+                         f'({expected[:12]}). {kit.INSTALL} with this revision, then {kit.RETRY}.')
+    kept = host.path(host.upload)
+    if kept.is_symlink() or not kept.is_file():
+        raise ValueError(f'No uploaded release archive; {kit.RETRY}.')
+    # A deployment of this revision whose SSH session ended may still run, holding the deploy lock, and systemd would
+    # refuse a second unit by its name.
+    unit = f'{host.service}-deploy-{revision}.service'
+    state = subprocess.run([str(host.path(kit.SYSTEMCTL)), 'show', '--property=LoadState', '--value', unit],
+                           env=kit.ENVIRONMENT, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    if state.returncode:
+        raise ValueError(f'Could not read the state of {unit}: {state.stderr.strip()}')
+    if state.stdout.strip() != 'not-found':
+        raise ValueError(lock_held(host))
+    # The unit outlives the SSH session and writes only to the journal, so no write to a lost session can stop
+    # activation or rollback. Its lines carry a field unique to this run, and its environment passes the field to
+    # run-release-script, whose units journald files apart. systemd counts a simple service that SIGTERM ends as a
+    # success, so stopping the unit kills it with SIGKILL, which fails it. deploy-release rechecks the kit under the
+    # deploy lock.
+    field = f'VPS_DEPLOYMENT={secrets.token_hex(16)}'
+    print(f'Deploying {revision} with deploy kit {expected[:12]}. The host keeps its whole log: '
+          f'journalctl --no-pager {field}', flush=True)
+    return stream_journal(host, field, [
+        str(host.path(kit.SYSTEMD_RUN)), f'--unit={unit}', '--wait', '--collect', '--quiet',
+        '--property=KillSignal=SIGKILL', f'--property=LogExtraFields={field}', f'--setenv={field}',
+        *(f'--setenv={name}={value}' for name, value in kit.ENVIRONMENT.items()),
+        kit.PYTHON, '-I', f'{host.kit}/deploy-release', revision, checksum, expected])
+
+
+def stream_journal(host, field, command):
+    """Run COMMAND, showing the session the journal lines that carry FIELD, and return its status.
+
+    journalctl writes the lines to the session itself, so a failed write ends only the stream.
+    """
+    journalctl = str(host.path(kit.JOURNALCTL))
+    with tempfile.TemporaryDirectory() as directory:
+        # Stopped by SIGTERM, journalctl records the last line it showed here.
+        show = [journalctl, '--no-pager', '--quiet', '--output=cat', f'--cursor-file={directory}/cursor', field]
+        stream = subprocess.Popen([*show, '--follow', '--lines=all'], env=kit.ENVIRONMENT, stdin=subprocess.DEVNULL)
+        try:
+            return subprocess.run(command, env=kit.ENVIRONMENT, stdin=subprocess.DEVNULL).returncode
+        finally:
+            # journald has stored every line the unit wrote once --sync returns.
+            subprocess.run([journalctl, '--sync'], env=kit.ENVIRONMENT, stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            stream.terminate()
+            try:
+                stream.wait(STREAM_SECONDS)
+                # Show the lines that the stream had not reached.
+                subprocess.run(show, env=kit.ENVIRONMENT, stdin=subprocess.DEVNULL, timeout=STREAM_SECONDS)
+            except subprocess.TimeoutExpired:
+                stream.kill()
+                stream.wait()
+
+
+def discard(host):
+    kept = host.path(host.upload)
+    with deploy_lock(host):
+        kept.unlink(missing_ok=True)
+        kept.with_name(kept.name + '.partial').unlink(missing_ok=True)
+    return 0
+
+
+def finalize(host, revision):
+    return subprocess.run([str(host.path(kit.PYTHON)), '-I', str(host.path(host.kit + '/prune-releases')),
+                           f'{host.releases}/{revision}'], env=kit.ENVIRONMENT, stdin=subprocess.DEVNULL).returncode
+
+
+def receive(host, command, stdin):
+    """Run one protocol command and return its exit status."""
+    name = command.partition(' ')[0]
+    match = COMMANDS[name].fullmatch(command) if name in COMMANDS else None
+    if not match:
+        raise ValueError('Refused: the deploy key accepts only status, upload REVISION SHA256, '
+                         'deploy REVISION SHA256 KIT, discard, and finalize REVISION.')
+    if name == 'status':
+        print(json.dumps({'active': active_revision(host), 'kit': kit.kit_digest(host.kit_files())}), flush=True)
+        return 0
+    if name == 'upload':
+        return upload(host, *match.groups(), stdin)
+    if name == 'deploy':
+        return deploy(host, *match.groups())
+    if name == 'discard':
+        return discard(host)
+    return finalize(host, *match.groups())
+
+
+def main():
+    name = HERE.name
+    try:
+        host = kit.Host.from_receiver(HERE)
+        # Local modes take arguments; the forced command never passes any.
+        if sys.argv[1:] == ['kit']:
+            print(kit.kit_digest(host.kit_files()), flush=True)
+            return 0
+        if host.root == Path('/') and os.geteuid() != 0:
+            raise ValueError("Run as root through the deploy key's forced command.")
+        if len(sys.argv) > 1:
+            if len(sys.argv) != 5 or sys.argv[1] != 'extract' or not kit.REVISION.fullmatch(sys.argv[4]):
+                raise ValueError(f'Usage: {name} extract ARCHIVE DIRECTORY REVISION, or {name} kit')
+            return extract(host, *sys.argv[2:])
+        return receive(host, os.environ.get('SSH_ORIGINAL_COMMAND', ''), sys.stdin.buffer)
+    except (OSError, ValueError) as error:
+        print(f'{name}: {error}', file=sys.stderr, flush=True)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

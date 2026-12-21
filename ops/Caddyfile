@@ -1,0 +1,7 @@
+# Groceries' site in bishop's shared Caddyfile. Apply a change there by hand,
+# keeping every other site; deployment stops while the two differ.
+groceries.jubishop.com {
+    tls /etc/caddy/certs/groceries.pem /etc/caddy/certs/groceries.key
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:3090
+}

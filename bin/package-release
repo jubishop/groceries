@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Package a built release for deployment.
+
+Usage: bin/package-release DIRECTORY [REVISION]
+
+Writes .cache/SERVICE-REVISION.tar.gz, holding DIRECTORY's contents and a REVISION file that names REVISION, HEAD's
+commit by default. The check workflow's release job uploads it as the artifact SERVICE-release-REVISION, which
+bin/deploy-ci deploys. Every entry is root-owned and readable by the app's user: directories and executable files
+get mode 0755, other files 0644. Hard links, such as pnpm's, become separate files, and anything other than a file,
+directory, or link is refused, as the receiver refuses it. Put in DIRECTORY only what the release runs: for a static
+app its binary, which the units' commands name, and for a Node app the built server and its node_modules. See
+docs/vps-service/README.md#releases.
+"""
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import tarfile
+
+from _checks import bundle_settings
+from _vps_service import BUNDLE, ROOT
+
+
+def add(release, path, name):
+    """Add path as name, then a directory's contents, with normalized owners and modes."""
+    status = path.lstat()
+    member = tarfile.TarInfo(name)
+    member.uid = member.gid = 0
+    member.uname = member.gname = 'root'
+    member.mtime = int(status.st_mtime)
+    if stat.S_ISLNK(status.st_mode):
+        member.type, member.linkname, member.mode = tarfile.SYMTYPE, os.readlink(path), 0o755
+        release.addfile(member)
+    elif stat.S_ISDIR(status.st_mode):
+        member.type, member.mode = tarfile.DIRTYPE, 0o755
+        release.addfile(member)
+        for child in sorted(path.iterdir()):
+            add(release, child, f'{name}/{child.name}')
+    elif stat.S_ISREG(status.st_mode):
+        member.size, member.mode = status.st_size, 0o755 if status.st_mode & 0o111 else 0o644
+        with path.open('rb') as data:
+            release.addfile(member, data)
+    else:
+        raise ValueError(f'{name} is not a file, directory, or link.')
+
+
+def main():
+    if sys.argv[1:] in (['-h'], ['--help']):
+        print(__doc__.strip())
+        return
+    if len(sys.argv) not in (2, 3):
+        raise ValueError('Usage: bin/package-release DIRECTORY [REVISION]')
+    directory = Path(sys.argv[1]).resolve()
+    if not directory.is_dir():
+        raise ValueError(f'{sys.argv[1]} is not a directory.')
+    revision = sys.argv[2] if len(sys.argv) == 3 else subprocess.run(
+        ['git', 'rev-parse', 'HEAD'], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
+    if not re.fullmatch(r'[0-9a-f]{40}', revision):
+        raise ValueError('REVISION must be a full commit SHA.')
+    service = bundle_settings(BUNDLE, 'service')['service']
+    archive = ROOT / '.cache' / f'{service}-{revision}.tar.gz'
+    archive.parent.mkdir(exist_ok=True)
+    stamp = archive.with_name(f'.{archive.name}.REVISION')
+    stamp.write_text(revision + '\n')
+    try:
+        with tarfile.open(archive, 'w:gz') as release:
+            for path in sorted(directory.iterdir()):
+                if path.name != 'REVISION':
+                    add(release, path, path.name)
+            add(release, stamp, 'REVISION')
+    finally:
+        stamp.unlink(missing_ok=True)
+    print(archive)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, subprocess.SubprocessError, tarfile.TarError) as error:
+        print(f'package-release: {error}', file=sys.stderr)
+        sys.exit(1)

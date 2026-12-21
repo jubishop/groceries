@@ -1,0 +1,56 @@
+# The vps-service deploy job reaches the shared VPS through this action. The server answers SSH only on its tailnet
+# address. This public file takes it from the deploy host secret and masks it, since the log masks only the whole
+# secret. Each caller removes $RUNNER_TEMP/vps-ssh in a final always() step. See docs/vps-service/README.md.
+name: Reach the shared VPS
+description: Join the tailnet and write the deploy key and known hosts to $RUNNER_TEMP/vps-ssh.
+inputs:
+  deploy-host:
+    description: The VPS_DEPLOY_HOST secret, root@ and the server's tailnet address.
+    required: true
+  deploy-key:
+    description: The VPS_DEPLOY_KEY secret.
+    required: true
+  known-hosts:
+    description: The VPS_DEPLOY_KNOWN_HOSTS secret.
+    required: true
+  tailscale-oauth-client-id:
+    description: The TS_OAUTH_CLIENT_ID secret.
+    required: true
+  tailscale-audience:
+    description: The TS_AUDIENCE secret.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Find the server's tailnet address
+      id: server
+      shell: bash
+      env:
+        VPS_DEPLOY_HOST: ${{ inputs.deploy-host }}
+      run: |
+        if [[ ! $VPS_DEPLOY_HOST =~ ^root@([A-Za-z0-9][A-Za-z0-9.-]*)$ ]]; then
+          echo "::error::Set VPS_DEPLOY_HOST to root@ and the server's tailnet address."
+          exit 1
+        fi
+        echo "::add-mask::${BASH_REMATCH[1]}"
+        echo "address=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+    - name: Join the tailnet
+      # Pinned to a commit: a third-party action in a job holding deploy credentials.
+      uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+      with:
+        oauth-client-id: ${{ inputs.tailscale-oauth-client-id }}
+        audience: ${{ inputs.tailscale-audience }}
+        tags: tag:ci
+        ping: ${{ steps.server.outputs.address }}
+    - name: Configure deployment SSH
+      shell: bash
+      env:
+        DEPLOY_KEY: ${{ inputs.deploy-key }}
+        KNOWN_HOSTS: ${{ inputs.known-hosts }}
+      run: |
+        test -n "$DEPLOY_KEY"
+        test -n "$KNOWN_HOSTS"
+        umask 077
+        mkdir -p "$RUNNER_TEMP/vps-ssh"
+        printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/vps-ssh/key"
+        printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/vps-ssh/known_hosts"

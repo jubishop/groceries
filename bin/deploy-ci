@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+"""Deploy the checked revision from the GitHub Actions production job.
+
+.github/workflows/vps-deploy.yml runs this after the check workflow's check job passes. The deploy key can run only
+the receiver on the host, so every remote step is one of its commands. Root runs the deploy kit that
+bin/install-deploy-kit installed from Git; this helper sends only the release archive and the kit digest that the
+checked revision expects. See docs/vps-service/README.md#deployment.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import posixpath
+import re
+import subprocess
+import sys
+import tarfile
+import time
+
+from _vps_service import ROOT, checked_kit, kit_digest, settings_at
+
+# The remote steps exit with this status when no healthy release is running.
+PRODUCTION_DOWN = 69
+# The workflow that builds the release and calls the deploy workflow, and its job that passes only when every check
+# passed.
+WORKFLOW = '.github/workflows/check.yml'
+CHECK_JOB = 'check'
+# GitHub's jobs API can show the finished check job without its conclusion for a while after this job starts, so the
+# check gate waits this long for one, reading the jobs this often. Tests shorten both through the environment.
+CHECK_WAIT_SECONDS = float(os.environ.get('VPS_DEPLOY_CHECK_WAIT', 120))
+CHECK_POLL_SECONDS = float(os.environ.get('VPS_DEPLOY_CHECK_POLL', 5))
+RETRY = 'use Re-run all jobs in GitHub Actions'
+
+
+def run(*args, capture=False, text=True, stdin=None):
+    if args[0] == 'ssh':
+        args = (args[0], '-i', os.environ['VPS_DEPLOY_KEY_FILE'],
+                '-o', 'UserKnownHostsFile=' + os.environ['VPS_DEPLOY_KNOWN_HOSTS_FILE'],
+                '-o', 'StrictHostKeyChecking=yes', '-o', 'IdentitiesOnly=yes', '-o', 'BatchMode=yes',
+                '-o', 'ConnectTimeout=10', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3', *args[1:])
+    if stdin is None:
+        return subprocess.run(args, check=True, text=text, cwd=ROOT, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE if capture else None).stdout
+    with stdin.open('rb') as data:
+        return subprocess.run(args, check=True, cwd=ROOT, stdin=data).stdout
+
+
+class Deployment:
+    def __init__(self, settings, host):
+        self.settings, self.host, self.repository = settings, host, settings['repository']
+
+    def contains(self, older, newer):
+        """Report whether newer equals older or descends from it, using GitHub history."""
+        try:
+            comparison = json.loads(run('gh', 'api', f'repos/{self.repository}/compare/{older}...{newer}?per_page=1',
+                                        capture=True))
+            return comparison['status'] in ('identical', 'ahead')
+        except (subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
+            raise ValueError(f'Could not compare {older} with {newer}.') from error
+
+    def require_passed_checks(self, run_id):
+        """Require the run's check job to pass, waiting a bounded time while GitHub shows no conclusion."""
+        deadline = time.monotonic() + CHECK_WAIT_SECONDS
+        waiting = False
+        while True:
+            jobs = json.loads(run('gh', 'api', f'repos/{self.repository}/actions/runs/{run_id}/jobs?per_page=100',
+                                  capture=True))['jobs']
+            check = next((job for job in jobs if job['name'] == CHECK_JOB), None)
+            conclusion = check.get('conclusion') if check else None
+            if conclusion == 'success':
+                return
+            if conclusion:
+                raise ValueError(f'The checks must pass before deployment; the {CHECK_JOB} job concluded {conclusion}.')
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ValueError(f'The checks must pass before deployment; GitHub showed no conclusion for the '
+                                 f'{CHECK_JOB} job within {CHECK_WAIT_SECONDS:g} seconds.')
+            if not waiting:
+                state = (f"shows the {CHECK_JOB} job {check.get('status')} without a conclusion" if check
+                         else f'does not list the {CHECK_JOB} job')
+                print(f'GitHub {state} yet; waiting up to {CHECK_WAIT_SECONDS:g} seconds for its conclusion.',
+                      flush=True)
+                waiting = True
+            time.sleep(min(CHECK_POLL_SECONDS, remaining))
+
+    def host_status(self):
+        """Return the active production revision, or None on a new host, and the installed kit digest."""
+        try:
+            status = json.loads(run('ssh', self.host, 'status', capture=True))
+            active, kit = status['active'], status['kit']
+        except (subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
+            raise ValueError('Could not read the active production revision.') from error
+        if active is not None and not (isinstance(active, str) and re.fullmatch(r'[0-9a-f]{40}', active)):
+            raise ValueError('Could not read the active production revision.')
+        if not (isinstance(kit, str) and re.fullmatch(r'[0-9a-f]{64}', kit)):
+            raise ValueError('Could not read the deploy kit installed on the host.')
+        return active, kit
+
+    def check_release(self, revision, kit):
+        """Require the installed kit to match, main to contain the release, and the release to contain production."""
+        if not self.contains(revision, 'main'):
+            raise ValueError(f'Release {revision} is not in main. Deploy a revision that main contains.')
+        active, installed = self.host_status()
+        if installed != kit:
+            raise ValueError(f'The deploy kit on the host ({installed[:12]}) does not match the kit at {revision} '
+                             f'({kit[:12]}). From a trusted checkout, run bin/install-deploy-kit root@HOST {revision}, '
+                             f'then {RETRY}.')
+        if active is None:
+            print(f'Main contains {revision}; production has no active release, so this is the first deployment.',
+                  flush=True)
+            return
+        if not self.contains(active, revision):
+            raise ValueError(f'Release {revision} does not contain production revision {active}. '
+                             'Production never moves backwards.')
+        print(f'Main contains {revision}; production has {active}.', flush=True)
+
+
+def check_archive(archive, revision):
+    """Refuse an archive with unsafe members or a REVISION file that doesn't name the revision."""
+    with tarfile.open(archive) as release:
+        members = release.getmembers()
+        for member in members:
+            path = PurePosixPath(member.name)
+            if path.is_absolute() or '..' in path.parts or member.isdev() or member.isfifo():
+                raise ValueError('Unsafe archive member.')
+            if member.issym() or member.islnk():
+                target = PurePosixPath(member.linkname)
+                combined = posixpath.normpath(str(path.parent / target) if member.issym() else str(target))
+                if target.is_absolute() or combined == '..' or combined.startswith('../'):
+                    raise ValueError('Escaping archive link.')
+        manifest = next((m for m in members if str(PurePosixPath(m.name)) == 'REVISION' and m.isfile()), None)
+        if manifest is None:
+            raise ValueError('Missing release file: REVISION')
+        if release.extractfile(manifest).read().decode().strip() != revision:
+            raise ValueError('Archive revision does not match checked revision.')
+
+
+def main():
+    run_id = os.environ.get('GITHUB_RUN_ID', '')
+    revision = os.environ.get('GITHUB_SHA', '')
+    host = os.environ.get('VPS_DEPLOY_HOST', '')
+    if not run_id.isdecimal() or not re.fullmatch(r'[0-9a-f]{40}', revision):
+        raise ValueError('Invalid GitHub run or revision.')
+    if run('git', 'rev-parse', 'HEAD', capture=True).strip() != revision:
+        raise ValueError('Checkout does not match the checked revision.')
+    # Root and the app's units run only the deploy kit on the host. Its digest comes from Git, never from the
+    # checkout's working files.
+    files = checked_kit(revision)
+    settings = settings_at(files)
+    repository, service = settings['repository'], settings['service']
+    if (os.environ.get('GITHUB_REPOSITORY') != repository or
+            os.environ.get('GITHUB_EVENT_NAME') not in {'push', 'workflow_dispatch'} or
+            os.environ.get('GITHUB_REF') != 'refs/heads/main'):
+        raise ValueError(f'Production deployment requires a push or manual workflow on {repository} main.')
+    if not re.fullmatch(r'root@[A-Za-z0-9][A-Za-z0-9.-]*', host):
+        raise ValueError('Set VPS_DEPLOY_HOST to the root SSH destination in the production environment.')
+    for name in ('VPS_DEPLOY_KEY_FILE', 'VPS_DEPLOY_KNOWN_HOSTS_FILE'):
+        if not os.environ.get(name) or not Path(os.environ[name]).is_file():
+            raise ValueError(f'Missing SSH configuration: {name}')
+    deployment = Deployment(settings, host)
+    info = json.loads(run('gh', 'api', f'repos/{repository}/actions/runs/{run_id}', capture=True))
+    if (info.get('head_branch'), info.get('event'), info.get('path'), info.get('head_sha')) != (
+            'main', os.environ['GITHUB_EVENT_NAME'], WORKFLOW, revision):
+        raise ValueError('Deployment requires the matching main workflow.')
+    deployment.require_passed_checks(run_id)
+    kit = kit_digest(files)
+    deployment.check_release(revision, kit)
+    artifact_name = f'{service}-release-{revision}'
+    print(f'Deploying {revision} from run {run_id}', flush=True)
+    directory = ROOT / '.cache' / 'deploy' / run_id
+    directory.mkdir(parents=True, exist_ok=True)
+    archive = directory / f'{service}-{revision}.tar.gz'
+    run('gh', 'run', 'download', run_id, '--repo', repository, '--name', artifact_name, '--dir', str(directory))
+    check_archive(archive, revision)
+    # Once this deletes the artifact, rerunning only this job cannot download it, so every message here and in the
+    # kit that says to retry the deployment says Re-run all jobs.
+    artifacts = json.loads(run('gh', 'api', f'repos/{repository}/actions/runs/{run_id}/artifacts?name={artifact_name}',
+                               capture=True))
+    for artifact in artifacts['artifacts']:
+        if artifact['name'] == artifact_name:
+            run('gh', 'api', '--method', 'DELETE', f"repos/{repository}/actions/artifacts/{artifact['id']}")
+    checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+    try:
+        # The receiver checks the archive again and keeps it only if it passes.
+        try:
+            run('ssh', host, f'upload {revision} {checksum}', stdin=archive)
+        except subprocess.CalledProcessError as error:
+            raise ValueError(f'The host refused the upload with status {error.returncode}; '
+                             'see its output above.') from error
+        deployment.check_release(revision, kit)
+        try:
+            run('ssh', host, f'deploy {revision} {checksum} {kit}')
+        except subprocess.CalledProcessError as error:
+            if error.returncode == PRODUCTION_DOWN:
+                raise ValueError('Activation failed and no healthy release is running, so production is down. '
+                                 'Follow docs/vps-service/README.md#recovery.') from error
+            raise ValueError(f'Remote deployment exited with status {error.returncode}; '
+                             'see its output above.') from error
+    finally:
+        try:
+            run('ssh', host, 'discard')
+        except subprocess.SubprocessError:
+            print('Could not remove the uploaded archive from the host.', file=sys.stderr)
+    url = settings['publicUrl'] + settings['healthPath']
+    try:
+        run('curl', '--fail', '--silent', '--show-error', '--max-time', '20', '--output', os.devnull, url)
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f'Public health check failed: {url}') from error
+    run('ssh', host, f'finalize {revision}')
+    print(f"DEPLOY SUCCEEDED: {revision}\n{settings['publicUrl']}")
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, KeyError, StopIteration, tarfile.TarError, subprocess.SubprocessError) as error:
+        print(f'DEPLOY FAILED: {error}', file=sys.stderr)
+        sys.exit(1)

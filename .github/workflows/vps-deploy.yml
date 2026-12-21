@@ -1,0 +1,63 @@
+name: Deploy to the shared VPS
+
+# The check workflow calls this once its check job passes and bin/deployment-decision chose to deploy, after its
+# release job uploaded the artifact SERVICE-release-REVISION:
+#
+#   deploy:
+#     needs: [check, release]
+#     if: needs.release.outputs.deploy == 'true'
+#     uses: ./.github/workflows/vps-deploy.yml
+#     with:
+#       url: https://app.example.com
+#     permissions:
+#       contents: read
+#       actions: write
+#       id-token: write
+#     secrets: inherit
+#
+# The job reads its secrets from the production environment. See docs/vps-service/README.md#deployment.
+on:
+  workflow_call:
+    inputs:
+      url:
+        description: The app's public URL, shown on the deployment.
+        type: string
+        required: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ inputs.url }}
+    # The host keeps one uploaded release, so deployments run one at a time; a newer run replaces a waiting one.
+    concurrency:
+      group: vps-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write # Download and remove this run's temporary release artifact.
+      id-token: write # Join the tailnet through Tailscale workload identity federation.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Reach the shared VPS
+        uses: ./.github/actions/vps-ssh
+        with:
+          deploy-host: ${{ secrets.VPS_DEPLOY_HOST }}
+          deploy-key: ${{ secrets.VPS_DEPLOY_KEY }}
+          known-hosts: ${{ secrets.VPS_DEPLOY_KNOWN_HOSTS }}
+          tailscale-oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          tailscale-audience: ${{ secrets.TS_AUDIENCE }}
+      - name: Deploy the checked release and verify health
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VPS_DEPLOY_HOST: ${{ secrets.VPS_DEPLOY_HOST }}
+          VPS_DEPLOY_KEY_FILE: ${{ runner.temp }}/vps-ssh/key
+          VPS_DEPLOY_KNOWN_HOSTS_FILE: ${{ runner.temp }}/vps-ssh/known_hosts
+        run: bin/deploy-ci
+      - name: Remove deployment SSH files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/vps-ssh"

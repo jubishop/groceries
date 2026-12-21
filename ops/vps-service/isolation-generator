@@ -1,0 +1,45 @@
+#!/usr/bin/python3 -I
+"""systemd generator: hide every other hosted app from this app's units.
+
+Deployment links /etc/systemd/system-generators/SERVICE-isolation to this file in the deploy kit. systemd runs it at
+boot and at each daemon-reload with its output directories; it reads the host's hosted-apps list, which
+jubishop/vps-infra installs, and writes UNIT.d/50-isolation.conf in the first directory for each of the app's units
+and backup jobs, with InaccessiblePaths= naming the shared paths and every other app's. Adding an app to the list and
+reloading systemd so hides it from every vps-service app, with no release of theirs.
+
+When the list is unreadable or doesn't name this app, it writes nothing and exits 1, and systemd logs its error.
+Each unit asserts that its drop-in exists, so the app's units then refuse to start rather than run unisolated.
+"""
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve()
+# The kit's digest covers every file in its directory, so importing its module must write no bytecode there.
+sys.dont_write_bytecode = True
+sys.path.append(str(HERE.parent))
+import _vps_kit as kit  # noqa: E402
+
+
+def main():
+    if len(sys.argv) not in (2, 4):
+        print('Usage: SERVICE-isolation NORMAL_DIR [EARLY_DIR LATE_DIR]', file=sys.stderr)
+        return 1
+    try:
+        host = kit.Host.from_kit(HERE)
+        settings = host.settings()
+        text = kit.isolation_dropin(kit.hidden_paths(kit.hosted_apps(host), host.service))
+        # A rollback restores units from an earlier revision's settings, which this kit's settings may not name.
+        # Timers start services and run nothing themselves.
+        generated = {name for name in kit.generated_units(host) if name.endswith('.service')}
+        for unit in sorted(set(kit.isolated_units(settings)) | generated):
+            directory = Path(sys.argv[1]) / (unit + '.d')
+            directory.mkdir(parents=True, exist_ok=True)
+            (directory / kit.ISOLATION).write_text(text)
+    except (OSError, ValueError) as error:
+        print(f'{HERE.name}: {error} The app\'s units refuse to start until this is fixed.', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
