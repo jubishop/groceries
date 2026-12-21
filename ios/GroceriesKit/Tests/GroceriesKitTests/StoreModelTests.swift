@@ -354,6 +354,35 @@ struct StoreModelTests {
       #expect(try household.record(.item, milk)?.ids(.stores) == [bakery])
     }
   }
+
+  // Saving the stores alone leaves the name and note alone too, so another phone's change to them,
+  // made while the details were open, stays, and a rename carries that note along.
+  @Test func itemDetailsLeaveAnUnchangedNameAndNoteAlone() throws {
+    try withHousehold { household, time in
+      let market = try household.addStore("Market")
+      let milk = RecordID.item(name: "Milk")
+      try household.add("Milk")
+      let details = ItemDetailsModel(household: household, itemID: milk)
+      let renaming = ItemDetailsModel(household: household, itemID: milk)
+      let clock = SyncClock(time: milliseconds(time.now), counter: 9, member: otherMember)
+      try household.receive(
+        record(.item, milk, clock, [.name: .string("MILK"), .note: .string("2%")])
+      )
+      details.stores = [market]
+      details.save()
+      #expect(details.state == .done)
+      let item = try #require(try household.record(.item, milk))
+      #expect(item.string(.name) == "MILK")
+      #expect(item.string(.note) == "2%")
+      #expect(item.ids(.stores) == [market])
+
+      renaming.name = "Oat Milk"
+      renaming.save()
+      let oat = try #require(try household.record(.item, RecordID.item(name: "Oat Milk")))
+      #expect(oat.string(.note) == "2%")
+      #expect(oat.ids(.stores) == [market])
+    }
+  }
 }
 
 extension ListModel {

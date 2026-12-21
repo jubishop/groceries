@@ -49,8 +49,8 @@ public final class RememberedItemsModel {
   }
 }
 
-// A remembered item's details: its name, note, and stores, which it saves together, and its
-// purchase history.
+// A remembered item's details: its name, note, and stores, of which it saves only what the person
+// changed, and its purchase history.
 @MainActor
 @Observable
 public final class ItemDetailsModel {
@@ -78,8 +78,9 @@ public final class ItemDetailsModel {
   public var failure: String?
   private let household: Household
   private let itemID: UUID
-  // The stores the item had when the details opened, so saving leaves its stores alone unless the
-  // person changed them.
+  // The note and stores the item had when the details opened, so saving leaves each alone unless
+  // the person changed it.
+  private let originalNote: String
   private let originalStores: Set<UUID>
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
@@ -98,7 +99,8 @@ public final class ItemDetailsModel {
     }
     savedName = item?.name ?? ""
     name = savedName
-    note = item?.note ?? ""
+    originalNote = item?.note ?? ""
+    note = originalNote
     originalStores = item?.stores ?? []
     stores = originalStores
     self.allStores = allStores
@@ -137,16 +139,16 @@ public final class ItemDetailsModel {
       && Names.trimmed(note).count <= SyncLimits.note
   }
 
-  // Saves the edit. When the new name is another remembered item's, it waits for `merging`.
+  // Saves what the person changed. When the new name is another remembered item's, it waits for
+  // `merging`.
   public func save(merging: Bool = false) {
     guard canSave else { return }
     do {
-      let stores = stores == originalStores ? nil : stores
       switch try household.editItem(
         itemID,
-        name: name,
-        note: note,
-        stores: stores,
+        name: name == savedName ? nil : name,
+        note: note == originalNote ? nil : note,
+        stores: stores == originalStores ? nil : stores,
         merging: merging
       ) {
       case .saved: state = .done

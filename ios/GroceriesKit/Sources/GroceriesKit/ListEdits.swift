@@ -123,22 +123,27 @@ extension Household {
     }
   }
 
-  // Saves a remembered item's name and note, and its stores when they are given. A new name that
-  // matches the old regardless of case and surrounding whitespace keeps the item; any other moves
-  // the item's fields, and its entry when it has one, to the new name's item, and links the old
-  // item to it, so the old item's purchases count toward it. When that item is already remembered,
-  // the move replaces its fields, so it waits for `merging`.
+  // Saves a remembered item's name, note, and stores, each only when it is given, so an edit
+  // another phone made to one left out stays. A new name that matches the old regardless of case
+  // and surrounding whitespace keeps the item; any other moves the item's fields, and its entry
+  // when it has one, to the new name's item, and links the old item to it, so the old item's
+  // purchases count toward it. When that item is already remembered, the move replaces its fields,
+  // so it waits for `merging`.
   public func editItem(
     _ id: UUID,
-    name text: String,
-    note noteText: String,
+    name text: String? = nil,
+    note noteText: String? = nil,
     stores chosen: Set<UUID>? = nil,
     merging: Bool = false
   ) throws -> ItemEditOutcome {
-    let name = try Self.itemName(text)
-    let note = try Self.itemNote(noteText)
+    var givenName: String?
+    if let text { givenName = try Self.itemName(text) }
+    var givenNote: String?
+    if let noteText { givenNote = try Self.itemNote(noteText) }
     return try edit { edit in
       guard let item = try edit.fetch(.item, id), !item.deleted else { throw Failure.missing }
+      let name = givenName ?? item.string(.name)
+      let note = givenNote ?? item.string(.note)
       var stores: FieldValue?
       if let chosen {
         let written = try Self.storesToWrite(chosen, for: item, in: edit.db)
