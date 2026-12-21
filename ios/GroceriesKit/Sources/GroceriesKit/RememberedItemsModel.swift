@@ -63,6 +63,8 @@ public final class ItemDetailsModel {
   }
 
   public var name: String
+  // The item's name as the household has it, whatever the name field holds.
+  public let savedName: String
   public var note: String
   // The stores that carry the item.
   public var stores: Set<UUID>
@@ -94,7 +96,8 @@ public final class ItemDetailsModel {
     } catch {
       failure = error.localizedDescription
     }
-    name = item?.name ?? ""
+    savedName = item?.name ?? ""
+    name = savedName
     note = item?.note ?? ""
     originalStores = item?.stores ?? []
     stores = originalStores

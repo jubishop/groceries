@@ -148,6 +148,8 @@ struct StoreModelTests {
       form.name = ""
       #expect(!form.canSave)
       form.name = "Corner Grocer"
+      // The delete prompt still names the store the household has.
+      #expect(form.savedName == "Corner Market")
       form.removeAddress()
       #expect(form.canSave)
       form.save()
@@ -291,6 +293,9 @@ struct StoreModelTests {
       #expect(details.allStores.map(\.name) == ["Bakery", "Market"])
       #expect(details.stores == [market])
       details.stores = [bakery]
+      details.name = "milk"
+      // The forget prompt still names the item the household has.
+      #expect(details.savedName == "Milk")
       details.save()
       #expect(details.state == .done)
       #expect(try household.record(.item, milk)?.ids(.stores) == [bakery])

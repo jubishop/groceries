@@ -6,8 +6,8 @@ import GroceriesSync
 public enum AddOutcome: Equatable, Sendable {
   // The item's entry is on the list, new or back from the cart.
   case added(UUID)
-  // The item was already on the list, unchecked, so only a note given with the add changed. Its
-  // name is the item's.
+  // The item was already on the list, unchecked, so only a note or stores given with the add
+  // changed. Its name is the item's.
   case alreadyOnList(name: String)
 }
 
@@ -65,7 +65,11 @@ extension Household {
         edit.write(.item, id, [.note: .string(note)])
       }
       if let stores {
-        if stores != current { edit.write(.item, id, [.stores: .idSet(stores)]) }
+        // For an item never seen, choosing no stores is written too, so it outranks a guess another
+        // phone made.
+        if item == nil || stores != current {
+          edit.write(.item, id, [.stores: .idSet(stores)])
+        }
       } else if !live, let viewed, let store = try edit.fetch(.store, viewed), !store.deleted {
         // For an item never seen, the store is a guess like its name.
         edit.write(.item, id, [.stores: .idSet([viewed])], clock: item == nil ? edit.zero : nil)

@@ -95,6 +95,9 @@ public final class StoreFormModel: Identifiable {
 
   public var isNew: Bool { storeID == nil }
 
+  // The store's name as the household has it, whatever the form's name field holds.
+  public var savedName: String { original.name }
+
   private var draft: StoreDraft {
     StoreDraft(
       name: name,

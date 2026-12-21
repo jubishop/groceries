@@ -171,7 +171,7 @@ struct StoreFormView: View {
       if !model.isNew {
         Section {
           Button(role: .destructive) {
-            deleting = model.name
+            deleting = model.savedName
           } label: {
             Text("Delete Store")
               .foregroundStyle(.danger)

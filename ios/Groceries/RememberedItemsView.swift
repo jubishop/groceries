@@ -146,7 +146,7 @@ struct ItemDetailsView: View {
         }
         Section {
           Button(role: .destructive) {
-            forgetting = model.name
+            forgetting = model.savedName
           } label: {
             DestructiveLabel(title: "Forget Item", systemImage: "trash")
           }

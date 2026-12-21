@@ -365,8 +365,20 @@ struct StoreTaggingTests {
       #expect(item.fields[.stores]?.clock.time ?? 0 > 0)
       #expect(try household.add("milk", stores: [bakery]) == .alreadyOnList(name: "Milk"))
       #expect(try household.record(.item, milk)?.ids(.stores) == [bakery])
+    }
+  }
+
+  // Turning the view's store off for an item never seen is the person's edit too, so another
+  // phone's guess, made in that store's view, doesn't bring the store back.
+  @Test func choosingNoStoresForANewItemOutranksAnotherPhonesGuess() throws {
+    try withHousehold { household, _ in
+      let market = try household.addStore("Market")
+      let eggs = RecordID.item(name: "Eggs")
       try household.add("Eggs", stores: [], viewing: market)
-      #expect(try household.record(.item, RecordID.item(name: "Eggs"))?.fields[.stores] == nil)
+      let guess = SyncClock.zero(member: otherMember)
+      try household.receive(record(.item, eggs, guess, [.stores: .ids([market])]))
+      #expect(try household.record(.item, eggs)?.ids(.stores) == [])
+      #expect(try household.contents().remembered.first?.stores == [])
     }
   }
 
