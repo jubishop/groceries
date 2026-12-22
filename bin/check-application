@@ -25,6 +25,9 @@ import subprocess
 import sys
 import threading
 
+sys.dont_write_bytecode = True
+import _ios_app  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 OUTPUT = BUILD / "check"
@@ -66,14 +69,8 @@ def run(label, command, builds=None):
     """Run a step with its output in a log, and fail on an error status, a warning line, or its time limit, which starts
     over after a wait for a build slot. A wait's reports are printed too, so a long one doesn't look like a hang.
 
-    A step that builds in the folder builds starts it over when an earlier build there printed a warning, since a build
-    that keeps its output wouldn't print the warning again. bin/check-ios marks such a folder with the same file."""
-    warned = builds and builds.with_name(builds.name + ".warned")
-    if warned and warned.exists():
-        print(f"Building {builds.relative_to(ROOT)} from scratch, since a build there printed a warning.", flush=True)
-        if builds.exists():
-            shutil.rmtree(builds)
-        warned.unlink()
+    A warning marks builds, the folder the step builds in, as bin/check-ios marks it, so the next build there starts it
+    over: one that keeps its output wouldn't print the warning again."""
     print(f"==> {label}", flush=True)
     log = OUTPUT / (label.lower().replace(" ", "-") + ".log")
     minutes = STEP_MINUTES[label]
@@ -106,9 +103,8 @@ def run(label, command, builds=None):
                     watchdog = limit()
                 if WARNING.search(line):
                     warnings.append(line.rstrip())
-                    if warned:
-                        warned.parent.mkdir(parents=True, exist_ok=True)
-                        warned.touch()
+                    if builds:
+                        _ios_app.warned(builds).touch()
             status = process.wait()
         except BaseException:
             stop(process)
@@ -136,10 +132,22 @@ def lock_checkout():
         fcntl.flock(descriptor, fcntl.LOCK_EX)
 
 
+def start_over_after_warning(builds):
+    """Delete a folder of builds that a warning marked."""
+    warned = _ios_app.warned(builds)
+    if warned.exists():
+        print(f"Building {builds.relative_to(ROOT)} from scratch, since a build there printed a warning.", flush=True)
+        if builds.exists():
+            shutil.rmtree(builds)
+        warned.unlink()
+
+
 def smoke_server():
     """Build groceries-server natively and serve the sync API from it with bin/smoke-server, catching a smoke script the
     server no longer agrees with before CI's release job does."""
     package = ["--package-path", "server", "--scratch-path", str(SERVER_BUILD)]
+    # As bin/check-ios does before each build, or it would delete this one, whose package versions nothing recorded.
+    _ios_app.prepare_builds(SERVER_BUILD, _ios_app.settings("project", "packageTests"))
     # With bin/check-ios's compiler flag, so that neither build compiles again what the other did.
     run("Server build", ["swift", "build", *package, "--product", "groceries-server", "-Xswiftc",
                          "-warnings-as-errors"], SERVER_BUILD)
@@ -162,6 +170,7 @@ def check():
         # In place of this process, so a signal that stops the check reaches it and it deletes its Simulator.
         os.execv(ROOT / "bin/check-ios", ["bin/check-ios", "--reuse"])
     for label, package in (("Shared package tests", "shared"), ("Server tests", "server")):
+        start_over_after_warning(BUILD / package)
         run(label, ["swift", "test", "--package-path", package, "--scratch-path", str(BUILD / package)],
             BUILD / package)
     print("Skipped the server's smoke test and bin/check-ios, which run only on a Mac with Xcode.", flush=True)

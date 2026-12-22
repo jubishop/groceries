@@ -1,6 +1,7 @@
-"""Verify the time limits bin/check-application gives its steps, that a stop ends the running one, and that a build's
-warning fails every run until it is fixed, with simulated tools."""
+"""Verify the time limits bin/check-application gives its steps, that a stop ends the running one, that a build's warning
+fails every run until it is fixed, and that bin/check-ios builds on the server build, with simulated tools."""
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -39,6 +40,11 @@ BUILD_WHEN_TOLD = """\
 echo $$ > "$0.pid"
 while [ ! -e "$0.finish" ]; do sleep 0.1; done
 """ + BUILD
+BUILD_PROGRAM = """\
+while [ "$1" != --scratch-path ]; do shift; done
+mkdir -p "$2"
+: > "$2/program"
+"""
 # Like a real build, this prints the linker's warning only when it links, which it skips once its folder holds a program.
 WARN_WHEN_LINKING = """\
 while [ "$1" != --scratch-path ]; do shift; done
@@ -60,7 +66,8 @@ class ApplicationCheckTests(unittest.TestCase):
         self.tools = base / "tools"
         for folder in (self.checkout / "bin", self.checkout / "tests", self.tools):
             folder.mkdir(parents=True)
-        shutil.copy2(SOURCE / "bin/check-application", self.checkout / "bin")
+        for name in ("check-application", "_ios_app.py", "_checks.py", "_knowledge.py"):
+            shutil.copy2(SOURCE / "bin" / name, self.checkout / "bin")
         for name in ("check-clip-art", "smoke-server"):
             (self.checkout / "bin" / name).write_text("")
         self.script(self.checkout / "bin/check-ios", "echo 'iPhone checks ran'\n")
@@ -68,6 +75,17 @@ class ApplicationCheckTests(unittest.TestCase):
             "import unittest\n\n\nclass Nothing(unittest.TestCase):\n    def test_nothing(self):\n        pass\n")
         # With xcodebuild on PATH, the check takes its Mac path on any system.
         self.script(self.tools / "xcodebuild", "")
+        # The check reads the package versions from the files these settings name, once Git tracks them.
+        settings = {"project": "ios/App.xcodeproj", "packageTests": ["server"]}
+        (self.checkout / ".project-starter.json").write_text(json.dumps({"bundles": {"ios-app": settings}}))
+        self.versions = self.checkout / "server/Package.resolved"
+        self.versions.parent.mkdir()
+        self.versions.write_text("1.0.0\n")
+        (self.tools / "git").symlink_to(shutil.which("git"))
+        # Git's hooks export variables that would name another repository.
+        environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        for command in (["init", "--quiet"], ["add", "server/Package.resolved"]):
+            subprocess.run(["git", *command], cwd=self.checkout, env=environment, check=True)
 
     def script(self, path, body):
         path.write_text("#!/bin/sh\n" + body)
@@ -79,7 +97,8 @@ class ApplicationCheckTests(unittest.TestCase):
         # Without /usr/bin, where every Mac has an xcodebuild, a test can take the check's other path.
         environment = {**os.environ, "PATH": f"{self.tools}:/bin", "PYTHONDONTWRITEBYTECODE": "1",
                        "GROCERIES_CHECK_SERVER_BUILD_MINUTES": str(limit / 60)}
-        process = subprocess.Popen([sys.executable, str(self.checkout / "bin/check-application")], env=environment,
+        # From the checkout's root, as bin/check runs it.
+        process = subprocess.Popen([sys.executable, "bin/check-application"], cwd=self.checkout, env=environment,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options)
         self.addCleanup(process.stdout.close)
         self.addCleanup(process.wait)
@@ -186,6 +205,29 @@ class ApplicationCheckTests(unittest.TestCase):
 
     def test_a_server_build_warning_fails_every_run_until_it_is_fixed(self):
         self.assert_warning_fails_until_fixed("Server build")
+
+    def test_the_ios_check_builds_on_the_server_build(self):
+        # What bin/check-ios does before the server's tests.
+        self.script(self.checkout / "bin/check-ios", f"""exec '{sys.executable}' - <<'END'
+import sys
+sys.path.insert(0, "bin")
+import _ios_app as app
+builds = app.XCODE_OUTPUT / "packages/server"
+app.prepare_builds(builds, app.settings("project", "packageTests"))
+print("The iPhone checks build on:", *(path.name for path in builds.glob("*")))
+END
+""")
+        status, output = self.check(BUILD_PROGRAM)
+        self.assertEqual(status, 0, output)
+        self.assertNotIn("from scratch", output)
+        self.assertIn("The iPhone checks build on: program", output)
+        # An updated package starts the build over once, before the server's build and not again after it.
+        self.versions.write_text("1.0.1\n")
+        status, output = self.check(BUILD_PROGRAM)
+        self.assertEqual(status, 0, output)
+        self.assertEqual(output.count("from scratch"), 1, output)
+        self.assertLess(output.index("from scratch"), output.index("==> Server build"), output)
+        self.assertIn("The iPhone checks build on: program", output)
 
     def test_a_package_test_warning_without_xcode_fails_every_run_until_it_is_fixed(self):
         (self.tools / "xcodebuild").unlink()
