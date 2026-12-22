@@ -194,7 +194,6 @@ private struct CameraView: UIViewControllerRepresentable {
 struct PhotoCropView: View {
   @Bindable var model: PhotoCropModel
   let cancel: () -> Void
-  @GestureState private var gesturing = false
 
   var body: some View {
     NavigationStack {
@@ -218,11 +217,11 @@ struct PhotoCropView: View {
           Rectangle()
             .strokeBorder(.white, lineWidth: 1)
             .frame(width: side, height: side)
+          CropGestures(model: model, side: side)
         }
         .frame(width: proxy.size.width, height: proxy.size.height)
         .clipped()
         .contentShape(.rect)
-        .gesture(gesture(side: side))
         .accessibilityElement()
         .accessibilityAddTraits(.isImage)
         .accessibilityLabel("Photo")
@@ -251,22 +250,65 @@ struct PhotoCropView: View {
       .toolbarColorScheme(.dark, for: .navigationBar)
       .failureAlert($model.failure)
     }
-    // A gesture the system cuts off keeps the crop where it left it.
-    .onChange(of: gesturing) { _, gesturing in
-      if !gesturing { model.settle() }
+  }
+}
+
+// Moves and zooms the crop screen's picture as fingers drag and pinch. UIKit's recognizers work
+// together, while SwiftUI's drag reports nothing during a pinch, and its pinch goes on measuring one
+// finger once the other lifts.
+private struct CropGestures: UIViewRepresentable {
+  let model: PhotoCropModel
+  // The side of the crop's square, in points.
+  let side: CGFloat
+
+  func makeUIView(context: Context) -> UIView {
+    let view = UIView()
+    let coordinator = context.coordinator
+    for recognizer in [coordinator.pan, coordinator.pinch] {
+      recognizer.addTarget(coordinator, action: #selector(Coordinator.follow(_:)))
+      recognizer.delegate = coordinator
+      view.addGestureRecognizer(recognizer)
     }
+    return view
   }
 
-  private func gesture(side: CGFloat) -> some Gesture {
-    SimultaneousGesture(DragGesture(minimumDistance: 1), MagnifyGesture())
-      .updating($gesturing) { _, gesturing, _ in gesturing = true }
-      .onChanged { value in
-        model.follow(
-          zoom: Double(value.second?.magnification ?? 1),
-          right: (value.first?.translation.width ?? 0) / side,
-          down: (value.first?.translation.height ?? 0) / side
-        )
+  func updateUIView(_ view: UIView, context: Context) {
+    context.coordinator.side = side
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator(model: model, side: side) }
+
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    let pan = UIPanGestureRecognizer()
+    let pinch = UIPinchGestureRecognizer()
+    var side: CGFloat
+    private let model: PhotoCropModel
+
+    init(model: PhotoCropModel, side: CGFloat) {
+      self.model = model
+      self.side = side
+    }
+
+    @objc func follow(_ recognizer: UIGestureRecognizer) {
+      switch recognizer.state {
+      case .began, .changed:
+        let drag = pan.translation(in: pan.view)
+        model.follow(zoom: pinch.scale, right: drag.x / side, down: drag.y / side)
+      default:
+        // Whether it ended or the system cut it off, the crop stays where it is, and the other
+        // recognizer, if it is still going, goes on from there.
+        model.settle()
+        pan.setTranslation(.zero, in: pan.view)
+        pinch.scale = 1
       }
+    }
+
+    func gestureRecognizer(
+      _ recognizer: UIGestureRecognizer,
+      shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
+      true
+    }
   }
 }
 
