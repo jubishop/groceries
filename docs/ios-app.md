@@ -377,3 +377,17 @@ phase runs it, so either fails the build before Swift compiles.
   Core Animation nothing to report, but may miss a fault that strikes during
   an animation, as the keyboard deadlock above does. The count leaves out a
   text field's blinking caret.
+- **Staggered touches:** XCUITest's own gestures lift all their fingers at
+  once. XCTest's private `XCSynthesizedEventRecord` can lift them apart, but in
+  the iOS 27.0 Simulator the app sees the right touches only when the fingers
+  land together and the one that lifts first was added to the record last, as
+  the UI tests' `TwoFingers` does. Add it first, and as it lifts the app sees
+  both fingers in one place, and the one still down glides back to its own over
+  the rest of the gap. That made the crop screen seem to blink as a pinch
+  ended, so check the touches the app's window gets before trusting such a
+  trace.
+- **XCUITest's pinch:** it lands its fingers about 7 points apart, closer than
+  a hand can. UIKit's pinch leaves out the first 8 points they spread, at any
+  speed, so on the crop screen that pinch reaches 184 percent where the fingers
+  spread to 389. From 80 points apart, near the closest a thumb and finger
+  land, a spread to 350 percent gives 318, more than a scroll view's zoom.
