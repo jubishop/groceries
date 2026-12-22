@@ -306,10 +306,14 @@ public actor SyncEngine {
   }
 
   // Moves one photo, whatever cycle is running: uploads the first one waiting, or fetches one that a
-  // live item names. A call made while a photo is on its way in that direction waits for that one and
-  // returns what it came to.
+  // live item names. A call made while a photo is on its way in that direction waits for that one. It
+  // returns what that came to, unless it failed: that try began earlier, perhaps on a connection the
+  // phone has since lost, so the call then makes one of its own.
   public func movePhoto(_ direction: PhotoDirection) async -> PhotoOutcome {
-    if let transfer = transfers[direction] { return await transfer.value }
+    while let transfer = transfers[direction] {
+      let outcome = await transfer.value
+      guard outcome == .failed else { return outcome }
+    }
     let next = Task {
       defer { transfers[direction] = nil }
       return await moveNextPhoto(direction)

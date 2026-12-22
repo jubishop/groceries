@@ -273,6 +273,29 @@ struct PhotoSyncTests {
     }
   }
 
+  // As when the person returns to the app during an upload that began as they left it, whose failure
+  // says little of the connection the phone has now.
+  @Test func aPhotoOnItsWayThatFailsIsTriedAgainByWhoeverJoinedIt() async throws {
+    let photo = try await preparedPhoto()
+    try await withServer { household, engine, server, transport, _ throws in
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      let upload = "PUT /v1/photos/\(photo.address)"
+      let gate = Gate()
+      transport.hold(upload, at: gate)
+      server.answerUploads(500)
+      async let first = engine.movePhoto(.upload)
+      await gate.arrival()
+      server.answerUploads(204)
+      async let second = engine.movePhoto(.upload)
+      #expect(await engine.sync() == .synced)
+      gate.open()
+      #expect(await first == .failed)
+      #expect(await second == .moved)
+      #expect(transport.calls.filter { $0 == upload }.count == 2)
+    }
+  }
+
   // The upload ends after the background cycle's push, so only another cycle can send the write that
   // waited for it before iOS suspends the app.
   @MainActor
