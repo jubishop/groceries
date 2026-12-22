@@ -24,8 +24,12 @@ whichever frees first; its output streams back, its evidence comes back into .bu
 recorded here. It stays here, saying why, when the second Mac is unreachable, has no one logged in at its desktop,
 refuses commands there, runs another Xcode, or lacks home-infra's lane lock helper, and comes back here when the
 connection fails during the run or the run ends without a result. A failure there fails the check. On this Mac, the
-check holds one of the Mac-wide validation slots that every ios-app adopter shares for its whole run. In a lane, it
-runs at most the lane's limit of Simulators at once: a test plan whose tests can run in parallel uses that many.
+check holds one of the Mac-wide validation slots that every ios-app adopter shares for its whole run. Where xcodebuild
+on PATH is a wrapper that limits builds Mac-wide, it then takes one build slot through the wrapper after the format
+check and holds it to the end, so no step waits for one within its time limit (bin/_ios_build_slot.py). It runs at most
+its lane's limit of Simulators at once, or here IOS_APP_SIMULATORS_ALONE, 3 by default, or while another check holds a
+validation slot, IOS_APP_SIMULATORS_BESIDE_ANOTHER, 2 by default; a test plan whose tests can run in parallel uses that
+many.
 
 Each step runs under a supervisor that stops every process it started when the step outlasts its time limit, prints
 nothing for QUIET_MINUTES, or the check ends, however it ends.
@@ -51,6 +55,7 @@ import time
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _ios_app as app  # noqa: E402
+import _ios_build_slot as build_slot  # noqa: E402
 import _ios_lane as lanes  # noqa: E402
 import _ios_slots as slots  # noqa: E402
 import _ios_step as steps  # noqa: E402
@@ -78,8 +83,6 @@ TESTING = ("--set", "testing")
 # What simctl says for a device set whose folder doesn't exist, as the testing set's doesn't before any clone.
 MISSING_SET = "Provided set path does not exist"
 MY_MAC_DESTINATION = "platform=macOS,name=My Mac"
-# In a second Mac's lane, the most Simulators the check may run at once, xcodebuild's clones included.
-SIMULATOR_LIMIT = os.environ.get(lanes.host_side.SIMULATOR_LIMIT)
 # The second Mac runs its check from the commit, so the check's own files must match HEAD too.
 CHECK_FILES = ("bin/check-ios", "bin/check-swift-results", "bin/format-swift", ":(glob)bin/_ios_*.py",
                "bin/_checks.py", ".project-starter.json")
@@ -88,7 +91,7 @@ SWIFT_TESTING_RAN = re.compile(r"Test run with [1-9]\d* tests?\b.* passed")
 # XCTest's count, and a skipped test's own line, as XCTest and Swift Testing end it; a passing test whose name
 # mentions skipping, such as Test "Skipped episodes" passed, doesn't count.
 SKIPPED = re.compile(r"\b[1-9]\d* tests? skipped\b|\b(?:Test|Suite)\b.*\bskipped(?:\.$|: | \(\d)", re.IGNORECASE)
-# Descriptors of the slot and lock the check holds, which each step inherits so they stay held until it ends.
+# Descriptors of the slots and lock the check holds, which each step inherits so they stay held until it ends.
 held_descriptors = []
 
 
@@ -337,8 +340,8 @@ def delete_clones():
             print(f"Deleted {name} ({udid}), which xcodebuild left behind.", flush=True)
 
 
-def test_destination(found, name, output, minutes, report):
-    """Run the test plan on one destination and check its result bundle."""
+def test_destination(found, name, output, minutes, report, simulators):
+    """Run the test plan on one destination, on at most this many Simulators, and check its result bundle."""
     bundle, log = output / f"Tests-{slug(name)}.xcresult", output / f"tests-{slug(name)}.log"
     with ExitStack() as held, phase(report, f"tests on {name}"):
         if name == app.MY_MAC:
@@ -360,7 +363,7 @@ def test_destination(found, name, output, minutes, report):
             destination, environment = f"platform=iOS Simulator,id={udid}", None
             # xcodebuild shuts the Simulator down and runs the plan's parallel test targets on this many clones of it.
             # It runs any others on the Simulator itself.
-            workers = ["-parallel-testing-worker-count", SIMULATOR_LIMIT] if SIMULATOR_LIMIT else []
+            workers = ["-parallel-testing-worker-count", str(simulators)]
         # Collecting diagnostics after a failed UI test can take many minutes or never finish.
         status = run(f"Tests on {name}", xcodebuild(found, "-testPlan", found["testPlan"], "-destination", destination,
                                                     *workers, "-collect-test-diagnostics", "never",
@@ -373,26 +376,31 @@ def test_destination(found, name, output, minutes, report):
             raise CheckFailure(tail(log) + f"\nTests on {name} failed with status {status}; see {log}")
 
 
-def check_here(found, args, output, report):
+def check_here(found, args, output, report, place):
     """Run every phase on this Mac, failing unless each passes."""
     with phase(report, "swift format"):
         checked("Swift format check", [str(ROOT / "bin/format-swift"), "--check"], output / "format.log",
                 BUILD_MINUTES)
-    package_tests(found, output, report)
-    with phase(report, "release build"):
-        bundle, log = output / "Release.xcresult", output / "release-build.log"
-        status = run("Release build", xcodebuild(found, "-configuration", "Release", "-destination",
-                                                 "generic/platform=iOS Simulator", "-resultBundlePath", str(bundle),
-                                                 "build"), log, BUILD_MINUTES)
-        if status:
-            raise CheckFailure(tail(log) + f"\nRelease build failed with status {status}; see {log}")
-        check_results("Release build", bundle, log, build_only=True)
-    waiting = list(found["destinations"])
-    while waiting:
-        # While another check's My Mac tests hold their lock, this one's tests elsewhere go first.
-        name = next((name for name in waiting if name != app.MY_MAC or slots.my_mac_holder() is None), waiting[0])
-        waiting.remove(name)
-        test_destination(found, name, output, args.test_timeout, report)
+    with build_slot.held(app.environment(), ROOT) as descriptor:
+        if descriptor is not None:
+            held_descriptors.append(descriptor)
+            print("Took a build slot for the rest of the check.", flush=True)
+        package_tests(found, output, report)
+        with phase(report, "release build"):
+            bundle, log = output / "Release.xcresult", output / "release-build.log"
+            status = run("Release build", xcodebuild(found, "-configuration", "Release", "-destination",
+                                                     "generic/platform=iOS Simulator", "-resultBundlePath",
+                                                     str(bundle), "build"), log, BUILD_MINUTES)
+            if status:
+                raise CheckFailure(tail(log) + f"\nRelease build failed with status {status}; see {log}")
+            check_results("Release build", bundle, log, build_only=True)
+        waiting = list(found["destinations"])
+        while waiting:
+            # While another check's My Mac tests hold their lock, this one's tests elsewhere go first.
+            name = next((name for name in waiting if name != app.MY_MAC or slots.my_mac_holder() is None),
+                        waiting[0])
+            waiting.remove(name)
+            test_destination(found, name, output, args.test_timeout, report, place.simulator_limit())
 
 
 def new_run():
@@ -566,7 +574,7 @@ def main():
             print(f"Check evidence: {output}", flush=True)
             prune_runs(output)
             try:
-                check_here(found, args, output, report)
+                check_here(found, args, output, report, place)
                 report["result"] = "passed"
             except BaseException as error:
                 report["error"] = str(error).strip().splitlines()[-1] if str(error).strip() else type(error).__name__
@@ -601,7 +609,8 @@ if __name__ == "__main__":
     except KeyboardInterrupt:
         print("bin/check-ios stopped before it finished.", file=sys.stderr)
         sys.exit(130)
-    except (CheckFailure, OSError, ValueError, KeyError, subprocess.CalledProcessError) as error:
+    except (CheckFailure, build_slot.NoBuildSlot, OSError, ValueError, KeyError,
+            subprocess.CalledProcessError) as error:
         detail = getattr(error, "stderr", None)
         print("\n".join(str(part).strip() for part in (error, detail) if part), file=sys.stderr)
         sys.exit(1)

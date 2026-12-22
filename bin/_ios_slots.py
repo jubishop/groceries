@@ -5,6 +5,7 @@ session on this Mac, since they share its cores. Each slot is an advisory file l
 its holder exits or is killed. Waiting runs take free slots in the order they began waiting: each holds the lock on a
 numbered ticket in the queue the same way, so a waiter that exits or is killed leaves the queue at once. A run inside
 a slot's live holder, as one command another starts, reuses its slot, and one in a lane of a second Mac takes none.
+The slots also tell a check whether another shares the Mac, which decides how many Simulators it may run at once.
 
 The My Mac test lock serializes tests on My Mac, with the display kept awake: a second xcodebuild test that installs
 a test host kills the host of a run already in progress, and UIKit on the Mac sends every scene to the background
@@ -24,10 +25,17 @@ import re
 import subprocess
 import time
 
-from _ios_lane_host import LANE_NUMBER
+from _ios_lane_host import LANE_NUMBER, SIMULATOR_LIMIT
 
 COUNT_VARIABLE = "IOS_APP_VALIDATION_SLOTS"
 DEFAULT_COUNT = 2
+# The most Simulators a check runs at once on this Mac, xcodebuild's clones included: while no other check holds a
+# validation slot, and while one does. See Simulator limit in Project Starter's bundles/ios-app/README.md for the
+# measurements before raising either.
+ALONE_VARIABLE = "IOS_APP_SIMULATORS_ALONE"
+DEFAULT_ALONE = 3
+BESIDE_VARIABLE = "IOS_APP_SIMULATORS_BESIDE_ANOTHER"
+DEFAULT_BESIDE = 2
 # Names the held slot's file and holder process, so a nested run reuses the slot even when it was started without
 # the holder's descriptors.
 HOLDER_VARIABLE = "IOS_APP_VALIDATION_SLOT"
@@ -43,11 +51,16 @@ def directory():
     return Path.home() / ".cache/ios-app"
 
 
-def slot_paths():
-    value = os.environ.get(COUNT_VARIABLE, str(DEFAULT_COUNT))
+def setting(variable, default):
+    value = os.environ.get(variable, str(default))
     if not re.fullmatch(r"[1-9]\d*", value):
-        raise ValueError(f"{COUNT_VARIABLE} must be a positive integer, not {value!r}")
-    return [directory() / f"validation-slot-{number}.lock" for number in range(1, int(value) + 1)]
+        raise ValueError(f"{variable} must be a positive integer, not {value!r}")
+    return int(value)
+
+
+def slot_paths():
+    return [directory() / f"validation-slot-{number}.lock"
+            for number in range(1, setting(COUNT_VARIABLE, DEFAULT_COUNT) + 1)]
 
 
 def locked(path):
@@ -135,6 +148,8 @@ class Place:
 
     def __init__(self, holder):
         self.paths = slot_paths()
+        # Read before any step runs, so a wrong value fails the check at once.
+        self.alone, self.beside = setting(ALONE_VARIABLE, DEFAULT_ALONE), setting(BESIDE_VARIABLE, DEFAULT_BESIDE)
         self.holder = holder
         self.queue = directory() / QUEUE_NAME
         # The lanes already limit the checks on that Mac, however many it has.
@@ -167,6 +182,13 @@ class Place:
                 self.ticket.write(record(self.holder))
                 self.ticket.flush()
         return False
+
+    def simulator_limit(self):
+        """Return the most Simulators the run may use at once: its lane's limit on a second Mac, or else this Mac's,
+        which depends on whether a run besides this one, or the holder whose slot it reuses, holds a slot now."""
+        if SIMULATOR_LIMIT in os.environ:
+            return int(os.environ[SIMULATOR_LIMIT])
+        return self.beside if sum(map(locked, self.paths)) > 1 else self.alone
 
     def leave(self):
         if not self.ticket:
