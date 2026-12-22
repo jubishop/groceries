@@ -409,8 +409,9 @@ print secrets.
 ## Skipping a deployment
 
 On a push to `main`, `bin/deployment-decision` skips the deployment only
-when every commit since the last successful production deployment ends with
-both trailers, named for the service with its first letter capitalized:
+when every commit since the last successful production deployment changes only
+Markdown outside the [deploy kit](#deploy-kit) or ends with both trailers,
+named for the service with its first letter capitalized:
 
 ```text
 Groceries-Deploy: skip
@@ -419,6 +420,15 @@ Groceries-Deploy-Reason: documentation only
 
 Use them only for commits that change nothing the release or the kit holds.
 A manual run always deploys, and a pull request never does.
+
+A commit changes only Markdown when every file it touches ends in `.md`, as
+the check workflow's `paths-ignore: ['**.md']` matches them. A file renamed
+from another type doesn't count, nor does a merge commit, which deploys
+unless it has the trailers. Markdown in the kit's paths, such as a file in
+`ops/host/`, deploys like any other kit change, though a push of only
+Markdown runs no workflow, so it waits for the next push that does. The rule
+assumes that the release holds none of the repository's Markdown, so before an
+app packages some, change it in Project Starter.
 
 ## Isolation
 

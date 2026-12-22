@@ -19,6 +19,8 @@ from _vps_kit import (BUNDLE, CADDY_SITES, HOST_FILE, HOST_FILES, RECEIVER, SCRI
                       body_problem, check_own_files, check_settings, kit_digest, own_files)
 
 KIT = 'ops/vps-service'
+# Every file or directory in Git that the kit is built from.
+KIT_PATHS = (KIT, HOST_FILES, 'ops/' + CADDY_SITES, '.project-starter.json')
 
 
 def git(*args, text=True):
@@ -38,8 +40,7 @@ def settings_text(manifest):
 def checked_kit(revision):
     """Return the kit's {name: bytes} from Git at a revision, never from the working tree."""
     # git archive refuses a path the revision lacks, so ask only for those it has, and name the rest below.
-    present = git('ls-tree', '--name-only', revision, '--', KIT, HOST_FILES, 'ops/' + CADDY_SITES,
-                  '.project-starter.json').split()
+    present = git('ls-tree', '--name-only', revision, '--', *KIT_PATHS).split()
     if '.project-starter.json' not in present:
         raise ValueError(f'The revision has no .project-starter.json, so it does not enable the {BUNDLE} bundle.')
     files, refused = {}, []

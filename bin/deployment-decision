@@ -4,9 +4,9 @@
 Usage: bin/deployment-decision EVENT REF REVISION
 
 The check workflow's release job runs this before it uploads the release. A push to main skips deployment only when
-every commit since the last successful production deployment carries a reviewed skip, a final trailer paragraph
-with SERVICE-Deploy: skip and one SERVICE-Deploy-Reason, such as Groceries-Deploy for the groceries service. Any doubt
-deploys. See docs/vps-service/README.md#skipping-a-deployment.
+every commit since the last successful production deployment changes only Markdown outside the deploy kit or carries a
+reviewed skip, a final trailer paragraph with SERVICE-Deploy: skip and one SERVICE-Deploy-Reason, such as
+Groceries-Deploy for the groceries service. Any doubt deploys. See docs/vps-service/README.md#skipping-a-deployment.
 """
 import json
 import re
@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 from _checks import bundle_settings
-from _vps_service import BUNDLE, trailer_prefix
+from _vps_service import BUNDLE, KIT_PATHS, trailer_prefix
 
 DEPLOYMENTS_QUERY = """query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
@@ -29,8 +29,22 @@ def git(*args):
     return subprocess.run(['git', *args], check=True, capture_output=True, text=True).stdout
 
 
+def changes_only_markdown(revision):
+    """Return whether every file a commit changes ends in .md, as the check workflow's paths-ignore matches them, and is
+    outside the deploy kit, which packs the app's own files of any type.
+
+    A rename lists its old name too. A merge or empty commit, which lists no files, and a failed Git command are doubt.
+    """
+    kit = tuple(f'{path}/'.encode() for path in KIT_PATHS)
+    result = subprocess.run(['git', 'diff-tree', '-r', '--no-commit-id', '--no-renames', '--name-only', '-z', revision],
+                            capture_output=True)
+    paths = result.stdout.split(b'\0')[:-1]
+    return result.returncode == 0 and bool(paths) and all(
+        path.endswith(b'.md') and not (path + b'/').startswith(kit) for path in paths)
+
+
 def skip_reason(revision, prefix):
-    """Return a commit's reviewed skip reason, or None when it must deploy."""
+    """Return why a commit needs no deployment, or None when it must deploy."""
     message = git('show', '-s', '--format=%B', revision)
     trailers = subprocess.run(['git', 'interpret-trailers', '--parse'], input=message, check=True, capture_output=True,
                               text=True).stdout
@@ -43,7 +57,7 @@ def skip_reason(revision, prefix):
             reasons.append(value.strip())
     if decisions == ['skip'] and len(reasons) == 1 and reasons[0]:
         return reasons[0]
-    return None
+    return 'it changes only Markdown outside the deploy kit' if changes_only_markdown(revision) else None
 
 
 def last_deployed_revision(repository):
@@ -72,7 +86,7 @@ def undeployed_change(revision, repository, prefix):
             return f"deployed revision {deployed} is not in this revision's history"
         for commit in git('rev-list', f'{deployed}..{revision}').split():
             if skip_reason(commit, prefix) is None:
-                return f'{commit} has no reviewed skip trailer and production lacks it'
+                return f'{commit} is neither a reviewed skip nor only Markdown outside the kit, and production lacks it'
     except (OSError, ValueError, LookupError, TypeError, AttributeError, subprocess.SubprocessError) as error:
         return f'the last production deployment could not be checked ({error})'
     print(f'Production has {deployed}; every later commit skips deployment.', file=sys.stderr)
@@ -99,7 +113,7 @@ def main():
                 deploy = False
                 print('Skipping deployment: ' + reason, file=sys.stderr)
             else:
-                print(f'Deploying despite the skip trailer: {problem}.', file=sys.stderr)
+                print(f'Deploying although the pushed commit skips: {problem}.', file=sys.stderr)
     print('deploy=' + str(deploy).lower())
 
 
