@@ -309,6 +309,30 @@ as a priority inversion; see
 [Swift checks](development-workflow.md#swift-checks). Run `bin/check-ios`
 alone to skip everything else.
 
+### Parallel UI tests
+
+The test plan runs the UI tests, and no others, in parallel. Xcode hands each
+clone of the check's Simulator one whole test class at a time, on as many
+clones as [`bin/check-ios` allows](ios-app/README.md#swift-checks). So:
+
+- **Keep to the Simulator:** a UI test uses nothing other clones could reach on
+  the Mac, such as a fixed port or a file outside the Simulator. The fake
+  server, places, photos, and feedback all run inside the app.
+- **Keep classes short:** the tests take at least as long as the longest class,
+  so split one that takes longer than the tests' total time divided by the
+  number of clones.
+
+On 2026-12-22, with 28 UI tests, the whole test plan, its build and the
+Simulators' start-up included, took this many minutes in each run:
+
+| Mac | One at a time | Two clones | Three clones |
+| --- | --- | --- | --- |
+| Primary | 14.6 | 8.3, 8.5 | 7.5 |
+| Second | 16.2 | 10.1, 10.2, 11.6 | 9.5 |
+
+Every run passed, though other checks' Simulators ran beside each one and load
+averages reached 956 on the primary Mac and 1,018 on the second.
+
 ## Run one test
 
 GroceriesKit on the Mac, by suite or by test:
@@ -342,13 +366,15 @@ animations off, so none can leave XCTest waiting for one to end; see
 In the Simulator, name the target and suite with `-only-testing`, such as
 `GroceriesKitTests/AppConfigurationTests`, `GroceriesAppTests`, or
 `GroceriesUITests/LaunchTests`, with `udid` set as in
-[run the Dev app](#run-the-dev-app):
+[run the Dev app](#run-the-dev-app). `-parallel-testing-enabled NO` runs UI
+tests on that Simulator, where you can watch them, rather than on a clone:
 
 ```sh
 env -u SDKROOT xcodebuild test -project ios/Groceries.xcodeproj \
   -scheme Groceries -configuration Debug \
   -destination "platform=iOS Simulator,id=$udid" \
   -derivedDataPath ios/build/DerivedData \
+  -parallel-testing-enabled NO \
   -only-testing:GroceriesUITests/LaunchTests
 ```
 
