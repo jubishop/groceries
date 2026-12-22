@@ -6,8 +6,10 @@ Usage: python3 -I /usr/local/lib/SERVICE-deploy/run-release-script RELEASE WORD.
 RELEASE is /opt/SERVICE/current or /opt/SERVICE/releases/REVISION. The words run the way the units run theirs: a
 static app's first word names a program in the release, and a Node app's words are Node's arguments. Activation runs
 the settings' activation commands, such as migrations, through this, and operators run other release commands the
-same way, so release code never runs outside the sandbox. The transient unit hides every other hosted app, as the
-isolation generator hides them from the units, and refuses to run while the hosted-apps list is unreadable.
+same way, so release code never runs outside the sandbox. An operator's words, unlike the settings', may hold a query
+string, such as '/search?tab=recent&past=20', quoted for the operator's shell. The transient unit hides every other
+hosted app, as the isolation generator hides them from the units, and refuses to run while the hosted-apps list is
+unreadable.
 """
 import os
 from pathlib import Path
@@ -34,7 +36,8 @@ def main():
         if not host.path(release).is_dir():
             raise ValueError(f'{release} is not a release.')
         problems = []
-        kit.check_command(words, settings['runtime'], 'The command', lambda ok, text: ok or problems.append(text))
+        kit.check_command(words, settings['runtime'], 'The command', lambda ok, text: ok or problems.append(text),
+                          kit.OPERATOR_WORD)
         if problems:
             raise ValueError(problems[0] + '.')
         hidden = kit.hidden_paths(kit.hosted_apps(host), host.service)
