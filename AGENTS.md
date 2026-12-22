@@ -51,9 +51,9 @@ household, offline-first, with a sync server on the VPS `knight`. Read the
   commit since the last deployment changes only Markdown or carries the skip
   trailers.
 - **Mac checks:** run `bin/check --full` on a Mac before every push that
-  changes anything but Markdown in `ios/`, `shared/`, `server/`, or
-  `harness/`. Hosted CI runs it on Linux, which can't check formatting, the
-  harness, or the app, and the push gate refuses a push without a recorded
+  changes `ios/`, `shared/`, `server/`, or `harness/`, Markdown aside. Hosted
+  CI runs it on Linux, which can't check formatting, the harness, or the app,
+  and the push gate refuses such a push without a recorded
   [Swift check](docs/development-workflow.md#swift-checks).
 - **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
   improvement found in one to all three, except where an app's differences
