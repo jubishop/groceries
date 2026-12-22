@@ -121,7 +121,7 @@ struct PhotoSyncTests {
   }
 
   // On a weak signal, an edit goes out half a second after it is made and the other phone's change
-  // comes in with the next poll, all while a photo's upload hangs.
+  // comes in as soon as the server tells of it, all while a photo's upload hangs.
   @MainActor
   @Test(.timeLimit(.minutes(1)))
   func recordsKeepTheirPaceWhileAPhotoHangs() async throws {
@@ -132,19 +132,20 @@ struct PhotoSyncTests {
       let gate = Gate()
       transport.hold("PUT /v1/photos/\(photo.address)", at: gate)
       let sleeper = ManualSleeper()
-      let model = model(household, engine, sleeper: sleeper)
+      let changes = FakeServerWait()
+      let model = model(household, engine, sleeper: sleeper, changes: changes)
       model.start()
       defer { model.stop() }
       model.setActive(true)
       _ = await sleeper.requests(1)
       sleeper.wake()
       await gate.arrival()
-      #expect(await sleeper.requests(2) == [.zero, .seconds(3)])
+      await changes.began(1)
 
       try household.add("Eggs")
-      #expect(await sleeper.requests(3).last == .milliseconds(500))
+      #expect(await sleeper.requests(2) == [.zero, .milliseconds(500)])
       sleeper.wake()
-      #expect(await sleeper.requests(4).last == .seconds(3))
+      await changes.began(2)
       #expect(try transport.pushed().contains { $0.string(.name) == "Eggs" })
 
       let bread = record(
@@ -158,17 +159,17 @@ struct PhotoSyncTests {
         let page = PullResponse(changes: [WireRecord(bread)], cursor: "feed:9", more: false)
         return (200, try SyncJSON.encode(page))
       }
-      sleeper.wake()
-      #expect(await sleeper.requests(5).last == .seconds(3))
+      changes.answer(.changed)
+      await changes.began(3)
       #expect(try household.contents().remembered.contains { $0.name == "Bread" })
       #expect(model.status == .current)
       #expect(model.notice == nil)
 
       // Once the photo gets through, the write that names it goes at once.
       gate.open()
-      #expect(await sleeper.requests(6).last == .zero)
+      #expect(await sleeper.requests(3).last == .zero)
       sleeper.wake()
-      #expect(await sleeper.requests(7).last == .seconds(3))
+      await changes.began(4)
       #expect(try transport.pushed().last?.string(.photo) == photo.address)
       #expect(try household.outbox().pendingEdits == 0)
     }
@@ -525,16 +526,18 @@ struct PhotoSyncTests {
     }
   }
 
-  // The app's model on the real engine, with the waits between cycles the test ends.
+  // The app's model on the real engine, with the waits between cycles, and on the server, the test ends.
   @MainActor
   private func model(
     _ household: Household,
     _ engine: SyncEngine,
-    sleeper: ManualSleeper
+    sleeper: ManualSleeper,
+    changes: FakeServerWait = FakeServerWait()
   ) -> SyncModel {
     SyncModel(
       household: household,
       sync: { await engine.sync() },
+      waitForChange: { await changes.wait() },
       movePhoto: { await engine.movePhoto($0) },
       sleeper: sleeper,
       photoSleeper: ManualSleeper(),

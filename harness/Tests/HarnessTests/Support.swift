@@ -36,6 +36,8 @@ final class ServerLink: HTTPTransport {
     var steady: Fault?
     // Faults the next requests show, in order, before the steady one applies again.
     var next: [Fault?] = []
+    // Each request the phone made.
+    var made: [URLRequest] = []
     // "<method> <path>" of each request the server handled.
     var handled: [String] = []
     // Fields that the phone's build doesn't know, so it neither sends nor reads them.
@@ -45,6 +47,8 @@ final class ServerLink: HTTPTransport {
   private let state = Mutex(State())
 
   var client: (any TestClientProtocol)? { state.withLock { $0.client } }
+
+  var made: [URLRequest] { state.withLock { $0.made } }
 
   var handled: [String] { state.withLock { $0.handled } }
 
@@ -74,7 +78,8 @@ final class ServerLink: HTTPTransport {
     guard let url = request.url, let method = HTTPRequest.Method(request.httpMethod ?? "GET")
     else { throw URLError(.badURL) }
     let (client, fault, unknown) = state.withLock { state in
-      (
+      state.made.append(request)
+      return (
         state.client, state.next.isEmpty ? state.steady : state.next.removeFirst(), state.unknown
       )
     }
@@ -114,6 +119,8 @@ final class ServerLink: HTTPTransport {
     )
     state.withLock { $0.handled.append("\(method.rawValue) \(url.path(percentEncoded: false))") }
     if fault == .lostResponse { throw URLError(.networkConnectionLost) }
+    // The phone dropped the request while the server held it.
+    if Task.isCancelled { throw URLError(.cancelled) }
     var fields: [String: String] = [:]
     for field in answer.headers { fields[field.name.rawName] = field.value }
     var data = Data(answer.body.readableBytesView)
@@ -191,9 +198,19 @@ final class TestPhone: Sendable {
   let client: ClientHeader
 
   // A phone on a new database, named `name` unless it is nil.
-  convenience init(named name: String?, build: Int = 10) throws {
+  convenience init(
+    named name: String?,
+    build: Int = 10,
+    now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
+  ) throws {
     let directory = URL.temporaryDirectory.appending(path: "GroceriesHarness-\(UUID().uuidString)")
-    try self.init(directory: directory, time: PhoneTime(), link: ServerLink(), build: build)
+    try self.init(
+      directory: directory,
+      time: PhoneTime(),
+      link: ServerLink(),
+      build: build,
+      now: now
+    )
     if let name { try household.setName(name) }
   }
 
@@ -202,7 +219,13 @@ final class TestPhone: Sendable {
     try self.init(directory: phone.directory, time: phone.time, link: phone.link, build: build)
   }
 
-  private init(directory: URL, time: PhoneTime, link: ServerLink, build: Int) throws {
+  private init(
+    directory: URL,
+    time: PhoneTime,
+    link: ServerLink,
+    build: Int,
+    now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
+  ) throws {
     self.directory = directory
     self.time = time
     self.link = link
@@ -216,7 +239,8 @@ final class TestPhone: Sendable {
       database: database,
       server: SyncServer(url: url, appKey: appKey, client: client),
       transport: link,
-      reporter: reporter
+      reporter: reporter,
+      now: now
     )
   }
 
@@ -314,6 +338,7 @@ struct TestServer: Sendable {
   func session<Value: Sendable>(
     _ phones: [TestPhone],
     minimumBuild: Int? = nil,
+    clock: any ServerClock = SystemClock(),
     _ body: @Sendable () async throws -> Value
   ) async throws -> Value {
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -321,7 +346,8 @@ struct TestServer: Sendable {
       databasePath: databasePath,
       photosDirectory: directory.appending(path: "photos").path(percentEncoded: false),
       appKey: appKey,
-      minimumBuild: minimumBuild
+      minimumBuild: minimumBuild,
+      clock: clock
     )
     return try await buildApplication(configuration)
       .test(.router) { client in

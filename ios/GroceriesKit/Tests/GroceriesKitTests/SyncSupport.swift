@@ -172,6 +172,7 @@ final class RecordingReporter: SyncReporter {
 func withEngine<Result: Sendable>(
   transport: ScriptedTransport = ScriptedTransport(),
   named: Bool = true,
+  now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now },
   _ body: @escaping @Sendable (Household, SyncEngine, RecordingReporter) async throws -> Result
 ) async throws -> Result {
   try await Task(priority: .userInitiated) {
@@ -185,7 +186,8 @@ func withEngine<Result: Sendable>(
         database: database,
         server: testServer,
         transport: transport,
-        reporter: reporter
+        reporter: reporter,
+        now: now
       )
       return try await body(household, engine, reporter)
     }
@@ -234,14 +236,17 @@ final class ManualSleeper: SyncSleeper {
     try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation {
         (continuation: CheckedContinuation<Void, any Error>) in
-        let ready = state.withLock { state -> [CheckedContinuation<Void, Never>] in
+        let (cancelled, ready) = state.withLock { state in
           state.requested.append(duration)
-          state.pending.append(Sleep(id: id, continuation: continuation))
           let count = state.requested.count
           let ready = state.waiting.filter { $0.count <= count }.map(\.continuation)
           state.waiting.removeAll { $0.count <= count }
-          return ready
+          // Cancelled before it was pending, `onCancel` found nothing to end.
+          let cancelled = Task.isCancelled
+          if !cancelled { state.pending.append(Sleep(id: id, continuation: continuation)) }
+          return (cancelled, ready)
         }
+        if cancelled { continuation.resume(throwing: CancellationError()) }
         for waiter in ready { waiter.resume() }
       }
     } onCancel: {
@@ -265,6 +270,9 @@ final class ManualSleeper: SyncSleeper {
     }
     return state.withLock { Array($0.requested.prefix(count)) }
   }
+
+  // The sleeps so far, ended or not.
+  var requestedCount: Int { state.withLock { $0.requested.count } }
 
   // The sleeps neither ended nor cancelled.
   var pendingCount: Int { state.withLock { $0.pending.count } }
@@ -296,6 +304,66 @@ final class FakeSync: Sendable {
       state.cycles += 1
       return state.outcome
     }
+  }
+}
+
+// Waits on the server for a change, which last until the test answers them or the model drops them.
+final class FakeServerWait: Sendable {
+  private struct State {
+    var count = 0
+    var held: [UUID: CheckedContinuation<WaitOutcome, Never>] = [:]
+    var waiting: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+  }
+
+  private let state = Mutex(State())
+
+  // The waits so far.
+  var count: Int { state.withLock { $0.count } }
+
+  // The waits neither answered nor dropped.
+  var heldCount: Int { state.withLock { $0.held.count } }
+
+  func wait() async -> WaitOutcome {
+    let id = UUID()
+    return await withTaskCancellationHandler {
+      await withCheckedContinuation { (continuation: CheckedContinuation<WaitOutcome, Never>) in
+        let (dropped, ready) = state.withLock { state in
+          state.count += 1
+          let count = state.count
+          let ready = state.waiting.filter { $0.count <= count }.map(\.continuation)
+          state.waiting.removeAll { $0.count <= count }
+          let dropped = Task.isCancelled
+          if !dropped { state.held[id] = continuation }
+          return (dropped, ready)
+        }
+        if dropped { continuation.resume(returning: .failed) }
+        for waiter in ready { waiter.resume() }
+      }
+    } onCancel: {
+      let dropped = state.withLock { $0.held.removeValue(forKey: id) }
+      dropped?.resume(returning: .failed)
+    }
+  }
+
+  // Returns once `count` waits have begun.
+  func began(_ count: Int) async {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      let ready = state.withLock { state in
+        guard state.count < count else { return true }
+        state.waiting.append((count, continuation))
+        return false
+      }
+      if ready { continuation.resume() }
+    }
+  }
+
+  // Answers the wait the server holds.
+  func answer(_ outcome: WaitOutcome) {
+    let held = state.withLock { state in
+      defer { state.held = [:] }
+      return Array(state.held.values)
+    }
+    for wait in held { wait.resume(returning: outcome) }
   }
 }
 

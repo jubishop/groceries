@@ -7,10 +7,12 @@ import Testing
 // URLSession's own timers, against a server on this machine that moves bytes slowly. The limits are the
 // app's scaled down, with room for a busy Mac to pause for a second or two.
 struct URLSessionTransportTests {
-  // How long a photo's request can go without progress. The photo takes twice as long.
-  private let stallLimit: TimeInterval = 4
+  // How long a photo's request can go without progress. The photo takes longer.
+  private let stallLimit: TimeInterval = 6
+  // How long a request that the server holds can take, which is less than a photo's stall.
+  private let heldLimit: TimeInterval = 5
   private let photo = pattern(bytes: SlowServer.slowBytes + 1_000_000)
-  private let transport = URLSessionTransport(timeout: 1, photoTimeLimit: 60)
+  private let transport = URLSessionTransport(timeout: 1, heldTimeout: 5, photoTimeLimit: 60)
 
   @Test(arguments: ["PUT", "GET"]) func aSlowPhotoOutlastsTheStallLimit(
     method: String
@@ -37,6 +39,41 @@ struct URLSessionTransportTests {
       let elapsed = ContinuousClock.now - start
       #expect(error?.code == .timedOut)
       #expect(elapsed > .seconds(stallLimit) && elapsed < .seconds(30))
+    }
+  }
+
+  // A pull that the server holds outlasts other requests' limit. One that is never answered, as on a
+  // connection that dies silently, fails at its own.
+  @Test func aHeldRequestHasALongerLimit() async throws {
+    try await SlowServer(photo: Data(), answersAfter: .seconds(2))
+      .run { url in
+        let held = URLRequest(url: url, timeoutInterval: heldLimit)
+        let (_, response) = try await transport.send(held)
+        #expect(response.statusCode == 200)
+      }
+    try await SlowServer(photo: Data(), answersAfter: .seconds(3_600))
+      .run { url in
+        for limit in [1, heldLimit] {
+          let start = ContinuousClock.now
+          let error = await #expect(throws: URLError.self) {
+            try await transport.send(URLRequest(url: url, timeoutInterval: limit))
+          }
+          let elapsed = ContinuousClock.now - start
+          #expect(error?.code == .timedOut)
+          #expect(elapsed > .seconds(limit * 0.9) && elapsed < .seconds(30))
+        }
+      }
+  }
+
+  // As when the person leaves the app.
+  @Test func cancellingDropsAHeldRequest() async throws {
+    let server = SlowServer(photo: Data(), answersAfter: .seconds(3_600))
+    try await server.run { url in
+      let held = Task { try await transport.send(URLRequest(url: url, timeoutInterval: heldLimit)) }
+      try await Task.sleep(for: .milliseconds(200))
+      held.cancel()
+      let error = await #expect(throws: URLError.self) { try await held.value }
+      #expect(error?.code == .cancelled)
     }
   }
 
@@ -79,6 +116,8 @@ private struct SlowServer {
 
   let photo: Data
   var stopsAfter = Int.max
+  // How long it holds each request before answering.
+  var answersAfter = Duration.zero
 
   // Calls `body` with the URL of a photo while the server runs.
   func run(_ body: (URL) async throws -> Void) async throws {
@@ -96,6 +135,7 @@ private struct SlowServer {
 
   private func serve(_ connection: NetworkConnection<TCP>) async throws {
     while let request = try await head(connection) {
+      try await Task.sleep(for: answersAfter)
       guard request.hasPrefix("PUT") else {
         try await connection.send(answerHead("200 OK", bytes: photo.count))
         try await move(photo.count) { sent, most in

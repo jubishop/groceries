@@ -72,6 +72,13 @@ struct TestServer {
     try await buildApplication(configuration).test(.router, body)
   }
 
+  // Runs `body` against the server listening on a port of its own, then shuts it down as SIGTERM
+  // does, which returns once it has stopped.
+  func runListening(_ body: @Sendable (any TestClientProtocol) async throws -> Void) async throws {
+    defer { remove() }
+    try await buildApplication(configuration).test(.ahc(.http), body)
+  }
+
   func remove() {
     do {
       try FileManager.default.removeItem(at: directory)
@@ -120,9 +127,15 @@ struct Phone: Sendable {
     try await send(.post, SyncAPI.Path.records, json: PushRequest(cursor: cursor, records: records))
   }
 
-  func pull(after cursor: String? = nil, ifNoneMatch: String? = nil) async throws -> TestResponse {
-    var uri = SyncAPI.Path.changes
-    if let cursor { uri += "?\(SyncAPI.Path.after)=\(cursor)" }
+  func pull(
+    after cursor: String? = nil,
+    ifNoneMatch: String? = nil,
+    wait: String? = nil
+  ) async throws -> TestResponse {
+    var query: [String] = []
+    if let cursor { query.append("\(SyncAPI.Path.after)=\(cursor)") }
+    if let wait { query.append("\(SyncAPI.Path.wait)=\(wait)") }
+    let uri = SyncAPI.Path.changes + (query.isEmpty ? "" : "?" + query.joined(separator: "&"))
     var headers = headers
     if let ifNoneMatch { headers[.ifNoneMatch] = ifNoneMatch }
     return try await client.execute(uri: uri, method: .get, headers: headers)
@@ -226,7 +239,7 @@ final class ManualClock: ServerClock {
   private struct State {
     var now: Date
     var sleepers: [UUID: Sleeper] = [:]
-    var waiting: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    var waiting: [(id: UUID, count: Int, continuation: CheckedContinuation<Void, Never>)] = []
   }
 
   private let state: Mutex<State>
@@ -281,22 +294,31 @@ final class ManualClock: ServerClock {
     for sleeper in due { sleeper.continuation.resume() }
   }
 
-  // Returns once at least `count` tasks wait on this clock.
+  // Returns once at least `count` tasks wait on this clock, or the test's time is up.
   func waitForSleepers(_ count: Int) async {
-    await withCheckedContinuation { continuation in
-      let ready = state.withLock { state in
-        guard state.sleepers.count < count else { return true }
-        state.waiting.append((count, continuation))
-        return false
+    let id = UUID()
+    await withTaskCancellationHandler {
+      await withCheckedContinuation { continuation in
+        let ready = state.withLock { state in
+          guard state.sleepers.count < count, !Task.isCancelled else { return true }
+          state.waiting.append((id, count, continuation))
+          return false
+        }
+        if ready { continuation.resume() }
       }
-      if ready { continuation.resume() }
+    } onCancel: {
+      let continuation = state.withLock { state -> CheckedContinuation<Void, Never>? in
+        guard let index = state.waiting.firstIndex(where: { $0.id == id }) else { return nil }
+        return state.waiting.remove(at: index).continuation
+      }
+      continuation?.resume()
     }
   }
 }
 
 // Keeps every envelope the reporter sends, for the test to read in order.
 actor RecordingTransport: SentryTransport {
-  private var received: [Data] = []
+  private(set) var received: [Data] = []
   private var read = 0
   private var waiting: CheckedContinuation<Data, Never>?
 

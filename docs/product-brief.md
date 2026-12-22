@@ -263,11 +263,14 @@ and works only online.
 
 ### No push notifications in v1 — 2026-12-16
 
-**Decision:** v1 sends no push notifications. The app polls the server while
-open, and syncs on launch and on returning to the foreground.
+**Decision:** v1 sends no push notifications. While open, the app shows the
+other phone's changes at once, since the server
+[holds its request](sync-design.md#held-pulls--2026-12-22) until there is one
+(owner, 2026-12-22), and it syncs on launch and on returning to the foreground.
 
 **Why:** Without push there is no APNs key, notification code, or server
-worker to maintain, and alerts can be added later on their own.
+worker to maintain, and alerts can be added later on their own. The owner
+confirmed on 2026-12-22 that the household doesn't need alerts.
 
 ### Core list only in v1 — 2026-12-16
 

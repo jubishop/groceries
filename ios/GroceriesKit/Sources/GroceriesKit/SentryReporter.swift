@@ -47,7 +47,7 @@ public struct SentryReporter: SyncReporter {
       hooks: TelemetryHooks(
         processBreadcrumb: scrub,
         configureOptions: { options in
-          // The app polls every 3 seconds, which would crowd out every other breadcrumb.
+          // The app asks for changes all the while, which would crowd out every other breadcrumb.
           options.enableNetworkBreadcrumbs = false
           configure(options)
         }

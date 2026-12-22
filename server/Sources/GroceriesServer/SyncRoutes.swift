@@ -2,6 +2,7 @@ import Foundation
 import GroceriesSync
 import HTTPTypes
 import Hummingbird
+import ServiceLifecycle
 
 // Registration, push, and pull: the requests that move records between phones and the server.
 struct SyncRoutes: Sendable {
@@ -95,8 +96,9 @@ struct SyncRoutes: Sendable {
     return try Response.json(PushResponse(rejections: rejections))
   }
 
-  // GET /v1/changes?after=<cursor>: up to a page of whole records changed after the cursor, in
-  // feed order, or 304 while the phone's ETag still names the feed's head.
+  // GET /v1/changes?after=<cursor>&wait=<seconds>: up to a page of whole records changed after the
+  // cursor, in feed order, or 304 while the phone's ETag still names the feed's head. With a wait,
+  // which builds before it leave out, the server holds a 304 for that long, up to its limit.
   func pull(_ request: Request, context: ServerContext) async throws -> Response {
     var after: FeedCursor?
     if let text = request.uri.queryParameters[SyncAPI.Path.after[...]] {
@@ -105,8 +107,50 @@ struct SyncRoutes: Sendable {
       }
       after = cursor
     }
+    var wait = 0
+    if let text = request.uri.queryParameters[SyncAPI.Path.wait[...]] {
+      guard let seconds = Int(text), seconds >= 0 else {
+        throw APIError.badRequest("The wait isn't a number of seconds.")
+      }
+      wait = min(seconds, SyncLimits.pullWait)
+    }
     let match = request.headers[.ifNoneMatch]
-    return try await store.read { transaction in
+    guard wait > 0 else { return try await page(after: after, unless: match) }
+    return try await hold(for: .seconds(wait)) { try await page(after: after, unless: match) }
+  }
+
+  // Answers with `page`, but holds a 304 until a commit makes it something else, `wait` is over, or
+  // the server shuts down. A phone that drops its request leaves it held until then, which costs
+  // next to nothing and fails nothing.
+  func hold(
+    for wait: Duration,
+    _ page: () async throws -> Response
+  ) async throws -> Response {
+    // Listening starts before `page` first reads `head`, or a commit between the two would go
+    // unnoticed until the wait is over.
+    let (commits, listener) = store.commits.listen()
+    defer { listener.finish() }
+    var response = try await page()
+    guard response.status == .notModified else { return response }
+    let timer = Task {
+      try await clock.sleep(for: wait)
+      listener.finish()
+    }
+    defer { timer.cancel() }
+    return try await withGracefulShutdownHandler {
+      var iterator = commits.makeAsyncIterator()
+      while response.status == .notModified, await iterator.next() != nil {
+        response = try await page()
+      }
+      return response
+    } onGracefulShutdown: {
+      listener.finish()
+    }
+  }
+
+  // Up to a page of the records changed after `after`, or 304 when `match` names the feed's head.
+  private func page(after: FeedCursor?, unless match: String?) async throws -> Response {
+    try await store.read { transaction in
       let feed = try await transaction.feed()
       if let match, Self.matches(match, feed.entityTag) {
         return Response(status: .notModified, headers: [.eTag: feed.entityTag])

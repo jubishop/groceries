@@ -18,6 +18,20 @@ public enum SyncOutcome: Equatable, Sendable {
   case updateRequired(minimumBuild: Int?)
 }
 
+// What waiting on the server for a change came to.
+public enum WaitOutcome: Equatable, Sendable {
+  // The server has something for a cycle to act on, such as the other phone's change, or the phone lost
+  // its network connection, which a cycle tells.
+  case changed
+  // Nothing changed for as long as the phone asked the server to wait.
+  case unchanged
+  // Nothing has changed, but the server answered well before the wait was over, as one that is shutting
+  // down or from before it could wait does.
+  case unchangedEarly
+  // The server failed or timed out, or the phone dropped the request.
+  case failed
+}
+
 // Which way a photo moves.
 public enum PhotoDirection: Hashable, Sendable, CaseIterable {
   // To the server, from the phone that took or picked it.
@@ -68,13 +82,16 @@ public struct LoggingSyncReporter: SyncReporter {
 // Moves records and photos between the phone's database and the server, as the sync design's phone
 // engine describes. Each cycle registers the member if the server hasn't, pushes the phone's whole
 // copy while reconciling, pushes the outbox oldest first, then pulls the server's changes. Cycles run
-// one at a time. Photos move beside the cycles, one at a time each way, so one that is slow or stuck
-// holds up no record, and no photo going the other way.
+// one at a time. Between them, the phone waits on the server for a change. Photos move beside the
+// cycles, one at a time each way, so one that is slow or stuck holds up no record, and no photo going
+// the other way.
 public actor SyncEngine {
   private let database: AppDatabase
   private let server: SyncServer
   private let transport: any HTTPTransport
   private let reporter: any SyncReporter
+  // The time that tells how long the server held a request.
+  private let now: @Sendable () -> ContinuousClock.Instant
   // Problems already reported, which this launch doesn't report again.
   private var reported: Set<SyncProblem> = []
   // How many pulled pages have brought changes.
@@ -95,12 +112,14 @@ public actor SyncEngine {
     database: AppDatabase,
     server: SyncServer,
     transport: any HTTPTransport,
-    reporter: any SyncReporter = LoggingSyncReporter()
+    reporter: any SyncReporter = LoggingSyncReporter(),
+    now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
   ) {
     self.database = database
     self.server = server
     self.transport = transport
     self.reporter = reporter
+    self.now = now
   }
 
   // Runs a cycle once any cycle already running ends, and returns what it came to.
@@ -258,19 +277,61 @@ public actor SyncEngine {
     return lost
   }
 
+  // Asks the server to hold a pull until something changes, outside any cycle, so no edit waits behind
+  // it. It takes nothing from the answer: a cycle pulls what is new. Cancelling the task that calls it
+  // drops the request, which isn't a problem to report.
+  public func waitForChange() async -> WaitOutcome {
+    do {
+      let found = try await database.writer.read { db in
+        (try SyncState.fetch(db)?.memberID, try SyncProgress.fetch(db)?.cursor)
+      }
+      // The server answers at once unless the phone says what it holds.
+      guard case (let member?, let cursor?) = found, FeedCursor(cursor) != nil else {
+        return .failed
+      }
+      let start = now()
+      let (_, response) = try await send(
+        changesRequest(member, after: cursor, wait: SyncLimits.pullWait)
+      )
+      guard response.statusCode == 304 else { return .changed }
+      return now() - start < .seconds(SyncLimits.pullWait) / 2 ? .unchangedEarly : .unchanged
+    } catch let interruption as Interruption {
+      switch interruption {
+      case .failed: return .failed
+      case .offline, .unregistered, .feedReset, .updateRequired: return .changed
+      }
+    } catch {
+      if !Task.isCancelled { report(.failure(String(reflecting: type(of: error)))) }
+      return .failed
+    }
+  }
+
+  // A pull of the changes after the cursor. A phone that has caught up sends its cursor back as the
+  // ETag, so an unchanged feed answers 304, at once or, given a wait in seconds, once that is over.
+  private func changesRequest(_ member: UUID, after cursor: String?, wait: Int? = nil) -> URLRequest
+  {
+    var query: [URLQueryItem] = []
+    if let cursor { query.append(URLQueryItem(name: SyncAPI.Path.after, value: cursor)) }
+    if let wait { query.append(URLQueryItem(name: SyncAPI.Path.wait, value: String(wait))) }
+    var request = server.request(
+      "GET",
+      SyncAPI.Path.changes,
+      member: member,
+      query: query,
+      timeout: wait == nil ? SyncServer.timeout : SyncServer.heldTimeout
+    )
+    if let cursor, let position = FeedCursor(cursor) {
+      request.setValue(position.entityTag, forHTTPHeaderField: "If-None-Match")
+    }
+    return request
+  }
+
   // Pulls pages of changes after the cursor until the last, merging each page and its cursor in
-  // one transaction. A phone that has caught up sends its cursor back as the ETag, so an unchanged
-  // feed answers 304.
+  // one transaction.
   private func pull(_ member: UUID) async throws {
     while true {
       let cursor = try await database.writer.read { db in try SyncProgress.fetch(db)?.cursor }
-      var query: [URLQueryItem] = []
-      if let cursor { query = [URLQueryItem(name: SyncAPI.Path.after, value: cursor)] }
-      var request = server.request("GET", SyncAPI.Path.changes, member: member, query: query)
-      if let cursor, let position = FeedCursor(cursor) {
-        request.setValue(position.entityTag, forHTTPHeaderField: "If-None-Match")
-      }
-      let (data, response) = try await send(request)
+      let (data, response) = try await send(changesRequest(member, after: cursor))
       if response.statusCode == 304 { return }
       let page = try decode(PullResponse.self, data, path: SyncAPI.Path.changes)
       var records: [SyncRecord] = []

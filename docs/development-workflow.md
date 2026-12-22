@@ -154,8 +154,9 @@ release that matches the toolchain from swift.org's release index when none
 is installed. The SDK needs an open-source toolchain, such as the
 `swift` Docker image's or one from swift.org, not Xcode's.
 `bin/smoke-server` then starts that binary, or one it is given, on a
-temporary data directory and drives registration, photos, a push, a pull, a
-poll, a clean stop, and `rotate-feed` through it.
+temporary data directory and drives registration, photos, a push, a pull,
+[held pulls](sync-design.md#held-pulls--2026-12-22), a clean stop while it
+holds one, and `rotate-feed` through it.
 
 ## Two-phone harness
 

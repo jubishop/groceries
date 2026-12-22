@@ -63,7 +63,8 @@ public struct Rejection: Hashable, Sendable, Codable {
   }
 }
 
-// GET /v1/changes?after=<cursor>: whole records changed after the cursor, in feed order.
+// GET /v1/changes?after=<cursor>&wait=<seconds>: whole records changed after the cursor, in feed
+// order.
 public struct PullResponse: Hashable, Sendable, Codable {
   public var changes: [WireRecord]
   public var cursor: String
