@@ -45,7 +45,7 @@ struct TestLaunchTests {
       #expect(await location.permission() == (place == nil ? .declined : .allowed))
       if let place {
         #expect(try await location.coordinate() == place)
-        #expect(try await location.preciseCoordinate() == place)
+        #expect(try await location.preciseFix().coordinate == place)
       }
     }
   }

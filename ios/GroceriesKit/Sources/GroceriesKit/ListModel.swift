@@ -27,7 +27,11 @@ public final class ListModel {
   public private(set) var state = State.loading
   // The add field's text. Editing it clears the notice.
   public var draft = "" {
-    didSet { if draft != oldValue { notice = nil } }
+    didSet {
+      guard draft != oldValue else { return }
+      notice = nil
+      storeFinder.setTouching(false)
+    }
   }
   public private(set) var notice: Notice?
   // The details form for an item being added, while it is open.
@@ -78,6 +82,11 @@ public final class ListModel {
   public func show(_ store: Store?) {
     notice = nil
     perform { try storeFinder.show(store?.id) }
+  }
+
+  // Follows whether the person's finger is on the list, so its view doesn't change under it.
+  public func setTouching(_ touching: Bool) {
+    storeFinder.setTouching(touching)
   }
 
   public var canAdd: Bool {

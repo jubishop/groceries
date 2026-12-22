@@ -6,7 +6,7 @@ import os
 // Finds which store the phone is in, once the person turns that on, and has the list show that
 // store's view, then All after they leave. It takes the phone's location as the app comes to the
 // front and every so often while it is open, never in the background. A view the person picks stays
-// until they leave the store or come to another.
+// until they leave the store or come to another, and none changes while they are using the list.
 @MainActor
 @Observable
 public final class StoreFinder {
@@ -21,11 +21,23 @@ public final class StoreFinder {
   }
 
   enum Whereabouts: Equatable {
-    // The app hasn't found the phone since it came to the front. Whether the person has picked a
-    // view meanwhile, which stays, since they picked it wherever the phone turns out to be.
-    case unknown(picked: Bool)
+    // The app hasn't found the phone since it came to the front.
+    case unknown
     // The store the phone is in, or nil for none.
     case found(UUID?)
+  }
+
+  // What a look found: where the phone is, or nil when no store has an address to be at.
+  private struct Sighting {
+    let fix: PhoneFix?
+  }
+
+  // Whether the person is using the list, which keeps its view as it is.
+  private enum ListUse {
+    case none
+    case touching
+    // They stopped a moment ago. The task waits until that is long enough.
+    case stopping(Task<Void, Never>)
   }
 
   // How far a store's region reaches from its address, in meters.
@@ -37,15 +49,23 @@ public final class StoreFinder {
   nonisolated static let interval = Duration.seconds(30)
   // How long each look waits for the phone's location.
   nonisolated static let timeLimit = Duration.seconds(15)
+  // How long the person must leave the list alone before the app changes its view.
+  nonisolated static let calm = Duration.seconds(5)
 
   public private(set) var status = Status.off
   public var failure: String?
-  private(set) var whereabouts = Whereabouts.unknown(picked: false)
+  private(set) var whereabouts = Whereabouts.unknown
   private let household: Household
   private let location: any PhoneLocation
   private let sleep: @Sendable (Duration) async throws -> Void
   private let logger = Logger(subsystem: "com.artisanalsoftware.Groceries", category: "stores")
   @ObservationIgnored private var isOpen = false
+  // Whether the person has picked a view since the app last found the phone. It stays, since they
+  // picked it wherever the phone turns out to be.
+  @ObservationIgnored private var picked = false
+  // What the last look found, until the list can show it.
+  @ObservationIgnored private var sighting: Sighting?
+  @ObservationIgnored private var listUse = ListUse.none
   // The looking under way. It doesn't keep the finder, whose end stops it.
   @ObservationIgnored private(set) var work: Task<Void, Never>?
 
@@ -100,11 +120,37 @@ public final class StoreFinder {
   // Shows the list in the view the person picked: a store's, or All for nil.
   func show(_ store: UUID?) throws {
     try household.showStore(store)
-    switch whereabouts {
-    case .unknown: whereabouts = .unknown(picked: true)
+    picked = true
     // Where stores are close together, the view picked says which one the phone is in.
-    case .found: look()
+    if case .found = whereabouts { look() }
+  }
+
+  // Follows whether the person's finger is on the list, whose view then stays as it is until they
+  // have left it alone for a while.
+  func setTouching(_ touching: Bool) {
+    guard isOpen, status != .off else { return }
+    stopListUse()
+    if touching {
+      listUse = .touching
+      return
     }
+    listUse = .stopping(
+      Task { [weak self, sleep] in
+        do {
+          try await sleep(Self.calm)
+        } catch {
+          return
+        }
+        guard !Task.isCancelled else { return }
+        self?.listUse = .none
+        self?.place()
+      }
+    )
+  }
+
+  private func stopListUse() {
+    if case .stopping(let task) = listUse { task.cancel() }
+    listUse = .none
   }
 
   // Looks for the store as the app comes to the front, and again every so often.
@@ -122,7 +168,10 @@ public final class StoreFinder {
   private func stop() {
     work?.cancel()
     work = nil
-    whereabouts = .unknown(picked: false)
+    stopListUse()
+    whereabouts = .unknown
+    picked = false
+    sighting = nil
   }
 
   private func look() {
@@ -151,14 +200,11 @@ public final class StoreFinder {
       if status != .approximate { status = .on }
       do {
         let addresses = try household.read(Household.stores).compactMap(\.address?.coordinate)
-        let coordinate = addresses.isEmpty ? nil : try await coordinate()
+        let fix = addresses.isEmpty ? nil : try await fix()
         guard !Task.isCancelled else { return }
-        let store = try household.place(
-          at: coordinate,
-          keepingView: whereabouts == .unknown(picked: true)
-        )
         status = .on
-        whereabouts = .found(store)
+        sighting = Sighting(fix: fix)
+        place()
       } catch {
         guard !Task.isCancelled else { return }
         if error is ApproximateLocation {
@@ -171,23 +217,36 @@ public final class StoreFinder {
     }
   }
 
+  // Places the phone where the last look found it, once the person isn't using the list.
+  private func place() {
+    guard case .none = listUse, let sighting else { return }
+    self.sighting = nil
+    do {
+      whereabouts = .found(try household.place(at: sighting.fix, keepingView: picked))
+      picked = false
+    } catch {
+      log(error)
+    }
+  }
+
   // Says why the phone can't be found, so it counts as in no store.
   private func lose(_ status: Status) {
     self.status = status
-    if case .found = whereabouts { whereabouts = .unknown(picked: false) }
+    whereabouts = .unknown
+    sighting = nil
   }
 
   // Where the phone is, if it can tell in time.
-  private func coordinate() async throws -> Coordinate {
-    try await withThrowingTaskGroup(of: Coordinate.self) { [location, sleep] group in
-      group.addTask { try await location.preciseCoordinate() }
+  private func fix() async throws -> PhoneFix {
+    try await withThrowingTaskGroup(of: PhoneFix.self) { [location, sleep] group in
+      group.addTask { try await location.preciseFix() }
       group.addTask {
         try await sleep(Self.timeLimit)
         throw OutOfTime()
       }
       defer { group.cancelAll() }
-      guard let coordinate = try await group.next() else { throw OutOfTime() }
-      return coordinate
+      guard let fix = try await group.next() else { throw OutOfTime() }
+      return fix
     }
   }
 
@@ -215,14 +274,21 @@ extension Household {
   // it is in: the nearest one whose region it is in, unless the person picked the view of another
   // whose region it is in too. Coming to a store shows its view, and leaving for none shows All,
   // unless `keepingView`. While the phone stays in one store, the view stays as it is.
-  func place(at coordinate: Coordinate?, keepingView: Bool) throws -> UUID? {
+  //
+  // How far off the fix can be never takes the phone out of its store, nor into one whose view would
+  // replace another the person picked, so a rough fix that jumps around undoes no picked view.
+  func place(at fix: PhoneFix?, keepingView: Bool) throws -> UUID? {
     try database.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
       var distances: [UUID: Double] = [:]
       for store in try Self.stores(db) {
-        guard let coordinate, let address = store.address?.coordinate else { continue }
-        let lead = store.id == settings.atStore ? StoreFinder.lead : 0
-        let distance = coordinate.distance(to: address) - lead
+        guard let fix, let address = store.address?.coordinate else { continue }
+        var distance = fix.coordinate.distance(to: address)
+        if store.id == settings.atStore {
+          distance -= StoreFinder.lead + fix.error
+        } else if settings.viewPicked, settings.listStore != store.id {
+          distance += fix.error
+        }
         if distance <= StoreFinder.regionRadius { distances[store.id] = distance }
       }
       var found = distances.min { $0.value < $1.value }?.key

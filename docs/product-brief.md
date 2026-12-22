@@ -105,7 +105,10 @@ view, and once the phone leaves, All. The rest is the agent's:
 - **While the app is open:** it finds the store on launch, on returning to the
   app, and every half minute, and never in the background.
 - **A view picked by hand wins:** it stays until the phone leaves the store it
-  is in or comes to another, even if the app closes meanwhile.
+  is in or comes to another, even if the app closes meanwhile. A rough location
+  indoors doesn't count as either.
+- **Never mid-tap:** the view doesn't change while someone touches the list or
+  types in it, or for 5 seconds after.
 - **Neighbors:** where two stores' regions overlap, the phone is in the nearer,
   unless the person picked the other's view.
 - **Privacy:** the phone compares its location with the stores' addresses

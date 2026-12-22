@@ -20,7 +20,7 @@ private func north(_ meters: Double) -> Coordinate {
 @Observable
 private final class CarriedPhone: nonisolated PhoneLocation {
   enum Place {
-    case at(Coordinate)
+    case at(Coordinate, error: Double = 5)
     // The phone can't tell.
     case lost
     // The phone keeps looking until the app gives up.
@@ -68,10 +68,10 @@ private final class CarriedPhone: nonisolated PhoneLocation {
     throw Lost()
   }
 
-  @MainActor func preciseCoordinate() async throws -> Coordinate {
+  @MainActor func preciseFix() async throws -> PhoneFix {
     looks += 1
     switch place {
-    case .at(let coordinate): return coordinate
+    case .at(let coordinate, let error): return PhoneFix(coordinate: coordinate, error: error)
     case .lost: throw Lost()
     case .approximate: throw ApproximateLocation()
     case .searching:
@@ -245,8 +245,119 @@ struct StoreFinderTests {
       try town.expectNow(in: nil, showing: nil)
       try await town.move(to: market)
       try town.pick(nil)
+      try await town.move(to: market)
+      try town.expectNow(in: town.market, showing: nil)
       try await town.move(to: north(2000))
       try town.expectNow(in: town.farm, showing: town.farm)
+    }
+  }
+
+  // A rough fix can jump out of the store's region and back, or into it from nearby. It undoes no
+  // view the person picked.
+  @Test(arguments: [75, 100])
+  func aRoughFixUndoesNoPickedView(error: Double) async throws {
+    try await withTown(CarriedPhone(.at(market))) { town in
+      town.finder.open()
+      town.finder.setOn(true)
+      try await town.expect(in: town.market, showing: town.market)
+      for picked in [town.farm, nil] {
+        try town.pick(picked)
+        try await town.move(to: north(-190 - error), error: error)
+        try town.expectNow(in: town.market, showing: picked)
+        try await town.move(to: market)
+        try town.expectNow(in: town.market, showing: picked)
+      }
+
+      try await town.move(to: north(-250))
+      try town.pick(town.farm)
+      try await town.move(to: north(-160 + error), error: error)
+      try town.expectNow(in: nil, showing: town.farm)
+      // A good one brings the phone to the store.
+      try await town.move(to: north(-60))
+      try town.expectNow(in: town.market, showing: town.market)
+    }
+  }
+
+  // Without a picked view to undo, a rough fix is enough to come to a store.
+  @Test func aRoughFixComesToAStore() async throws {
+    try await withTown { town in
+      town.finder.open()
+      town.finder.setOn(true)
+      try await town.expect(in: nil, showing: nil)
+      try await town.move(to: north(-90), error: 100)
+      try town.expectNow(in: town.market, showing: town.market)
+    }
+  }
+
+  // A view picked before the app has noticed that the phone left a store, or came to one, stays.
+  @Test(arguments: [(home, false), (north(2000), true)])
+  func aViewPickedRightAfterMovingStays(place: Coordinate, inFarm: Bool) async throws {
+    try await withTown(CarriedPhone(.at(market))) { town in
+      town.finder.open()
+      town.finder.setOn(true)
+      try await town.expect(in: town.market, showing: town.market)
+      town.phone.place = .at(place)
+      try town.pick(town.bakery)
+      try await town.expect(in: inFarm ? town.farm : nil, showing: town.bakery)
+      try await town.move(to: place)
+      #expect(try town.view() == town.bakery)
+      try await town.move(to: market)
+      try town.expectNow(in: town.bakery, showing: town.bakery)
+    }
+  }
+
+  // No view changes under the person's finger or right after it. Then the list shows where the last
+  // look found the phone.
+  @Test func theViewWaitsWhileTheListIsTouched() async throws {
+    try await withTown { town in
+      town.finder.open()
+      town.finder.setOn(true)
+      try await town.expect(in: nil, showing: nil)
+      town.finder.setTouching(true)
+      try await town.move(to: market)
+      try town.expectNow(in: nil, showing: nil)
+      town.finder.setTouching(false)
+      await until { town.waits.durations.contains(StoreFinder.calm) }
+      // Another touch starts the wait over.
+      town.finder.setTouching(true)
+      await until { !town.waits.durations.contains(StoreFinder.calm) }
+      try town.expectNow(in: nil, showing: nil)
+      town.finder.setTouching(false)
+      await until { town.waits.durations.contains(StoreFinder.calm) }
+      try await town.move(to: north(2000))
+      try town.expectNow(in: nil, showing: nil)
+      town.waits.end(StoreFinder.calm)
+      try await town.expect(in: town.farm, showing: town.farm)
+
+      // A view picked meanwhile stays, and leaving the app ends the wait.
+      town.finder.setTouching(true)
+      try await town.move(to: market)
+      try town.pick(nil)
+      town.finder.setTouching(false)
+      await until { town.waits.durations.contains(StoreFinder.calm) }
+      town.waits.end(StoreFinder.calm)
+      try await town.expect(in: town.market, showing: nil)
+      town.finder.setTouching(true)
+      town.finder.close()
+      town.phone.place = .at(home)
+      town.finder.open()
+      try await town.expect(in: nil, showing: nil)
+    }
+  }
+
+  @Test func theViewWaitsWhileThePersonTypes() async throws {
+    try await withTown { town in
+      let list = ListModel(household: town.household, storeFinder: town.finder)
+      town.finder.open()
+      town.finder.setOn(true)
+      try await town.expect(in: nil, showing: nil)
+      list.draft = "Mi"
+      await until { town.waits.durations.contains(StoreFinder.calm) }
+      try await town.move(to: market)
+      try town.expectNow(in: nil, showing: nil)
+      town.waits.end(StoreFinder.calm)
+      try await town.expect(in: town.market, showing: town.market)
+      #expect(list.draft == "Mi")
     }
   }
 
@@ -508,8 +619,8 @@ private final class Town {
   func view() throws -> UUID? { try household.contents().store?.id }
 
   // Carries the phone somewhere, and waits until the app has looked for it there.
-  func move(to place: Coordinate) async throws {
-    phone.place = .at(place)
+  func move(to place: Coordinate, error: Double = 5) async throws {
+    phone.place = .at(place, error: error)
     let rests = waits.rests
     waits.end(StoreFinder.interval)
     await until { [waits] in waits.rests > rests }
@@ -563,7 +674,9 @@ extension StoreDraft {
 }
 
 extension FakeLocation {
-  func preciseCoordinate() async throws -> Coordinate { try await coordinate() }
+  func preciseFix() async throws -> PhoneFix {
+    PhoneFix(coordinate: try await coordinate(), error: 5)
+  }
 }
 
 extension ListModel {

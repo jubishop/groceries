@@ -77,6 +77,7 @@ struct ListView: View {
           }
         }
       }
+      .gesture(TouchFollower { model.setTouching($0) })
     }
   }
 
