@@ -28,8 +28,8 @@ it before running `direnv allow`; search does not need it.
 Follow the [check schedule](foundation/engineering-policy.md#checks).
 `bin/check --full` runs the foundation checks, then `bin/check-application`,
 which needs Swift and fails on any warning, from the compiler, linker, or
-tools. It starts with the [clip art](#clip-art) set. On a Mac with Xcode, it
-then:
+tools. It starts with the tests of the repository's own scripts, in `tests/`,
+and the [clip art](#clip-art) set. On a Mac with Xcode, it then:
 
 1. Builds `groceries-server` natively and serves the API from it with
    `bin/smoke-server`, as CI's `release` job does from the
@@ -40,6 +40,12 @@ Elsewhere, such as in GitHub Actions on Linux, it instead runs the
 [shared sync package](#shared-sync-package)'s and the
 [sync server](#sync-server)'s tests with `swift test`. Logs of its own steps
 are in `build/check/`.
+
+It stops one of its own steps that outlasts its time limit, 15 minutes for a
+build. On a Mac whose `swift` wrapper limits how many builds run at once, an
+unattended step may first wait for a build slot: the check prints what the wait
+is for, and starts the step's limit over once it ends. The wrapper gives up on
+its own, after 2 hours by default, and then the step fails with its message.
 
 Hosted CI's `repository` job runs `bin/check --full` in the `swift:latest`
 container, so it checks neither formatting, since Xcode's `swift-format` is
