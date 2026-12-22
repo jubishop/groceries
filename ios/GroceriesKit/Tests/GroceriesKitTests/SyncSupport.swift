@@ -70,11 +70,13 @@ final class ScriptedTransport: HTTPTransport {
 
   static let feed = uuid("FEED0000-0000-4000-8000-000000000000")
 
-  // Registers, accepts every push, and has no changes after the first page.
+  // Registers, takes every push and photo, holds no photo, and has no changes after the first page.
   static let accepting: Handler = { request in
     switch request.httpMethod {
     case "PUT": return (200, try SyncJSON.encode(EmptyResponse()))
     case "POST": return (200, try SyncJSON.encode(PushResponse(rejections: [])))
+    case _ where request.url?.path().hasPrefix(SyncAPI.Path.photos) == true:
+      return (404, try SyncJSON.encode(ErrorResponse(error: "Not found.", code: .notFound)))
     default:
       let cursor = FeedCursor(feedID: feed, seq: 1)
       if request.value(forHTTPHeaderField: "If-None-Match") == cursor.entityTag {

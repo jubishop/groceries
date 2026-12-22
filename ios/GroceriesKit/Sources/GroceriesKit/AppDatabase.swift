@@ -17,7 +17,7 @@ public struct AppDatabase: Sendable {
     writer = pool
   }
 
-  private static var migrator: DatabaseMigrator {
+  static var migrator: DatabaseMigrator {
     var migrator = DatabaseMigrator()
     // A table per record type, named for it, with a value column and a clock column per field, as
     // `RecordColumns` reads and writes them. A field never written has a null clock. `syncState`
@@ -98,6 +98,25 @@ public struct AppDatabase: Sendable {
             "id" INTEGER PRIMARY KEY NOT NULL CHECK ("id" = 1),
             "listStore" TEXT
           );
+          """
+      )
+    }
+    // An item's clip art, and `photo`, the photos this phone holds, each a JPEG by its address, with
+    // whether it has reached the server. An outbox write that sets an item's photo names it in
+    // `photo` too, and waits until it has. Earlier builds skipped the art they pulled, so the phone
+    // reconciles once, which pulls every record again.
+    migrator.registerMigration("itemImages") { db in
+      try db.execute(
+        sql: """
+          ALTER TABLE "item" ADD COLUMN "art" TEXT;
+          ALTER TABLE "item" ADD COLUMN "artClock" TEXT;
+          CREATE TABLE "photo" (
+            "address" TEXT PRIMARY KEY NOT NULL,
+            "jpeg" BLOB NOT NULL,
+            "uploaded" INTEGER NOT NULL
+          );
+          ALTER TABLE "outbox" ADD COLUMN "photo" TEXT;
+          UPDATE "syncState" SET "cursor" = NULL, "reconciling" = 1;
           """
       )
     }

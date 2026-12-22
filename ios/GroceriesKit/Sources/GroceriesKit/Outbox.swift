@@ -4,7 +4,9 @@ import GroceriesSync
 
 // Local writes waiting to reach the server, oldest first. Each edit appends its writes in the
 // transaction that makes them, numbered by the edit, so the app can count the edits that wait.
-// A push removes the rows it carried once the server answers.
+// A push removes the rows it carried once the server answers. The server refuses a record naming a
+// photo it lacks, so a write that sets a photo this phone hasn't uploaded waits in a row of its own
+// until it has, and holds up nothing else.
 enum Outbox {
   enum Failure: Error, Equatable {
     case unreadableRow(seq: Int64)
@@ -16,30 +18,68 @@ enum Outbox {
     var newest: Int64
   }
 
-  static func append(_ writes: [SyncRecord], in db: Database) throws {
+  // Appends one edit's writes. Those that no person made, such as a guess at an item's art, are edit
+  // 0, which the app leaves out of the count.
+  static func append(
+    _ writes: [SyncRecord],
+    byPerson: Bool = true,
+    in db: Database
+  ) throws {
     guard !writes.isEmpty else { return }
-    let edit = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(edit), 0) + 1 FROM outbox") ?? 1
+    var edit = 0
+    if byPerson {
+      edit = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(edit), 0) + 1 FROM outbox") ?? 1
+    }
     for write in writes {
-      let record = String(decoding: try SyncJSON.encode(WireRecord(write)), as: UTF8.self)
-      try db.execute(
-        sql: "INSERT INTO outbox (edit, record) VALUES (?, ?)",
-        arguments: [edit, record]
-      )
+      guard let field = write.fields[.photo], case .string(let address) = field.value,
+        try HeldPhotos.isWaiting(address, in: db)
+      else {
+        try insert(write, edit: edit, photo: nil, in: db)
+        continue
+      }
+      var rest = write
+      rest.fields[.photo] = nil
+      if !rest.fields.isEmpty { try insert(rest, edit: edit, photo: nil, in: db) }
+      let photo = SyncRecord(type: write.type, id: write.id, fields: [.photo: field])
+      try insert(photo, edit: edit, photo: address, in: db)
     }
   }
+
+  private static func insert(
+    _ write: SyncRecord,
+    edit: Int,
+    photo: String?,
+    in db: Database
+  ) throws {
+    let record = String(decoding: try SyncJSON.encode(WireRecord(write)), as: UTF8.self)
+    try db.execute(
+      sql: "INSERT INTO outbox (edit, record, photo) VALUES (?, ?, ?)",
+      arguments: [edit, record, photo]
+    )
+  }
+
+  // The rows that wait for no photo to upload.
+  private static let ready =
+    "(photo IS NULL OR photo NOT IN (SELECT address FROM photo WHERE NOT uploaded))"
 
   static func summary(_ db: Database) throws -> Summary {
     let row = try Row.fetchOne(
       db,
-      sql: "SELECT COUNT(DISTINCT edit) AS edits, COALESCE(MAX(seq), 0) AS newest FROM outbox"
+      sql: """
+        SELECT COUNT(DISTINCT NULLIF(edit, 0)) AS edits, COALESCE(MAX(seq), 0) AS newest
+        FROM outbox
+        """
     )
     return Summary(pendingEdits: row?["edits"] ?? 0, newest: row?["newest"] ?? 0)
   }
 
-  // The oldest writes that fit in one push, with the last row they include, or nil when the outbox
-  // is empty.
+  // The oldest writes that are ready and fit in one push, with the last row they include, or nil when
+  // there are none.
   static func nextBatch(_ db: Database, cursor: String?) throws -> (PushBatch, through: Int64)? {
-    let rows = try Row.fetchCursor(db, sql: "SELECT seq, record FROM outbox ORDER BY seq")
+    let rows = try Row.fetchCursor(
+      db,
+      sql: "SELECT seq, record FROM outbox WHERE \(ready) ORDER BY seq"
+    )
     var batch = try PushBatch(cursor: cursor)
     var through: Int64?
     while let row = try rows.next() {
@@ -56,9 +96,14 @@ enum Outbox {
     return (batch, through)
   }
 
-  // Removes the rows a push carried, which are every row up to and including `seq`.
+  // Removes the rows a push carried, which are every ready row up to and including `seq`.
   static func remove(through seq: Int64, in db: Database) throws {
-    try db.execute(sql: "DELETE FROM outbox WHERE seq <= ?", arguments: [seq])
+    try db.execute(sql: "DELETE FROM outbox WHERE seq <= ? AND \(ready)", arguments: [seq])
+  }
+
+  // Removes the writes that set this photo.
+  static func remove(naming photo: String, in db: Database) throws {
+    try db.execute(sql: "DELETE FROM outbox WHERE photo = ?", arguments: [photo])
   }
 }
 

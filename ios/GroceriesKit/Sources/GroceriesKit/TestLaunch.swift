@@ -11,6 +11,9 @@ public struct TestLaunch: Equatable, Sendable {
   public let now: Date?
   // `GROCERIES_SAMPLE_PLACES=1`: search made-up places rather than Apple Maps.
   public let samplePlaces: Bool
+  // `GROCERIES_SAMPLE_IMAGES=1`: pick art with a made-up model rather than Apple Intelligence, and
+  // give a made-up picture in place of the photo library's picker.
+  public let sampleImages: Bool
   // `GROCERIES_FAKE_SERVER=<accepting, offline, or update-required>`: sync with an in-process fake
   // server instead of the network.
   public let fakeServer: FakeServer?
@@ -23,6 +26,7 @@ public struct TestLaunch: Equatable, Sendable {
       animates = true
       now = nil
       samplePlaces = false
+      sampleImages = false
       fakeServer = nil
       fakeFeedback = false
       return
@@ -30,6 +34,7 @@ public struct TestLaunch: Equatable, Sendable {
     freshData = environment["GROCERIES_FRESH_DATA"] == "1"
     animates = environment["GROCERIES_ANIMATIONS"] != "0"
     samplePlaces = environment["GROCERIES_SAMPLE_PLACES"] == "1"
+    sampleImages = environment["GROCERIES_SAMPLE_IMAGES"] == "1"
     fakeFeedback = environment["GROCERIES_FAKE_FEEDBACK"] == "1"
     if let text = environment["GROCERIES_NOW"], let milliseconds = Int(text) {
       now = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
@@ -50,6 +55,15 @@ public struct TestLaunch: Equatable, Sendable {
 
   public var placeSearch: any PlaceSearch {
     samplePlaces ? SamplePlaceSearch() : MapsPlaceSearch()
+  }
+
+  public var artModel: any ArtModel {
+    sampleImages ? SampleArtModel() : OnDeviceArtModel()
+  }
+
+  // The picture the photo library gives, or nil to ask with the system's picker.
+  public var samplePicture: Data? {
+    sampleImages ? SamplePicture.jpeg : nil
   }
 
   // The fake server's transport, or the network's.
