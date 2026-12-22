@@ -17,21 +17,25 @@ public struct Place: Hashable, Identifiable, Sendable {
   }
 }
 
-// Finds places by what the person types, as Apple Maps does, in a small area around a center or,
-// without one, wherever Apple Maps looks. Tests and UI tests use their own.
+// Finds places by what the person types, as Apple Maps does, in an area around a center or, without
+// one, wherever Apple Maps looks. Tests and UI tests use their own.
 public protocol PlaceSearch: Sendable {
   func places(matching query: String, around center: Coordinate?) async throws -> [Place]
 }
 
 // Apple Maps' search, which needs no location permission.
 public struct MapsPlaceSearch: PlaceSearch {
-  // How far across the area around a center is, in meters. Apple Maps ranks the nearest places
-  // first only in a small area: one 30 km across missed a store that one of 6 km put first.
-  private static let areaSpan = 6_000.0
+  // How far across the area around a center is, in meters. Apple Maps has to stay in it: with the
+  // area as only a hint, "grocery store" missed four stores within 0.5 km and listed some 8 km
+  // away. An area of 6 km missed a chain's nearest store, 9 km away.
+  private static let areaSpan = 20_000.0
 
   public init() {}
 
-  public func places(matching query: String, around center: Coordinate?) async throws -> [Place] {
+  static func request(
+    matching query: String,
+    around center: Coordinate?
+  ) -> MKLocalSearch.Request {
     let request = MKLocalSearch.Request()
     request.naturalLanguageQuery = query
     request.resultTypes = [.pointOfInterest, .address]
@@ -41,7 +45,13 @@ public struct MapsPlaceSearch: PlaceSearch {
         latitudinalMeters: Self.areaSpan,
         longitudinalMeters: Self.areaSpan
       )
+      request.regionPriority = .required
     }
+    return request
+  }
+
+  public func places(matching query: String, around center: Coordinate?) async throws -> [Place] {
+    let request = Self.request(matching: query, around: center)
     let response: MKLocalSearch.Response
     do {
       response = try await MKLocalSearch(request: request).start()

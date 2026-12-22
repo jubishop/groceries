@@ -1,5 +1,6 @@
 import Foundation
 import GroceriesSync
+import MapKit
 import Synchronization
 import Testing
 
@@ -400,6 +401,20 @@ extension StoresModel.State {
 }
 
 struct PlaceSearchTests {
+  // Apple Maps takes an area as a hint unless it is required, and then searches for a kind of store
+  // miss the nearest ones.
+  @Test func mapsHasToSearchTheAreaAroundACenter() {
+    let center = Coordinate(latitude: 40, longitude: -100)
+    let around = MapsPlaceSearch.request(matching: "grocery store", around: center)
+    #expect(around.regionPriority == .required)
+    #expect(abs(around.region.center.latitude - 40) < 0.001)
+    #expect(abs(around.region.center.longitude + 100) < 0.001)
+    #expect(abs(around.region.span.latitudeDelta * 111 - 20) < 0.5)
+    let anywhere = MapsPlaceSearch.request(matching: "grocery store", around: nil)
+    #expect(anywhere.regionPriority == .default)
+    #expect(anywhere.naturalLanguageQuery == "grocery store")
+  }
+
   @Test func samplePlacesMatchANameOrAddress() async throws {
     let search = SamplePlaceSearch()
     #expect(

@@ -32,7 +32,7 @@ private func north(_ kilometers: Double) -> Coordinate {
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct NearbySearchTests {
-  // The small area's places and the wider search's merge into one list, nearest first, with each
+  // The area's places and the wider search's merge into one list, nearest first, with each
   // place once, even when Apple Maps lists it twice a few meters apart.
   @Test func placesFromBothSearchesShowOnceNearestFirst() async {
     let maps = ScriptedPlaceSearch { search in
@@ -316,7 +316,7 @@ struct NearbySearchTests {
     #expect(picker.failure == nil)
   }
 
-  // Finding nothing in the small area doesn't mean there is nothing, when the wider search failed.
+  // Finding nothing in the area doesn't mean there is nothing, when the wider search failed.
   @Test func aFailedSearchSaysSoWhenNothingWasFound() async {
     let maps = ScriptedPlaceSearch { search in
       if search.center == nil { throw FakePlaceSearch.Unavailable() }

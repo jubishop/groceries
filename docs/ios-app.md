@@ -150,10 +150,13 @@ engines against the server in process.
 
 GroceriesKit's `NearbySearch` finds places for a store's address, as the
 [product brief](product-brief.md#address-search-around-the-person--2026-12-21)
-decided. Apple Maps ranks the nearest places first only when it searches a
-small area, and then returns only a few, so the search merges up to three:
+decided. Apple Maps can miss the nearest places unless it has to stay in an
+area, and then it finds none outside it, so the search merges up to three:
 
-- **Around the person:** an area 6 km across.
+- **Around the person:** an area 20 km across, which Apple Maps has to stay in.
+  By default it takes an area as only a hint: on 2026-12-21, "grocery store"
+  in West Seattle then missed four stores within 0.5 km. An area 6 km across
+  missed the QFC nearest to Vashon, 9 km away.
 - **Anywhere:** no area, which finds more places but can miss the nearest.
 - **By the shared name:** when most places found anywhere share a name and only
   part of it was typed, that name, also with no area. On 2026-12-21 in Seattle,

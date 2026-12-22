@@ -15,9 +15,9 @@ public struct FoundPlace: Hashable, Identifiable, Sendable {
   }
 }
 
-// Finds a store near the person. Apple Maps finds few places in a small area, but ranks the
-// nearest first there, and without an area it finds more but can miss the nearest. So this
-// searches both ways and merges what they find.
+// Finds a store near the person. Apple Maps finds the nearest places when it has to stay in an
+// area, and without one it finds places farther away but can miss the nearest. So this searches
+// both ways and merges what they find.
 public struct NearbySearch: Sendable {
   // What a search has found so far.
   struct Progress {
