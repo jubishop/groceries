@@ -17,7 +17,7 @@ import sys
 import tarfile
 import time
 
-from _vps_service import ROOT, checked_kit, kit_digest, settings_at
+from _vps_service import ROOT, body_problem, checked_kit, kit_digest, settings_at
 
 # The remote steps exit with this status when no healthy release is running.
 PRODUCTION_DOWN = 69
@@ -206,6 +206,19 @@ def main():
         run('curl', '--fail', '--silent', '--show-error', '--max-time', '20', '--output', os.devnull, url)
     except subprocess.CalledProcessError as error:
         raise ValueError(f'Public health check failed: {url}') from error
+    for check in settings.get('healthChecks', []):
+        url = settings['publicUrl'] + check['path']
+        try:
+            answer = run('curl', '--fail', '--silent', '--show-error', '--max-time', '20', '--write-out', '%{http_code}',
+                         url, capture=True, text=False)
+        except subprocess.CalledProcessError as error:
+            raise ValueError(f'Public health check failed: {url}') from error
+        # --fail accepts a redirect, whose empty body would pass a check that only excludes text.
+        body, status = answer[:-3], answer[-3:].decode()
+        if not status.startswith('2'):
+            raise ValueError(f'Public health check failed: {url} answered {status}.')
+        if problem := body_problem(check, body.decode(errors='replace')):
+            raise ValueError(f'Public health check failed: {settings["publicUrl"]}{problem}.')
     run('ssh', host, f'finalize {revision}')
     print(f"DEPLOY SUCCEEDED: {revision}\n{settings['publicUrl']}")
 

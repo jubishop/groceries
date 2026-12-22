@@ -11,8 +11,9 @@ binary or on the host's shared Node LTS:
 - `bin/deploy-ci`, from `.github/workflows/vps-deploy.yml`, joins the tailnet
   and hands the release to the host over a deploy key whose forced command
   accepts only the receiver's commands.
-- The deploy kit in `ops/vps-service/`, which root runs on the host, installs
-  the app's systemd units, journal settings, and isolation from the
+- The deploy kit in `ops/vps-service/`, with any
+  [host files](#host-files) of the app's own, which root runs on the host,
+  installs the app's systemd units, journal settings, and isolation from the
   settings, then activates the release, rolling back when it fails its health
   checks.
 - When the settings enable them, [backups](#backups) of the app's database
@@ -86,6 +87,107 @@ The adopter's `.project-starter.json` holds the settings under
 `bin/install-deploy-kit` and `bin/deploy-ci` refuse invalid settings, naming
 each problem, before contacting the host.
 
+### Optional settings
+
+An app that needs none of these leaves them out, and its units stay as they
+are. `.project-starter.json` takes them beside the settings above:
+
+- `requires` lists services on the host that the app's units need, such as
+  the app's own database server, `["app-db.service"]`. Each unit gets
+  `Requires=` and `After=` for them, and a deployment stops before changing
+  anything while one isn't active. So install and start one by hand before the
+  first deployment that requires it, even when its unit is in `ops/host/`.
+- `stateDirectory` is `false` when something other than the app's user owns
+  files in `/var/lib/SERVICE`, such as a database server's data directory.
+  **Set it before the first deployment then:** otherwise the units'
+  `StateDirectory=` has systemd give that whole tree to the app's user, and
+  the server can no longer read its data. The app's units then can't write
+  there, and the app provisions the directory itself.
+- `healthChecks` lists pages whose text must be right too, each a `path` with
+  at least one of `equals`, the whole body without surrounding whitespace,
+  `contains`, and `excludes`, such as
+  `{"path": "/login", "contains": "Sign in"}`. Each must answer 2xx with that
+  text wherever `healthPath` is checked: on the loopback port during
+  activation, where a wrong page rolls the release back, and through
+  `publicUrl` afterwards. The list comes with the new release, so a rollback
+  requires of the previous one only the pages that it had right before the
+  deployment, and the log names the rest.
+- `postgresqlConf` is the path on the host of the `postgresql.conf` of a
+  PostgreSQL server the app runs. A deployment stops with
+  `HOST CONFIGURATION DRIFT` when a setting in
+  [`ops/host/postgresql.conf`](#host-files) has another value there, naming
+  the setting but not its value, and never changes that file.
+- `statusFiles` maps commands to files that a root job of the app's writes,
+  such as `{"update-status": "/var/lib/app-updates/status.json"}`. The deploy
+  key can then read each with that command, as a scheduled workflow does to
+  report on the job. A file sits directly in a state directory of the app's,
+  `/var/lib/SERVICE` or `/var/lib/SERVICE-NAME`, which only root may write,
+  and holds nothing secret, since the workflow's log can be public.
+
+A unit in `units` also takes:
+
+- `memoryHigh`, a size below `memoryMax` above which systemd slows the unit
+  and reclaims its memory.
+- `successExitStatus`, a list of exit statuses that count as a clean stop,
+  such as `[143]` for Next.js, which reports SIGTERM that way.
+- `restartBackoff`, such as `{"steps": 6, "maxDelay": "5min"}`, which grows
+  the 5-second restart delay to `maxDelay` over `steps` restarts. A
+  deployment resets it. At the example's pace, a crash loop never reaches
+  systemd's limit of five starts in 60 seconds, so the unit keeps restarting
+  and never sends its [failure alert](#backups). Have a scheduled check in
+  [`ops/host/`](#host-files) watch for one.
+- `logMemoryPeak`, `true` to have systemd log each run's real memory peak
+  when it ends, for a job that reads those peaks.
+- `writable`, a list of directories in the release that the unit writes, such
+  as `[".next/cache"]`. Everything else in a release is read-only.
+- `cache`, which maps one-word names to directories in the release, such as
+  `{"images": ".next/cache/images"}`. The unit finds
+  `/var/cache/SERVICE/NAME` there, so the cache outlives the release.
+
+Activation creates each release's `writable` and `cache` directories, owned
+by the app's user.
+
+### Host files
+
+Files in `ops/host/` are the app's own part of the [deploy kit](#deploy-kit),
+such as a database server's unit and a scheduled check. Every file there, with
+no subfolders, is installed beside the kit's scripts in
+`/usr/local/lib/SERVICE-deploy`, always from Git and never from a release:
+
+- `SERVICE-NAME.service` and `SERVICE-NAME.timer` files, under names the
+  settings don't generate, are installed with the app's units. A deployment
+  installs a changed one, enables a new one that has an `[Install]` section,
+  starting a new timer at once, stops and removes one that `ops/host/` no
+  longer has, and restores them all when it rolls back, starting again a
+  running service that the release removed or moved to the settings. It never
+  restarts them, so a changed service applies when it next starts.
+- Every other file is one those units use, such as
+  `ExecStart=/usr/bin/python3 -I /usr/local/lib/SERVICE-deploy/check.py`,
+  which names the interpreter because none of these files is executable.
+  Installing the kit replaces these files before the deployment replaces the
+  units, and a rollback restores only the units. So when a unit stops using a
+  file, keep the file until the next release: the installed unit may still
+  run it, as a `SERVICE-backup.service` does before the deployment. A Python
+  script that imports another beside it must set `sys.dont_write_bytecode`
+  first: a `__pycache__` in the kit makes deployments refuse it.
+
+These units run with only the settings they hold. A comment line in
+`[Service]` that reads `# vps-service: sandbox` gives a unit the backup jobs'
+sandbox and [isolation](#isolation) instead of a copy of either, which would
+drift; put any exception, such as `SupplementaryGroups=`, on its own line. A
+unit that runs apt as root, for one, goes without it.
+
+With [backups](#backups) enabled, `OnFailure=SERVICE-alert@%n.service` emails
+the owner when such a unit fails. The unit can give the alert its words in a
+section that systemd ignores, joining any further `Summary=` lines:
+
+```ini
+[X-Alert]
+Subject=daily check failed
+Summary=The daily check found a problem, which its journal names. See
+Summary=https://github.com/OWNER/NAME/blob/main/docs/checks.md
+```
+
 ## Provisioning
 
 Set up an app once, in this order. Use the owner's SSH access, never the
@@ -158,8 +260,9 @@ check passes.
 ## Deploy kit
 
 The deploy kit is everything root runs or compares on the host:
-`ops/vps-service/`, `ops/Caddyfile`, and the settings at the revision. The
-receiver goes to `/usr/local/sbin/SERVICE-receive-release` and the rest to
+`ops/vps-service/`, the app's [host files](#host-files), `ops/Caddyfile`, and
+the settings at the revision. The receiver goes to
+`/usr/local/sbin/SERVICE-receive-release` and the rest to
 `/usr/local/lib/SERVICE-deploy`. Units, journal settings, and isolation are
 written from the kit during deployment, so changing a setting changes the kit.
 
@@ -188,7 +291,8 @@ shells, `scp`, and SFTP:
 | `upload REVISION SHA256` | Reads a release archive of up to 512 MiB and keeps it only if every check passes |
 | `deploy REVISION SHA256 KIT` | Runs the kit's `deploy-release` for the kept archive as `SERVICE-deploy-REVISION.service` when `KIT` matches, streaming its journal |
 | `discard` | Removes the kept archive |
-| `finalize REVISION` | Removes old releases once that revision's public check passed |
+| `finalize REVISION` | Removes old releases once that revision's public checks passed |
+| Each `statusFiles` command | Prints its file, up to 64 KiB |
 
 An archive passes only with directories, regular files, and relative links
 that stay inside the release, with no setuid, setgid, sticky, or
@@ -265,21 +369,24 @@ production hasn't moved on. On the host, `deploy-release`, under the deploy
 lock:
 
 1. Rechecks the kit and archive, refuses when the hosted-apps list doesn't
-   name the app or `/etc/SERVICE/backup.env` lacks a value that enabled
-   backups read, and runs `SERVICE-backup.service` first when the app has
-   one and a release is active, stopping when it fails.
-2. Checks that `/etc/caddy/Caddyfile` has `ops/Caddyfile`'s sites, stopping
-   with `HOST CONFIGURATION DRIFT` before changing anything when it doesn't.
+   name the app, `/etc/SERVICE/backup.env` lacks a value that enabled
+   backups read, or a service in `requires` isn't active, and runs
+   `SERVICE-backup.service` first when the app has one, the kit doesn't drop
+   it, and a release is active, stopping when it fails.
+2. Checks that `/etc/caddy/Caddyfile` has `ops/Caddyfile`'s sites, and any
+   `postgresqlConf` the settings in `ops/host/postgresql.conf`, stopping with
+   `HOST CONFIGURATION DRIFT` before changing anything when one doesn't.
 3. Extracts the release and runs the `activation` commands in it, sandboxed
    as the app's user, each stopped after 15 minutes. A failure here leaves
    the active release and its units untouched.
-4. Installs the units, the backup jobs and their timers, and journal
-   settings, removing units and timers the settings no longer name, links the
-   [isolation](#isolation) generator, reloads systemd, starts new timers,
-   switches `/opt/SERVICE/current` to the release, and restarts the app's
-   units.
-5. Requires the health path on the loopback port to answer 2xx with every
-   unit active, then 15 seconds without any unit restarting. Otherwise it
+4. Installs the units, the backup jobs and their timers, the app's own units,
+   and journal settings, removing units and timers the kit no longer has,
+   links the [isolation](#isolation) generator, reloads systemd, starts new
+   timers, switches `/opt/SERVICE/current` to the release, and restarts the
+   app's units.
+5. Requires the health path on the loopback port to answer 2xx, any
+   `healthChecks` page its text, and every unit to be active, then 15 seconds
+   without any unit restarting. Otherwise it
    switches back, restores the previous units, timers, and journal settings,
    restarts, and verifies the previous release. Activation commands such as
    migrations are never reversed, so keep them compatible with the previous
@@ -288,8 +395,9 @@ lock:
    the deployment, writing their states to the root-only
    `/var/lib/SERVICE-deploy/other-units.txt`.
 
-`bin/deploy-ci` then requires `publicUrl` plus `healthPath` to answer
-through Caddy before the host removes old releases. A deployment of the
+`bin/deploy-ci` then requires `publicUrl` plus `healthPath` to answer, and
+the `healthChecks` pages their text, through Caddy before the host removes old
+releases. A deployment of the
 active revision verifies its health without extracting it again, restarting
 its units first when they are unhealthy, as after fixing a secret. One
 deployment runs at a time; a newer run replaces a waiting one. A failed step
@@ -355,7 +463,8 @@ systemd and restart the running units whose drop-ins changed. When adding an
 app, install the list after the app's first `bin/install-deploy-kit` creates
 its paths, since a unit hides only paths that existed when it started. The
 backup jobs and the alert template get the same sandbox and drop-ins as the
-app's units.
+app's units, as does a unit of the app's own that
+[asks for it](#host-files).
 
 ## Backups
 
@@ -456,7 +565,10 @@ deliberately. As root, with `set -a; . /etc/SERVICE/backup.env; set +a`:
 - **Kit mismatch:** install the kit for the failed revision with
   `bin/install-deploy-kit`, then **Re-run all jobs**.
 - **Host configuration drift:** copy the app's site from `ops/Caddyfile` to
-  the host's `/etc/caddy/Caddyfile`, reload Caddy, then **Re-run all jobs**.
+  the host's `/etc/caddy/Caddyfile` and reload Caddy, or bring the named
+  settings at the end of the PostgreSQL server's `postgresql.conf` to
+  `ops/host/postgresql.conf`'s and restart the server, then
+  **Re-run all jobs**.
 - **Rolled back:** the previous release is serving; read the app's journal
   with `journalctl --namespace=NAMESPACE`, fix the release, and push.
 - **Production down** (`bin/deploy-ci` exits after the host reports status
