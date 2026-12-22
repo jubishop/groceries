@@ -277,7 +277,8 @@ clones as [`bin/check-ios` allows](ios-app/README.md#swift-checks). So:
   the Mac, such as a fixed port or a file outside the Simulator. The fake
   server, places, photos, and feedback all run inside the app.
 - **Keep classes short:** the tests take at least as long as the longest class,
-  so split one that would outlast the rest of its clone's share.
+  so split one that takes longer than the tests' total time divided by the
+  number of clones.
 
 On 2026-12-22, with 28 UI tests, the whole test plan, its build and the
 Simulators' start-up included, took this many minutes in each run:
