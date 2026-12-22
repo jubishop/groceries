@@ -66,7 +66,8 @@ Swift part of Groceries under the settings in `.project-starter.json`:
 3. A Release build of the app for the Simulator.
 4. The `Groceries` test plan, which runs GroceriesKit's tests again on iOS,
    the hosted tests, and the UI tests, in an iPhone Simulator that it creates
-   and deletes afterward.
+   and deletes afterward. The [UI tests](ios-app.md#parallel-ui-tests) run on
+   two or three clones of that Simulator at once.
 
 A pass is recorded for the committed files under those four folders, except
 Markdown, and lasts seven days. `bin/check-ios --reuse` skips a check that has
