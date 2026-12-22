@@ -22,11 +22,12 @@ reports to the `groceries-ios` and `groceries-server` projects that
   `bin/testflight` tags `ios-v<version>b<build>`. Debug builds and the
   Simulator never report.
 
-Close a `groceries-server` issue with `close_sentry_issue.py`'s `--resolve`,
-never `--commit` or `--next`, once any fix is deployed, so its next failure
-reopens it. Sentry can't reopen an issue resolved in a commit until a release
-lists that commit, and only the app's releases list any; `--next` ignores
-failures from the newest release Sentry knows, which can be the one running.
+Where the closeout would use `--commit` or `--next`, close a
+`groceries-server` issue with `close_sentry_issue.py`'s `--resolve` instead,
+once any fix is deployed, so its next failure reopens it. Sentry can't reopen
+an issue resolved in a commit until a release lists that commit, and only the
+app's releases list any; `--next` ignores failures from the newest release
+Sentry knows, which can be the one running.
 
 ## App reports
 
