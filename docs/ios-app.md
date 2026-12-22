@@ -142,6 +142,13 @@ photo fails to upload, and the required-update screen once the server answers
 [reports it to Sentry](#sentry-and-feedback). The engine also uploads and
 fetches [photos](sync-design.md#photos), beside the records.
 
+`URLSessionTransport` streams an uploaded photo in small pieces, because
+URLSession's timer for a stalled request restarts only as it hands the network
+more of the body. On macOS 27 it handed over a photo sent as plain data whole,
+within a moment, over HTTP/1.1 and over HTTP/3, which the production server
+offers, so a slow upload timed out as if it had stalled. Streamed, 1 MiB
+reached the production server at 5 KB/s in under 4 minutes.
+
 Groceries Dev syncs with the [local server](development-workflow.md#sync-server)
 at `http://localhost:8080`, which the Simulator reaches on the Mac. The
 [two-phone harness](development-workflow.md#two-phone-harness) tests two
