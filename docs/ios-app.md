@@ -164,12 +164,25 @@ area, and then it finds none outside it, so the search merges up to three:
   "Safeway Tacoma" isn't part of "Safeway", and searching that name would bury
   the stores in Tacoma under nearer ones.
 
-Each place shows once, by its name and address. Those with the most of the
-words typed come first, and among those the nearest. So what Maps offers
-besides comes last, such as a QFC that is closer to West Seattle than the
-nearest PCC, even when some words are in no address, as in "PCC in West
-Seattle". Each search's places show as soon as it finishes, and a failure shows
-only when nothing was found.
+Each place shows once, by its name and address. What was typed decides the
+order, judged by the places found anywhere:
+
+- **A name,** such as a chain's: at least half of the places share it, or
+  nearly all have its words. The places with that name come first, so what Maps
+  offers besides comes last, such as a QFC that is closer to West Seattle than
+  the nearest PCC. Among those, the ones with the most of the other words
+  typed come first, and then the nearest.
+- **A name and an area that no address has,** such as a neighborhood in "Trader
+  Joe's Ballard": only Apple Maps knows where it is, so its order for the
+  search anywhere replaces the nearest first. Words such as "near me" and
+  "grocery", which no address has either, don't count as an area.
+- **A kind of store,** such as "grocery store" or "bakery": the nearest come
+  first, whatever their names, after any in a city or street typed with it. On
+  2026-12-21 in Seattle, no name covered more than two fifths of the places a
+  kind found.
+
+Each search's places show as soon as it finishes, and a failure shows only when
+nothing was found.
 
 The location comes through the app's own `PhoneLocation` protocol. While the
 person hasn't allowed it, or when the phone can't tell where it is within 5

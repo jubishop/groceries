@@ -155,8 +155,8 @@ struct NearbySearchTests {
   @Test func aTypedWordDoesNotMatchTheStartOfAnAddressWord() async {
     let maps = ScriptedPlaceSearch { _ in
       [
-        place("Market", north: 7, address: "1 Westlake Ave, Seattle"),
         place("Market", north: 1, address: "1 Fauntleroy Way, Seattle"),
+        place("Market", north: 7, address: "1 Westlake Ave, Seattle"),
       ]
     }
     let picker = await search("mark west seattle", maps, FakeLocation(.allowed, at: home))
@@ -164,6 +164,101 @@ struct NearbySearchTests {
       picker.shown.map(\.place.address.text)
         == ["1 Fauntleroy Way, Seattle", "1 Westlake Ave, Seattle"]
     )
+  }
+
+  // No address has a neighborhood's name, so only Apple Maps' order says which of a chain's stores
+  // are in it, whichever search finishes first. The stores it didn't list come after, nearest
+  // first.
+  @Test(arguments: ["Market Riverside", "Riverside Market"], [true, false])
+  func aNameTypedWithANeighborhoodKeepsAppleMapsOrder(typed: String, slowArea: Bool) async {
+    let gate = Gate()
+    let maps = ScriptedPlaceSearch { search in
+      let inArea = search.center != nil
+      if inArea == slowArea { await gate.wait() }
+      return (inArea ? [8, 3, 1] : [11, 8, 14]).map { place("Market", north: $0) }
+    }
+    let picker = model(typed, maps, FakeLocation(.allowed, at: home))
+    picker.search()
+    await until { !picker.shown.isEmpty }
+    await gate.open()
+    await picker.task?.value
+    #expect(picker.shown.map(\.place.address.text) == [11, 8, 14, 1, 3].map(street))
+  }
+
+  // A shopping center can have more of the words typed than the store in it.
+  @Test func aPlaceNamedForTheNeighborhoodComesAfterTheStoreThere() async {
+    let maps = ScriptedPlaceSearch { _ in
+      [
+        place("Market", north: 13),
+        place("Riverside Village", north: 12, address: "1 Riverside Village Street"),
+      ]
+    }
+    let picker = await search("Market Riverside Village", maps, FakeLocation(.allowed, at: home))
+    #expect(picker.shown.map(\.place.name) == ["Market", "Riverside Village"])
+  }
+
+  // No address has these words either, but they don't say where.
+  @Test(arguments: ["Market near me", "nearest Market", "the Market", "Market grocery store"])
+  func aNameTypedWithWordsThatAreNoAreaListsTheNearestFirst(typed: String) async {
+    let maps = ScriptedPlaceSearch { search in
+      (search.center == nil ? [8, 11, 1] : [1, 3]).map { place("Market", north: $0) }
+    }
+    let picker = await search(typed, maps, FakeLocation(.allowed, at: home))
+    #expect(picker.shown.map(\.place.address.text) == [1, 3, 8, 11].map(street))
+  }
+
+  // Some of the places a kind of store finds are named for it, which makes them no better.
+  @Test(arguments: [
+    ("grocery store", ["Valley Grocery", "QFC", "Safeway", "Corner Store"]),
+    ("bakery", ["Valley Bakery", "Hill Bakery", "Sweet Cakes"]),
+  ])
+  func aKindOfStoreListsTheNearestFirstWhateverTheirNames(
+    typed: String,
+    names: [String]
+  ) async {
+    let maps = ScriptedPlaceSearch { search in
+      search.center == nil
+        ? names.enumerated().map { index, name in place(name, north: Double(9 - index)) }
+        : [place(names[0], north: 5), place("Whole Foods", north: 0.4), place("PCC", north: 0.1)]
+    }
+    let picker = await search(typed, maps, FakeLocation(.allowed, at: home))
+    let distances = picker.shown.compactMap(\.distance)
+    #expect(picker.shown.prefix(2).map(\.place.name) == ["PCC", "Whole Foods"])
+    #expect(distances.count == names.count + 3 && distances == distances.sorted())
+  }
+
+  // An address can say where a kind of store is, unless the word is only one for the kind, as it
+  // is on Market Street.
+  @Test func aKindOfStoreTypedWithACityListsThoseThereFirst() async {
+    let maps = ScriptedPlaceSearch { search in
+      search.center == nil
+        ? [
+          place("Hill Farmers Market", north: 32, address: "1 Main Street, Springfield"),
+          place("Lake Market", north: 31, address: "2 Main Street, Springfield"),
+          place("Produce Stand", north: 30, address: "3 Main Street, Springfield"),
+        ]
+        : [
+          place("Valley Farmers Market", north: 1),
+          place("QFC", north: 2, address: "4 Market Street"),
+        ]
+    }
+    let picker = await search("farmers market springfield", maps, FakeLocation(.allowed, at: home))
+    #expect(
+      picker.shown.map(\.place.name)
+        == ["Produce Stand", "Lake Market", "Hill Farmers Market", "Valley Farmers Market", "QFC"]
+    )
+  }
+
+  // The stores of some chains each add to its name, so no single name is common.
+  @Test func aNameEachStoreAddsToStillComesFirst() async {
+    let maps = ScriptedPlaceSearch { search in
+      search.center == nil
+        ? [place("Hilltop Red Apple", north: 5), place("Lake Red Apple Market", north: 9)]
+          + [place("North Red Apple", north: 7), place("Red Apple", north: 8)]
+        : [place("Hardware", north: 0.1)]
+    }
+    let picker = await search("red apple", maps, FakeLocation(.allowed, at: home))
+    #expect(picker.shown.map(\.place.address.text) == [5, 7, 8, 9, 0.1].map(street))
   }
 
   // The search works around the household's stores while the person answers, and then around them.
