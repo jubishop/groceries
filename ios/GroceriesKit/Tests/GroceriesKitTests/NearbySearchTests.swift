@@ -198,13 +198,30 @@ struct NearbySearchTests {
   }
 
   // No address has these words either, but they don't say where.
-  @Test(arguments: ["Market near me", "nearest Market", "the Market", "Market grocery store"])
+  @Test(arguments: [
+    "Market near me", "nearest Market", "the Market", "Market grocery store",
+    "closest Market to me", "Market close by", "Market around here", "Market stores",
+  ])
   func aNameTypedWithWordsThatAreNoAreaListsTheNearestFirst(typed: String) async {
     let maps = ScriptedPlaceSearch { search in
       (search.center == nil ? [8, 11, 1] : [1, 3]).map { place("Market", north: $0) }
     }
     let picker = await search(typed, maps, FakeLocation(.allowed, at: home))
     #expect(picker.shown.map(\.place.address.text) == [1, 3, 8, 11].map(street))
+  }
+
+  // Addresses shorten "Avenue", so typing it in full doesn't name an area that no address has.
+  @Test func aNameTypedWithAStreetInFullListsTheNearestOnItFirst() async {
+    let maps = ScriptedPlaceSearch { search in
+      search.center == nil
+        ? [
+          place("Market", north: 8, address: "8 Lake Ave"),
+          place("Market", north: 2, address: "2 Lake Ave"),
+        ]
+        : [place("Market", north: 1)]
+    }
+    let picker = await search("Market Lake Avenue", maps, FakeLocation(.allowed, at: home))
+    #expect(picker.shown.map(\.place.address.text) == ["2 Lake Ave", "8 Lake Ave", street(1)])
   }
 
   // Some of the places a kind of store finds are named for it, which makes them no better.

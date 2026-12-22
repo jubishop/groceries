@@ -174,8 +174,9 @@ order, judged by the places found anywhere:
   typed come first, and then the nearest.
 - **A name and an area that no address has,** such as a neighborhood in "Trader
   Joe's Ballard": only Apple Maps knows where it is, so its order for the
-  search anywhere replaces the nearest first. Words such as "near me" and
-  "grocery", which no address has either, don't count as an area.
+  search anywhere replaces the nearest first. Words such as "near me",
+  "grocery", and "Avenue", which addresses lack or shorten, don't count as an
+  area.
 - **A kind of store,** such as "grocery store" or "bakery": the nearest come
   first, whatever their names, after any in a city or street typed with it. On
   2026-12-21 in Seattle, no name covered more than two fifths of the places a

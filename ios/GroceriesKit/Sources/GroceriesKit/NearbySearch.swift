@@ -157,10 +157,13 @@ private struct FoundPlaces {
     }
   }
 
-  // Words typed with a name that say nothing about where, though no address has them.
+  // Words typed with a name that say nothing about where, though no address has them, or has them
+  // only shortened, as "Ave" is.
   private static let wordsForNoArea: Set<String> = [
-    "at", "closest", "grocery", "in", "market", "me", "near", "nearby", "nearest", "on", "shop",
-    "store", "supermarket", "the",
+    "around", "at", "avenue", "boulevard", "by", "close", "closest", "drive", "grocery", "here",
+    "highway", "in", "lane", "location", "locations", "market", "me", "my", "near", "nearby",
+    "nearest", "on", "place", "road", "shop", "store", "stores", "street", "supermarket", "the",
+    "to",
   ]
 
   var center: Center?
