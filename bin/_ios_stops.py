@@ -1,8 +1,8 @@
 """How bin/check-ios and the release commands stop: at the first SIGINT, SIGTERM, or SIGHUP, and never amid a cleanup.
 
-One stop can send several signals. A closing terminal can send two at once, and Ctrl-C reaches a release and the gate
-it runs, which the release then sends a SIGTERM. A second KeyboardInterrupt would cut short the cleanup that the first
-one began, such as deleting a Simulator.
+One stop can send several signals. A closed terminal's SIGHUP reaches a release and the gate it runs, which the release
+then sends a SIGTERM, and Ctrl-C can be pressed twice. A second KeyboardInterrupt would cut short the cleanup that the
+first one began, such as deleting a Simulator.
 """
 
 from contextlib import contextmanager
