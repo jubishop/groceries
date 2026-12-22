@@ -107,11 +107,11 @@ are. `.project-starter.json` takes them beside the settings above:
   at least one of `equals`, the whole body without surrounding whitespace,
   `contains`, and `excludes`, such as
   `{"path": "/login", "contains": "Sign in"}`. Each must answer 2xx with that
-  text wherever `healthPath` is checked: on the loopback port during
-  activation, where a wrong page rolls the release back, and through
-  `publicUrl` afterwards. The list comes with the new release, so a rollback
-  requires of the previous one only the pages that it had right before the
-  deployment, and the log names the rest.
+  text, rather than redirect to it, wherever `healthPath` is checked: on the
+  loopback port during activation, where a wrong page rolls the release back,
+  and through `publicUrl` afterwards. The list comes with the new release, so
+  a rollback requires of the previous one only the pages that it had right
+  before the deployment, and the log names the rest.
 - `postgresqlConf` is the path on the host of the `postgresql.conf` of a
   PostgreSQL server the app runs. A deployment stops with
   `HOST CONFIGURATION DRIFT` when a setting in
@@ -384,20 +384,18 @@ lock:
    links the [isolation](#isolation) generator, reloads systemd, starts new
    timers, switches `/opt/SERVICE/current` to the release, and restarts the
    app's units.
-5. Requires the health path on the loopback port to answer 2xx, any
-   `healthChecks` page its text, and every unit to be active, then 15 seconds
-   without any unit restarting. Otherwise it
-   switches back, restores the previous units, timers, and journal settings,
-   restarts, and verifies the previous release. Activation commands such as
-   migrations are never reversed, so keep them compatible with the previous
-   release.
+5. Requires the health path on the loopback port to answer 2xx, which a
+   redirect doesn't, any `healthChecks` page its text, and every unit to be
+   active, then 15 seconds without any unit restarting. Otherwise it switches
+   back, restores the previous units, timers, and journal settings, restarts,
+   and verifies the previous release. Activation commands such as migrations
+   are never reversed, so keep them compatible with the previous release.
 6. Fails when another hosted app's or a shared unit's state changed during
    the deployment, writing their states to the root-only
    `/var/lib/SERVICE-deploy/other-units.txt`.
 
-`bin/deploy-ci` then requires `publicUrl` plus `healthPath` to answer, and
-the `healthChecks` pages their text, through Caddy before the host removes old
-releases. A deployment of the
+`bin/deploy-ci` then requires the same answers through `publicUrl`, and so
+through Caddy, before the host removes old releases. A deployment of the
 active revision verifies its health without extracting it again, restarting
 its units first when they are unhealthy, as after fixing a secret. One
 deployment runs at a time; a newer run replaces a waiting one. A failed step

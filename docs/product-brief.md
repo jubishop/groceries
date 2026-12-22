@@ -80,9 +80,12 @@ builds the store screens and views.
 ### Address search around the person — 2026-12-21
 
 **Decision:** A store's address search looks around the phone's current
-location first and lists the nearest places first, each with its distance. It
-asks for When In Use permission the first time it opens (agent), and works
-without waiting for the answer. Without the location, it centers on the
+location first and lists the nearest places first, each with its distance. A
+name typed with a neighborhood, such as "Trader Joe's Ballard", lists the store
+there first instead, as
+[jubishop/groceries#67](https://github.com/jubishop/groceries/issues/67) asked.
+The search asks for When In Use permission the first time it opens (agent), and
+works without waiting for the answer. Without the location, it centers on the
 household's stores that have addresses, or else on nowhere in particular, and
 never asks again (agent). For this the location goes only to Apple Maps, as
 the area to search: Groceries never stores, syncs, logs, or reports it (agent).
