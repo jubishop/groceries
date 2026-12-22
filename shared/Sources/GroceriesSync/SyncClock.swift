@@ -30,6 +30,9 @@ public struct SyncClock: Hashable, Sendable, Comparable, LosslessStringConvertib
     SyncClock(time: 0, counter: 0, member: member)
   }
 
+  // Whether this is a zero clock, as on a guess that no one has edited.
+  public var isZero: Bool { time == 0 && counter == 0 }
+
   public var description: String { "\(time):\(counter):\(member.uuidString)" }
 
   public static func < (lhs: SyncClock, rhs: SyncClock) -> Bool {

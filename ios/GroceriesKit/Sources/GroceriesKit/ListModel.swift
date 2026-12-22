@@ -176,10 +176,11 @@ public final class ListModel {
   }
 }
 
-// The details form for adding an item: its name, note, and stores. A name the household remembers
-// shows its note and stores, which the add changes only when the person edits them. Until then they
-// follow the name, so the form always shows what the add keeps. An item the household doesn't
-// remember starts with no note, and in a store's view, with that store.
+// The details form for adding an item: its name, image, note, and stores. A name the household
+// remembers shows its image, note, and stores, which the add changes only when the person edits
+// them. Until then they follow the name, so the form always shows what the add keeps. An item the
+// household doesn't remember starts with no note and the grocery bag, and in a store's view, with
+// that store.
 @MainActor
 @Observable
 public final class AddItemModel: Identifiable {
@@ -187,6 +188,7 @@ public final class AddItemModel: Identifiable {
     didSet { if name != oldValue { followName() } }
   }
   public var note: String
+  public let image: ItemImageModel
   // The stores that carry the item.
   public var stores: Set<UUID>
   // The household's stores, by name.
@@ -195,8 +197,8 @@ public final class AddItemModel: Identifiable {
   private let household: Household
   // The store whose view the list shows, or nil for All.
   private let viewed: Store?
-  // What the add keeps unless the person edits it: the remembered item's note and stores, or for
-  // any other name, no note and the viewed store.
+  // What the add keeps unless the person edits it: the remembered item's note, stores, and image, or
+  // for any other name, no note, the viewed store, and the art of an item forgotten by that name.
   private var kept: Details
   private let onAdd: @MainActor (AddOutcome) -> Void
 
@@ -222,6 +224,7 @@ public final class AddItemModel: Identifiable {
     self.allStores = allStores
     self.kept = kept
     note = kept.note
+    image = ItemImageModel(kept.image)
     stores = kept.stores
     self.failure = failure
   }
@@ -239,6 +242,7 @@ public final class AddItemModel: Identifiable {
           name,
           note: note == kept.note ? nil : note,
           stores: stores == kept.stores ? nil : stores,
+          image: image.edit,
           viewing: viewed?.id
         )
       )
@@ -253,6 +257,7 @@ public final class AddItemModel: Identifiable {
       let new = try Self.kept(name, viewing: viewed, in: household)
       if note == kept.note { note = new.note }
       if stores == kept.stores { stores = new.stores }
+      image.follow(new.image)
       kept = new
     } catch {
       failure = error.localizedDescription
@@ -262,6 +267,7 @@ public final class AddItemModel: Identifiable {
   private struct Details {
     let note: String
     let stores: Set<UUID>
+    var image = ItemImage()
   }
 
   private static func kept(
@@ -274,12 +280,15 @@ public final class AddItemModel: Identifiable {
     guard !Names.trimmed(name).isEmpty else { return fresh }
     let id = RecordID.item(name: name)
     return try household.read { db in
-      guard let item = try RecordColumns.fetch(.item, id: id, in: db), !item.deleted else {
+      guard let item = try RecordColumns.fetch(.item, id: id, in: db) else { return fresh }
+      if item.deleted {
+        fresh.image = ItemImage(art: item.string(.art))
         return fresh
       }
       return Details(
         note: item.string(.note),
-        stores: Household.effectiveStores(of: item, among: try Household.stores(db))
+        stores: Household.effectiveStores(of: item, among: try Household.stores(db)),
+        image: ItemImage(item, holding: try HeldPhotos.addresses(db))
       )
     }
   }

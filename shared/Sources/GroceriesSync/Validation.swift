@@ -216,6 +216,8 @@ extension RecordType {
         .name: .mutable(.name(SyncLimits.itemName)),
         .stores: .mutable(.idSet),
         .note: .mutable(.text(SyncLimits.note)),
+        // The server takes any key, since a newer build's clip art may hold drawings it doesn't know.
+        .art: .mutable(.text(SyncLimits.art)),
         .photo: .mutable(.photo),
         .renamedTo: .mutable(.renames),
         .deleted: .mutable(.bool),

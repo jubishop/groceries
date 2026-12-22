@@ -44,10 +44,10 @@ public struct LoggingSyncReporter: SyncReporter {
   }
 }
 
-// Moves records between the phone's database and the server. Each cycle registers the member if
-// the server hasn't, pushes the phone's whole copy while reconciling, pushes the outbox oldest
-// first, then pulls the server's changes, as the sync design's phone engine describes. Cycles run
-// one at a time.
+// Moves records and photos between the phone's database and the server. Each cycle registers the
+// member if the server hasn't, pushes the phone's whole copy while reconciling, pushes the outbox
+// oldest first, pulls the server's changes, then uploads and fetches photos, as the sync design's
+// phone engine describes. Cycles run one at a time.
 public actor SyncEngine {
   private let database: AppDatabase
   private let server: SyncServer
@@ -55,6 +55,11 @@ public actor SyncEngine {
   private let reporter: any SyncReporter
   // Problems already reported, which this launch doesn't report again.
   private var reported: Set<SyncProblem> = []
+  // Photos the server didn't have or sent damaged, which wait for the next change it sends, or the
+  // next launch.
+  private var unavailablePhotos: Set<String> = []
+  // Photos the server refused, which wait for the next launch.
+  private var refusedPhotos: Set<String> = []
   private var latestCycle: Task<SyncOutcome, Never>?
 
   public init(
@@ -123,6 +128,7 @@ public actor SyncEngine {
     if progress.reconciling { try await pushEverything(member) }
     try await pushOutbox(member)
     try await pull(member)
+    try await syncPhotos(member)
     return .synced
   }
 
@@ -175,35 +181,42 @@ public actor SyncEngine {
       server.request("POST", SyncAPI.Path.records, member: member, body: body)
     )
     let rejections = try decode(PushResponse.self, data, path: SyncAPI.Path.records).rejections
-    try await database.writer.write { db in
+    let lost = try await database.writer.write { db in
       if let through { try Outbox.remove(through: through, in: db) }
-      try Self.settle(rejections, of: batch, in: db)
+      return try Self.settle(rejections, of: batch, in: db)
     }
-    for rejection in rejections {
+    for rejection in lost {
       report(.rejected(type: rejection.type, reason: rejection.reason.rawValue))
     }
   }
 
-  // A record naming a photo the server lacks goes back in the outbox without the photo, since this
-  // build keeps no photo to upload. For any other rejection, the server's copy replaces the phone's,
-  // or removes it when the server has none.
+  // Settles rejected records, and returns the rejections that cost an edit, to report. A record
+  // naming a photo the server lacks, as after a restore, goes back in the outbox: its photo waits to
+  // upload again when the phone holds it, and is left out otherwise. For any other rejection, the
+  // server's copy replaces the phone's, or removes it when the server has none.
   private static func settle(
     _ rejections: [Rejection],
     of batch: PushBatch,
     in db: Database
-  ) throws {
-    guard !rejections.isEmpty else { return }
+  ) throws -> [Rejection] {
+    guard !rejections.isEmpty else { return [] }
     var state = try SyncState.fetch(db)
+    var retried: [SyncRecord] = []
+    var lost: [Rejection] = []
     for rejection in rejections {
       guard let type = RecordType(rawValue: rejection.type),
         let id = UUID(uuidString: rejection.id)
       else { continue }
       if rejection.reason == .photoMissing {
         guard var record = batch.record(type, id) else { continue }
-        record.fields[.photo] = nil
-        if !record.fields.isEmpty { try Outbox.append([record], in: db) }
+        if try !HeldPhotos.uploadAgain(record.string(.photo), in: db) {
+          record.fields[.photo] = nil
+          lost.append(rejection)
+        }
+        if !record.fields.isEmpty { retried.append(record) }
         continue
       }
+      lost.append(rejection)
       try RecordColumns.delete(type, id: id, in: db)
       guard let wire = rejection.current, let current = try SyncRecord(pulled: wire) else {
         continue
@@ -212,6 +225,8 @@ public actor SyncEngine {
       state?.latest.observe(current)
     }
     try state?.save(db)
+    try Outbox.append(retried, in: db)
+    return lost
   }
 
   // Pulls pages of changes after the cursor until the last, merging each page and its cursor in
@@ -251,13 +266,86 @@ public actor SyncEngine {
         progress.cursor = next
         try progress.save(db)
       }
+      if !records.isEmpty { unavailablePhotos = [] }
       if !page.more { return }
     }
   }
 
-  // Sends a request, turning a failure to reach the server and every status but success and 304
-  // into an interruption.
-  private func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+  // Deletes the photos no item names, uploads those waiting, and fetches those the live items name.
+  // Photos come after records, and the outbox goes again after each one, so a slow photo holds up
+  // edits no longer than it takes. A cycle fetches only a few, so a new phone keeps up with the list
+  // while the rest arrive over the next cycles.
+  private func syncPhotos(_ member: UUID) async throws {
+    if try await database.writer.read(HeldPhotos.hasUnused) {
+      try await database.writer.write(HeldPhotos.deleteUnused)
+    }
+    let waiting = try await database.writer.read(HeldPhotos.waiting)
+    for address in waiting where !refusedPhotos.contains(address) {
+      try await upload(address, member: member)
+      try await pushOutbox(member)
+    }
+    let missing = try await database.writer.read(HeldPhotos.missing)
+    for address in missing.filter({ !unavailablePhotos.contains($0) }).prefix(Self.fetchedPhotos) {
+      try await fetch(address, member: member)
+      try await pushOutbox(member)
+    }
+  }
+
+  // The most photos one cycle fetches.
+  static let fetchedPhotos = 5
+
+  // Uploads a photo, which readies the writes that wait for it. The phone makes only photos the
+  // server takes, so should it refuse one, trying again soon wouldn't help: the phone reports it,
+  // keeps showing it, and leaves it and those writes waiting.
+  private func upload(_ address: String, member: UUID) async throws {
+    let jpeg = try await database.writer.read { db in try HeldPhotos.jpeg(address, in: db) }
+    guard let jpeg else { return }
+    let request = server.request(
+      "PUT",
+      SyncAPI.Path.photo(address),
+      member: member,
+      body: jpeg,
+      contentType: "image/jpeg",
+      timeout: SyncServer.photoTimeout
+    )
+    let (data, response) = try await send(request, allowing: [400, 413])
+    guard response.statusCode < 400 else {
+      refusedPhotos.insert(address)
+      reportRefusal(response, data)
+      return
+    }
+    try await database.writer.write { db in try HeldPhotos.markUploaded(address, in: db) }
+  }
+
+  // Fetches a photo the phone lacks.
+  private func fetch(_ address: String, member: UUID) async throws {
+    let request = server.request(
+      "GET",
+      SyncAPI.Path.photo(address),
+      member: member,
+      timeout: SyncServer.photoTimeout
+    )
+    let (jpeg, response) = try await send(request, allowing: [404])
+    if response.statusCode == 404 {
+      unavailablePhotos.insert(address)
+      return
+    }
+    guard PhotoAddress.of(jpeg) == address else {
+      unavailablePhotos.insert(address)
+      report(.unreadable(path: SyncAPI.Path.photos))
+      return
+    }
+    try await database.writer.write { db in
+      try HeldPhotos.save(downloaded: jpeg, address: address, in: db)
+    }
+  }
+
+  // Sends a request, turning a failure to reach the server and every status but success, 304, and
+  // those in `allowed` into an interruption.
+  private func send(
+    _ request: URLRequest,
+    allowing allowed: Set<Int> = []
+  ) async throws -> (Data, HTTPURLResponse) {
     let data: Data
     let response: HTTPURLResponse
     do {
@@ -268,6 +356,8 @@ public actor SyncEngine {
     switch response.statusCode {
     case 200..<300, 304:
       return (data, response)
+    case let status where allowed.contains(status):
+      return (data, response)
     case 403 where Self.errorBody(data)?.code == .memberNotRegistered:
       throw Interruption.unregistered
     case 410:
@@ -275,11 +365,15 @@ public actor SyncEngine {
     case 426:
       throw Interruption.updateRequired(minimumBuild: Self.errorBody(data)?.minimumBuild)
     case 400..<500:
-      report(.refused(status: response.statusCode, code: Self.errorBody(data)?.code.rawValue))
+      reportRefusal(response, data)
       throw Interruption.failed
     default:
       throw Interruption.failed
     }
+  }
+
+  private func reportRefusal(_ response: HTTPURLResponse, _ data: Data) {
+    report(.refused(status: response.statusCode, code: Self.errorBody(data)?.code.rawValue))
   }
 
   // URLSession's errors for a phone with no network connection. Any other, such as a timeout or a

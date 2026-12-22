@@ -102,6 +102,20 @@ struct MergeOutcomeTests {
     #expect(server[.entry, Self.milk]?.value(.addedBy) == .id(memberC))
   }
 
+  // The art the first phone's model guesses, at the zero clock, never replaces a drawing someone
+  // chose, whichever phone syncs first and however late the guess comes.
+  @Test(arguments: [true, false])
+  func aGuessedDrawingLosesToAChosenOne(firstPushesFirst: Bool) {
+    let guess = record(.item, Self.milk, .zero(member: memberC), [.art: .string("oat-milk")])
+    let choice = record(.item, Self.milk, clock(5, 0, memberA), [.art: .string("milk")])
+    let server = sync(
+      Self.base + [choice],
+      Self.base + [guess],
+      firstPushesFirst: firstPushesFirst
+    )
+    #expect(server[.item, Self.milk]?.value(.art) == .string("milk"))
+  }
+
   @Test(arguments: [true, false])
   func anItemEditedDuringAForget(firstPushesFirst: Bool) {
     let server = sync(

@@ -40,8 +40,9 @@ struct RecordColumnsTests {
         RecordID.item(name: "Milk"),
         clock,
         [
-          .name: .string("Milk"), .stores: .ids(storeIDs), .note: .string("2%"), .photo: .null,
-          .renamedTo: .renames([clock: storeID]), .deleted: .bool(false),
+          .name: .string("Milk"), .stores: .ids(storeIDs), .note: .string("2%"),
+          .art: .string("milk"),
+          .photo: .null, .renamedTo: .renames([clock: storeID]), .deleted: .bool(false),
         ]
       )
       let entry = record(

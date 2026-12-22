@@ -49,8 +49,8 @@ public final class RememberedItemsModel {
   }
 }
 
-// A remembered item's details: its name, note, and stores, of which it saves only what the person
-// changed, and its purchase history.
+// A remembered item's details: its name, image, note, and stores, of which it saves only what the
+// person changed, and its purchase history.
 @MainActor
 @Observable
 public final class ItemDetailsModel {
@@ -66,6 +66,7 @@ public final class ItemDetailsModel {
   // The item's name as the household has it, whatever the name field holds.
   public let savedName: String
   public var note: String
+  public let image: ItemImageModel
   // The stores that carry the item.
   public var stores: Set<UUID>
   // The household's stores, by name.
@@ -83,6 +84,7 @@ public final class ItemDetailsModel {
   private let originalNote: String
   private let originalStores: Set<UUID>
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
+  @ObservationIgnored private var imageObservation: AnyDatabaseCancellable?
 
   public init(household: Household, itemID: UUID) {
     self.household = household
@@ -101,6 +103,7 @@ public final class ItemDetailsModel {
     name = savedName
     originalNote = item?.note ?? ""
     note = originalNote
+    image = ItemImageModel(item?.image ?? ItemImage())
     originalStores = item?.stores ?? []
     stores = originalStores
     self.allStores = allStores
@@ -108,10 +111,18 @@ public final class ItemDetailsModel {
     self.failure = failure
   }
 
-  // Starts showing the purchase history, once.
+  // Starts showing the purchase history, and the image as its art is guessed or its photo arrives,
+  // once.
   public func start() {
     guard observation == nil else { return }
     let itemID = itemID
+    imageObservation = household.observe(
+      { db in try Household.item(itemID, in: db)?.image },
+      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onChange: { [weak self] image in
+        if let image { self?.image.follow(image) }
+      }
+    )
     observation = household.observe(
       { db in try Household.history(of: itemID, in: db) },
       onError: { [weak self] error in self?.failure = error.localizedDescription },
@@ -149,6 +160,7 @@ public final class ItemDetailsModel {
         name: name == savedName ? nil : name,
         note: note == originalNote ? nil : note,
         stores: stores == originalStores ? nil : stores,
+        image: image.edit,
         merging: merging
       ) {
       case .saved: state = .done

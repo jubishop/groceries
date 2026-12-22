@@ -75,10 +75,12 @@ public struct Household: Sendable {
   // Runs one user action in one transaction: it stamps a new clock, lets `body` read the database
   // and make the action's writes, merges them into the record tables, appends them to the outbox
   // for sync to push, and raises `latest`. Every local edit, of any record type, goes through here,
-  // so each reaches the server.
+  // so each reaches the server. One no person made, such as a guess at an item's art, isn't counted
+  // among the edits that wait to sync.
   @discardableResult
   func edit<Result>(
     makingMember: Bool = false,
+    byPerson: Bool = true,
     _ body: (inout Edit) throws -> Result
   ) throws -> Result {
     let now = time.milliseconds
@@ -100,7 +102,7 @@ public struct Household: Sendable {
         state.latest.observe(write)
       }
       if !writes.isEmpty { try state.save(db) }
-      try Outbox.append(writes, in: db)
+      try Outbox.append(writes, byPerson: byPerson, in: db)
       return result
     }
   }

@@ -50,6 +50,9 @@ struct SyncClockTests {
     #expect(zero.description == "0:0:3C000000-0000-4000-8000-000000000000")
     #expect(zero < clock(1, 0, memberA))
     #expect(SyncClock.zero(member: memberA) < zero)
+    #expect(zero.isZero)
+    #expect(!clock(0, 1, memberA).isZero)
+    #expect(!clock(1, 0, memberA).isZero)
   }
 
   @Test func stampsANewClockFromTheTime() {

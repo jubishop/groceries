@@ -12,6 +12,7 @@ struct ModelTests {
       let app = AppModel(
         household: household,
         placeSearch: .fake(),
+        images: try itemImages(household),
         feedback: nil,
         onMember: { _ in Issue.record("The phone has no member yet") }
       )
@@ -33,6 +34,7 @@ struct ModelTests {
       let app = AppModel(
         household: household,
         placeSearch: .fake(),
+        images: try itemImages(household),
         feedback: nil,
         onMember: { members.append($0) }
       )

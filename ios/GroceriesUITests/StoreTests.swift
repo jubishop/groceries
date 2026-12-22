@@ -96,7 +96,7 @@ final class StoreTests: XCTestCase {
     app.entry("Milk").tap()
     XCTAssertTrue(app.navigationBars["Item Details"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.switches["Corner Market"].text, "1")
-    try app.performGroceriesAudit()
+    try app.performGroceriesAudit(pushedOff: ["Not bought yet"])
     app.goBack()
     app.buy("Salt")
 
@@ -151,7 +151,9 @@ final class StoreTests: XCTestCase {
     XCTAssertTrue(app.navigationBars["New Item"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.switches["Corner Market"].text, "0")
     XCTAssertEqual(app.switches["Valley Grocers"].text, "0")
-    try app.performGroceriesAudit()
+    try app.performGroceriesAudit(
+      pushedOff: ["The stores that carry it. Each store's view shows the items marked for it."]
+    )
     app.switches["Valley Grocers"].switches.firstMatch.tap()
     XCTAssertEqual(app.switches["Valley Grocers"].text, "1")
     app.navigationBars.buttons["Add"].tap()

@@ -5,11 +5,11 @@ status: current
 # Clip art
 
 Groceries draws its own clip art: about 400 common grocery and household
-items, so every item can show art that matches what it is.
-[jubishop/groceries#11](https://github.com/jubishop/groceries/issues/11) has
-the app pick a drawing for each item and lets people choose one by hand. This
-page holds the set's decisions, catalog, and style guide, which every drawing
-follows so later additions match.
+items, so every item can show art that matches what it is. The app picks a
+drawing for each item and lets people choose one by hand, as
+[item images](ios-app.md#item-images) describes. This page holds the set's
+decisions, catalog, and style guide, which every drawing follows so later
+additions match.
 
 ## Decisions
 
@@ -37,6 +37,7 @@ the orange juice, which must read as orange juice at row size.
 | --- | --- |
 | `ios/ClipArt/catalog.json` | The [catalog](#catalog) of drawings. |
 | `ios/ClipArt/Drawings/<key>.svg` | Each catalog item's drawing. |
+| `ios/ClipArt/bundle-clip-art` | Builds the set into the app; see [in the app](#in-the-app). |
 | `ios/ClipArt/contact-sheet.swift` | Renders a [contact sheet](#contact-sheet) for review. |
 | `bin/check-clip-art` | Checks the catalog, and each drawing's canvas and [SVG features](#svg-features). |
 
@@ -60,9 +61,19 @@ key within each. Each item has:
 - `synonyms`: lowercase search terms beyond the name, such as the other
   grammatical number, varieties, and other common names, without brand names.
 
-The picker and on-device model that
-[jubishop/groceries#11](https://github.com/jubishop/groceries/issues/11) adds
-both read the catalog.
+The app's Clip Art screen and its on-device model both read the catalog. The
+model matches items to drawings by these names and synonyms, so a synonym also
+teaches it what a drawing shows.
+
+## In the app
+
+iOS draws SVGs only from an asset catalog, so the app target's Bundle Clip Art
+build phase runs `bundle-clip-art`, which compiles the drawings into
+`ClipArt.bundle` in the app, beside `catalog.json`. Adding a drawing needs no
+project change. The bundle holds each drawing's vectors, which draw at any
+size, and copies already drawn at 64 points, a little over a list row's, which
+keep it near 12 MB; copies at the canvas's own 256 points would take about 80
+MB. A hosted test checks that the built app has every drawing.
 
 ## Style guide
 

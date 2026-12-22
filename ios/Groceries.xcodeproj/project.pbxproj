@@ -146,6 +146,7 @@
         6C000000000000000000000C /* Sources */,
         6C000000000000000000000D /* Frameworks */,
         6C000000000000000000000E /* Resources */,
+        6C000000000000000000003C /* Bundle Clip Art */,
         6C000000000000000000003B /* Record Git Commit */,
       );
       buildRules = (
@@ -319,6 +320,26 @@
       runOnlyForDeploymentPostprocessing = 1;
       shellPath = /bin/sh;
       shellScript = "# Archives only, so no build that can reach testers lacks the server's key or has one\n# that AppConfiguration rejects at launch.\ncase \"${GROCERIES_APP_KEY}\" in\n'' | *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~-]*)\n  echo \"error: GROCERIES_APP_KEY must be set, using only letters, digits, and -._~. Set it in ios/Config/AppKey.xcconfig, which Git ignores, or on the xcodebuild command line.\"\n  exit 1\n  ;;\nesac\n";
+      showEnvVarsInLog = 0;
+    };
+    6C000000000000000000003C /* Bundle Clip Art */ = {
+      isa = PBXShellScriptBuildPhase;
+      alwaysOutOfDate = 1;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      inputFileListPaths = (
+      );
+      inputPaths = (
+      );
+      name = "Bundle Clip Art";
+      outputFileListPaths = (
+      );
+      outputPaths = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+      shellPath = /bin/sh;
+      shellScript = "exec \"${SRCROOT}/ClipArt/bundle-clip-art\"\n";
       showEnvVarsInLog = 0;
     };
     6C000000000000000000003B /* Record Git Commit */ = {

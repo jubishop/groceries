@@ -18,12 +18,13 @@ public struct Purchase: Identifiable, Hashable, Sendable {
   public let boughtAt: Date
 }
 
-// An item the household remembers. Its note, photo, and stores belong to it, so adding it again
+// An item the household remembers. Its note, image, and stores belong to it, so adding it again
 // brings them back.
 public struct RememberedItem: Identifiable, Hashable, Sendable, Named {
   public let id: UUID
   public let name: String
   public let note: String
+  public let image: ItemImage
   // The stores that carry it, leaving out deleted ones.
   public let stores: Set<UUID>
   public let placement: Placement
@@ -37,6 +38,7 @@ public struct Entry: Identifiable, Hashable, Sendable, Named {
   public let id: UUID
   public let name: String
   public let note: String
+  public let image: ItemImage
   // The current name of the member who added it, or nil for a member this phone doesn't know.
   public let addedBy: String?
   public let addedAt: Date
@@ -78,6 +80,7 @@ extension Household {
       uniquingKeysWith: { first, _ in first }
     )
     let names = try memberNames(db)
+    let photos = try HeldPhotos.addresses(db)
     var purchases: [UUID: [SyncRecord]] = [:]
     for purchase in try RecordColumns.fetchAll(.purchase, in: db) {
       guard let itemID = purchase.id(.itemID) else { continue }
@@ -90,6 +93,7 @@ extension Household {
       var placement = Placement.remembered
       let itemStores = effectiveStores(of: item, among: stores)
       let shown = store?.shows(itemStores) ?? true
+      let image = ItemImage(item, holding: photos)
       if let record = entriesByID[item.id] {
         var addedBy: String?
         if let member = record.id(.addedBy) { addedBy = names[member] }
@@ -97,6 +101,7 @@ extension Household {
           id: item.id,
           name: item.string(.name),
           note: item.string(.note),
+          image: image,
           addedBy: addedBy,
           addedAt: date(record.integer(.addedAt) ?? 0)
         )
@@ -119,6 +124,7 @@ extension Household {
           id: item.id,
           name: item.string(.name),
           note: item.string(.note),
+          image: image,
           stores: itemStores,
           placement: placement,
           timesBought: history.purchases.count,

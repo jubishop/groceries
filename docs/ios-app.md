@@ -24,7 +24,7 @@ Simulator runtime, which `xcodebuild -downloadPlatform iOS` installs.
 | `ios/GroceriesKit/` | A local Swift package of the app's logic: `Sources/GroceriesKit` and `Tests/GroceriesKitTests`. |
 | `ios/Groceries.xctestplan` | The scheme's test plan, which the checks run. |
 | `ios/Icons/` | The script that draws the [app icons](#app-icons). |
-| `ios/ClipArt/` | The items' [clip art](clip-art.md): its catalog, drawings, and contact sheet script. |
+| `ios/ClipArt/` | The items' [clip art](clip-art.md): its catalog, its drawings, and the scripts that build them into the app and render a contact sheet. |
 | `ios/build/` | Build output. Git ignores it. |
 
 `Groceries/`, `GroceriesAppTests/`, and `GroceriesUITests/` are synchronized
@@ -116,6 +116,11 @@ Its `records` migration shapes the database as
 The `phoneSettings` migration adds a one-row table of what only this phone
 keeps and never syncs: the store whose view the list shows, or null for All.
 
+The `itemImages` migration adds the item's `art`, and `photo`, a table of the
+JPEGs the phone holds, by address, with whether each has reached the server.
+It also gives an outbox row the photo it waits for, and has the phone
+reconcile once, as a [new field](sync-design.md#schema-changes) needs.
+
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,
 appends them to the outbox, and raises `latest`. Views read through
@@ -133,9 +138,8 @@ tests. `SyncModel` decides when it runs, as that design's **When** and
 **Failures** say, and what the app shows: a bar below the list while the phone
 is offline or can't reach the server, saying how many edits wait, and the
 required-update screen once the server answers 426. Sync logs each problem
-once a launch and [reports it to Sentry](#sentry-and-feedback). Photos, which
-no build takes yet, sync with
-[jubishop/groceries#11](https://github.com/jubishop/groceries/issues/11).
+once a launch and [reports it to Sentry](#sentry-and-feedback). The engine
+also uploads and fetches [photos](sync-design.md#photos).
 
 Groceries Dev syncs with the [local server](development-workflow.md#sync-server)
 at `http://localhost:8080`, which the Simulator reaches on the Mac. The
@@ -170,6 +174,39 @@ seconds, the search centers on the household's stores: on the one closest to
 all of the others, so a far-away store doesn't move it. The places then show no
 distance, which would be from that store rather than the person. With no store
 to center on either, they stay in Apple Maps' order.
+
+## Item images
+
+An item shows its photo when the phone holds one, and otherwise its
+[clip art](clip-art.md), as the
+[product brief](product-brief.md#an-image-for-every-item--2026-12-16) decided.
+`ItemImages` gives every image on screen the catalog and the photos, decoded
+at the size they show.
+
+- **Automatic art:** `ArtGuesser` picks a drawing for each live item without
+  one, while the app is active, and writes it as a
+  [guess](sync-design.md#item-identity). `ArtPicker` decides which: a drawing
+  whose name or synonym is the item's name; else the one the model's plain
+  name for the product matches, such as diapers for a brand of them; else the
+  model's choice among the 10 whose words come closest, or none. The catalog
+  with its synonyms is about 5,200 tokens of the on-device model's 8,192, and
+  given even its names alone the model chose poorly, so it never sees the
+  whole set.
+- **The model:** `OnDeviceArtModel` asks Apple's Foundation Models behind the
+  `ArtModel` protocol, so item names stay on the phone. Tests use a fake,
+  which leaves its real answers untested. On 2026-12-21, on macOS 27.0.1, it
+  gave 118 of 144 made-up entries, many of them brands, the right drawing or,
+  where none fits, the grocery bag; 12 got the bag instead of a drawing and 14
+  a wrong one, in 0.4 seconds each. A Simulator uses the Mac's model, which
+  under iOS 27.0 was ready only some minutes after a new one first booted;
+  until then Dev shows the grocery bag.
+- **Choosing an image:** an item's details and the form for adding one share
+  `ItemImageModel`, whose menu opens the Clip Art screen, the camera, or the
+  library, and removes a photo. A new photo goes through the crop screen,
+  which `SquareCrop` keeps inside the picture, and `PhotoPreparation` makes
+  its JPEG. Nothing changes until the form is saved.
+- **The camera:** the Simulator has none, so no test or manual run there
+  covers taking a photo; the menu offers it only where the phone has a camera.
 
 ## Sentry and feedback
 
@@ -213,17 +250,18 @@ swift test --package-path ios/GroceriesKit \
 ```
 
 UI tests launch Groceries Dev with environment settings that only Dev reads:
-`GROCERIES_FRESH_DATA=1` empties its database first, as at first launch,
-and `GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch.
+`GROCERIES_FRESH_DATA=1` empties its database first, as at first launch, and
+`GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch.
 `GROCERIES_SAMPLE_PLACES=1` has store address searches find two made-up places
 around a made-up location, instead of asking Apple Maps and for the phone's
-location. `GROCERIES_FAKE_SERVER` syncs with an in-process fake server instead
-of the network: `accepting`, which takes every edit, `offline`, or
-`update-required`, which answers 426. `GROCERIES_FAKE_FEEDBACK=1` has Send
-Feedback accept a report and drop it. Every UI test sets the last three, so
-none needs a server, Apple Maps, the location question, or Sentry.
-GroceriesKit's tests use a fake search and location too, so no automated test
-reaches Apple Maps itself.
+location, and `GROCERIES_SAMPLE_IMAGES=1` has a made-up model pick clip art and
+the photo library give a made-up picture. `GROCERIES_FAKE_SERVER` syncs with an
+in-process fake server instead of the network: `accepting`, which takes every
+edit, `offline`, or `update-required`, which answers 426.
+`GROCERIES_FAKE_FEEDBACK=1` has Send Feedback accept a report and drop it.
+Every UI test sets the last four, so none needs a server, Apple Maps, the
+location question, Apple Intelligence, or Sentry. GroceriesKit's tests use a
+fake search and location too, so no automated test reaches Apple Maps itself.
 
 `GROCERIES_ANIMATIONS=0`, which every UI test sets too, turns UIKit's
 animations off, so none can leave XCTest waiting for one to end; see
@@ -306,7 +344,13 @@ phase runs it, so either fails the build before Swift compiles.
   It also flags an icon beside a title as long as "Delete Store" or "Attach
   Screenshots", so such buttons show their title alone, as Clear Cart does.
 - **Dynamic Type audit:** it flags text that larger type would push off the
-  screen, such as a footer below a tall row, though it does scale.
+  screen, such as a footer below a tall row, though it does scale. Name such a
+  text in `performGroceriesAudit(pushedOff:)`, which still fails one of a fixed
+  size.
+- **Contrast audit:** it reads the pixels of an element's whole frame, so it
+  takes a drawing's colors, or a keyboard over a row, for its text. Audit the
+  Clip Art screen with a search that finds one drawing whose colors pass, such
+  as Oat milk's, and a form before its keyboard opens.
 - **Keyboard deadlock:** iOS 26 and 27 can deadlock an app that brings its
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's

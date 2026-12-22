@@ -28,7 +28,9 @@ private struct SyncedView: View {
         PhaseView(app: app, sync: sync)
       }
     }
+    .environment(app.images)
     .onChange(of: scenePhase, initial: true) { _, phase in
+      app.setActive(phase == .active)
       sync.start()
       switch phase {
       case .active: sync.setActive(true)

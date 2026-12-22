@@ -94,12 +94,13 @@ from a short name.
 
 ### Household item memory — 2026-12-16
 
-**Decision:** The household remembers each item it has added, by name. An
-item needs only its name; its note, photo, and stores are optional and belong
-to it, so adding it again brings them back. The Remembered items screen edits
-or forgets any of them. Forgetting an item drops it from Remembered items and
-suggestions and clears its note, photo, and stores, but keeps its purchases,
-so adding the name again brings its history back.
+**Decision:** The household remembers each item it has added, by name. An item
+needs only its name; its note, photo, and stores are optional and belong to
+it, as its clip art does, so adding it again brings them back. The Remembered
+items screen edits or forgets any of them. Forgetting an item drops it from
+Remembered items and suggestions and clears its note, photo, and stores, but
+keeps its purchases, so adding the name again brings its history back. It
+keeps its clip art too, which still suits the name (agent, 2026-12-21).
 
 **Why:** With one list, memory per list becomes the household-wide memory the
 agent first recommended. The owner decided that the note and photo belong to
@@ -109,11 +110,34 @@ the remembered item rather than to one entry.
 
 **Decision:** Typing a name and pressing Return adds it at once, with
 suggestions from remembered items as the name is typed. A details button
-beside the name field opens a form for the name, note, photo, and stores,
+beside the name field opens a form for the name, image, note, and stores,
 which adds the item with them. Tapping any entry edits its item's details.
 
 **Why:** The owner gave no reason beyond the decision. Suggestions rank items
 by how often they were bought, then by name (agent), so staples come first.
+
+### An image for every item — 2026-12-16
+
+**Decision:** The list, Remembered items, and an item's details show its photo
+when it has one, and clip art otherwise, from the app's own [set](clip-art.md)
+rather than emoji. When an item is first added, Apple's on-device model picks
+the drawing that best matches its name. Without a confident match, or without
+Apple Intelligence, the item shows a grocery bag (agent). Its details suggest
+the model's top few picks and offer the whole set to search. An item has at
+most one photo, from the camera or the photo library, which goes through a
+square crop that opens centered, so Done takes it as it is. Removing the photo
+shows the clip art again.
+
+**Why:** The owner wants every item to have an image, and emoji cover too few
+foods. All art comes from one set so it shares one style (agent). Web image
+search is shelved, as
+[jubishop/groceries#27](https://github.com/jubishop/groceries/issues/27)
+records.
+
+**Agent's choices, 2026-12-21:** a phone also picks art for items that have
+none, such as those added before items had art or on a phone without Apple
+Intelligence. A rename keeps a drawing a person chose, while one the model
+picked gives way to a pick for the new name.
 
 ### Purchase history — 2026-12-16
 

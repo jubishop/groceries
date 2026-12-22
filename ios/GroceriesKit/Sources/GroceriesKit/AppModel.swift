@@ -18,20 +18,26 @@ public final class AppModel {
   public let household: Household
   // Where store forms search for addresses.
   public let placeSearch: NearbySearch
+  // What item images draw from.
+  public let images: ItemImages
   // Where the Send Feedback form sends, or nil in a build that sends none.
   public let feedback: (any FeedbackSender)?
   public private(set) var phase = Phase.loading
+  private let artGuesser: ArtGuesser
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
   // `onMember` gets the member's opaque ID once the person has a name.
   public init(
     household: Household,
     placeSearch: NearbySearch,
+    images: ItemImages,
     feedback: (any FeedbackSender)?,
     onMember: @escaping @MainActor (UUID) -> Void
   ) {
     self.household = household
     self.placeSearch = placeSearch
+    self.images = images
+    artGuesser = ArtGuesser(household: household, picker: images.picker)
     self.feedback = feedback
     observation = household.observe(
       Household.member,
@@ -45,6 +51,11 @@ public final class AppModel {
         self?.phase = .named(member.name)
       }
     )
+  }
+
+  // Follows whether the app is active, which is when it picks art for the items without any.
+  public func setActive(_ active: Bool) {
+    artGuesser.setActive(active)
   }
 }
 
