@@ -82,7 +82,7 @@ public struct NearbySearch: Sendable {
         switch step {
         case .foundAnywhere(let places):
           found.add(places)
-          if let name = found.takeSharedName(of: places) {
+          if let name = found.sharedName(of: places) {
             steps.addTask { await self.places(matching: name, around: nil) }
           }
         case .found(let places):
@@ -159,7 +159,6 @@ private struct FoundPlaces {
 
   var center: Center?
   private let query: String
-  private var sharedName: String?
   private var places: [Place] = []
   private var ids: Set<String> = []
 
@@ -175,31 +174,31 @@ private struct FoundPlaces {
 
   // The name most of these places share when the person typed only a part of it, such as a chain's
   // short name, since the full one finds more of its stores.
-  mutating func takeSharedName(of found: [Place]) -> String? {
+  func sharedName(of found: [Place]) -> String? {
     let byName = Dictionary(grouping: found) { Names.normalized($0.name) }
     guard let largest = byName.max(by: { $0.value.count < $1.value.count }),
       largest.value.count > 1, largest.value.count * 2 > found.count,
       largest.key != Names.normalized(query), isPartTyped(of: largest.key)
     else { return nil }
-    sharedName = largest.key
     return largest.value.first?.name
   }
 
-  // The nearest first once the search has a center, and as Apple Maps ranks them until then. What
-  // Maps offers besides what the person typed, such as another chain's store, comes last.
+  // Once the search has a center, the places with the most of what the person typed first, and the
+  // nearest first among those, so what Maps offers besides, such as another chain's store, comes
+  // last. Until then, as Apple Maps ranks them.
   var ordered: [FoundPlace] {
     guard let center else { return places.map { FoundPlace(place: $0) } }
     let typed = words(query)
     let ranked = places.map { place in
       (
         place: place,
-        rank: matches(place, typed) ? 0 : 1,
+        missing: missingWords(of: typed, in: place),
         distance: center.distance(to: place)
       )
     }
     return
       ranked.sorted {
-        ($0.rank, $0.distance ?? .infinity) < ($1.rank, $1.distance ?? .infinity)
+        ($0.missing, $0.distance ?? .infinity) < ($1.missing, $1.distance ?? .infinity)
       }
       .map { found in
         switch center {
@@ -210,11 +209,12 @@ private struct FoundPlaces {
       }
   }
 
-  // Whether a place has the shared name, or a word in its name or address starts with each word the
-  // person typed.
-  private func matches(_ place: Place, _ typed: [String]) -> Bool {
-    if Names.normalized(place.name) == sharedName { return true }
-    return words(words("\(place.name) \(place.address.text)"), startWith: typed)
+  // How many of the words the person typed start no word in a place's name or address. Some, such
+  // as a neighborhood's, are in none, so the count says more than whether a place has them all.
+  private func missingWords(of typed: [String], in place: Place) -> Int {
+    if isPartTyped(of: place.name) { return 0 }
+    let placeWords = words("\(place.name) \(place.address.text)")
+    return typed.count { !starts($0, aWordOf: placeWords) }
   }
 
   // Whether what the person typed is all in the name, with or without its spaces. A city typed
@@ -222,16 +222,17 @@ private struct FoundPlaces {
   private func isPartTyped(of name: String) -> Bool {
     let typed = words(query)
     let nameWords = words(name)
-    return nameWords.joined().hasPrefix(typed.joined()) || words(nameWords, startWith: typed)
+    return nameWords.joined().hasPrefix(typed.joined())
+      || typed.allSatisfy { starts($0, aWordOf: nameWords) }
   }
 
-  // Whether each word typed starts one of the words.
-  private func words(_ words: [String], startWith typed: [String]) -> Bool {
-    typed.allSatisfy { word in words.contains { $0.hasPrefix(word) } }
+  private func starts(_ typed: String, aWordOf words: [String]) -> Bool {
+    words.contains { $0.hasPrefix(typed) }
   }
 
   private func words(_ text: String) -> [String] {
     Names.normalized(text)
+      .folding(options: .diacriticInsensitive, locale: nil)
       .filter { $0 != "'" && $0 != "\u{2019}" }
       .split { !$0.isLetter && !$0.isNumber }
       .map(String.init)

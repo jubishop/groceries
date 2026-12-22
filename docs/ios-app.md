@@ -157,10 +157,12 @@ small area, and then returns only a few, so the search merges up to three:
   "Safeway Tacoma" isn't part of "Safeway", and searching that name would bury
   the stores in Tacoma under nearer ones.
 
-Each place shows once, by its name and address, the nearest first. What Maps
-offers besides what was typed comes last: around West Seattle, "PCC" also finds
-a QFC that is closer than the nearest PCC. Each search's places show as soon as
-it finishes, and a failure shows only when nothing was found.
+Each place shows once, by its name and address. Those with the most of the
+words typed come first, and among those the nearest. So what Maps offers
+besides comes last, such as a QFC that is closer to West Seattle than the
+nearest PCC, even when some words are in no address, as in "PCC in West
+Seattle". Each search's places show as soon as it finishes, and a failure shows
+only when nothing was found.
 
 The location comes through the app's own `PhoneLocation` protocol. While the
 person hasn't allowed it, or when the phone can't tell where it is within 5

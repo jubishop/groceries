@@ -124,14 +124,30 @@ struct NearbySearchTests {
     #expect(picker.shown.map(\.place.name) == names)
   }
 
-  // Apple Maps can offer another chain's store next door, which comes after the ones asked for.
-  @Test func aPlaceThatIsNotWhatWasTypedComesLast() async {
+  // Apple Maps can offer another chain's store next door, which comes after the ones asked for,
+  // however the person spaces the name, and without its accents.
+  @Test(arguments: [
+    ("trader joes", "Trader Joe\u{2019}s"), ("wholefoods", "Whole Foods"),
+    ("cafe", "Corner Caf\u{E9}"),
+  ])
+  func aPlaceThatIsNotWhatWasTypedComesLast(typed: String, name: String) async {
+    let maps = ScriptedPlaceSearch { search in
+      search.center == nil ? [] : [place("QFC", north: 0.1), place(name, north: 3)]
+    }
+    let picker = await search(typed, maps, FakeLocation(.allowed, at: home))
+    #expect(picker.shown.map(\.place.name) == [name, "QFC"])
+  }
+
+  // No name or address has some of what a person types, such as a neighborhood. The rest of it
+  // still says which places they mean.
+  @Test func placesWithMoreOfWhatWasTypedComeFirst() async {
     let maps = ScriptedPlaceSearch { search in
       search.center == nil
-        ? [] : [place("QFC", north: 0.1), place("Trader Joe\u{2019}s", north: 3)]
+        ? [place("Market", north: 2), place("Market", north: 3, address: "1 Broadway")]
+        : [place("QFC", north: 0.1)]
     }
-    let picker = await search("trader joes", maps, FakeLocation(.allowed, at: home))
-    #expect(picker.shown.map(\.place.name) == ["Trader Joe\u{2019}s", "QFC"])
+    let picker = await search("market on broadway", maps, FakeLocation(.allowed, at: home))
+    #expect(picker.shown.map(\.place.address.text) == ["1 Broadway", street(2), street(0.1)])
   }
 
   // The search works around the household's stores while the person answers, and then around them.
