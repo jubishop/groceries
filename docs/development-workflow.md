@@ -216,8 +216,9 @@ can install the build. Its `--help` gives every step and what it needs.
   TestFlight version has three parts, such as 1.0.1.
 - **Testers:** `--testers` lists the group, with names and email addresses,
   which stay out of the repository, issues, and logs. A new tester must be an
-  App Store Connect user, since the group is internal. Distributing a build
-  doesn't invite a tester listed as `NOT_INVITED`; `--add-tester <email>` does.
+  App Store Connect user, since the group is internal. Both testers went from
+  `NOT_INVITED` to `INVITED` on their own when the first build reached the
+  group; `--add-tester <email>` invites one still listed as `NOT_INVITED`.
 - **Database:** a shipped build freezes the migrations it ran, as the
   [app's rules](../ios/AGENTS.md#project) say.
 

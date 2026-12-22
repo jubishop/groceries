@@ -47,9 +47,9 @@ signed-in Safari session, through App Store Connect's internal
 second member, a Marketing-role App Store Connect user with only Groceries
 visible. App Store Connect adds only team users to an internal group, so the
 member joined it on 2026-12-21, after accepting the user invitation sent on
-2026-12-16 (jubishop/groceries#16). With no build uploaded yet, TestFlight
-listed both as `NOT_INVITED` that day. The member's name and email stay in
-`~/.config/groceries/testflight.env`, outside this repository.
+2026-12-16 (jubishop/groceries#16). TestFlight listed both as `INVITED` once
+the first build, 1.0.1 (1), reached the group that day. The member's name and
+email stay in `~/.config/groceries/testflight.env`, outside this repository.
 
 ## Sentry
 
