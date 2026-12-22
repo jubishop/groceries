@@ -40,10 +40,6 @@ public final class ListModel {
   private let household: Household
   private let storeFinder: StoreFinder
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
-  // The route each store's view follows, by the store. A view keeps the one it has during a trip,
-  // whatever is tapped or synced, and learns it again as it opens with nothing in the cart, or after
-  // Clear cart.
-  @ObservationIgnored private var routes: [UUID: StoreRoute] = [:]
 
   public init(household: Household, storeFinder: StoreFinder) {
     self.household = household
@@ -81,19 +77,18 @@ public final class ListModel {
     show(contents, opening: true)
   }
 
-  // Shows contents, with the entries on the list along the route when they are a store's view.
+  // Shows contents, with the entries on the list along the route when they are a store's view. They
+  // stay as they are during a trip, whatever is tapped or synced, and take the route up again as the
+  // view opens with nothing in the cart, or after Clear cart.
   private func show(_ contents: ListContents, opening: Bool) {
     var contents = contents
     if let store = contents.store?.id {
       do {
-        let route: StoreRoute
-        if let kept = routes[store], !(opening && contents.inCart.isEmpty) {
-          route = kept
-        } else {
-          route = try household.read { db in try Household.route(through: store, db) }
-          routes[store] = route
-        }
-        contents.onList = route.sorted(contents.onList)
+        contents.onList = try household.arranged(
+          contents,
+          in: store,
+          afresh: opening && contents.inCart.isEmpty
+        )
       } catch {
         failure = error.localizedDescription
       }
@@ -183,10 +178,7 @@ public final class ListModel {
   // Removes the entries the cart shows, recording their purchases.
   public func clearCart() {
     guard case .shown(let contents) = state else { return }
-    perform {
-      try household.clearCart(contents.inCart.map(\.id))
-      routes = [:]
-    }
+    perform { try household.clearCart(contents.inCart.map(\.id)) }
   }
 
   // The day an entry was added, as of now.

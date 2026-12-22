@@ -291,7 +291,8 @@ No record holds an order. Entries show in the order they were added, by
 store's view, the entries on the list follow the
 [route](ios-app.md#the-route-through-a-store), which each phone works out from
 the purchases it holds that name the store. It depends on nothing else, such as
-the date, so phones that hold the same purchases work out the same route.
+the date, so phones that hold the same purchases work out the same route. Each
+phone holds the order it shows still during a trip.
 
 ### References and deletion
 

@@ -125,7 +125,9 @@ JPEGs the phone holds, by address, with whether each has reached the server.
 It also gives an outbox row the photo it waits for, and has the phone
 reconcile once, as a [new field](sync-design.md#schema-changes) needs. The
 `storeRoutes` migration adds the store an entry was moved into the cart in and
-the one a purchase was made in, and has the phone reconcile once too.
+the one a purchase was made in, and has the phone reconcile once too. It also
+adds `viewOrder`, the order each store's view last showed its entries in, which
+never syncs.
 
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,
@@ -254,10 +256,19 @@ decided.
   `StoreFinder`'s `store`, whichever view the list shows, and Clear cart copies
   it to the purchase. People often open the app, tap an item, and put the phone
   away before the app has found it. So a tap made while the app doesn't know
-  where the phone is waits, and takes the store that a look finds within 5
-  minutes, even if the app left the screen meanwhile. Right after someone
-  arrives at a store or leaves it, a tap records what the last look found, up to
-  half a minute old, or longer while looks fail.
+  where the phone is waits for the next look that finds it, even if the app left
+  the screen meanwhile. Someone can also tap at home or in the car and then
+  arrive, so the tap takes the store found only when it must have been made
+  there:
+  - The last look before the tap found the phone in that store too, and the two
+    looks are at most 5 minutes apart.
+  - Or the tap was so soon before the look that nobody driving 35 miles an hour
+    could have come from outside the store's region since. That is at most 10
+    seconds, and less the nearer the phone is to the region's edge.
+
+  Any other such tap names no store. Once the app has found the phone, a tap
+  records what the last look found, up to half a minute old, or longer while
+  looks fail, so one just after leaving a store can still name it.
 - **Trips:** GroceriesKit's `StoreRoute` learns from the purchases that name the
   store. A trip is one member's purchases there without a pause of more than 4
   hours, and those that follow each other within 2 seconds are one place in it.
@@ -272,10 +283,15 @@ decided.
   Two items never bought on one trip can still get an order through others
   between them.
 - **Showing it:** `ListModel` sorts the entries along the route, and keeps the
-  ones it leaves open in the order they were added. It holds each store's route
-  still from when the view opens, which returning to the app counts as, and
-  learns it again only if nothing is in the cart by then, or after Clear cart. A
-  launch has no route to hold, so it learns one even during a trip.
+  ones it leaves open in the order they were added. It sorts them as the view
+  opens with nothing in the cart, which returning to the app counts as, and
+  after Clear cart. Otherwise the entries hold still: `viewOrder` keeps the
+  order the view last showed, those in the cart included, through a launch too.
+  Moving an entry into the cart or back moves no other. Nor does a new one,
+  which goes before the first entry that the route puts after it, or else after
+  all that have been picked up there. Sorting them anew at each change could
+  move two entries the route leaves open past each other, since a third decides
+  which comes first.
 
 On 2026-12-22, a simulation of trips through a store of 120 items chose this
 way of settling contradictions. Its trips were by one member, by two sharing

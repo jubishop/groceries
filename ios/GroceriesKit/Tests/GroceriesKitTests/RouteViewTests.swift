@@ -174,8 +174,8 @@ final class MovedLocation: PhoneLocation {
 final class Shopper {
   let phone: TestPhone
   let location = MovedLocation()
-  let finder: StoreFinder
-  let list: ListModel
+  private(set) var finder: StoreFinder
+  private(set) var list: ListModel
   let market = Coordinate(latitude: 40, longitude: -100)
   let bakery = Coordinate(latitude: 41, longitude: -100)
   private let home = Coordinate(latitude: 42, longitude: -100)
@@ -203,6 +203,17 @@ final class Shopper {
   }
 
   func leave() async throws { try await enter(nil) }
+
+  // Closes the app and starts it again, where the phone is.
+  func relaunch() async throws {
+    finder.close()
+    finder = StoreFinder(household: household, location: location)
+    list = ListModel(household: household, storeFinder: finder)
+    list.start()
+    finder.open()
+    await until { [finder] in finder.whereabouts != .unknown }
+    try await showChanges()
+  }
 
   func declineLocation() {
     finder.close()

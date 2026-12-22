@@ -145,11 +145,15 @@ Only taps made in the store teach it. The rest is the agent's:
   other about several items, the surest pairs win. Items never picked up in that
   store come last.
 - **It holds still during a trip:** the order changes only once Clear cart runs,
-  or as the view opens with nothing in the cart.
+  or as the view opens with nothing in the cart, even if the app is closed
+  meanwhile. An item added during a trip takes its place on the route without
+  moving the others.
 - **Being in the store** is what
   [Show the Store I'm In](#the-store-the-phone-is-in--2026-12-22) finds,
   whichever view is open. A phone with that switch off, or without the precise
-  location, teaches nothing, but shows the route the other phone taught.
+  location, teaches nothing, but shows the route the other phone taught. A tap
+  before the app has found the phone counts only when it must have been made in
+  the store, so one made at home or on the way there doesn't.
 - **Everything else keeps its order:** All, the In cart group, and Remembered
   items. Purchases from before this shipped name no store, so they teach
   nothing.

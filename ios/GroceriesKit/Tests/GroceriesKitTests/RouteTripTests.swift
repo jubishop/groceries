@@ -43,15 +43,75 @@ struct RouteTripTests {
     }
   }
 
+  // The order holds through a launch during the trip too, whatever synced meanwhile.
+  @Test func theOrderHoldsStillThroughALaunch() async throws {
+    try await withShoppers { alex, sam in
+      try await alex.enter(alex.market)
+      try await sam.enter(sam.market)
+      try alex.shop(["Eggs", "Milk", "Bread"], apart: 60)
+      try await alex.clearCart()
+      try sync(alex.phone, sam.phone)
+      try alex.add(["Bread", "Milk", "Eggs", "Jam"])
+      try await alex.expect(["Eggs", "Milk", "Bread", "Jam"])
+      try alex.tap("Eggs")
+      for _ in 0..<3 {
+        sam.time.advance(by: 86_400)
+        try sam.shop(["Jam", "Bread", "Milk", "Eggs"], apart: 60)
+        try await sam.clearCart()
+      }
+      try alex.household.receive(try sam.household.purchases())
+      try await alex.relaunch()
+      try await alex.expect(["Milk", "Bread", "Jam"])
+
+      try await alex.clearCart()
+      try await alex.expect(["Jam", "Bread", "Milk"])
+    }
+  }
+
+  // Eggs were never picked up on a trip with the others, so only the order they were added in places
+  // them, and no change to another entry may move them past one.
+  @Test func anEntryThatComesOrGoesMovesNoOther() async throws {
+    try await withShoppers { alex, sam in
+      try await alex.enter(alex.market)
+      try alex.shop(["Apples", "Milk", "Bread"], apart: 60)
+      try await alex.clearCart()
+      alex.time.advance(by: 86_400)
+      try alex.shop(["Eggs"], apart: 60)
+      try await alex.clearCart()
+
+      try alex.add(["Bread", "Eggs", "Milk"])
+      try await alex.showChanges()
+      alex.list.reopen()
+      try await alex.expect(["Eggs", "Milk", "Bread"])
+      try alex.tap("Milk")
+      try await alex.expect(["Eggs", "Bread"])
+      let carted = try #require(alex.list.contents?.inCart.first)
+      alex.list.setInCart(carted, false)
+      try await alex.expect(["Eggs", "Milk", "Bread"])
+      try alex.tap("Milk")
+      try await alex.expect(["Eggs", "Bread"])
+      try sync(alex.phone, sam.phone)
+      try sam.household.clearCart([Self.milk])
+      try sync(alex.phone, sam.phone)
+      try await alex.expect(["Eggs", "Bread"])
+      try alex.add(["Jam", "Apples"])
+      try await alex.expect(["Eggs", "Apples", "Bread", "Jam"])
+      let apples = try #require(alex.list.contents?.onList.first { $0.name == "Apples" })
+      alex.list.remove(apples)
+      try await alex.expect(["Eggs", "Bread", "Jam"])
+    }
+  }
+
   // Coming back to the app with nothing in the cart opens the view again.
   @Test func comingBackTakesUpWhatHasSynced() async throws {
     try await withShoppers { alex, sam in
       try await alex.enter(alex.market)
       try await sam.enter(sam.market)
+      try alex.add(["Milk", "Eggs"])
+      try await alex.expect(["Milk", "Eggs"])
       try sam.shop(["Eggs", "Milk"], apart: 60)
       try await sam.clearCart()
       try alex.household.receive(try sam.household.purchases())
-      try alex.add(["Milk", "Eggs"])
       try await alex.expect(["Milk", "Eggs"])
       alex.list.reopen()
       try await alex.expect(["Eggs", "Milk"])
@@ -89,39 +149,53 @@ struct RouteTripTests {
   }
 
   enum Finding: CaseIterable {
-    case inTime
-    // The person put the phone away before the app found it, and took it out again soon.
-    case afterLeavingTheApp
-    // They cleared the cart before the app found the phone.
+    case atOnce
+    // The person cleared the cart before the app found the phone.
     case afterClearCart
-    case tooLate
+    // The app took so long that they could have tapped on the way to the store.
+    case slowly
+    // They tapped at home, put the phone away, and took it out again in the store.
+    case afterDrivingThere
+    // The app found the phone in the store before the tap too.
+    case again
+    case againMuchLater
     case inNoStore
   }
 
-  // A tap right after opening the app comes before the app has found the phone.
+  // A tap right after opening the app comes before the app has found the phone. It takes the store
+  // found next only when it must have been made there.
   @Test(arguments: Finding.allCases)
   func aTapBeforeTheAppFindsThePhoneWaitsForIt(finding: Finding) async throws {
     try await withShoppers { alex, _ in
       let market = try #require(alex.storeID(alex.market))
       try alex.add(["Milk"])
       try await alex.showChanges()
-      if finding != .inNoStore { alex.location.move(to: alex.market) }
+      switch finding {
+      case .atOnce, .afterClearCart, .slowly: alex.location.move(to: alex.market)
+      case .again, .againMuchLater: try await alex.enter(alex.market)
+      case .afterDrivingThere, .inNoStore: break
+      }
+      alex.finder.close()
       alex.finder.open()
       try alex.tap("Milk")
       let edits = try alex.household.outbox().pendingEdits
       #expect(alex.finder.whereabouts == .unknown)
       switch finding {
-      case .inTime, .inNoStore: break
-      case .afterLeavingTheApp:
-        alex.finder.close()
-        alex.time.advance(by: 240)
-        alex.finder.open()
+      case .atOnce: alex.time.advance(by: 9)
       case .afterClearCart: try alex.household.clearCart([Self.milk])
-      case .tooLate: alex.time.advance(by: 301)
+      case .slowly: alex.time.advance(by: 11)
+      case .afterDrivingThere, .again, .againMuchLater:
+        alex.finder.close()
+        alex.time.advance(by: finding == .againMuchLater ? 301 : 240)
+        alex.location.move(to: alex.market)
+        alex.finder.open()
+      case .inNoStore: break
       }
       await until { alex.finder.whereabouts != .unknown }
       if finding == .inNoStore { try await alex.enter(alex.market) }
-      let expected = [.tooLate, .inNoStore].contains(finding) ? nil : market
+      #expect(alex.finder.store == market)
+      let made = [.atOnce, .afterClearCart, .again].contains(finding)
+      let expected = made ? market : nil
       if finding == .afterClearCart {
         #expect(try alex.household.purchases().map { $0.id(.boughtIn) } == [expected])
       } else {

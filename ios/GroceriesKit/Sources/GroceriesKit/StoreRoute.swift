@@ -69,6 +69,26 @@ struct StoreRoute: Equatable, Sendable {
     return sorted + added.filter { indexes[$0.id] == nil }
   }
 
+  // Puts an entry among others without moving them: before the first that the route puts after it, or
+  // else after those that have been picked up in the store. One that never has comes last.
+  func insert(_ entry: Entry, into entries: inout [Entry]) {
+    guard let index = indexes[entry.id] else {
+      entries.append(entry)
+      return
+    }
+    let next = entries.firstIndex { other in
+      guard let other = indexes[other.id] else { return false }
+      return order.puts(index, before: other)
+    }
+    if let next {
+      entries.insert(entry, at: next)
+    } else if let last = entries.lastIndex(where: { indexes[$0.id] != nil }) {
+      entries.insert(entry, at: last + 1)
+    } else {
+      entries.insert(entry, at: 0)
+    }
+  }
+
   // One member's pickups, without a long pause between them.
   private struct Trip {
     let start: Int

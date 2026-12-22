@@ -150,9 +150,11 @@ extension Household {
 
   // Removes these entries from the cart, as Clear cart does for the ones it shows, and records a
   // purchase of each, crediting whoever moved it into the cart, at the time they did, in the store
-  // they did. The household still remembers their items.
+  // they did. The household still remembers their items. It ends the trip, so every store's view takes
+  // its route up again.
   public func clearCart(_ ids: [UUID]) throws {
     try edit { edit in
+      try ViewOrder.deleteAll(edit.db)
       for id in ids {
         guard let entry = try Self.liveEntry(id, edit), entry.bool(.checked) else { continue }
         edit.write(.entry, id, [.deleted: .bool(true)])
