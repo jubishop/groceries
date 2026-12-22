@@ -1,4 +1,5 @@
-"""Verify the time limits bin/check-application gives its steps, with simulated tools."""
+"""Verify the time limits bin/check-application gives its steps, and that a build's warning fails every run until it is
+fixed, with simulated tools."""
 
 import os
 from pathlib import Path
@@ -25,9 +26,19 @@ TOOK_SLOT = "echo 'swift: took a build slot after waiting 0m06s' >&2\n"
 GAVE_UP = "echo 'swift: gave up after waiting 120m00s for one of 2 build slots' >&2\nexit 75\n"
 BUILD = "echo 'Building for debugging...'\necho 'Build complete!'\n"
 HANG = "echo 'Building for debugging...'\nexec sleep 600\n"
+# Like a real build, this prints the linker's warning only when it links, which it skips once its folder holds a program.
+WARN_WHEN_LINKING = """\
+while [ "$1" != --scratch-path ]; do shift; done
+if [ ! -e "$2/program" ]; then
+    mkdir -p "$2"
+    : > "$2/program"
+    echo "ld: warning: search path '/example/missing' not found"
+fi
+echo 'Build complete!'
+"""
 
 
-class StepLimitTests(unittest.TestCase):
+class ApplicationCheckTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="groceries application checks ")
         self.addCleanup(temporary.cleanup)
@@ -52,7 +63,8 @@ class StepLimitTests(unittest.TestCase):
     def check(self, build):
         """Run the check with a swift whose build runs these shell commands, and return its status and output."""
         self.script(self.tools / "swift", 'case "$*" in *--show-bin-path*) echo /example/bin; exit ;; esac\n' + build)
-        environment = {**os.environ, "PATH": f"{self.tools}:/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1",
+        # Without /usr/bin, where every Mac has an xcodebuild, a test can take the check's other path.
+        environment = {**os.environ, "PATH": f"{self.tools}:/bin", "PYTHONDONTWRITEBYTECODE": "1",
                        "GROCERIES_CHECK_SERVER_BUILD_MINUTES": str(LIMIT_SECONDS / 60)}
         result = subprocess.run([sys.executable, str(self.checkout / "bin/check-application")], env=environment,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=HANG_SECONDS)
@@ -86,6 +98,24 @@ class StepLimitTests(unittest.TestCase):
         self.assertIn("gave up after waiting", output)
         self.assertIn("failed with status 75", output)
         self.assertNotIn("without finishing", output)
+
+    def assert_warning_fails_until_fixed(self, step):
+        for _ in range(2):
+            status, output = self.check(WARN_WHEN_LINKING)
+            self.assertEqual(status, 1, output)
+            self.assertIn("ld: warning: search path '/example/missing' not found", output)
+            self.assertIn(f"{step} reported 1 warning(s)", output)
+        status, output = self.check(BUILD)
+        self.assertEqual(status, 0, output)
+        # Once a build printed none, later ones keep its output again.
+        self.assertNotIn("from scratch", self.check(BUILD)[1])
+
+    def test_a_server_build_warning_fails_every_run_until_it_is_fixed(self):
+        self.assert_warning_fails_until_fixed("Server build")
+
+    def test_a_package_test_warning_without_xcode_fails_every_run_until_it_is_fixed(self):
+        (self.tools / "xcodebuild").unlink()
+        self.assert_warning_fails_until_fixed("Shared package tests")
 
 
 if __name__ == "__main__":

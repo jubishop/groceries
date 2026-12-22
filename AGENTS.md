@@ -43,27 +43,23 @@ household, offline-first, with a sync server on the VPS `knight`. Read the
   use, tested together by the two-phone harness in `harness/`. The server,
   `shared/`, and `harness/` follow the app's [Swift](ios/AGENTS.md#swift) and
   [test](ios/AGENTS.md#tests) rules.
-- **Commands:** `bin/build-server` and `bin/smoke-server` build the server's
-  static Linux binary and serve the API from it, `bin/check-clip-art` checks
-  the [clip art](docs/clip-art.md) set, the `ios-app` bundle's `bin/check-ios`
-  checks the Swift code, `bin/testflight` releases the app, and `bin/snissue`
-  and `bin/snfeedback` triage Sentry errors and feedback, and the
-  `vps-service` bundle's `bin/install-deploy-kit` installs its deploy kit on
-  `knight`. Record new commands here and in the
-  [development workflow](docs/development-workflow.md), which describes each
-  one.
-- **Mac checks:** hosted CI runs `bin/check --full` on Linux, which can't
-  check formatting, the harness, or the app, so run it on a Mac before every
-  push that changes `ios/`, `shared/`, `server/`, or `harness/`. The push gate
-  refuses one without a recorded
+- **Commands:** the [development workflow](docs/development-workflow.md)
+  describes this project's commands, including how to
+  [release the app](docs/development-workflow.md#releasing-the-app). Record new
+  ones there, not here. A push to `main`
+  [deploys the server](docs/development-workflow.md#deployment) unless every
+  commit since the last deployment changes only Markdown or carries the skip
+  trailers.
+- **Mac checks:** run `bin/check --full` on a Mac before every push that
+  changes `ios/`, `shared/`, `server/`, or `harness/`, Markdown aside. Hosted
+  CI runs it on Linux, which can't check formatting, the harness, or the app,
+  and the push gate refuses such a push without a recorded
   [Swift check](docs/development-workflow.md#swift-checks).
 - **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
   improvement found in one to all three, except where an app's differences
-  call for its own approach. See
-  [parity](docs/architecture.md#parity-with-podhaven-and-screenr--2026-12-16).
-- **Bundled tooling:** improvements to tooling from Project Starter's
-  `ios-app` and `vps-service` bundles go to Project Starter, never into this
-  repository's copy.
+  call for its own approach. Improve the tooling of the `ios-app` and
+  `vps-service` bundles in Project Starter, never in this repository's copy.
+  See [parity](docs/architecture.md#parity-with-podhaven-and-screenr--2026-12-16).
 - **Secrets:** this repository is public. Keep secrets, such as the app key,
   in `~/.config/groceries`, and household members' names and contact details
   out of commits, docs, and issues.

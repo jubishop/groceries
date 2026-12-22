@@ -70,9 +70,10 @@ Swift part of Groceries under the settings in `.project-starter.json`:
    two or three clones of that Simulator at once.
 
 A pass is recorded for the committed files under those four folders, except
-Markdown, and lasts seven days. `bin/check-ios --reuse` skips a check that has
-passed, and `bin/pre-push-application` refuses a push from a Mac that changes
-those files without a recorded pass, so run `bin/check --full` or
+Markdown, and for the `.swift-format` and AppTelemetry code that Project
+Starter syncs, and lasts seven days. `bin/check-ios --reuse` skips a check that
+has passed, and `bin/pre-push-application` refuses a push from a Mac that
+changes those files without a recorded pass, so run `bin/check --full` or
 `bin/check-ios` first. Evidence from the last three runs is in
 `.build/xcode/check/`.
 
