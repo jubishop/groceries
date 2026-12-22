@@ -17,7 +17,7 @@ public final class AppModel {
 
   public let household: Household
   // Where store forms search for addresses.
-  public let placeSearch: any PlaceSearch
+  public let placeSearch: NearbySearch
   // Where the Send Feedback form sends, or nil in a build that sends none.
   public let feedback: (any FeedbackSender)?
   public private(set) var phase = Phase.loading
@@ -26,7 +26,7 @@ public final class AppModel {
   // `onMember` gets the member's opaque ID once the person has a name.
   public init(
     household: Household,
-    placeSearch: any PlaceSearch,
+    placeSearch: NearbySearch,
     feedback: (any FeedbackSender)?,
     onMember: @escaping @MainActor (UUID) -> Void
   ) {

@@ -23,7 +23,7 @@ final class FakePlaceSearch: PlaceSearch {
 
   var queries: [String] { asked.withLock { $0 } }
 
-  func places(matching query: String) async throws -> [Place] {
+  func places(matching query: String, around center: Coordinate?) async throws -> [Place] {
     asked.withLock { $0.append(query) }
     if fails { throw Unavailable() }
     return found.filter { $0.name.localizedStandardContains(query) }
@@ -44,7 +44,7 @@ struct StoreModelTests {
     try withHousehold { household, _ in
       try household.addStore("Valley Grocers")
       try household.addStore("Corner Market")
-      let model = StoresModel(household: household, placeSearch: FakePlaceSearch())
+      let model = StoresModel(household: household, placeSearch: .fake())
       #expect(model.state == .loading)
       model.start()
       #expect(model.state.names == ["Corner Market", "Valley Grocers"])
@@ -58,7 +58,7 @@ struct StoreModelTests {
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       try household.setName("Alex")
       let search = FakePlaceSearch(places)
-      let stores = StoresModel(household: household, placeSearch: search)
+      let stores = StoresModel(household: household, placeSearch: .fake(search))
       stores.addStore()
       let form = try #require(stores.newStore)
       #expect(form.isNew)
@@ -74,7 +74,7 @@ struct StoreModelTests {
       picker.search()
       await picker.task?.value
       #expect(search.queries == ["Market"])
-      #expect(picker.state == .found([places[0]]))
+      #expect(picker.state == .found([FoundPlace(place: places[0])], searching: false))
       picker.choose(places[0])
       #expect(form.addressSearch == nil)
       #expect(form.name == "Corner Market")
@@ -96,18 +96,18 @@ struct StoreModelTests {
       try household.setName("Alex")
       let id = try household.addStore("Valley")
       let search = FakePlaceSearch(places)
-      let form = StoreFormModel(household: household, placeSearch: search, storeID: id)
+      let form = StoreFormModel(household: household, placeSearch: .fake(search), storeID: id)
       #expect(!form.isNew)
       #expect(!form.canSave)
       form.chooseAddress()
       let picker = try #require(form.addressSearch)
       await picker.task?.value
       #expect(search.queries == ["Valley"])
-      guard case .found(let found) = picker.state else {
+      guard case .found(let found, searching: false) = picker.state else {
         Issue.record("Nothing was found: \(picker.state)")
         return
       }
-      picker.choose(try #require(found.first))
+      picker.choose(try #require(found.first).place)
       #expect(form.name == "Valley")
       #expect(form.address == places[1].address)
       #expect(form.canSave)
@@ -122,7 +122,7 @@ struct StoreModelTests {
       try household.setName("Alex")
       let form = StoreFormModel(
         household: household,
-        placeSearch: FakePlaceSearch(fails: true),
+        placeSearch: .fake(FakePlaceSearch(fails: true)),
         storeID: nil
       )
       form.name = "Corner Market"
@@ -140,7 +140,7 @@ struct StoreModelTests {
       let id = try household.addStore(
         StoreDraft(name: "Corner Market", address: cornerMarket, includesItemsWithoutStores: true)
       )
-      let form = StoreFormModel(household: household, placeSearch: FakePlaceSearch(), storeID: id)
+      let form = StoreFormModel(household: household, placeSearch: .fake(), storeID: id)
       #expect(form.name == "Corner Market")
       #expect(form.address == cornerMarket)
       form.name = " Corner Market "
@@ -163,12 +163,12 @@ struct StoreModelTests {
   @Test func deletingAStoreClosesItsForm() throws {
     try withHousehold { household, _ in
       let id = try household.addStore("Corner Market")
-      let form = StoreFormModel(household: household, placeSearch: FakePlaceSearch(), storeID: id)
+      let form = StoreFormModel(household: household, placeSearch: .fake(), storeID: id)
       form.delete()
       #expect(form.state == .done)
       #expect(try household.stores().isEmpty)
       #expect(
-        StoreFormModel(household: household, placeSearch: FakePlaceSearch(), storeID: id).state
+        StoreFormModel(household: household, placeSearch: .fake(), storeID: id).state
           == .missing
       )
     }
@@ -178,7 +178,7 @@ struct StoreModelTests {
   @Test func savingADeletedStoreSaysItIsMissing() throws {
     try withHousehold { household, _ in
       let id = try household.addStore("Corner Market")
-      let form = StoreFormModel(household: household, placeSearch: FakePlaceSearch(), storeID: id)
+      let form = StoreFormModel(household: household, placeSearch: .fake(), storeID: id)
       try household.deleteStore(id)
       form.name = "Corner Grocer"
       form.save()
@@ -402,16 +402,24 @@ extension StoresModel.State {
 struct PlaceSearchTests {
   @Test func samplePlacesMatchANameOrAddress() async throws {
     let search = SamplePlaceSearch()
-    #expect(try await search.places(matching: " market").map(\.name) == ["Corner Market"])
-    #expect(try await search.places(matching: "Springfield").count == 2)
-    #expect(try await search.places(matching: "Nowhere").isEmpty)
+    #expect(
+      try await search.places(matching: " market", around: nil).map(\.name) == ["Corner Market"]
+    )
+    #expect(try await search.places(matching: "Springfield", around: nil).count == 2)
+    #expect(try await search.places(matching: "Nowhere", around: nil).isEmpty)
   }
 
-  @Test func devUsesSamplePlacesWhenAsked() {
-    let sample = TestLaunch(environment: ["GROCERIES_SAMPLE_PLACES": "1"], variant: .dev)
-    #expect(sample.placeSearch is SamplePlaceSearch)
-    #expect(TestLaunch(environment: [:], variant: .dev).placeSearch is MapsPlaceSearch)
-    let release = TestLaunch(environment: ["GROCERIES_SAMPLE_PLACES": "1"], variant: .release)
-    #expect(release.placeSearch is MapsPlaceSearch)
+  @Test func devSearchesSamplePlacesAroundASampleLocationWhenAsked() {
+    let environment = ["GROCERIES_SAMPLE_PLACES": "1"]
+    let sample = TestLaunch(environment: environment, variant: .dev).placeSearch
+    #expect(sample.maps is SamplePlaceSearch)
+    #expect(sample.location is SampleLocation)
+    for launch in [
+      TestLaunch(environment: [:], variant: .dev),
+      TestLaunch(environment: environment, variant: .release),
+    ] {
+      #expect(launch.placeSearch.maps is MapsPlaceSearch)
+      #expect(launch.placeSearch.location is SystemLocation)
+    }
   }
 }

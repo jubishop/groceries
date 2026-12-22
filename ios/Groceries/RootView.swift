@@ -94,7 +94,7 @@ enum Destination: Hashable {
 
 private struct HomeView: View {
   let household: Household
-  let placeSearch: any PlaceSearch
+  let placeSearch: NearbySearch
   let feedback: (any FeedbackSender)?
   let memberName: String
   @State private var path: [Destination] = []

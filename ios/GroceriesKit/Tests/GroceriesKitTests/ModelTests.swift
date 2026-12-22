@@ -11,7 +11,7 @@ struct ModelTests {
     try withHousehold(named: false) { household, _ in
       let app = AppModel(
         household: household,
-        placeSearch: FakePlaceSearch(),
+        placeSearch: .fake(),
         feedback: nil,
         onMember: { _ in Issue.record("The phone has no member yet") }
       )
@@ -32,7 +32,7 @@ struct ModelTests {
       var members: [UUID] = []
       let app = AppModel(
         household: household,
-        placeSearch: FakePlaceSearch(),
+        placeSearch: .fake(),
         feedback: nil,
         onMember: { members.append($0) }
       )
