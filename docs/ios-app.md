@@ -163,7 +163,9 @@ at the size they show.
   model's choice among the 10 whose words come closest, or none. The catalog
   with its synonyms is about 5,200 tokens of the on-device model's 8,192, and
   given even its names alone the model chose poorly, so it never sees the
-  whole set.
+  whole set. While the model is unavailable, `ArtGuesser` picks only for the
+  names the catalog lists and leaves other items without art, which show the
+  grocery bag, so a phone whose model can pick still does.
 - **The model:** `OnDeviceArtModel` asks Apple's Foundation Models behind the
   `ArtModel` protocol, so item names stay on the phone. Tests use a fake,
   which leaves its real answers untested. On 2026-12-21, on macOS 27.0.1, it
@@ -171,7 +173,7 @@ at the size they show.
   where none fits, the grocery bag; 12 got the bag instead of a drawing and 14
   a wrong one, in 0.4 seconds each. A Simulator uses the Mac's model, which
   under iOS 27.0 was ready only some minutes after a new one first booted;
-  until then Dev shows the grocery bag.
+  until then Dev shows the grocery bag for names the catalog doesn't list.
 - **Choosing an image:** an item's details and the form for adding one share
   `ItemImageModel`, whose menu opens the Clip Art screen, the camera, or the
   library, and removes a photo. A new photo goes through the crop screen,
