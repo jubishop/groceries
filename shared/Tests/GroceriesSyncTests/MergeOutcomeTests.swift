@@ -191,6 +191,19 @@ struct MergeOutcomeTests {
     #expect(server[.purchase, purchase]?.value(.boughtBy) == .id(memberB))
   }
 
+  // Removing an entry writes only its deletion, which even a later move into the cart leaves alone.
+  @Test(arguments: [true, false])
+  func anEntryRemovedWhileAnotherPhoneMovesItIntoTheCart(firstPushesFirst: Bool) {
+    let server = sync(
+      Self.base + [record(.entry, Self.milk, clock(20, 0, memberA), [.deleted: .bool(true)])],
+      Self.base + Self.cart(Self.milk, member: memberB, clock: clock(30, 0, memberB)),
+      firstPushesFirst: firstPushesFirst
+    )
+    #expect(server[.entry, Self.milk]?.value(.deleted) == .bool(true))
+    #expect(server[.item, Self.milk]?.value(.deleted) == .bool(false))
+    #expect(!server.records.values.contains { $0.type == .purchase })
+  }
+
   // Both phones clear the same carted entry, so both derive the same purchase.
   @Test(arguments: [true, false])
   func bothPhonesClearTheSameCartEntryOffline(firstPushesFirst: Bool) {
@@ -308,6 +321,25 @@ struct MergeOutcomeTests {
     #expect(server[.item, cream]?.value(.renamedTo) == .renames([clock(30, 0, memberB): dairy]))
     #expect(server[.item, dairy]?.value(.deleted) == .bool(false))
     #expect(server[.item, dairy]?.value(.note) == .string(""))
+  }
+
+  // Each phone renames one item to a different name. Both new items stay, and the later rename's
+  // link wins on the old item, so only its item counts the old item's purchases.
+  @Test(arguments: [true, false])
+  func twoRenamesOfOneItem(firstPushesFirst: Bool) {
+    let oatMilk = RecordID.item(name: "Oat milk")
+    let soyMilk = RecordID.item(name: "Soy milk")
+    let server = sync(
+      Self.base + Self.rename(Self.milk, to: "Oat milk", note: "2%", clock: clock(20, 0, memberA)),
+      Self.base + Self.rename(Self.milk, to: "Soy milk", note: "2%", clock: clock(30, 0, memberB)),
+      firstPushesFirst: firstPushesFirst
+    )
+    #expect(server[.item, oatMilk]?.value(.deleted) == .bool(false))
+    #expect(server[.item, soyMilk]?.value(.deleted) == .bool(false))
+    #expect(server[.item, Self.milk]?.value(.deleted) == .bool(true))
+    #expect(
+      server[.item, Self.milk]?.value(.renamedTo) == .renames([clock(30, 0, memberB): soyMilk])
+    )
   }
 
   // One phone renames an item in the cart, moving its entry with who carted it and when, while the

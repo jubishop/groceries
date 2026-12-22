@@ -78,6 +78,42 @@ final class EntryTests: XCTestCase {
     XCTAssertEqual(app.buttons["Eggs"].text, "Last bought today by Alex")
   }
 
+  // Swiping an entry on the list or in the cart removes it with no purchase, and adding its name
+  // again brings it back.
+  @MainActor
+  func testRemovingAnEntryTakesItOffTheListWithoutAPurchase() {
+    let app = XCUIApplication.groceries()
+    app.enterName("Alex")
+    for name in ["Milk", "Eggs", "Bread"] { app.addItem(name) }
+    XCTAssertTrue(app.entry("Bread").waitForExistence(timeout: 10))
+    app.entry("Milk").swipeLeft()
+    app.buttons["Remove"].tap()
+    XCTAssertTrue(app.entry("Milk").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(app.entry("Eggs").exists)
+
+    app.cartButton("Eggs").tap()
+    let cart = app.buttons["In Cart (1)"]
+    XCTAssertTrue(cart.waitForExistence(timeout: 10))
+    cart.tap()
+    XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
+    app.entry("Eggs").swipeLeft()
+    app.buttons["Remove"].tap()
+    XCTAssertTrue(app.entry("Eggs").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(cart.waitForNonExistence(timeout: 10))
+    XCTAssertFalse(app.buttons["Clear Cart"].exists)
+    XCTAssertTrue(app.entry("Bread").exists)
+
+    app.buttons["Remembered Items"].tap()
+    for name in ["Bread", "Eggs", "Milk"] {
+      XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 10), name)
+      XCTAssertEqual(app.buttons[name].text, "", name)
+    }
+    app.goBack()
+    app.addItem("Eggs")
+    XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
+    XCTAssertTrue(app.cartButton("Eggs").exists)
+  }
+
   @MainActor
   func testAddingAnItemAlreadyOnTheListSaysSo() throws {
     let app = XCUIApplication.groceries()

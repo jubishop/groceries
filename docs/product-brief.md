@@ -125,12 +125,16 @@ and who buys it. The typical gap is the median of the gaps between purchases
 
 **Decision:** The circle beside an entry moves it to a collapsed In cart
 group. Clear cart removes the entries there, records their purchases, and the
-household still remembers their items.
+household still remembers their items. Swiping an entry, on the list or in the
+cart, offers Remove, which takes it off without recording a purchase or asking
+first (agent, 2026-12-21).
 
 **Why:** Checked entries stay out of the way but are easy to uncheck after a
 mistaken tap, and cleared items stay available to autocomplete and re-add.
 Tapping an entry edits its details, so a separate circle moves it to the cart
-(agent).
+(agent). Without Remove, an entry added by mistake or no longer wanted could
+leave the list only with a false purchase or by forgetting its item, and
+adding the name again brings a removed entry back (agent).
 
 ### Offline-first sync — 2026-12-16
 

@@ -5,7 +5,7 @@ import Observation
 
 // The household's list: its entries and cart in All or one store's view, adding items by name with
 // suggestions from what the household remembers or through a details form, checking entries off,
-// and Clear cart.
+// removing them, and Clear cart.
 @MainActor
 @Observable
 public final class ListModel {
@@ -50,12 +50,18 @@ public final class ListModel {
     )
   }
 
-  // Shows new contents. A notice that the view leaves an item out goes once that stops being true,
-  // as when the person marks the item with the store.
+  // Shows new contents. A notice goes once it stops being true, as when the person marks an item the
+  // view left out with the store, or removes one already on the list.
   private func update(_ contents: ListContents) {
     state = .shown(contents)
-    if case .outsideView(let name, _) = notice {
+    switch notice {
+    case .alreadyOnList(let name):
+      let id = RecordID.item(name: name)
+      if !contents.onList.contains(where: { $0.id == id }) { notice = nil }
+    case .outsideView(let name, _):
       notice = outsideView(RecordID.item(name: name))
+    case nil:
+      break
     }
   }
 
@@ -119,6 +125,11 @@ public final class ListModel {
 
   public func setInCart(_ entry: Entry, _ inCart: Bool) {
     perform { try household.setInCart(entry.id, inCart) }
+  }
+
+  // Takes an entry off the list or out of the cart without recording a purchase.
+  public func remove(_ entry: Entry) {
+    perform { try household.removeEntry(entry.id) }
   }
 
   // Removes the entries the cart shows, recording their purchases.
