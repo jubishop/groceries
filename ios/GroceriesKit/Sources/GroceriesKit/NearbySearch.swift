@@ -173,13 +173,13 @@ private struct FoundPlaces {
     }
   }
 
-  // The name most of these places share when it isn't what the person typed, such as a chain's
-  // full name, which finds more of its stores.
+  // The name most of these places share when the person typed only a part of it, such as a chain's
+  // short name, since the full one finds more of its stores.
   mutating func takeSharedName(of found: [Place]) -> String? {
     let byName = Dictionary(grouping: found) { Names.normalized($0.name) }
     guard let largest = byName.max(by: { $0.value.count < $1.value.count }),
       largest.value.count > 1, largest.value.count * 2 > found.count,
-      largest.key != Names.normalized(query)
+      largest.key != Names.normalized(query), isPartTyped(of: largest.key)
     else { return nil }
     sharedName = largest.key
     return largest.value.first?.name
@@ -214,8 +214,20 @@ private struct FoundPlaces {
   // person typed.
   private func matches(_ place: Place, _ typed: [String]) -> Bool {
     if Names.normalized(place.name) == sharedName { return true }
-    let placeWords = words("\(place.name) \(place.address.text)")
-    return typed.allSatisfy { word in placeWords.contains { $0.hasPrefix(word) } }
+    return words(words("\(place.name) \(place.address.text)"), startWith: typed)
+  }
+
+  // Whether what the person typed is all in the name, with or without its spaces. A city typed
+  // after a chain's name isn't: it says which of the chain's stores to find.
+  private func isPartTyped(of name: String) -> Bool {
+    let typed = words(query)
+    let nameWords = words(name)
+    return nameWords.joined().hasPrefix(typed.joined()) || words(nameWords, startWith: typed)
+  }
+
+  // Whether each word typed starts one of the words.
+  private func words(_ words: [String], startWith typed: [String]) -> Bool {
+    typed.allSatisfy { word in words.contains { $0.hasPrefix(word) } }
   }
 
   private func words(_ text: String) -> [String] {

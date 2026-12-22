@@ -77,6 +77,36 @@ struct NearbySearchTests {
     #expect(maps.searches.count == 3)
   }
 
+  // A name can be typed in part, or without its spaces.
+  @Test(arguments: [("community markets", "PCC Community Markets"), ("wholefoods", "Whole Foods")])
+  func aPartOfASharedNameSearchesAllOfIt(typed: String, name: String) async {
+    let maps = ScriptedPlaceSearch { _ in [place(name, north: 9), place(name, north: 8)] }
+    _ = await search(typed, maps, FakeLocation(.declined))
+    #expect(
+      Set(maps.searches) == [.init(query: typed, center: nil), .init(query: name, center: nil)]
+    )
+  }
+
+  // A city typed after a chain's name says which of its stores to find. Searching for the name
+  // alone would bury them under nearer ones.
+  @Test func aNameTypedWithACityFindsTheStoresThereFirst() async {
+    let inCity = ["1 Main Street, Springfield", "2 Main Street, Springfield"]
+    let maps = ScriptedPlaceSearch { search in
+      switch (search.query, search.center) {
+      case ("Market Springfield", nil):
+        [
+          place("Market", north: 30, address: inCity[0]),
+          place("Market", north: 31, address: inCity[1]),
+        ]
+      case ("Market Springfield", _): [place("Market", north: 1)]
+      default: [place("Market", north: 2)]
+      }
+    }
+    let picker = await search("Market Springfield", maps, FakeLocation(.allowed, at: home))
+    #expect(picker.shown.map(\.place.address.text) == inCity + [street(1)])
+    #expect(maps.searches.count == 2)
+  }
+
   @Test(arguments: [
     // The person typed the name already.
     ["Market", "Market", "Bakery"],

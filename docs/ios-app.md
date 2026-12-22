@@ -151,9 +151,11 @@ small area, and then returns only a few, so the search merges up to three:
 
 - **Around the person:** an area 6 km across.
 - **Anywhere:** no area, which finds more places but can miss the nearest.
-- **By the shared name:** when most places found anywhere share a name other
-  than what was typed, that name, also with no area. On 2026-12-21 in Seattle,
+- **By the shared name:** when most places found anywhere share a name and only
+  part of it was typed, that name, also with no area. On 2026-12-21 in Seattle,
   "PCC" found 5 stores and "PCC Community Markets", the name they share, 17.
+  "Safeway Tacoma" isn't part of "Safeway", and searching that name would bury
+  the stores in Tacoma under nearer ones.
 
 Each place shows once, by its name and address, the nearest first. What Maps
 offers besides what was typed comes last: around West Seattle, "PCC" also finds
