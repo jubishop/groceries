@@ -82,23 +82,29 @@ struct ArtGuesserTests {
     }
   }
 
-  // The item keeps no art, so it shows the grocery bag, and a phone whose model can pick still
-  // guesses for it.
-  @Test func withoutAppleIntelligenceItGuessesNothing() async throws {
-    let model = FakeArtModel(available: false)
-    try await withGuesser(model: model) { household, guesser, _ throws in
+  // An item the catalog lists needs no model. Any other keeps no art, so it shows the grocery bag,
+  // and a phone whose model can pick still guesses for it.
+  @Test func withoutAppleIntelligenceItGuessesOnlyForListedNames() async throws {
+    let model = FakeArtModel(products: ["Acme Fizz": "soda"], available: false)
+    try await withGuesser(model: model) { household, guesser, time throws in
       guesser.setActive(true)
-      let id = try household.added("Milk")
+      let milk = try household.added("Milk")
+      time.advance(by: 1)
+      let fizz = try household.added("Acme Fizz")
       try await guesser.settled()
-      #expect(try household.record(.item, id)?.fields[.art] == nil)
-      #expect(try household.contents().onList.map(\.image) == [ItemImage()])
+      #expect(try household.record(.item, milk)?.string(.art) == "milk")
+      #expect(try household.record(.item, fizz)?.fields[.art] == nil)
+      #expect(
+        try household.contents().onList.map(\.image) == [ItemImage(art: "milk"), ItemImage()]
+      )
+      #expect(model.asked.isEmpty)
 
       // Apple Intelligence finished setting up while the app was away.
       model.set(available: true)
       guesser.setActive(false)
       guesser.setActive(true)
       try await guesser.settled()
-      #expect(try household.record(.item, id)?.string(.art) == "milk")
+      #expect(try household.record(.item, fizz)?.string(.art) == "soda")
     }
   }
 

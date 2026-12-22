@@ -190,8 +190,8 @@ package owns it, and its tests show the same results on macOS and Linux.
   creation leaves absent, are untouched. A note or stores given with the add
   are the person's edit, so they take a real clock. Added in a store's view,
   the item's stores holding that store are a guess too, at the zero clock. So
-  is the `art` a phone's model picks, for any live item whose `art` was never
-  written; without a confident match, it is the grocery bag's key. Between two
+  is the `art` a phone picks, for any live item whose `art` was never written;
+  without a confident match, it is the grocery bag's key. Between two
   first-seen guesses the higher member ID wins, even when one was made long
   before the other.
 - **Adding:** an add, unless the item is already on the list unchecked,
@@ -314,7 +314,7 @@ apply the same records in any order and converge.
 | Two phones change different fields of one record | Both changes |
 | Both add the same name offline | One item and one entry, credited to the later add |
 | An item's note or stores edited during a forget | The item stays forgotten, holding the edit |
-| A phone's model picks art for an item whose art someone chose | The chosen drawing, however late the pick |
+| A phone picks art for an item whose art someone chose | The chosen drawing, however late the pick |
 | An add later than a forget | The item returns with the fields it kept |
 | An uncheck after Clear cart cleared the entry | The entry stays cleared, and its purchase stays |
 | An entry removed while another phone moves it into the cart | The entry stays removed, with no purchase |
