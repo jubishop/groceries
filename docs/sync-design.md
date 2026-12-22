@@ -529,11 +529,12 @@ builds this in the app's package:
   rows that the push left out. Then it pulls pages until `more` is false,
   merging each page with the cursor and `latest` in one transaction, and
   deletes the photos no item names. Its outcome comes from records alone.
-- **Photo transfers:** photos move in a task of their own, which a cycle that
-  syncs starts unless it is already running or backing off. One at a time, it
-  uploads those waiting, then fetches the missing ones, until none is left.
-  Each upload starts a cycle at once, which pushes the write that waited for
-  it.
+- **Photo transfers:** uploads and downloads each move in a task of their own,
+  one photo at a time until none is left, which a cycle that syncs starts
+  unless it is already running or backing off. Neither waits for the other: on
+  a store's weak signal, where sending is harder than receiving, the photos of
+  what to buy still arrive while an upload can't get through. Each upload
+  starts a cycle at once, which pushes the write that waited for it.
 - **Rejections:** the server's current copy replaces the phone's, or removes
   it when there is none, and the phone reports the type and reason to Sentry,
   never the content. A `PHOTO_MISSING` rejection is retried as
@@ -542,13 +543,16 @@ builds this in the app's package:
   the app is active, half a second after a local edit, and when the network
   path becomes available. Polling stops in the background, and on leaving the
   foreground the phone asks for background time to push its outbox, uploading
-  the photos that its writes wait for.
+  the photos that its writes wait for. A cycle follows the last upload it
+  tries, since one that ends during a cycle can ready its write after that
+  cycle's push.
 - **Failures:** requests time out after 10 seconds, or 60 for a photo's.
   Without a network path the engine waits for one; after a server error or
-  timeout it backs off from 3 seconds, doubling to 60. Photos back off the same
-  way, on their own count, so one that keeps failing leaves the cycles at their
-  usual pace. Returning to the foreground or regaining a network path tries
-  them again at once.
+  timeout it backs off from 3 seconds, doubling to 60. Uploads and downloads
+  back off the same way, each on its own count, so one that keeps failing
+  leaves the cycles, and photos going the other way, at their usual pace.
+  Returning to the foreground or regaining a network path tries them again at
+  once.
 - **State shown:** the app shows when the phone is offline or can't reach the
   server and how many edits wait to sync, leaving out guesses, which nobody
   made. While records sync but a photo's upload has failed, it shows how many

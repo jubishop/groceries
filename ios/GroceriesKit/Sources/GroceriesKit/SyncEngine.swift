@@ -18,20 +18,24 @@ public enum SyncOutcome: Equatable, Sendable {
   case updateRequired(minimumBuild: Int?)
 }
 
+// Which way a photo moves.
+public enum PhotoDirection: Hashable, Sendable, CaseIterable {
+  // To the server, from the phone that took or picked it.
+  case upload
+  // To the phone, which lacks a photo one of its items names.
+  case download
+}
+
 // What moving one photo came to.
 public enum PhotoOutcome: Equatable, Sendable {
-  // The server took a photo, so the write that waited for it is ready to push.
-  case uploaded
-  // The phone fetched a photo one of its items names.
-  case downloaded
-  // No photo is left to move for now.
+  // The photo got through, so another may be waiting. After an upload, the write that waited for it
+  // is ready to push.
+  case moved
+  // No photo is left to move that way for now.
   case idle
   // The photo didn't get through, and moves again on a later try. Whatever stops records too, such as
   // being offline or a required update, is for the next cycle to tell.
   case failed
-
-  // Whether a photo moved, so another may be waiting.
-  var moved: Bool { self == .uploaded || self == .downloaded }
 }
 
 // A problem sync reports, which never carries list content.
@@ -64,8 +68,8 @@ public struct LoggingSyncReporter: SyncReporter {
 // Moves records and photos between the phone's database and the server, as the sync design's phone
 // engine describes. Each cycle registers the member if the server hasn't, pushes the phone's whole
 // copy while reconciling, pushes the outbox oldest first, then pulls the server's changes. Cycles run
-// one at a time. Photos move one at a time too, but beside the cycles, so one that is slow or stuck
-// holds up no record.
+// one at a time. Photos move beside the cycles, one at a time each way, so one that is slow or stuck
+// holds up no record, and no photo going the other way.
 public actor SyncEngine {
   private let database: AppDatabase
   private let server: SyncServer
@@ -81,8 +85,8 @@ public actor SyncEngine {
   // Photos the server refused, which wait for the next launch.
   private var refusedPhotos: Set<String> = []
   private var latestCycle: Task<SyncOutcome, Never>?
-  // The photo on its way, if one is.
-  private var transfer: Task<PhotoOutcome, Never>?
+  // The photos on their way, at most one each way.
+  private var transfers: [PhotoDirection: Task<PhotoOutcome, Never>] = [:]
 
   public init(
     database: AppDatabase,
@@ -298,30 +302,34 @@ public actor SyncEngine {
     try await database.writer.write(HeldPhotos.deleteUnused)
   }
 
-  // Moves one photo, whatever cycle is running: uploads the first one waiting, or else fetches one
-  // that a live item names. A call made while a photo is on its way waits for that one and returns
-  // what it came to.
-  public func movePhoto() async -> PhotoOutcome {
-    if let transfer { return await transfer.value }
+  // Moves one photo, whatever cycle is running: uploads the first one waiting, or fetches one that a
+  // live item names. A call made while a photo is on its way in that direction waits for that one and
+  // returns what it came to.
+  public func movePhoto(_ direction: PhotoDirection) async -> PhotoOutcome {
+    if let transfer = transfers[direction] { return await transfer.value }
     let next = Task {
-      defer { transfer = nil }
-      return await moveNextPhoto()
+      defer { transfers[direction] = nil }
+      return await moveNextPhoto(direction)
     }
-    transfer = next
+    transfers[direction] = next
     return await next.value
   }
 
-  private func moveNextPhoto() async -> PhotoOutcome {
+  private func moveNextPhoto(_ direction: PhotoDirection) async -> PhotoOutcome {
     do {
       let state = try await database.writer.read { db in try SyncState.fetch(db) }
       guard let member = state?.memberID else { return .idle }
-      let waiting = try await database.writer.read(HeldPhotos.waiting)
-      for address in waiting where !refusedPhotos.contains(address) {
-        if try await upload(address, member: member) { return .uploaded }
-      }
-      let missing = try await database.writer.read(HeldPhotos.missing)
-      for address in missing where unavailablePhotos[address] != changes {
-        if try await fetch(address, member: member) { return .downloaded }
+      switch direction {
+      case .upload:
+        let waiting = try await database.writer.read(HeldPhotos.waiting)
+        for address in waiting where !refusedPhotos.contains(address) {
+          if try await upload(address, member: member) { return .moved }
+        }
+      case .download:
+        let missing = try await database.writer.read(HeldPhotos.missing)
+        for address in missing where unavailablePhotos[address] != changes {
+          if try await fetch(address, member: member) { return .moved }
+        }
       }
       return .idle
     } catch is Interruption {

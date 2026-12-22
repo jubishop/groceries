@@ -75,7 +75,7 @@ final class ScriptedTransport: HTTPTransport {
   private struct State {
     var requests: [URLRequest] = []
     var handler: Handler
-    var slow: (call: String, gate: Gate)?
+    var slow: [String: Gate] = [:]
   }
 
   private let state: Mutex<State>
@@ -99,16 +99,16 @@ final class ScriptedTransport: HTTPTransport {
 
   // Holds the answers to each `call`, a "<method> <path>", at the gate, as a weak signal would.
   func hold(_ call: String, at gate: Gate) {
-    state.withLock { $0.slow = (call, gate) }
+    state.withLock { $0.slow[call] = gate }
   }
 
   func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
     let (handler, slow) = state.withLock { state in
       state.requests.append(request)
-      return (state.handler, state.slow)
+      return (state.handler, state.slow[Self.call(request)])
     }
     let (status, body) = try handler(request)
-    if let slow, slow.call == Self.call(request) { await slow.gate.pass() }
+    if let slow { await slow.pass() }
     guard
       let url = request.url,
       let response = HTTPURLResponse(
@@ -194,17 +194,12 @@ func withEngine<Result: Sendable>(
 }
 
 extension SyncEngine {
-  // Runs a cycle, then moves photos until none is left or one fails, with another cycle after each
-  // upload, as the app does. Returns what the last cycle came to.
+  // Runs a cycle, then uploads photos until none is left or one fails, with another cycle after each,
+  // then fetches photos the same way. Returns what the last cycle came to.
   func syncWithPhotos() async -> SyncOutcome {
     var outcome = await sync()
-    while outcome == .synced {
-      switch await movePhoto() {
-      case .uploaded: outcome = await sync()
-      case .downloaded: break
-      case .idle, .failed: return outcome
-      }
-    }
+    while outcome == .synced, await movePhoto(.upload) == .moved { outcome = await sync() }
+    while outcome == .synced, await movePhoto(.download) == .moved {}
     return outcome
   }
 }
@@ -304,40 +299,46 @@ final class FakeSync: Sendable {
   }
 }
 
-// Photos that come to the outcomes the test lines up, and to idle once those run out.
+// Photos that come to the outcomes the test lines up each way, and to idle once those run out.
 final class FakePhotos: Sendable {
   private struct State {
-    var outcomes: [PhotoOutcome] = []
-    var moves = 0
-    var waiting: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    var outcomes: [PhotoDirection: [PhotoOutcome]] = [:]
+    var moves: [PhotoDirection: Int] = [:]
+    var waiting:
+      [(direction: PhotoDirection, count: Int, continuation: CheckedContinuation<Void, Never>)] = []
   }
 
   private let state = Mutex(State())
 
-  var moves: Int { state.withLock { $0.moves } }
-
-  func answer(_ outcomes: PhotoOutcome...) {
-    state.withLock { $0.outcomes = outcomes }
+  func moves(_ direction: PhotoDirection) -> Int {
+    state.withLock { $0.moves[direction, default: 0] }
   }
 
-  func move() async -> PhotoOutcome {
+  func answer(_ direction: PhotoDirection, _ outcomes: PhotoOutcome...) {
+    state.withLock { $0.outcomes[direction] = outcomes }
+  }
+
+  func move(_ direction: PhotoDirection) async -> PhotoOutcome {
     let (outcome, ready) = state.withLock { state in
-      state.moves += 1
-      let moves = state.moves
-      let ready = state.waiting.filter { $0.count <= moves }.map(\.continuation)
-      state.waiting.removeAll { $0.count <= moves }
-      return (state.outcomes.isEmpty ? .idle : state.outcomes.removeFirst(), ready)
+      state.moves[direction, default: 0] += 1
+      let moves = state.moves[direction, default: 0]
+      let ready = state.waiting.filter { $0.direction == direction && $0.count <= moves }
+      state.waiting.removeAll { $0.direction == direction && $0.count <= moves }
+      var outcomes = state.outcomes[direction, default: []]
+      let outcome = outcomes.isEmpty ? PhotoOutcome.idle : outcomes.removeFirst()
+      state.outcomes[direction] = outcomes
+      return (outcome, ready)
     }
-    for waiter in ready { waiter.resume() }
+    for waiter in ready { waiter.continuation.resume() }
     return outcome
   }
 
-  // Returns once `count` moves have been asked for.
-  func asked(_ count: Int) async {
+  // Returns once `count` moves that way have been asked for.
+  func asked(_ direction: PhotoDirection, _ count: Int) async {
     await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
       let ready = state.withLock { state in
-        guard state.moves < count else { return true }
-        state.waiting.append((count, continuation))
+        guard state.moves[direction, default: 0] < count else { return true }
+        state.waiting.append((direction, count, continuation))
         return false
       }
       if ready { continuation.resume() }

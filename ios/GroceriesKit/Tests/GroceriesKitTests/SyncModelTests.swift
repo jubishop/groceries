@@ -34,7 +34,7 @@ struct SyncModelTests {
       model = SyncModel(
         household: household,
         sync: { await sync.sync() },
-        movePhoto: { await photos.move() },
+        movePhoto: { await photos.move($0) },
         sleeper: sleeper,
         photoSleeper: photoSleeper,
         network: network,
@@ -182,19 +182,20 @@ struct SyncModelTests {
       #expect(fixture.activity.recorded == ["Groceries sync"])
       #expect(fixture.sync.cycles == 1)
       #expect(fixture.sleeper.pendingCount == 0)
-      #expect(fixture.photos.moves == 0)
+      #expect(fixture.photos.moves(.upload) == 0)
     }
   }
 
-  // A photo that an edit waits for goes too, then the edit.
+  // A photo that an edit waits for goes too, then the edit. Fetching photos can wait.
   @Test func leavingUploadsWaitingPhotosInTheBackground() async throws {
     try await withFixture(photo: try await preparedPhoto()) { fixture in
       #expect(fixture.model.pendingEdits == 3)
-      fixture.photos.answer(.uploaded, .failed)
+      fixture.photos.answer(.upload, .moved, .failed)
       fixture.model.enterBackground()
       await fixture.model.backgroundPush()
-      #expect(fixture.sync.cycles == 2)
-      #expect(fixture.photos.moves == 2)
+      #expect(fixture.sync.cycles == 3)
+      #expect(fixture.photos.moves(.upload) == 2)
+      #expect(fixture.photos.moves(.download) == 0)
       #expect(fixture.sleeper.pendingCount == 0)
       #expect(fixture.photoSleeper.pendingCount == 0)
     }
@@ -203,12 +204,15 @@ struct SyncModelTests {
   @Test func photosFollowACycleThatSyncs() async throws {
     try await withFixture { fixture in
       fixture.sync.answer(.failed)
-      fixture.photos.answer(.downloaded, .uploaded, .idle)
+      fixture.photos.answer(.upload, .moved)
+      fixture.photos.answer(.download, .moved)
       await fixture.activate()
-      #expect(fixture.photos.moves == 0)
+      #expect(fixture.photos.moves(.upload) == 0)
+      #expect(fixture.photos.moves(.download) == 0)
       fixture.sync.answer(.synced)
       fixture.sleeper.wake()
-      await fixture.photos.asked(3)
+      await fixture.photos.asked(.upload, 2)
+      await fixture.photos.asked(.download, 2)
       // Each photo follows the last, and the upload's write goes at once, in place of the poll.
       #expect(await fixture.sleeper.requests(4) == [.zero, .seconds(3), .seconds(3), .zero])
       #expect(fixture.photoSleeper.pendingCount == 0)
@@ -217,16 +221,17 @@ struct SyncModelTests {
 
   @Test func aPhotoThatFailsBacksOffWithoutSlowingRecords() async throws {
     try await withFixture(photo: try await preparedPhoto()) { fixture in
-      fixture.photos.answer(.failed, .failed, .failed, .failed, .uploaded)
+      fixture.photos.answer(.upload, .failed, .failed, .failed, .failed, .moved)
       await fixture.activate()
       #expect(await fixture.photoSleeper.requests(1) == [.seconds(3)])
-      // Records poll at their usual pace, and start no photo meanwhile.
+      // Records poll at their usual pace, and start no upload meanwhile, but still fetch photos.
       for count in 2...4 {
         #expect(await fixture.sleeper.requests(count).last == .seconds(3))
         fixture.sleeper.wake()
         await fixture.model.runsEnded(count)
       }
-      #expect(fixture.photos.moves == 1)
+      #expect(fixture.photos.moves(.upload) == 1)
+      await fixture.photos.asked(.download, 4)
       #expect(fixture.model.status == .current)
       #expect(
         fixture.model.notice
@@ -252,10 +257,24 @@ struct SyncModelTests {
     }
   }
 
+  // A fetch that fails neither delays an upload nor says that one failed.
+  @Test func aFailedFetchHoldsUpNoUpload() async throws {
+    try await withFixture(photo: try await preparedPhoto()) { fixture in
+      fixture.photos.answer(.download, .failed)
+      await fixture.activate()
+      #expect(await fixture.photoSleeper.requests(1) == [.seconds(3)])
+      #expect(fixture.model.notice == nil)
+      fixture.sleeper.wake()
+      await fixture.photos.asked(.upload, 2)
+      #expect(fixture.photos.moves(.download) == 1)
+      #expect(fixture.photoSleeper.pendingCount == 1)
+    }
+  }
+
   // While records can't sync either, a photo's next try waits for a cycle that does.
   @Test func photosWaitForRecordsThatCannotSync() async throws {
     try await withFixture(photo: try await preparedPhoto()) { fixture in
-      fixture.photos.answer(.failed)
+      fixture.photos.answer(.upload, .failed)
       await fixture.activate()
       _ = await fixture.photoSleeper.requests(1)
       fixture.sync.answer(.failed)
@@ -266,7 +285,7 @@ struct SyncModelTests {
       fixture.photoSleeper.wake()
       fixture.sync.answer(.synced)
       fixture.sleeper.wake()
-      await fixture.photos.asked(2)
+      await fixture.photos.asked(.upload, 2)
       #expect(fixture.sync.cycles == 3)
     }
   }
@@ -275,9 +294,10 @@ struct SyncModelTests {
   @Test(arguments: [true, false])
   func aFreshStartDropsAPhotosBackoff(byPath: Bool) async throws {
     try await withFixture { fixture in
-      fixture.photos.answer(.failed)
+      fixture.photos.answer(.upload, .failed)
+      fixture.photos.answer(.download, .failed)
       await fixture.activate()
-      _ = await fixture.photoSleeper.requests(1)
+      _ = await fixture.photoSleeper.requests(2)
       if byPath {
         fixture.network.set(available: false)
         fixture.network.set(available: true)
@@ -289,7 +309,8 @@ struct SyncModelTests {
       #expect(await fixture.sleeper.requests(3) == [.zero, .seconds(3), .zero])
       #expect(fixture.photoSleeper.pendingCount == 0)
       fixture.sleeper.wake()
-      await fixture.photos.asked(2)
+      await fixture.photos.asked(.upload, 2)
+      await fixture.photos.asked(.download, 2)
     }
   }
 }
