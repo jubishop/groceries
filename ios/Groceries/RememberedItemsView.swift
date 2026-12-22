@@ -47,17 +47,20 @@ struct RememberedItemsView: View {
 
   private func row(_ item: RememberedItem, lastBought: String?) -> some View {
     NavigationLink(value: Destination.item(item.id)) {
-      VStack(alignment: .leading, spacing: 2) {
-        Text(item.name)
-        if !item.note.isEmpty {
-          Text(item.note)
-            .font(.subheadline)
-            .foregroundStyle(.muted)
-        }
-        if let lastBought {
-          Text(lastBought)
-            .font(.footnote)
-            .foregroundStyle(.muted)
+      HStack(spacing: 12) {
+        ItemImageView(image: item.image, side: ItemImageView.rowSide)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(item.name)
+          if !item.note.isEmpty {
+            Text(item.note)
+              .font(.subheadline)
+              .foregroundStyle(.muted)
+          }
+          if let lastBought {
+            Text(lastBought)
+              .font(.footnote)
+              .foregroundStyle(.muted)
+          }
         }
       }
     }
@@ -69,8 +72,8 @@ struct RememberedItemsView: View {
   }
 }
 
-// A remembered item's details: its name, note, and stores, its purchase history, and forgetting
-// it.
+// A remembered item's details: its image, name, note, and stores, its purchase history, and
+// forgetting it.
 struct ItemDetailsView: View {
   @State private var model: ItemDetailsModel
   @State private var forgetting: String?
@@ -83,6 +86,7 @@ struct ItemDetailsView: View {
   var body: some View {
     content
       .navigationTitle("Item Details")
+      .itemImageScreens(model.image)
       .keyboardSafeAlert(item: $model.pendingMerge) { other in
         "Merge with \u{201C}\(other)\u{201D}?"
       } actions: { _ in
@@ -116,6 +120,7 @@ struct ItemDetailsView: View {
     switch model.state {
     case .editing, .done:
       Form {
+        ItemImageSection(model: model.image, name: model.name)
         Section {
           TextField("Name", text: $model.name)
             .submitLabel(.done)
@@ -148,7 +153,10 @@ struct ItemDetailsView: View {
           Button(role: .destructive) {
             forgetting = model.savedName
           } label: {
-            DestructiveLabel(title: "Forget Item", systemImage: "trash")
+            // The title alone, like Clear Cart, since an icon beside it can clip it at the largest
+            // text sizes.
+            Text("Forget Item")
+              .foregroundStyle(.danger)
           }
         }
       }

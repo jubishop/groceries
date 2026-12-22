@@ -36,6 +36,9 @@ struct FakeServerTransport: HTTPTransport {
       if request.httpMethod == "POST" {
         return try respond(200, PushResponse(rejections: []), to: url)
       }
+      if request.httpMethod == "GET", url.path().hasPrefix(SyncAPI.Path.photos) {
+        return try respond(404, ErrorResponse(error: "Not found.", code: .notFound), to: url)
+      }
       if request.httpMethod == "GET" {
         let head = FeedCursor(feedID: FakeServer.feedID, seq: 0)
         if request.value(forHTTPHeaderField: "If-None-Match") == head.entityTag {

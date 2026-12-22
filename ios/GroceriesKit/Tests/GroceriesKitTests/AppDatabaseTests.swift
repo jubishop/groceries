@@ -25,6 +25,44 @@ struct AppDatabaseTests {
     }
   }
 
+  // An earlier build skipped the art it pulled, so a phone that updates pulls every record again,
+  // after pushing its own copy, and keeps its list and waiting edits.
+  @Test func updatingToItemImagesReconcilesOnce() throws {
+    try withTemporaryDirectory { directory in
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
+      let member = UUID()
+      do {
+        let old = try DatabasePool(path: path)
+        try AppDatabase.migrator.migrate(old, upTo: "phoneSettings")
+        try old.write { db in
+          try db.execute(
+            sql: """
+              INSERT INTO syncState (id, memberID, latestTime, latestCounter, registered, cursor)
+              VALUES (1, ?, 5, 0, 1, 'feed:7');
+              """,
+            arguments: [member.uuidString]
+          )
+          try db.execute(
+            sql: "INSERT INTO item (id, name, nameClock) VALUES (?, 'Milk', ?)",
+            arguments: [
+              RecordID.item(name: "Milk").uuidString,
+              SyncClock(time: 5, counter: 0, member: member).description,
+            ]
+          )
+          try db.execute(sql: "INSERT INTO outbox (edit, record) VALUES (1, '{}')")
+        }
+      }
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      #expect(
+        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+      )
+      #expect(try household.contents().remembered.map(\.name) == ["Milk"])
+      #expect(try household.contents().remembered.map(\.image) == [ItemImage()])
+      #expect(try household.outbox().pendingEdits == 1)
+    }
+  }
+
   // The migration's tables are frozen SQL, so a field added to the record columns without a
   // migration fails here rather than on a phone.
   @Test func hasATableForEachRecordTypeWithItsColumns() throws {

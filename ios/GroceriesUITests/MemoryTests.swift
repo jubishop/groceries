@@ -47,10 +47,11 @@ final class MemoryTests: XCTestCase {
     app.buttons["Remembered Items"].tap()
     app.buttons["Milk"].tap()
     XCTAssertTrue(app.navigationBars["Item Details"].waitForExistence(timeout: 10))
+    // Before the keyboard covers the lower rows, whose contrast the audit would read through it.
+    try app.performGroceriesAudit()
     let note = app.textFields["Note"]
     note.tap()
     note.typeText("2% organic")
-    try app.performGroceriesAudit()
     app.navigationBars.buttons["Save"].tap()
     XCTAssertTrue(app.navigationBars["Remembered Items"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.buttons["Milk"].text, "2% organic")

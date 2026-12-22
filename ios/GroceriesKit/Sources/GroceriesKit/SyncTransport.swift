@@ -7,14 +7,17 @@ public protocol HTTPTransport: Sendable {
   func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
 }
 
-// Sends requests through URLSession, which gives up on one after 10 seconds.
+// Sends requests through URLSession, which gives up on one after 10 seconds, or 60 for a photo.
 public struct URLSessionTransport: HTTPTransport {
-  private let session: URLSession
+  private let session = Self.session(timeout: SyncServer.timeout)
+  private let photoSession = Self.session(timeout: SyncServer.photoTimeout)
 
-  public init() {
+  public init() {}
+
+  private static func session(timeout: TimeInterval) -> URLSession {
     let configuration = URLSessionConfiguration.ephemeral
-    configuration.timeoutIntervalForRequest = SyncServer.timeout
-    configuration.timeoutIntervalForResource = SyncServer.timeout
+    configuration.timeoutIntervalForRequest = timeout
+    configuration.timeoutIntervalForResource = timeout
     configuration.httpCookieStorage = nil
     configuration.httpShouldSetCookies = false
     // Sync keeps its own copy, so URLSession caches nothing, and a poll's 304 reaches the engine.
@@ -22,10 +25,11 @@ public struct URLSessionTransport: HTTPTransport {
     configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
     // The engine waits for a network path itself.
     configuration.waitsForConnectivity = false
-    session = URLSession(configuration: configuration)
+    return URLSession(configuration: configuration)
   }
 
   public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    let session = request.timeoutInterval > SyncServer.timeout ? photoSession : session
     let (data, response) = try await session.data(for: request)
     guard let response = response as? HTTPURLResponse else {
       throw URLError(.badServerResponse)
@@ -38,6 +42,8 @@ public struct URLSessionTransport: HTTPTransport {
 public struct SyncServer: Sendable {
   // Seconds before a request gives up.
   static let timeout: TimeInterval = 10
+  // A photo's, which can take longer than any other request on a weak signal.
+  static let photoTimeout: TimeInterval = 60
 
   public let url: URL
   public let appKey: String
@@ -62,11 +68,13 @@ public struct SyncServer: Sendable {
     _ path: String,
     member: UUID,
     query: [URLQueryItem] = [],
-    body: Data? = nil
+    body: Data? = nil,
+    contentType: String = "application/json",
+    timeout: TimeInterval = SyncServer.timeout
   ) -> URLRequest {
     var url = url.appending(path: path)
     if !query.isEmpty { url.append(queryItems: query) }
-    var request = URLRequest(url: url, timeoutInterval: Self.timeout)
+    var request = URLRequest(url: url, timeoutInterval: timeout)
     request.httpMethod = method
     request.setValue(appKey, forHTTPHeaderField: SyncAPI.Header.appKey)
     request.setValue(client.description, forHTTPHeaderField: SyncAPI.Header.client)
@@ -74,7 +82,7 @@ public struct SyncServer: Sendable {
     request.setValue(UUID().uuidString, forHTTPHeaderField: SyncAPI.Header.requestID)
     if let body {
       request.httpBody = body
-      request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+      request.setValue(contentType, forHTTPHeaderField: "Content-Type")
     }
     return request
   }

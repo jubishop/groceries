@@ -148,8 +148,8 @@ struct ListView: View {
   }
 }
 
-// An entry: a circle that moves it to the cart or back, and its item's name and note, who added
-// it, and when, which opens the item's details.
+// An entry: a circle that moves it to the cart or back, and its item's image, name, and note, who
+// added it, and when, which opens the item's details.
 private struct EntryRow: View {
   let entry: Entry
   // The day it was added, as of now.
@@ -177,17 +177,20 @@ private struct EntryRow: View {
       .buttonStyle(.borderless)
       .accessibilityLabel(inCart ? "Move \(entry.name) Back to List" : "Move \(entry.name) to Cart")
       NavigationLink(value: Destination.item(entry.id)) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(entry.name)
-            .foregroundStyle(.primary)
-          if !entry.note.isEmpty {
-            Text(entry.note)
-              .font(.subheadline)
+        HStack(spacing: 12) {
+          ItemImageView(image: entry.image, side: ItemImageView.rowSide)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(entry.name)
+              .foregroundStyle(.primary)
+            if !entry.note.isEmpty {
+              Text(entry.note)
+                .font(.subheadline)
+                .foregroundStyle(.muted)
+            }
+            Text("\(entry.addedBy ?? "Someone") \u{00B7} \(day.text)")
+              .font(.footnote)
               .foregroundStyle(.muted)
           }
-          Text("\(entry.addedBy ?? "Someone") \u{00B7} \(day.text)")
-            .font(.footnote)
-            .foregroundStyle(.muted)
         }
       }
       .accessibilityElement(children: .combine)
@@ -203,13 +206,14 @@ private struct EntryRow: View {
   }
 }
 
-// The details form for adding an item: its name, note, and stores.
+// The details form for adding an item: its image, name, note, and stores.
 private struct AddItemView: View {
   @Bindable var model: AddItemModel
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
     Form {
+      ItemImageSection(model: model.image, name: model.name)
       Section {
         TextField("Name", text: $model.name)
           .submitLabel(.done)
@@ -219,6 +223,7 @@ private struct AddItemView: View {
     }
     .navigationTitle("New Item")
     .navigationBarTitleDisplayMode(.inline)
+    .itemImageScreens(model.image)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
         Button("Cancel", systemImage: "xmark", role: .cancel) {

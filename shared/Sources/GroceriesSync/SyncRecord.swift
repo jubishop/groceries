@@ -17,6 +17,7 @@ public enum FieldName: String, CaseIterable, Hashable, Sendable {
   case includesItemsWithoutStores
   case stores
   case note
+  case art
   case photo
   case renamedTo
   case checked
@@ -92,7 +93,7 @@ public struct SyncRecord: Hashable, Sendable {
 extension FieldName {
   var empty: FieldValue {
     switch self {
-    case .name, .address, .note: .string("")
+    case .name, .address, .note, .art: .string("")
     case .stores: .ids([])
     case .renamedTo: .renames([:])
     case .deleted, .includesItemsWithoutStores, .checked: .bool(false)

@@ -212,7 +212,8 @@ struct SyncEngineTests {
     }
   }
 
-  @Test func aMissingPhotoIsRetriedWithoutIt() async throws {
+  // The phone doesn't hold the photo, as one it hadn't fetched, so it can't upload it again.
+  @Test func aMissingPhotoThePhoneLacksIsRetriedWithoutIt() async throws {
     let photo = String(repeating: "ab", count: 32)
     let transport = ScriptedTransport { request in
       guard request.httpMethod == "POST" else { return try ScriptedTransport.accepting(request) }

@@ -17,16 +17,3 @@ extension ShapeStyle where Self == Color {
     )
   }
 }
-
-// A destructive action's label in a list row, in `.danger`, and muted while the action is
-// unavailable.
-struct DestructiveLabel: View {
-  let title: String
-  let systemImage: String
-  @Environment(\.isEnabled) private var isEnabled
-
-  var body: some View {
-    Label(title, systemImage: systemImage)
-      .foregroundStyle(isEnabled ? Color.danger : Color.muted)
-  }
-}

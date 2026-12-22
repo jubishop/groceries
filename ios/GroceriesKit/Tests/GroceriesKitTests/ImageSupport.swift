@@ -1,0 +1,166 @@
+import CoreGraphics
+import Foundation
+import GroceriesSync
+import ImageIO
+import Synchronization
+import Testing
+import UniformTypeIdentifiers
+
+@testable import GroceriesKit
+
+// The catalog the app ships.
+func clipArt() throws -> ClipArtCatalog {
+  let ios = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../..")
+  return try ClipArtCatalog(contentsOf: ios.standardized.appending(path: "ClipArt/catalog.json"))
+}
+
+// A model that knows only the products and choices the test gives it, and records what it is asked.
+final class FakeArtModel: ArtModel {
+  struct Failure: Error {}
+
+  private struct State {
+    var available: Bool
+    var failing = false
+    var asked: [String] = []
+  }
+
+  private let products: [String: String]
+  // The key of the drawing it chooses for each name.
+  private let choices: [String: String]
+  private let state: Mutex<State>
+
+  init(products: [String: String] = [:], choices: [String: String] = [:], available: Bool = true) {
+    self.products = products
+    self.choices = choices
+    state = Mutex(State(available: available))
+  }
+
+  // The names it was asked about, a question each.
+  var asked: [String] { state.withLock { $0.asked } }
+
+  var isAvailable: Bool { state.withLock { $0.available } }
+
+  func set(available: Bool = true, failing: Bool = false) {
+    state.withLock { state in
+      state.available = available
+      state.failing = failing
+    }
+  }
+
+  func product(named name: String) async throws -> String? {
+    try ask(name)
+    return products[name]
+  }
+
+  func choice(
+    for name: String,
+    product: String?,
+    among candidates: [ClipArtCatalog.Drawing]
+  ) async throws -> ClipArtCatalog.Drawing? {
+    try ask(name)
+    return candidates.first { $0.key == choices[name] }
+  }
+
+  private func ask(_ name: String) throws {
+    let failing = state.withLock { state in
+      state.asked.append(name)
+      return state.failing
+    }
+    if failing { throw Failure() }
+  }
+}
+
+@MainActor
+func itemImages(_ household: Household, model: FakeArtModel = FakeArtModel()) throws -> ItemImages {
+  ItemImages(household: household, picker: ArtPicker(catalog: try clipArt(), model: model))
+}
+
+// A picture `width` by `height` whose left, middle, and right thirds are red, green, and blue, or
+// noise, which compresses badly.
+func picture(_ width: Int, _ height: Int, noise: Bool = false) throws -> CGImage {
+  var random = SplitMix64(seed: 7)
+  var pixels = Data(capacity: width * height * 4)
+  for _ in 0..<height {
+    for column in 0..<width {
+      if noise {
+        withUnsafeBytes(of: random.next()) { unsafe pixels.append(contentsOf: $0.prefix(4)) }
+      } else {
+        let third = min(column * 3 / width, 2)
+        pixels.append(contentsOf: [0, 1, 2].map { $0 == third ? 230 : 20 } + [255])
+      }
+    }
+  }
+  let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+  let provider = try #require(CGDataProvider(data: pixels as CFData))
+  let image = unsafe CGImage(
+    width: width,
+    height: height,
+    bitsPerComponent: 8,
+    bitsPerPixel: 32,
+    bytesPerRow: width * 4,
+    space: space,
+    bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+    provider: provider,
+    decode: nil,
+    shouldInterpolate: false,
+    intent: .defaultIntent
+  )
+  return try #require(image)
+}
+
+// The picture as a file from the photo library, with where it was taken and how the camera was
+// held, as an EXIF orientation.
+func file(_ image: CGImage, orientation: CGImagePropertyOrientation = .up) throws -> Data {
+  let data = NSMutableData()
+  let destination = try #require(
+    CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil)
+  )
+  let properties: [CFString: Any] = [
+    kCGImagePropertyOrientation: orientation.rawValue,
+    kCGImagePropertyGPSDictionary: [
+      kCGImagePropertyGPSLatitude: 37.77, kCGImagePropertyGPSLatitudeRef: "N",
+    ],
+  ]
+  CGImageDestinationAddImage(destination, image, properties as CFDictionary)
+  try #require(CGImageDestinationFinalize(destination))
+  return data as Data
+}
+
+func properties(of jpeg: Data) throws -> [CFString: Any] {
+  let source = try #require(CGImageSourceCreateWithData(jpeg as CFData, nil))
+  return CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any] ?? [:]
+}
+
+// The color of the image at a share of its width and height from its top left: "red", "green", or
+// "blue", whichever is strongest.
+func color(_ image: CGImage, atX x: Double, y: Double = 0.5) throws -> String {
+  let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+  let context = try #require(
+    unsafe CGContext(
+      data: nil,
+      width: image.width,
+      height: image.height,
+      bitsPerComponent: 8,
+      bytesPerRow: image.width * 4,
+      space: space,
+      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+    )
+  )
+  context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+  let drawn = try #require(context.makeImage()?.dataProvider?.data) as Data
+  let column = min(Int(x * Double(image.width)), image.width - 1)
+  let row = min(Int(y * Double(image.height)), image.height - 1)
+  let start = (row * image.width + column) * 4
+  let channels = Array(drawn[start..<start + 3])
+  let strongest = try #require(channels.indices.max { channels[$0] < channels[$1] })
+  return ["red", "green", "blue"][strongest]
+}
+
+// A small photo ready to upload, different for each seed.
+func preparedPhoto(_ seed: Int = 0) async throws -> PreparedPhoto {
+  let image = try picture(60 + seed * 3, 60 + seed * 3)
+  return try await PhotoPreparation.photo(
+    from: image,
+    cropped: SquareCrop(width: image.width, height: image.height)
+  )
+}

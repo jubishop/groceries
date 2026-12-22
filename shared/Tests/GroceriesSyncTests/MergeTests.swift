@@ -116,7 +116,9 @@ struct MergeTests {
     }
   }
 
-  private static let fields: [FieldName] = [.name, .note, .photo, .stores, .renamedTo, .deleted]
+  private static let fields: [FieldName] = [
+    .name, .note, .art, .photo, .stores, .renamedTo, .deleted,
+  ]
 
   // Writes of one to three fields, each with a clock no other write has. Times and counters repeat
   // across writes, so members break ties.

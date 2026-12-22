@@ -17,6 +17,12 @@ struct GroceriesApp: App {
     guard let server = SyncServer(configuration: configuration) else {
       fatalError("The build's version can't name it to the server.")
     }
+    let clipArt: ClipArtCatalog
+    do {
+      clipArt = try ClipArtCatalog(contentsOf: Bundle.clipArt.url("catalog.json"))
+    } catch {
+      fatalError("The build's clip art is missing or invalid: \(error)")
+    }
     let test = TestLaunch(
       environment: ProcessInfo.processInfo.environment,
       variant: configuration.variant
@@ -36,6 +42,11 @@ struct GroceriesApp: App {
         AppModel(
           household: household,
           placeSearch: test.placeSearch,
+          images: ItemImages(
+            household: household,
+            picker: ArtPicker(catalog: clipArt, model: test.artModel),
+            samplePicture: test.samplePicture
+          ),
           feedback: test.feedback(reporter.feedback),
           onMember: { reporter.setMember($0) }
         ),

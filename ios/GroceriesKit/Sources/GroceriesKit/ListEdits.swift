@@ -6,7 +6,7 @@ import GroceriesSync
 public enum AddOutcome: Equatable, Sendable {
   // The item's entry is on the list, new or back from the cart.
   case added(UUID)
-  // The item was already on the list, unchecked, so only a note or stores given with the add
+  // The item was already on the list, unchecked, so only a note, stores, or image given with the add
   // changed. Its name is the item's.
   case alreadyOnList(name: String)
 }
@@ -22,16 +22,18 @@ public enum ItemEditOutcome: Equatable, Sendable {
 }
 
 extension Household {
-  // Adds an item to the list by name, and sets its note and stores when they are given. An item the
-  // household remembers keeps its note, photo, and stores; one it has forgotten starts fresh; and
-  // one it has never seen is written as a guess that never overwrites an edit another phone made to
-  // it. Added in the view of the store `viewed`, an item the household doesn't remember is marked
-  // with that store unless its stores are given.
+  // Adds an item to the list by name, and sets its note, stores, and image when they are given. An
+  // item the household remembers keeps its note, image, and stores; one it has forgotten starts
+  // fresh, but for its art, which still suits its name; and one it has never seen is written as a
+  // guess that never overwrites an edit another phone made to it. Added in the view of the store
+  // `viewed`, an item the household doesn't remember is marked with that store unless its stores are
+  // given.
   @discardableResult
   public func add(
     _ text: String,
     note noteText: String? = nil,
     stores chosen: Set<UUID>? = nil,
+    image: ImageEdit = ImageEdit(),
     viewing viewed: UUID? = nil
   ) throws -> AddOutcome {
     let name = try Self.itemName(text)
@@ -49,6 +51,7 @@ extension Household {
       if live, let item, let entry, !entry.deleted, !entry.bool(.checked) {
         if let note, note != item.string(.note) { edit.write(.item, id, [.note: .string(note)]) }
         if let stores, stores != current { edit.write(.item, id, [.stores: .idSet(stores)]) }
+        try edit.write(image, to: id)
         return .alreadyOnList(name: item.string(.name))
       }
       if item == nil {
@@ -60,7 +63,7 @@ extension Household {
           [.name: .string(name), .stores: .ids([]), .note: .string(""), .photo: .null]
         )
       }
-      // A later write of the note or stores in this action replaces the fresh start's.
+      // A later write of the note, stores, or photo in this action replaces the fresh start's.
       if let note, note != (live ? item?.string(.note) ?? "" : "") {
         edit.write(.item, id, [.note: .string(note)])
       }
@@ -74,6 +77,7 @@ extension Household {
         // For an item never seen, the store is a guess like its name.
         edit.write(.item, id, [.stores: .idSet([viewed])], clock: item == nil ? edit.zero : nil)
       }
+      try edit.write(image, to: id)
       edit.write(.item, id, [.deleted: .bool(false)])
       edit.write(
         .entry,
@@ -132,17 +136,19 @@ extension Household {
     }
   }
 
-  // Saves a remembered item's name, note, and stores, each only when it is given, so an edit
+  // Saves a remembered item's name, note, stores, and image, each only when it is given, so an edit
   // another phone made to one left out stays. A new name that matches the old regardless of case
   // and surrounding whitespace keeps the item; any other moves the item's fields, and its entry
   // when it has one, to the new name's item, and links the old item to it with the edit's clock, so
-  // the purchases in the old item's history by then count toward it. When that item is already
-  // remembered, the move replaces its fields, so it waits for `merging`.
+  // the purchases in the old item's history by then count toward it. Art moves only when a person
+  // chose it, since a guess suited the old name. When that item is already remembered, the move
+  // replaces its fields, so it waits for `merging`.
   public func editItem(
     _ id: UUID,
     name text: String? = nil,
     note noteText: String? = nil,
     stores chosen: Set<UUID>? = nil,
+    image: ImageEdit = ImageEdit(),
     merging: Bool = false
   ) throws -> ItemEditOutcome {
     var givenName: String?
@@ -163,6 +169,7 @@ extension Household {
         if item.string(.name) != name { edit.write(.item, id, [.name: .string(name)]) }
         if item.string(.note) != note { edit.write(.item, id, [.note: .string(note)]) }
         if let stores { edit.write(.item, id, [.stores: stores]) }
+        try edit.write(image, to: id)
         return .saved(id)
       }
       let target = try edit.fetch(.item, newID)
@@ -177,6 +184,10 @@ extension Household {
           .photo: item.value(.photo), .deleted: .bool(false),
         ]
       )
+      if let art = item.fields[.art], !art.clock.isZero {
+        edit.write(.item, newID, [.art: art.value])
+      }
+      try edit.write(image, to: newID)
       var renames = item.renames(.renamedTo)
       renames[edit.clock] = newID
       edit.write(.item, id, [.deleted: .bool(true), .renamedTo: .renames(renames)])

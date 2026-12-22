@@ -1,7 +1,6 @@
 import CoreGraphics
 import Foundation
 import ImageIO
-import UniformTypeIdentifiers
 
 // Turns a screenshot from the library into the JPEG that feedback attaches: upright, at most 2048
 // pixels on its long side, and at most 1 MB, lowering the size and quality until it fits. The JPEG
@@ -29,8 +28,12 @@ enum ScreenshotPreparation {
       CGImageSourceGetCount(source) > 0
     else { throw .unreadable }
     for attempt in attempts {
-      guard let image = image(from: source, longSide: attempt.side) else { throw .unreadable }
-      guard let jpeg = encode(image, quality: attempt.quality) else { throw .unconvertible }
+      guard let image = ImageCoding.image(from: source, longSide: attempt.side) else {
+        throw .unreadable
+      }
+      guard let jpeg = ImageCoding.jpeg(image, quality: attempt.quality) else {
+        throw .unconvertible
+      }
       if jpeg.count <= limit { return jpeg }
     }
     throw .tooLarge
@@ -40,31 +43,6 @@ enum ScreenshotPreparation {
   @concurrent
   static func thumbnail(of jpeg: Data) async -> CGImage? {
     guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil) else { return nil }
-    return image(from: source, longSide: thumbnailSide)
-  }
-
-  private static func image(from source: CGImageSource, longSide: Int) -> CGImage? {
-    let options: [CFString: Any] = [
-      kCGImageSourceCreateThumbnailFromImageAlways: true,
-      kCGImageSourceCreateThumbnailWithTransform: true,
-      kCGImageSourceShouldCacheImmediately: true,
-      kCGImageSourceThumbnailMaxPixelSize: longSide,
-    ]
-    return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-  }
-
-  private static func encode(_ image: CGImage, quality: Double) -> Data? {
-    let data = NSMutableData()
-    guard
-      let destination = CGImageDestinationCreateWithData(
-        data as CFMutableData,
-        UTType.jpeg.identifier as CFString,
-        1,
-        nil
-      )
-    else { return nil }
-    let properties: [CFString: Any] = [kCGImageDestinationLossyCompressionQuality: quality]
-    CGImageDestinationAddImage(destination, image, properties as CFDictionary)
-    return CGImageDestinationFinalize(destination) ? data as Data : nil
+    return ImageCoding.image(from: source, longSide: thumbnailSide)
   }
 }

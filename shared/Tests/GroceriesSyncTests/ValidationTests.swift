@@ -31,7 +31,8 @@ struct ValidationTests {
       clock(5),
       [
         .name: .string("Milk"), .stores: .idSet([store, otherStore]), .note: .string("2%"),
-        .photo: .string(photo), .renamedTo: .renames([clock(4): oatMilk, clock(5): milk]),
+        .art: .string("milk"), .photo: .string(photo),
+        .renamedTo: .renames([clock(4): oatMilk, clock(5): milk]),
         .deleted: .bool(false),
       ]
     ),
@@ -132,6 +133,7 @@ struct ValidationTests {
       ),
       ("stores", .string("")), ("stores", .array([.integer(1)])),
       ("stores", .array([.string("milk")])), ("photo", .string("abc")), ("photo", .bool(false)),
+      ("art", .null), ("art", .integer(1)),
       ("name", .object(["value": .string("Milk")])), ("name", .array([.string("Milk")])),
     ]
   )
@@ -208,9 +210,13 @@ struct ValidationTests {
       ("item", "note", "", true),
       ("item", "note", String(repeating: "a", count: 1_000), true),
       ("item", "note", String(repeating: "a", count: 1_001), false),
+      ("item", "art", "", true),
+      ("item", "art", "a-drawing-only-a-newer-build-has", true),
+      ("item", "art", String(repeating: "a", count: 60), true),
+      ("item", "art", String(repeating: "a", count: 61), false),
     ]
   )
-  func checksNameAndNoteLimits(_ type: String, _ field: String, _ text: String, _ allowed: Bool) {
+  func checksTextLimits(_ type: String, _ field: String, _ text: String, _ allowed: Bool) {
     let id = type == "item" ? Self.milk : UUID()
     let reason = Self.reason(Self.wire(type, id.uuidString, [field: .string(text)]))
     #expect(reason == (allowed ? nil : .outsideLimits))

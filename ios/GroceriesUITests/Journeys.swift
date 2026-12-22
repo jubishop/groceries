@@ -5,7 +5,8 @@ extension XCUIApplication {
   // Launches Groceries Dev, on an empty database unless `fresh` is false, at a fixed time when
   // `now` is given, syncing with the in-process fake server named by `server`: `accepting`,
   // `offline`, or `update-required`. Its address searches find made-up places rather than Apple
-  // Maps', and its feedback goes nowhere.
+  // Maps', a made-up model picks its clip art, the photo library gives a made-up picture, and
+  // its feedback goes nowhere.
   @MainActor
   static func groceries(
     fresh: Bool = true,
@@ -14,6 +15,7 @@ extension XCUIApplication {
   ) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["GROCERIES_SAMPLE_PLACES"] = "1"
+    app.launchEnvironment["GROCERIES_SAMPLE_IMAGES"] = "1"
     app.launchEnvironment["GROCERIES_FAKE_FEEDBACK"] = "1"
     if fresh { app.launchEnvironment["GROCERIES_FRESH_DATA"] = "1" }
     if let now {
@@ -96,6 +98,20 @@ extension XCUIApplication {
   func entry(_ name: String) -> XCUIElement {
     buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS 'Added by'", name))
       .firstMatch
+  }
+
+  // The image in an item's form, whose value says what it shows, such as "Clip art, Milk" or
+  // "Photo".
+  @MainActor
+  var itemImage: XCUIElement { images["Image"] }
+
+  // Changes the image in an item's form with one of its menu's choices.
+  @MainActor
+  func changeImage(_ choice: String) {
+    buttons["Change Image"].tap()
+    let button = buttons[choice]
+    XCTAssertTrue(button.waitForExistence(timeout: 10), choice)
+    button.tap()
   }
 
   // The circle beside an entry on the list, which moves it to the cart.
