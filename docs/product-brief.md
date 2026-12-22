@@ -77,6 +77,21 @@ plans; the owner gave no separate reason for the setting.
 [jubishop/groceries#9](https://github.com/jubishop/groceries/issues/9)
 builds the store screens and views.
 
+### Address search around the person — 2026-12-21
+
+**Decision:** A store's address search looks around the phone's current
+location first and lists the nearest places first, each with its distance. It
+asks for When In Use permission the first time it opens (agent), and works
+without waiting for the answer. Without the location, it centers on the
+household's stores that have addresses, or else on nowhere in particular, and
+never asks again (agent). The location goes only to Apple Maps, as the area to
+search: Groceries never stores, syncs, logs, or reports it (agent).
+
+**Why:** The owner searched "PCC" from West Seattle and got five stores, none
+of them theirs, until they typed the neighborhood. The
+[app guide](ios-app.md#store-address-search) says how the search finds a store
+from a short name.
+
 ### Household item memory — 2026-12-16
 
 **Decision:** The household remembers each item it has added, by name. An item

@@ -17,10 +17,10 @@ public final class StoresModel {
   public var newStore: StoreFormModel?
   public var failure: String?
   private let household: Household
-  private let placeSearch: any PlaceSearch
+  private let placeSearch: NearbySearch
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
-  public init(household: Household, placeSearch: any PlaceSearch) {
+  public init(household: Household, placeSearch: NearbySearch) {
     self.household = household
     self.placeSearch = placeSearch
   }
@@ -62,12 +62,12 @@ public final class StoreFormModel: Identifiable {
   public var addressSearch: PlaceSearchModel?
   public var failure: String?
   private let household: Household
-  private let placeSearch: any PlaceSearch
+  private let placeSearch: NearbySearch
   // The store's ID, or nil for a new store.
   private let storeID: UUID?
   private let original: StoreDraft
 
-  public init(household: Household, placeSearch: any PlaceSearch, storeID: UUID?) {
+  public init(household: Household, placeSearch: NearbySearch, storeID: UUID?) {
     self.household = household
     self.placeSearch = placeSearch
     self.storeID = storeID
@@ -143,8 +143,18 @@ public final class StoreFormModel: Identifiable {
 
   // Opens the address search, which looks for the store's name at once when it has one.
   public func chooseAddress() {
-    let search = PlaceSearchModel(search: placeSearch, query: Names.trimmed(name)) {
-      [weak self] place in
+    let stores: [Coordinate]
+    do {
+      stores = try household.read(Household.stores).compactMap(\.address?.coordinate)
+    } catch {
+      failure = error.localizedDescription
+      return
+    }
+    let search = PlaceSearchModel(
+      search: placeSearch,
+      stores: stores,
+      query: Names.trimmed(name)
+    ) { [weak self] place in
       self?.choose(place)
     }
     addressSearch = search
@@ -166,54 +176,72 @@ public final class StoreFormModel: Identifiable {
 }
 
 // A search for a store's address, which lists the places Apple Maps finds for what the person
-// types, to choose one. Each search is its own screen, so it is equal only to itself.
+// types, the nearest first, to choose one. Each search is its own screen, so it is equal only to
+// itself.
 @MainActor
 @Observable
 public final class PlaceSearchModel: Identifiable, Hashable {
   public enum State: Equatable {
     case idle
     case searching
-    case found([Place])
+    // What the search has found, and whether it may still find more.
+    case found([FoundPlace], searching: Bool)
   }
 
   public var query: String
   public private(set) var state = State.idle
   public var failure: String?
-  private let placeSearch: any PlaceSearch
+  private let placeSearch: NearbySearch
+  // Where the household's stores are.
+  private let stores: [Coordinate]
   private let onChoose: @MainActor (Place) -> Void
   // The search under way, which a new search replaces.
   @ObservationIgnored private(set) var task: Task<Void, Never>?
 
-  init(search: any PlaceSearch, query: String, onChoose: @escaping @MainActor (Place) -> Void) {
+  init(
+    search: NearbySearch,
+    stores: [Coordinate],
+    query: String,
+    onChoose: @escaping @MainActor (Place) -> Void
+  ) {
     placeSearch = search
+    self.stores = stores
     self.query = query
     self.onChoose = onChoose
   }
 
+  deinit {
+    task?.cancel()
+  }
+
   public var canSearch: Bool { !Names.trimmed(query).isEmpty }
+
+  // Asks to use the phone's location as the screen opens, if the person has never been asked, and
+  // returns once they have answered. A search doesn't wait for it.
+  public func askForLocation() async {
+    _ = await placeSearch.location.requestPermission()
+  }
 
   // Searches for the query, replacing any search under way.
   public func search() {
     guard canSearch else { return }
     task?.cancel()
-    let query = Names.trimmed(query)
-    let placeSearch = placeSearch
     state = .searching
-    task = Task { [weak self] in
-      let result: Result<[Place], any Error>
-      do {
-        result = .success(try await placeSearch.places(matching: query))
-      } catch {
-        result = .failure(error)
-      }
-      guard !Task.isCancelled, let self else { return }
-      switch result {
-      case .success(let places):
-        state = .found(places)
-      case .failure(let error):
-        state = .idle
-        failure = "Apple Maps couldn't search: \(error.localizedDescription)"
-      }
+    task = Task { [weak self, placeSearch, stores, query = Names.trimmed(query)] in
+      await placeSearch.search(for: query, stores: stores) { self?.show($0) }
+    }
+  }
+
+  private func show(_ progress: NearbySearch.Progress) {
+    if !progress.places.isEmpty {
+      state = .found(progress.places, searching: !progress.isComplete)
+    } else if !progress.isComplete {
+      state = .searching
+    } else if let error = progress.failure {
+      state = .idle
+      failure = "Apple Maps couldn't search: \(error.localizedDescription)"
+    } else {
+      state = .found([], searching: false)
     }
   }
 
