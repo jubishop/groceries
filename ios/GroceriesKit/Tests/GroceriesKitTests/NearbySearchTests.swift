@@ -150,6 +150,22 @@ struct NearbySearchTests {
     #expect(picker.shown.map(\.place.address.text) == ["1 Broadway", street(2), street(0.1)])
   }
 
+  // A word typed in part still matches a name, but in an address only the whole word counts: a
+  // store on Westlake Avenue is not in West Seattle.
+  @Test func aTypedWordDoesNotMatchTheStartOfAnAddressWord() async {
+    let maps = ScriptedPlaceSearch { _ in
+      [
+        place("Market", north: 7, address: "1 Westlake Ave, Seattle"),
+        place("Market", north: 1, address: "1 Fauntleroy Way, Seattle"),
+      ]
+    }
+    let picker = await search("mark west seattle", maps, FakeLocation(.allowed, at: home))
+    #expect(
+      picker.shown.map(\.place.address.text)
+        == ["1 Fauntleroy Way, Seattle", "1 Westlake Ave, Seattle"]
+    )
+  }
+
   // The search works around the household's stores while the person answers, and then around them.
   @Test func aLatePermissionSearchesAgainAroundThePerson() async {
     let maps = ScriptedPlaceSearch { search in

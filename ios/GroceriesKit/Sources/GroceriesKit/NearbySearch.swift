@@ -209,12 +209,14 @@ private struct FoundPlaces {
       }
   }
 
-  // How many of the words the person typed start no word in a place's name or address. Some, such
-  // as a neighborhood's, are in none, so the count says more than whether a place has them all.
+  // How many of the words the person typed neither start a word in a place's name nor are one in
+  // its address, where "west" doesn't mean Westlake Avenue. Some, such as a neighborhood's, are in
+  // none, so the count says more than whether a place has them all.
   private func missingWords(of typed: [String], in place: Place) -> Int {
     if isPartTyped(of: place.name) { return 0 }
-    let placeWords = words("\(place.name) \(place.address.text)")
-    return typed.count { !starts($0, aWordOf: placeWords) }
+    let nameWords = words(place.name)
+    let addressWords = words(place.address.text)
+    return typed.count { !starts($0, aWordOf: nameWords) && !addressWords.contains($0) }
   }
 
   // Whether what the person typed is all in the name, with or without its spaces. A city typed
