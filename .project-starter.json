@@ -1,7 +1,7 @@
 {
-  "version": "4.22.0",
+  "version": "4.24.0",
   "source": "https://github.com/jubishop/project-starter",
-  "ref": "v4.22.0",
+  "ref": "v4.24.0",
   "managed": {
     ".agents/scripts/sentry-cli/README.md": "50c762dd11e1a5b46da31b78b5a5d78ea3339b58c34c076a0c69de8c3bbe67b8",
     ".agents/scripts/sentry-cli/close_sentry_issue.py": "2d85d9090a9c215c2dc458a011b25d536658d4cc6bd36330d93f7dbc066d080b",
@@ -34,13 +34,13 @@
     "bin/_ios_testflight.py": "75feba08767d0ffa73a0be04e63613be3bd7fc296e2b0f52f73696e3395933d2",
     "bin/_knowledge.py": "2a03bf61e8d5a0fbd2ac815de38697bf753c19b7e6ce0371573939ebc6674f98",
     "bin/_sentry.py": "9418420c581617f2d187532578d18ec018da57d54ed17617e867dad9ad5a10c4",
-    "bin/_vps_service.py": "4f78d0faf13c3798ee1fcae81631cc54aba07f265e60ea266a91943c37471406",
+    "bin/_vps_service.py": "8edd12dd61cb00f8d267e2734febc9db56022a17249e15528e9a1b5f6853a0ec",
     "bin/appstore": "4cefed901fb5a2b0a4593ba9fdb4daeb9dcef5818f64eb47339dcffbc40febec",
     "bin/check": "1eb794b0695f4840553f89d5be40060c58a749e9b3a261ac6992b5617c3ab57f",
     "bin/check-ios": "27cfac4c6ced24167ad181bd85e8823acad3536e16b1bb9cf24650f68a55e1ff",
     "bin/check-swift-results": "b0723302f91672df79b70ef33e20c275b440b9952816cc81fd725ae096ab4f03",
-    "bin/deploy-ci": "6f6587560c48b8c64cd62fb2839da5432f7a40d914d15ace81a15a3a4a6723a9",
-    "bin/deployment-decision": "1022d2851f1196ea11b837248f945cdb350e3b0059791f04f38943ce6a91854d",
+    "bin/deploy-ci": "f43dde7fb169c6ef05bcc27dc5d23bb35706a1c87e6b7bf7793ce2f174998cac",
+    "bin/deployment-decision": "694688d43550f17232ea86db3b1055cbc5370edba8e0c7e9971939f7d00a5d2f",
     "bin/doctor": "bafccb584f6e9fb9fe161d3021f9d3832dc1e51ccabb9bee5794b0222894b79f",
     "bin/format-swift": "ff5c37604ca144514a832511957cbba22a22b08b41cc232173326585e7b3233b",
     "bin/hooks/post-checkout": "521c755dea87b8f54d29aa4cad151d636f3bea6803720a05af137f11f35fe795",
@@ -48,7 +48,7 @@
     "bin/hooks/post-merge": "777bc46c3fd6649cd7f8c271af069f1089b7ddc819f2b7381cb9fbac0ac102f8",
     "bin/hooks/post-rewrite": "0a1214c710a70f90961aa7d5a938dbef02a1408a50c9f86e4175f0a0563e13ef",
     "bin/hooks/pre-push": "80d8dbeacb59d339d12f9d00cd79087dc0c08057674347699f4fcd4dafcbe80b",
-    "bin/install-deploy-kit": "5bf105f8f7a4871db8412933ae2b717aa3777409bd209d2e8889a0c4b7fde215",
+    "bin/install-deploy-kit": "ec19b6b3346be0bb9e4310195a5c9e58a3fefa8b63826fa2616325b3eaa324ac",
     "bin/knowledge": "15fb18f13967a2f9e87cda954a3f8f23636fb6104587a64797eea35cece95d93",
     "bin/knowledge-hook": "c91ebb3dd7f4096d0e08945dee8b3acda2b555756a8678af89b6ebd257215a95",
     "bin/package-release": "a327158b420d548ea2bea1bc73b19b72791e05ec8bbcc69c2912c342940a1212",
@@ -63,17 +63,17 @@
     "bin/testflight": "0cb432e1c3e220eae5e6c835cdf0517f173e8479052b78bd6953e5ecc82c0aaa",
     "bin/version": "b9ba638b4d0314d51ea90fce6a50264879c5b1824d0b463143b65c5cf83ce39f",
     "docs/foundation/README.md": "4f95b4ffa4b64103d895ef3b7a8c047dfd94aceab91da630df8a6d3b4775c0cc",
-    "docs/foundation/engineering-policy.md": "68b6216991204420df0e5538c426b18857b865c12168e28af0d07c64d9b10fb5",
+    "docs/foundation/engineering-policy.md": "9d77568c7f701bba4dcceaa1c704399b09a1aed6c67ce7597a3fe2f4f51c8247",
     "docs/foundation/knowledge-search.md": "72bbb7f354d7d7870d57c67e74c464e597c7e91bd6a7a24adc3fc7f6795830e3",
     "docs/ios-app/README.md": "ee8b8894abf48b55a4277376dd980f07d1b34453ef7e4bd4a02597ef1f003089",
-    "docs/vps-service/README.md": "f39a50218c2404730f1c5c71253f82022522ea8d3e0f3f3a879047bdaeb6e46f",
-    "ops/vps-service/_vps_kit.py": "b34e0b08defd25cb332a0eb89d891374f1bff00c8c1e392ecd8e7e9ee0f291a2",
-    "ops/vps-service/deploy-release": "656a24c3f14c5c46ac48c1d7d2b63b54a7a095bd1da38a57b9cfc2caa1df73ef",
-    "ops/vps-service/host-job": "76234529f56ae2411d3c4d3c65e46421c490d3ad31cc6782a7ed857a759a702a",
-    "ops/vps-service/isolation-generator": "57f132e242e4c6366d71722eb4c696303c7f1246c09487bf71c3199b7abf3bbb",
+    "docs/vps-service/README.md": "3733ed9cb977310d17e45e593e4c9b26b6df28f990d58c92c826aa19609a5d88",
+    "ops/vps-service/_vps_kit.py": "1c16023b3ddc51e65576ef7ff7d68879e9d5816e2a767e23ce78da733d7389e8",
+    "ops/vps-service/deploy-release": "082db4259c1247454369ddec62d922c919644419d90cbc763dbae473565cbcc4",
+    "ops/vps-service/host-job": "4e3fce91ca36ed57637b432a932e2af6949f1eed344b1c36e674abe7f061c9be",
+    "ops/vps-service/isolation-generator": "080bdcaba11f88993c411f0a430b6b1c3aafe29020f3c78a958329f4ed6c8003",
     "ops/vps-service/prune-releases": "135b0ffd1744054eecc44b52fa4db4cd7caf0f47d2ba9cd6cf70328d0ae4bac3",
-    "ops/vps-service/receive-release": "3f5050dfd0d4d1a27480f73abc87c48ebe09498d094c986cf7fc526e01c5e11b",
-    "ops/vps-service/run-release-script": "0fb4f0bca08b463006c80ae0015399b11b0e66b509d5818e30c0fdac5233b518"
+    "ops/vps-service/receive-release": "ec26240608e9cb83b5ba4760655889fe6adeeefe70a614aa32533771df00a618",
+    "ops/vps-service/run-release-script": "192c7ec7aa4bfb465190b81cdc8ba4e6d774d1978f16bd2d40135d64ea528540"
   },
   "blocks": {
     "AGENTS.md": "3251f8ec9a9e97af8e26ea983163a49d35e748f2b95290b360887ee21bd90adb",
@@ -186,5 +186,9 @@
     "bin/check-ios",
     "bin/check-swift-results",
     "bin/format-swift"
-  ]
+  ],
+  "syncCommitTrailers": {
+    "Groceries-Deploy": "skip",
+    "Groceries-Deploy-Reason": "Project Starter sync; nothing it changes runs in production."
+  }
 }

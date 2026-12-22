@@ -435,7 +435,7 @@ class Jobs:
         return setting('RESEND_API_KEY'), setting('EMAIL_FROM'), setting('BACKUP_ALERT_TO')
 
     def alert(self, unit):
-        if not re.fullmatch(re.escape(self.service) + r'-[a-z0-9-]+\.service', unit):
+        if not re.fullmatch(re.escape(self.service) + r'-[a-z0-9-]+(?:@[A-Za-z0-9:_.\\-]+)?\.service', unit):
             raise ValueError(f'Refusing to alert for {unit!r}, which is not one of {self.service}\'s units.')
         api_key, sender, recipient = self.mail()
         output = subprocess.run([str(self.host.path(kit.SYSTEMCTL)), 'show', unit,
@@ -459,17 +459,25 @@ class Jobs:
         if state.get('Result') == 'timeout':
             details += 'It ran past its time limit, so systemd stopped it.\n'
         name = unit[len(self.service) + 1:-len('.service')]
+        # The app's own unit, or an instance's template, which may bring its alert's words, or None for one that the
+        # settings generate.
+        own = self.host.own_file(re.sub(r'@.*', '@.service', unit))
+        words = kit.own_alert(own) if own else None
+        stays_up = kit.app_unit(self.service, unit) and 'Type=oneshot' not in (own or '').splitlines()
         guide = f'https://github.com/{self.settings["repository"]}/blob/main/docs/vps-service/README.md'
         recovery = f'After fixing the cause, rerun it: systemctl start {unit}'
-        if name in ALERTS:
+        if stays_up:
+            details += f'Automatic restarts: {state.get("NRestarts") or "unknown"}\n'
+            recovery = f'After fixing the cause, run: systemctl reset-failed {unit} && systemctl start {unit}'
+        if words:
+            subject, summary = words
+        elif name in ALERTS:
             subject, summary = ALERTS[name]
             summary += f' See {guide}#' + ('backup-storage' if name == 'backup-size' else 'backups')
-        elif kit.app_unit(self.service, unit):
+        elif stays_up:
             subject = f'{name} unit stopped'
             summary = (f'The {self.service} {name} unit ({unit}) failed, and systemd will not restart it again. '
                        'Usually it kept failing and reached its restart limit.')
-            details += f'Automatic restarts: {state.get("NRestarts") or "unknown"}\n'
-            recovery = f'After fixing the cause, run: systemctl reset-failed {unit} && systemctl start {unit}'
         else:
             subject, summary = f'{unit} failed', f'{unit} failed.'
         # The app's units log to its journal namespace; '+' adds the main journal's lines, such as systemd's.

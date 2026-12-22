@@ -7,9 +7,10 @@ Run it from a trusted checkout with the owner's SSH access, never with the deplo
 receiver. As root on the host, under the deploy lock, it creates the app's system user and directories when they are
 missing, with an empty root-only /etc/SERVICE/app.env for the app's secrets, and, when the settings enable backups,
 /var/lib/SERVICE-backup and an empty root-only /etc/SERVICE/backup.env, then installs ops/vps-service/ from REVISION:
-the receiver as /usr/local/sbin/SERVICE-receive-release, and the other scripts, ops/Caddyfile, and the bundle's
-settings in /usr/local/lib/SERVICE-deploy. It then requires the host to report the revision's kit digest,
-the one bin/deploy-ci requires before it deploys that revision. See docs/vps-service/README.md#deploy-kit.
+the receiver as /usr/local/sbin/SERVICE-receive-release, and the other scripts, the app's own files in ops/host/,
+ops/Caddyfile, and the bundle's settings in /usr/local/lib/SERVICE-deploy. It then requires the host to report the
+revision's kit digest, the one bin/deploy-ci requires before it deploys that revision. See
+docs/vps-service/README.md#deploy-kit.
 """
 import re
 import shlex
@@ -18,13 +19,14 @@ import sys
 
 from _vps_service import RECEIVER, checked_kit, git, kit_archive, kit_digest, settings_at
 
-# Runs as root on the host: python3 -I -c INSTALL ROOT SERVICE USER BACKUP, with the kit as a tar stream on stdin. ROOT
-# is the host's root, /, and BACKUP is backup when the settings enable backups. Its last line is the installed kit's
-# digest.
+# Runs as root on the host: python3 -I -c INSTALL ROOT SERVICE USER BACKUP STATE CACHE, with the kit as a tar stream on
+# stdin. ROOT is the host's root, /. BACKUP is backup when the settings enable backups, STATE is state unless they leave
+# /var/lib/SERVICE to the app, and CACHE is cache when a unit has one. Its last line is the installed kit's digest.
 INSTALL = r'''
 import fcntl, io, os, pwd, subprocess, sys, tarfile, tempfile
 from pathlib import Path
 root, service, user, backup = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4] == 'backup'
+state, cache = sys.argv[5] == 'state', sys.argv[6] == 'cache'
 os.umask(0o022)
 
 def path(real):
@@ -54,7 +56,10 @@ with (app / 'deploy.lock').open('a') as lock:
     path(f'/var/lib/{service}-deploy').mkdir(mode=0o700, parents=True, exist_ok=True)
     # Other apps' units hide only paths that exist when they start, so create the state directory now; systemd gives
     # it to the app's user when a unit with StateDirectory= first starts.
-    path(f'/var/lib/{service}').mkdir(mode=0o700, parents=True, exist_ok=True)
+    if state:
+        path(f'/var/lib/{service}').mkdir(mode=0o700, parents=True, exist_ok=True)
+    if cache:
+        path(f'/var/cache/{service}').mkdir(mode=0o755, parents=True, exist_ok=True)
     if backup:
         # The backup jobs' state directory, which systemd gives their user, as it gives the app's to the app's user.
         path(f'/var/lib/{service}-backup').mkdir(mode=0o700, exist_ok=True)
@@ -106,7 +111,9 @@ def main():
     expected = kit_digest(files)
     print(f'Installing the {settings["service"]} deploy kit {expected[:12]} from {revision} on {host}.', flush=True)
     command = shlex.join(('python3', '-I', '-c', INSTALL, '/', settings['service'], settings['user'],
-                          'backup' if settings['backup'] else '-'))
+                          'backup' if settings['backup'] else '-',
+                          'state' if settings.get('stateDirectory', True) else '-',
+                          'cache' if any(unit.get('cache') for unit in settings['units'].values()) else '-'))
     result = subprocess.run(['ssh', '-o', 'BatchMode=yes', host, command], input=kit_archive(files),
                             stdout=subprocess.PIPE)
     output = result.stdout.decode(errors='replace').splitlines()

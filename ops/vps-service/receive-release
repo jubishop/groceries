@@ -13,6 +13,7 @@ The key can then run only these commands, read from SSH_ORIGINAL_COMMAND:
     deploy REVISION SHA256 KIT   Deploy the kept archive with the installed kit.
     discard                      Remove the kept archive.
     finalize REVISION            Run the installed kit's release cleanup after public checks.
+    COMMAND                      Print the file that the kit's statusFiles setting maps COMMAND to.
 
 Root runs only the deploy kit that bin/install-deploy-kit installed from Git in /usr/local/lib/SERVICE-deploy.
 Nothing that arrives over the connection is run or installed as root; the release runs as the app's user.
@@ -40,6 +41,7 @@ import re
 import resource
 import secrets
 import signal
+import stat
 import subprocess
 import sys
 import tarfile
@@ -67,6 +69,8 @@ EXTENDED_HEADERS = {tarfile.GNUTYPE_LONGNAME, tarfile.GNUTYPE_LONGLINK, tarfile.
                     tarfile.SOLARIS_XHDTYPE}
 # Upload and extraction cap their address space, so a crafted archive cannot exhaust the shared host's memory.
 MEMORY_LIMIT = 512 * 1024 * 1024
+# Far more than a job's status needs.
+STATUS_LIMIT = 64 * 1024
 # A stalled client must not keep an upload open forever.
 TRANSFER_SECONDS = 15 * 60
 COMMANDS = {
@@ -348,13 +352,36 @@ def finalize(host, revision):
                            f'{host.releases}/{revision}'], env=kit.ENVIRONMENT, stdin=subprocess.DEVNULL).returncode
 
 
+def status_file(host, name):
+    """Print a file that one of the app's jobs, which run as root, writes for the deploy key's holder to read."""
+    path = host.path(name)
+    # Only root may write the file and its directory: the app's user could otherwise link either to a secret.
+    root = host.path(host.kit).stat().st_uid
+    directory = path.parent.lstat() if os.path.lexists(path.parent) else None
+    if directory is None or not os.path.lexists(path):
+        raise ValueError(f'{name} does not exist yet.')
+    if not stat.S_ISDIR(directory.st_mode) or directory.st_uid != root or directory.st_mode & 0o022:
+        raise ValueError(f'{path.parent.name} must be a directory that only root writes.')
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as file:
+        status = os.fstat(file.fileno())
+        if not stat.S_ISREG(status.st_mode) or status.st_uid != root or status.st_size > STATUS_LIMIT:
+            raise ValueError(f'{name} must be a file that root owns, of at most {STATUS_LIMIT} bytes.')
+        sys.stdout.buffer.write(file.read(STATUS_LIMIT))
+        sys.stdout.buffer.flush()
+    return 0
+
+
 def receive(host, command, stdin):
     """Run one protocol command and return its exit status."""
     name = command.partition(' ')[0]
     match = COMMANDS[name].fullmatch(command) if name in COMMANDS else None
     if not match:
+        files = host.settings().get('statusFiles', {})
+        if command in files:
+            return status_file(host, files[command])
         raise ValueError('Refused: the deploy key accepts only status, upload REVISION SHA256, '
-                         'deploy REVISION SHA256 KIT, discard, and finalize REVISION.')
+                         'deploy REVISION SHA256 KIT, discard, ' + ''.join(f'{other}, ' for other in sorted(files))
+                         + 'and finalize REVISION.')
     if name == 'status':
         print(json.dumps({'active': active_revision(host), 'kit': kit.kit_digest(host.kit_files())}), flush=True)
         return 0
