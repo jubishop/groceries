@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Run Groceries' application checks; bin/check --full calls this after the foundation checks.
 
-It needs Swift and fails on any warning. Everywhere, it checks the clip art set with bin/check-clip-art. On a Mac, it
-then builds the server's groceries-server natively and serves the sync API from it with bin/smoke-server, as CI's
-release job does from the static Linux binary, and runs bin/check-ios --reuse, which checks the Swift formatting, runs
-every Swift package's tests, builds the iPhone app's Release variant, and runs its scheme's tests, unless they already
-passed for these files. Elsewhere, such as on Linux in GitHub Actions, where bin/check-ios can't run, it runs the
-shared sync package's and the sync server's tests with swift test.
+It needs Swift and fails on any warning. Everywhere, it runs the tests of these scripts in tests/ and checks the clip
+art set with bin/check-clip-art. On a Mac, it then builds the server's groceries-server natively and serves the sync
+API from it with bin/smoke-server, as CI's release job does from the static Linux binary, and runs bin/check-ios
+--reuse, which checks the Swift formatting, runs every Swift package's tests, builds the iPhone app's Release variant,
+and runs its scheme's tests, unless they already passed for these files. Elsewhere, such as on Linux in GitHub
+Actions, where bin/check-ios can't run, it runs the shared sync package's and the sync server's tests with swift test.
+
+It stops a step that outlasts its time limit, which starts over once the step stops waiting for one of a Mac's build
+slots.
 
 Its own steps' logs from the last run are in build/check/, and bin/check-ios's are in .build/xcode/check/. See
 docs/development-workflow.md#checks.
@@ -27,9 +30,14 @@ BUILD = ROOT / "build"
 OUTPUT = BUILD / "check"
 # Where bin/check-ios builds the server's tests, which hold most of what groceries-server needs.
 SERVER_BUILD = ROOT / ".build/xcode/packages/server"
-# The minutes each step may take before the check stops it.
-STEP_MINUTES = {"Clip art": 1, "Shared package tests": 15, "Server tests": 15, "Server build": 15,
+# The minutes each step may take before the check stops it. Tests shorten the server build's.
+STEP_MINUTES = {"Script tests": 5, "Clip art": 1, "Shared package tests": 15, "Server tests": 15,
+                "Server build": float(os.environ.get("GROCERIES_CHECK_SERVER_BUILD_MINUTES", 15)),
                 "Server smoke test": 5}
+# How the swift wrapper that limits how many builds run at once on a Mac starts each report that a call still waits to
+# start; a report's other lines are indented. The wrapper ends its own wait, after 2 hours by default. Without such a
+# wrapper, no step prints this.
+SLOT_WAIT = "swift: waiting for "
 WARNING = re.compile(r"warning:", re.IGNORECASE)
 # Git's repository variables, such as the GIT_DIR Git exports to hooks, would send SwiftPM's package checkouts to this
 # repository.
@@ -55,11 +63,13 @@ def stop(process):
 
 
 def run(label, command):
-    """Run a step with its output in a log, and fail on an error status, a warning line, or its time limit."""
+    """Run a step with its output in a log, and fail on an error status, a warning line, or its time limit, which starts
+    over after a wait for a build slot. A wait's reports are printed too, so a long one doesn't look like a hang."""
     print(f"==> {label}", flush=True)
     log = OUTPUT / (label.lower().replace(" ", "-") + ".log")
     minutes = STEP_MINUTES[label]
     warnings = []
+    waiting = False
     expired = threading.Event()
     with log.open("w", buffering=1) as stream:
         process = subprocess.Popen(command, cwd=ROOT, env=ENVIRONMENT, stdout=subprocess.PIPE,
@@ -68,12 +78,23 @@ def run(label, command):
         def expire():
             expired.set()
             stop(process)
-        watchdog = threading.Timer(minutes * 60, expire)
-        watchdog.daemon = True
-        watchdog.start()
+
+        def limit():
+            timer = threading.Timer(minutes * 60, expire)
+            timer.daemon = True
+            timer.start()
+            return timer
+        watchdog = limit()
         try:
             for line in process.stdout:
                 stream.write(line)
+                waited, waiting = waiting, line.startswith(SLOT_WAIT) or waiting and line[0].isspace()
+                if waited or waiting:
+                    print(line, end="", flush=True)
+                if waiting:
+                    watchdog.cancel()
+                elif waited:
+                    watchdog = limit()
                 if WARNING.search(line):
                     warnings.append(line.rstrip())
             status = process.wait()
@@ -84,7 +105,7 @@ def run(label, command):
             watchdog.cancel()
     tail = "\n".join(log.read_text().splitlines()[-40:])
     if expired.is_set():
-        raise CheckFailure(f"{tail}\n{label} stopped after {minutes} minutes without finishing; see {log}")
+        raise CheckFailure(f"{tail}\n{label} stopped after {minutes:g} minutes without finishing; see {log}")
     if status:
         raise CheckFailure(f"{tail}\n{label} failed with status {status}; see {log}")
     if warnings:
@@ -120,6 +141,7 @@ def check():
     lock_checkout()
     shutil.rmtree(OUTPUT, ignore_errors=True)
     OUTPUT.mkdir(parents=True)
+    run("Script tests", [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests"])
     run("Clip art", [sys.executable, str(ROOT / "bin/check-clip-art")])
     if shutil.which("xcodebuild"):
         smoke_server()
