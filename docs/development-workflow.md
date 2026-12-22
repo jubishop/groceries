@@ -210,10 +210,6 @@ can install the build. Its `--help` gives every step and what it needs.
   upload once `main` has moved on.
 - **App key:** it reads `GROCERIES_APP_KEY` from
   `~/.config/groceries/build.env`; see the [app key](ios-app.md#app-key).
-- **Archive log:** never print the start of a release's `archive.log`, where
-  `xcodebuild` lists the key, until
-  [jubishop/project-starter#154](https://github.com/jubishop/project-starter/issues/154)
-  keeps it out.
 - **Version:** `bin/version` prints or changes the marketing version. A
   TestFlight version has three parts, such as 1.0.1.
 - **Testers:** `--testers` lists the group, with names and email addresses,
