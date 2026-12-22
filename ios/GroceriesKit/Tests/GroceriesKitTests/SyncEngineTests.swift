@@ -30,7 +30,7 @@ struct OutboxTests {
       _ = try household.editItem(milk, name: "Milk", note: "2%")
       time.advance(by: 1)
       _ = try household.editItem(milk, name: "Milk", note: "Whole")
-      let (batch, through) = try #require(
+      let (batch, rows) = try #require(
         try household.read { db in try Outbox.nextBatch(db, cursor: "feed:3") }
       )
       #expect(batch.request.cursor == "feed:3")
@@ -38,8 +38,10 @@ struct OutboxTests {
       #expect(batch.request.records.count == 3)
       #expect(batch.record(.item, milk)?.string(.note) == "Whole")
       #expect(batch.record(.item, milk) == (try household.record(.item, milk)))
-      try household.database.writer.write { db in try Outbox.remove(through: through, in: db) }
-      #expect(try household.outbox() == Outbox.Summary(pendingEdits: 0, newest: 0))
+      try household.database.writer.write { db in try Outbox.remove(rows, in: db) }
+      #expect(
+        try household.outbox() == Outbox.Summary(pendingEdits: 0, waitingPhotos: 0, newest: 0)
+      )
     }
   }
 
@@ -51,10 +53,10 @@ struct OutboxTests {
           edit.write(.item, RecordID.item(name: name), [.name: .string(name)])
         }
       }
-      let (first, through) = try #require(try household.batch())
+      let (first, rows) = try #require(try household.batch())
       // The member's name, then the items.
       #expect(first.request.records.count == SyncLimits.pushRecords)
-      try household.database.writer.write { db in try Outbox.remove(through: through, in: db) }
+      try household.database.writer.write { db in try Outbox.remove(rows, in: db) }
       let (second, _) = try #require(try household.batch())
       #expect(second.request.records.count == 2)
     }
@@ -75,11 +77,11 @@ struct OutboxTests {
         }
       }
       var total = 0
-      while let (batch, through) = try household.batch() {
+      while let (batch, rows) = try household.batch() {
         let size = try SyncJSON.encode(batch.request).count
         #expect(size <= SyncLimits.pushBytes)
         total += batch.request.records.count
-        try household.database.writer.write { db in try Outbox.remove(through: through, in: db) }
+        try household.database.writer.write { db in try Outbox.remove(rows, in: db) }
       }
       // The member and the items.
       #expect(total == 301)
@@ -88,7 +90,7 @@ struct OutboxTests {
 }
 
 extension Household {
-  fileprivate func batch() throws -> (PushBatch, through: Int64)? {
+  fileprivate func batch() throws -> (PushBatch, rows: [Int64])? {
     try read { db in try Outbox.nextBatch(db, cursor: nil) }
   }
 }

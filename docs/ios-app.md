@@ -136,10 +136,11 @@ GroceriesKit's `SyncEngine` runs the
 through an `HTTPTransport`: URLSession in the app, and in-process fakes in
 tests. `SyncModel` decides when it runs, as that design's **When** and
 **Failures** say, and what the app shows: a bar below the list while the phone
-is offline or can't reach the server, saying how many edits wait, and the
-required-update screen once the server answers 426. Sync logs each problem
-once a launch and [reports it to Sentry](#sentry-and-feedback). The engine
-also uploads and fetches [photos](sync-design.md#photos).
+is offline or can't reach the server, saying how many edits wait, or while a
+photo fails to upload, and the required-update screen once the server answers
+426. Sync logs each problem once a launch and
+[reports it to Sentry](#sentry-and-feedback). The engine also uploads and
+fetches [photos](sync-design.md#photos), beside the records.
 
 Groceries Dev syncs with the [local server](development-workflow.md#sync-server)
 at `http://localhost:8080`, which the Simulator reaches on the Mac. The
@@ -276,11 +277,12 @@ around a made-up location, instead of asking Apple Maps and for the phone's
 location, and `GROCERIES_SAMPLE_IMAGES=1` has a made-up model pick clip art and
 the photo library give a made-up picture. `GROCERIES_FAKE_SERVER` syncs with an
 in-process fake server instead of the network: `accepting`, which takes every
-edit, `offline`, or `update-required`, which answers 426.
-`GROCERIES_FAKE_FEEDBACK=1` has Send Feedback accept a report and drop it.
-Every UI test sets the last four, so none needs a server, Apple Maps, the
-location question, Apple Intelligence, or Sentry. GroceriesKit's tests use a
-fake search and location too, so no automated test reaches Apple Maps itself.
+edit, `offline`, `photos-timing-out`, which takes every edit but no photo, or
+`update-required`, which answers 426. `GROCERIES_FAKE_FEEDBACK=1` has Send
+Feedback accept a report and drop it. Every UI test sets the last four, so none
+needs a server, Apple Maps, the location question, Apple Intelligence, or
+Sentry. GroceriesKit's tests use a fake search and location too, so no automated
+test reaches Apple Maps itself.
 
 `GROCERIES_ANIMATIONS=0`, which every UI test sets too, turns UIKit's
 animations off, so none can leave XCTest waiting for one to end; see
@@ -389,3 +391,17 @@ phase runs it, so either fails the build before Swift compiles.
   Core Animation nothing to report, but may miss a fault that strikes during
   an animation, as the keyboard deadlock above does. The count leaves out a
   text field's blinking caret.
+- **Staggered touches:** XCUITest's own gestures lift all their fingers at
+  once. XCTest's private `XCSynthesizedEventRecord` can lift them apart, but in
+  the iOS 27.0 Simulator the app sees the right touches only when the fingers
+  land together and the one that lifts first was added to the record last, as
+  the UI tests' `TwoFingers` does. Add it first, and as it lifts the app sees
+  both fingers in one place, and the one still down glides back to its own over
+  the rest of the gap. That made the crop screen seem to blink as a pinch
+  ended, so check the touches the app's window gets before trusting such a
+  trace.
+- **XCUITest's pinch:** it lands its fingers about 7 points apart, closer than
+  a hand can. UIKit's pinch leaves out the first 8 points they spread, at any
+  speed, so on the crop screen that pinch reaches 184 percent where the fingers
+  spread to 389. From 80 points apart, near the closest a thumb and finger
+  land, a spread to 350 percent gives 318, more than a scroll view's zoom.

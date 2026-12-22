@@ -296,7 +296,7 @@ struct NearbySearchTests {
       picker.shown == [6, 5, 1].map { FoundPlace(place: place("Market", north: $0)) }
     )
     #expect(picker.isSearching)
-    await answer.open()
+    answer.open()
     await picker.task?.value
     #expect(picker.shown.map(\.place.address.text) == [0.5, 1, 5, 6].map(street))
     #expect(picker.shown.allSatisfy { $0.distance != nil })
@@ -400,7 +400,7 @@ struct NearbySearchTests {
     let gate = Gate()
     let maps = ScriptedPlaceSearch { search in
       let inArea = search.center != nil
-      if inArea == slowArea { await gate.wait() }
+      if inArea == slowArea { await gate.pass() }
       return [place("Market", north: inArea ? 1 : 2)]
     }
     let picker = model("market", maps, FakeLocation(.allowed, at: home))
@@ -409,7 +409,7 @@ struct NearbySearchTests {
     await until { !picker.shown.isEmpty && (slowArea || picker.shown[0].distance != nil) }
     #expect(picker.shown.map(\.place) == [place("Market", north: slowArea ? 2 : 1)])
     #expect(picker.isSearching)
-    await gate.open()
+    gate.open()
     await picker.task?.value
     #expect(picker.shown.map(\.place) == [1, 2].map { place("Market", north: $0) })
     #expect(!picker.isSearching)
@@ -443,7 +443,7 @@ struct NearbySearchTests {
   @Test func aNewSearchReplacesTheOneUnderWay() async {
     let gate = Gate()
     let maps = ScriptedPlaceSearch { search in
-      if search.query == "market" { await gate.wait() }
+      if search.query == "market" { await gate.pass() }
       return [place(search.query, north: 1)]
     }
     let picker = model("market", maps, FakeLocation(.declined))
@@ -452,7 +452,7 @@ struct NearbySearchTests {
     picker.query = "bakery"
     picker.search()
     await picker.task?.value
-    await gate.open()
+    gate.open()
     await first?.value
     #expect(picker.shown.map(\.place.name) == ["bakery"])
   }
@@ -585,7 +585,7 @@ final class FakeLocation: PhoneLocation {
       return true
     }
     if asks {
-      await answered?.wait()
+      await answered?.pass()
       state.withLock { $0.permission = answer }
     }
     return await permission()
@@ -600,22 +600,5 @@ final class FakeLocation: PhoneLocation {
       try await Task.sleep(for: .seconds(3600))
       throw Unavailable()
     }
-  }
-}
-
-// Holds whoever waits on it until the test opens it.
-actor Gate {
-  private var isOpen = false
-  private var waiting: [CheckedContinuation<Void, Never>] = []
-
-  func wait() async {
-    guard !isOpen else { return }
-    await withCheckedContinuation { waiting.append($0) }
-  }
-
-  func open() {
-    isOpen = true
-    for continuation in waiting { continuation.resume() }
-    waiting = []
   }
 }
