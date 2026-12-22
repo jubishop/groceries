@@ -4,7 +4,7 @@ Validation slots limit how many heavy iOS checks do their work at once across ev
 session on this Mac, since they share its cores. Each slot is an advisory file lock, so the system frees a slot when
 its holder exits or is killed. Waiting runs take free slots in the order they began waiting: each holds the lock on a
 numbered ticket in the queue the same way, so a waiter that exits or is killed leaves the queue at once. A run inside
-a slot's live holder, as one command another starts, reuses its slot.
+a slot's live holder, as one command another starts, reuses its slot, and one in a lane of a second Mac takes none.
 
 The My Mac test lock serializes tests on My Mac, with the display kept awake: a second xcodebuild test that installs
 a test host kills the host of a run already in progress, and UIKit on the Mac sends every scene to the background
@@ -23,6 +23,8 @@ from pathlib import Path
 import re
 import subprocess
 import time
+
+from _ios_lane_host import LANE_NUMBER
 
 COUNT_VARIABLE = "IOS_APP_VALIDATION_SLOTS"
 DEFAULT_COUNT = 2
@@ -128,13 +130,15 @@ def free_slot(paths):
 class Place:
     """A run's place among the runs waiting for a validation slot, which it takes the first time it has to wait.
 
-    A run inside the live holder of a slot reuses that slot, so it takes no place and polls only its readiness."""
+    A run inside the live holder of a slot reuses that slot, and one in a second Mac's lane needs none, so either
+    takes no place and polls only its readiness."""
 
     def __init__(self, holder):
         self.paths = slot_paths()
         self.holder = holder
         self.queue = directory() / QUEUE_NAME
-        self.reused = inherited_slot()
+        # The lanes already limit the checks on that Mac, however many it has.
+        self.reused = LANE_NUMBER in os.environ or inherited_slot()
         self.ticket = self.number = self.slot = None
         self.holders, self.ahead = (), 0
 
@@ -204,7 +208,7 @@ def take(place):
 
 @contextmanager
 def validation_slot(holder, place=None):
-    """Hold a validation slot and yield its descriptor, or None inside a process that already holds one.
+    """Hold a validation slot and yield its descriptor, or None for a run that needs none, as Place says.
 
     Takes the slot through place, when given, so a run that already waits keeps its place and a slot it took.
     Exports HOLDER_VARIABLE so that nested runs reuse the slot instead of waiting on it."""
