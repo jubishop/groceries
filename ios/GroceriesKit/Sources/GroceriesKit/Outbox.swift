@@ -12,9 +12,11 @@ enum Outbox {
     case unreadableRow(seq: Int64)
   }
 
-  // What the outbox holds: how many edits wait, and its newest row, which a new edit raises.
+  // What the outbox holds: how many edits wait, how many photos its rows wait for, and its newest row,
+  // which a new edit raises.
   struct Summary: Equatable, Sendable {
     var pendingEdits: Int
+    var waitingPhotos: Int
     var newest: Int64
   }
 
@@ -58,31 +60,39 @@ enum Outbox {
     )
   }
 
-  // The rows that wait for no photo to upload.
-  private static let ready =
-    "(photo IS NULL OR photo NOT IN (SELECT address FROM photo WHERE NOT uploaded))"
+  // The photos whose upload rows wait for.
+  private static let waitingPhotos = "(SELECT address FROM photo WHERE NOT uploaded)"
 
   static func summary(_ db: Database) throws -> Summary {
     let row = try Row.fetchOne(
       db,
       sql: """
-        SELECT COUNT(DISTINCT NULLIF(edit, 0)) AS edits, COALESCE(MAX(seq), 0) AS newest
+        SELECT COUNT(DISTINCT NULLIF(edit, 0)) AS edits, COALESCE(MAX(seq), 0) AS newest,
+          COUNT(DISTINCT photo) FILTER (WHERE photo IN \(waitingPhotos)) AS photos
         FROM outbox
         """
     )
-    return Summary(pendingEdits: row?["edits"] ?? 0, newest: row?["newest"] ?? 0)
+    return Summary(
+      pendingEdits: row?["edits"] ?? 0,
+      waitingPhotos: row?["photos"] ?? 0,
+      newest: row?["newest"] ?? 0
+    )
   }
 
-  // The oldest writes that are ready and fit in one push, with the last row they include, or nil when
-  // there are none.
-  static func nextBatch(_ db: Database, cursor: String?) throws -> (PushBatch, through: Int64)? {
-    let rows = try Row.fetchCursor(
+  // The oldest writes that wait for no photo and fit in one push, with the rows they come from, or nil
+  // when there are none.
+  static func nextBatch(_ db: Database, cursor: String?) throws -> (PushBatch, rows: [Int64])? {
+    let ready = try Row.fetchCursor(
       db,
-      sql: "SELECT seq, record FROM outbox WHERE \(ready) ORDER BY seq"
+      sql: """
+        SELECT seq, record FROM outbox
+        WHERE photo IS NULL OR photo NOT IN \(waitingPhotos)
+        ORDER BY seq
+        """
     )
     var batch = try PushBatch(cursor: cursor)
-    var through: Int64?
-    while let row = try rows.next() {
+    var rows: [Int64] = []
+    while let row = try ready.next() {
       let seq: Int64 = row["seq"]
       let text: String = row["record"]
       let wire = try SyncJSON.decode(WireRecord.self, from: Data(text.utf8))
@@ -90,15 +100,16 @@ enum Outbox {
         throw Failure.unreadableRow(seq: seq)
       }
       guard try batch.add(write) else { break }
-      through = seq
+      rows.append(seq)
     }
-    guard let through else { return nil }
-    return (batch, through)
+    return rows.isEmpty ? nil : (batch, rows)
   }
 
-  // Removes the rows a push carried, which are every ready row up to and including `seq`.
-  static func remove(through seq: Int64, in db: Database) throws {
-    try db.execute(sql: "DELETE FROM outbox WHERE seq <= ? AND \(ready)", arguments: [seq])
+  // Removes the rows a push carried, and no other: a photo that uploads during a push readies older
+  // rows that the push left out.
+  static func remove(_ rows: [Int64], in db: Database) throws {
+    let delete = try db.makeStatement(sql: "DELETE FROM outbox WHERE seq = ?")
+    for seq in rows { try delete.execute(arguments: [seq]) }
   }
 
   // Removes the writes that set this photo.

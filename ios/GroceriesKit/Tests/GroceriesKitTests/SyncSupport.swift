@@ -23,6 +23,50 @@ func clientHeader(build: Int) -> ClientHeader {
   return header
 }
 
+// Holds whatever passes through it until the test opens it.
+final class Gate: Sendable {
+  private struct State {
+    var opened = false
+    var held: [CheckedContinuation<Void, Never>] = []
+    var arrivals: [CheckedContinuation<Void, Never>] = []
+  }
+
+  private let state = Mutex(State())
+
+  func pass() async {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      let ready = state.withLock { state in
+        if state.opened { return [continuation] }
+        state.held.append(continuation)
+        defer { state.arrivals = [] }
+        return state.arrivals
+      }
+      for waiter in ready { waiter.resume() }
+    }
+  }
+
+  // Returns once something is held.
+  func arrival() async {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      let arrived = state.withLock { state in
+        guard state.held.isEmpty else { return true }
+        state.arrivals.append(continuation)
+        return false
+      }
+      if arrived { continuation.resume() }
+    }
+  }
+
+  func open() {
+    let held = state.withLock { state in
+      state.opened = true
+      defer { state.held = [] }
+      return state.held
+    }
+    for continuation in held { continuation.resume() }
+  }
+}
+
 // A transport that answers each request with its handler, by default as a server holding nothing
 // else would, and keeps the requests.
 final class ScriptedTransport: HTTPTransport {
@@ -31,6 +75,7 @@ final class ScriptedTransport: HTTPTransport {
   private struct State {
     var requests: [URLRequest] = []
     var handler: Handler
+    var slow: (call: String, gate: Gate)?
   }
 
   private let state: Mutex<State>
@@ -42,20 +87,28 @@ final class ScriptedTransport: HTTPTransport {
   var requests: [URLRequest] { state.withLock { $0.requests } }
 
   // Each request as "<method> <path>".
-  var calls: [String] {
-    requests.map { "\($0.httpMethod ?? "") \($0.url?.path() ?? "")" }
+  var calls: [String] { requests.map(Self.call) }
+
+  private static func call(_ request: URLRequest) -> String {
+    "\(request.httpMethod ?? "") \(request.url?.path() ?? "")"
   }
 
   func answer(_ handler: @escaping Handler) {
     state.withLock { $0.handler = handler }
   }
 
+  // Holds the answers to each `call`, a "<method> <path>", at the gate, as a weak signal would.
+  func hold(_ call: String, at gate: Gate) {
+    state.withLock { $0.slow = (call, gate) }
+  }
+
   func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-    let handler = state.withLock { state in
+    let (handler, slow) = state.withLock { state in
       state.requests.append(request)
-      return state.handler
+      return (state.handler, state.slow)
     }
     let (status, body) = try handler(request)
+    if let slow, slow.call == Self.call(request) { await slow.gate.pass() }
     guard
       let url = request.url,
       let response = HTTPURLResponse(
@@ -86,6 +139,11 @@ final class ScriptedTransport: HTTPTransport {
         200, try SyncJSON.encode(PullResponse(changes: [], cursor: cursor.description, more: false))
       )
     }
+  }
+
+  // The records every push so far carried.
+  func pushed() throws -> [SyncRecord] {
+    try requests.filter { $0.httpMethod == "POST" }.flatMap(Self.pushed)
   }
 
   // The records a push request carried.
@@ -133,6 +191,22 @@ func withEngine<Result: Sendable>(
     }
   }
   .value
+}
+
+extension SyncEngine {
+  // Runs a cycle, then moves photos until none is left or one fails, with another cycle after each
+  // upload, as the app does. Returns what the last cycle came to.
+  func syncWithPhotos() async -> SyncOutcome {
+    var outcome = await sync()
+    while outcome == .synced {
+      switch await movePhoto() {
+      case .uploaded: outcome = await sync()
+      case .downloaded: break
+      case .idle, .failed: return outcome
+      }
+    }
+    return outcome
+  }
 }
 
 extension Household {
@@ -226,6 +300,47 @@ final class FakeSync: Sendable {
     state.withLock { state in
       state.cycles += 1
       return state.outcome
+    }
+  }
+}
+
+// Photos that come to the outcomes the test lines up, and to idle once those run out.
+final class FakePhotos: Sendable {
+  private struct State {
+    var outcomes: [PhotoOutcome] = []
+    var moves = 0
+    var waiting: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+  }
+
+  private let state = Mutex(State())
+
+  var moves: Int { state.withLock { $0.moves } }
+
+  func answer(_ outcomes: PhotoOutcome...) {
+    state.withLock { $0.outcomes = outcomes }
+  }
+
+  func move() async -> PhotoOutcome {
+    let (outcome, ready) = state.withLock { state in
+      state.moves += 1
+      let moves = state.moves
+      let ready = state.waiting.filter { $0.count <= moves }.map(\.continuation)
+      state.waiting.removeAll { $0.count <= moves }
+      return (state.outcomes.isEmpty ? .idle : state.outcomes.removeFirst(), ready)
+    }
+    for waiter in ready { waiter.resume() }
+    return outcome
+  }
+
+  // Returns once `count` moves have been asked for.
+  func asked(_ count: Int) async {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      let ready = state.withLock { state in
+        guard state.moves < count else { return true }
+        state.waiting.append((count, continuation))
+        return false
+      }
+      if ready { continuation.resume() }
     }
   }
 }

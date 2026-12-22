@@ -136,10 +136,11 @@ GroceriesKit's `SyncEngine` runs the
 through an `HTTPTransport`: URLSession in the app, and in-process fakes in
 tests. `SyncModel` decides when it runs, as that design's **When** and
 **Failures** say, and what the app shows: a bar below the list while the phone
-is offline or can't reach the server, saying how many edits wait, and the
-required-update screen once the server answers 426. Sync logs each problem
-once a launch and [reports it to Sentry](#sentry-and-feedback). The engine
-also uploads and fetches [photos](sync-design.md#photos).
+is offline or can't reach the server, saying how many edits wait, or while a
+photo fails to upload, and the required-update screen once the server answers
+426. Sync logs each problem once a launch and
+[reports it to Sentry](#sentry-and-feedback). The engine also uploads and
+fetches [photos](sync-design.md#photos), beside the records.
 
 Groceries Dev syncs with the [local server](development-workflow.md#sync-server)
 at `http://localhost:8080`, which the Simulator reaches on the Mac. The
@@ -227,11 +228,12 @@ UI tests launch Groceries Dev with environment settings that only Dev reads:
 instead of asking Apple Maps, and `GROCERIES_SAMPLE_IMAGES=1` has a made-up
 model pick clip art and the photo library give a made-up picture.
 `GROCERIES_FAKE_SERVER` syncs with an in-process fake server instead of the
-network: `accepting`, which takes every edit, `offline`, or `update-required`,
-which answers 426. `GROCERIES_FAKE_FEEDBACK=1` has Send Feedback accept a
-report and drop it. Every UI test sets the last four, so none needs a server,
-Apple Maps, Apple Intelligence, or Sentry. GroceriesKit's tests use a fake
-search too, so no automated test reaches Apple Maps itself.
+network: `accepting`, which takes every edit, `offline`, `photos-timing-out`,
+which takes every edit but no photo, or `update-required`, which answers 426.
+`GROCERIES_FAKE_FEEDBACK=1` has Send Feedback accept a report and drop it.
+Every UI test sets the last four, so none needs a server, Apple Maps, Apple
+Intelligence, or Sentry. GroceriesKit's tests use a fake search too, so no
+automated test reaches Apple Maps itself.
 
 `GROCERIES_ANIMATIONS=0`, which every UI test sets too, turns UIKit's
 animations off, so none can leave XCTest waiting for one to end; see
