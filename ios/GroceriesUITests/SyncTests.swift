@@ -28,6 +28,24 @@ final class SyncTests: XCTestCase {
     try app.performGroceriesAudit()
   }
 
+  // While a photo can't get through, edits sync, and the bar says only that the photo waits.
+  @MainActor
+  func testAPhotoThatCannotUploadShowsThatItWaits() throws {
+    let app = XCUIApplication.groceries(server: "photos-timing-out")
+    app.enterName("Alex")
+    app.addItem("Milk")
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
+    app.entry("Milk").tap()
+    app.changeImage("Choose Photo")
+    let crop = app.navigationBars["Crop Photo"]
+    XCTAssertTrue(crop.waitForExistence(timeout: 10))
+    crop.buttons["Done"].tap()
+    XCTAssertTrue(crop.waitForNonExistence(timeout: 10))
+    app.navigationBars.buttons["Save"].tap()
+    XCTAssertTrue(app.syncNotice("1 Photo Waiting to Upload").waitForExistence(timeout: 10))
+    try app.performGroceriesAudit()
+  }
+
   // Once the server no longer serves the build, the app asks for the update in place of the list.
   @MainActor
   func testARequiredUpdateReplacesTheList() throws {

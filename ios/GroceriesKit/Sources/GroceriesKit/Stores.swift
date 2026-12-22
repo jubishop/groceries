@@ -14,6 +14,11 @@ public struct StoreAddress: Hashable, Sendable {
     self.latitude = latitude
     self.longitude = longitude
   }
+
+  public var coordinate: Coordinate? {
+    guard let latitude, let longitude else { return nil }
+    return Coordinate(latitude: latitude, longitude: longitude)
+  }
 }
 
 // A store the household shops at. Its view shows the items marked with it, and the items with no

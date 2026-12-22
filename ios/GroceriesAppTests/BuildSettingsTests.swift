@@ -28,4 +28,13 @@ struct BuildSettingsTests {
       info["UISupportedInterfaceOrientations"] as? [String] == ["UIInterfaceOrientationPortrait"]
     )
   }
+
+  @Test func asksForTheLocationOnlyWhileInUse() {
+    let info = Bundle.main.infoDictionary ?? [:]
+    #expect(
+      info["NSLocationWhenInUseUsageDescription"] as? String
+        == "Groceries uses your location to find nearby stores."
+    )
+    #expect(info["NSLocationAlwaysAndWhenInUseUsageDescription"] == nil)
+  }
 }
