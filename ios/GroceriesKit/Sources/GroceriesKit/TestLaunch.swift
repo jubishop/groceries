@@ -5,6 +5,8 @@ import Foundation
 public struct TestLaunch: Equatable, Sendable {
   // `GROCERIES_FRESH_DATA=1`: start from an empty database, as on first launch.
   public let freshData: Bool
+  // `GROCERIES_ANIMATIONS=0`: change UIKit's views without animating them.
+  public let animates: Bool
   // `GROCERIES_NOW=<milliseconds since the Unix epoch>`: the app's fixed time.
   public let now: Date?
   // `GROCERIES_SAMPLE_PLACES=1`: search made-up places rather than Apple Maps.
@@ -16,12 +18,14 @@ public struct TestLaunch: Equatable, Sendable {
   public init(environment: [String: String], variant: AppConfiguration.Variant) {
     guard variant == .dev else {
       freshData = false
+      animates = true
       now = nil
       samplePlaces = false
       fakeServer = nil
       return
     }
     freshData = environment["GROCERIES_FRESH_DATA"] == "1"
+    animates = environment["GROCERIES_ANIMATIONS"] != "0"
     samplePlaces = environment["GROCERIES_SAMPLE_PLACES"] == "1"
     if let text = environment["GROCERIES_NOW"], let milliseconds = Int(text) {
       now = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
