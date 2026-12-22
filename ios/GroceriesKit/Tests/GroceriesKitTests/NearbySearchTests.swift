@@ -174,13 +174,13 @@ struct NearbySearchTests {
     let gate = Gate()
     let maps = ScriptedPlaceSearch { search in
       let inArea = search.center != nil
-      if inArea == slowArea { await gate.wait() }
+      if inArea == slowArea { await gate.pass() }
       return (inArea ? [8, 3, 1] : [11, 8, 14]).map { place("Market", north: $0) }
     }
     let picker = model(typed, maps, FakeLocation(.allowed, at: home))
     picker.search()
     await until { !picker.shown.isEmpty }
-    await gate.open()
+    gate.open()
     await picker.task?.value
     #expect(picker.shown.map(\.place.address.text) == [11, 8, 14, 1, 3].map(street))
   }
