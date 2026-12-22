@@ -194,6 +194,42 @@ struct PhotoSyncTests {
     }
   }
 
+  // As when a weak signal carries a small photo but not a large one.
+  @Test func aPhotoThatCannotGetThroughHoldsUpNoOther() async throws {
+    let sent = [try await preparedPhoto(1), try await preparedPhoto(2)]
+    let shown = [try await preparedPhoto(3), try await preparedPhoto(4)]
+    try await withServer { household, engine, server, transport, _ throws in
+      for (index, photo) in sent.enumerated() {
+        let item = try household.added("Sent \(index)")
+        _ = try household.editItem(item, image: ImageEdit(photo: .set(photo)))
+      }
+      for (index, photo) in shown.enumerated() {
+        server.photos[photo.address] = photo.jpeg
+        try household.receive(itemNaming(photo.address, name: "Shown \(index)"))
+      }
+      let stuck = Mutex(Set<String>())
+      transport.answer { request in
+        let path = request.url?.path() ?? ""
+        guard path.hasPrefix(SyncAPI.Path.photos) else { return try server.handle(request) }
+        // The first photo tried each way never gets through.
+        let fails = stuck.withLock { stuck in
+          let way = request.httpMethod ?? ""
+          if !stuck.contains(where: { $0.hasPrefix(way) }) { stuck.insert(way + path) }
+          return stuck.contains(way + path)
+        }
+        if fails { throw URLError(.timedOut) }
+        return try server.handle(request)
+      }
+      for direction in PhotoDirection.allCases {
+        #expect(await engine.movePhoto(direction) == .failed)
+        #expect(await engine.movePhoto(direction) == .moved)
+        #expect(await engine.movePhoto(direction) == .failed)
+      }
+      #expect(try household.held().count == 3)
+      #expect(try household.outbox().waitingPhotos == 1)
+    }
+  }
+
   // The write that waited for the photo becomes ready while a push that left it out is on its way,
   // and that push carries later writes.
   @Test func anUploadThatFinishesDuringAPushLosesNoWrite() async throws {

@@ -531,10 +531,12 @@ builds this in the app's package:
   deletes the photos no item names. Its outcome comes from records alone.
 - **Photo transfers:** uploads and downloads each move in a task of their own,
   one photo at a time until none is left, which a cycle that syncs starts
-  unless it is already running or backing off. Neither waits for the other: on
-  a store's weak signal, where sending is harder than receiving, the photos of
-  what to buy still arrive while an upload can't get through. Each upload
-  starts a cycle at once, which pushes the write that waited for it.
+  unless it is already running or backing off. The photo tried least since
+  launch goes first, so one that can't get through holds up no other going the
+  same way. Neither direction waits for the other: on a store's weak signal,
+  where sending is harder than receiving, the photos of what to buy still
+  arrive while an upload can't get through. Each upload starts a cycle at once,
+  which pushes the write that waited for it.
 - **Rejections:** the server's current copy replaces the phone's, or removes
   it when there is none, and the phone reports the type and reason to Sentry,
   never the content. A `PHOTO_MISSING` rejection is retried as
@@ -552,7 +554,7 @@ builds this in the app's package:
   back off the same way, each on its own count, so one that keeps failing
   leaves the cycles, and photos going the other way, at their usual pace.
   Returning to the foreground or regaining a network path tries them again at
-  once.
+  once, or as soon as a try already under way fails.
 - **State shown:** the app shows when the phone is offline or can't reach the
   server and how many edits wait to sync, leaving out guesses, which nobody
   made. While records sync but a photo's upload has failed, it shows how many

@@ -42,6 +42,8 @@ public final class SyncModel {
   @ObservationIgnored private var timer: Task<Void, Never>?
   @ObservationIgnored private var background: Task<Void, Never>?
   @ObservationIgnored private var photos: [PhotoDirection: Photos] = [:]
+  // How many times photos have been let off their backoff.
+  @ObservationIgnored private var freshStarts = 0
   @ObservationIgnored private var running = false
   // A cycle was asked for while one ran, so another follows it.
   @ObservationIgnored private var rerun = false
@@ -284,7 +286,9 @@ public final class SyncModel {
   private func movePhotos(_ direction: PhotoDirection) async {
     var outcome: PhotoOutcome
     var failures = photoFailures[direction, default: 0]
+    var start: Int
     repeat {
+      start = freshStarts
       outcome = await movePhoto(direction)
       guard !Task.isCancelled else { return }
       failures = outcome == .failed ? failures + 1 : 0
@@ -294,6 +298,11 @@ public final class SyncModel {
     } while outcome == .moved && schedule.active
     guard outcome == .failed, schedule.active else {
       photos[direction] = .idle
+      return
+    }
+    guard start == freshStarts else {
+      // The try began on the connection the phone had before, so its failure says little of this one.
+      retryPhotos(direction)
       return
     }
     let wait = SyncSchedule.backoff(after: failures)
@@ -307,20 +316,22 @@ public final class SyncModel {
           return
         }
         guard !Task.isCancelled else { return }
-        self?.photoBackoffEnded(direction)
+        self?.retryPhotos(direction)
       }
     )
   }
 
   // Tries photos again. While records can't sync, photos couldn't either, so they wait for a cycle
   // that does.
-  private func photoBackoffEnded(_ direction: PhotoDirection) {
+  private func retryPhotos(_ direction: PhotoDirection) {
     photos[direction] = .idle
     if status == .current { startPhotos(direction) }
   }
 
-  // Has photos start with the next cycle that syncs, however long they had left to wait.
+  // Has photos start with the next cycle that syncs, however long they had left to wait, and a photo
+  // on its way try again at once should it fail.
   private func dropPhotoBackoff() {
+    freshStarts += 1
     for (direction, work) in photos {
       guard case .backingOff(let wait) = work else { continue }
       wait.cancel()

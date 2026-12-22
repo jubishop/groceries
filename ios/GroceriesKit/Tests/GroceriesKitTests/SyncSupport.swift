@@ -304,6 +304,7 @@ final class FakePhotos: Sendable {
   private struct State {
     var outcomes: [PhotoDirection: [PhotoOutcome]] = [:]
     var moves: [PhotoDirection: Int] = [:]
+    var slow: [PhotoDirection: Gate] = [:]
     var waiting:
       [(direction: PhotoDirection, count: Int, continuation: CheckedContinuation<Void, Never>)] = []
   }
@@ -318,8 +319,13 @@ final class FakePhotos: Sendable {
     state.withLock { $0.outcomes[direction] = outcomes }
   }
 
+  // Holds the photos going that way at the gate, as a weak signal would.
+  func hold(_ direction: PhotoDirection, at gate: Gate) {
+    state.withLock { $0.slow[direction] = gate }
+  }
+
   func move(_ direction: PhotoDirection) async -> PhotoOutcome {
-    let (outcome, ready) = state.withLock { state in
+    let (outcome, slow, ready) = state.withLock { state in
       state.moves[direction, default: 0] += 1
       let moves = state.moves[direction, default: 0]
       let ready = state.waiting.filter { $0.direction == direction && $0.count <= moves }
@@ -327,9 +333,10 @@ final class FakePhotos: Sendable {
       var outcomes = state.outcomes[direction, default: []]
       let outcome = outcomes.isEmpty ? PhotoOutcome.idle : outcomes.removeFirst()
       state.outcomes[direction] = outcomes
-      return (outcome, ready)
+      return (outcome, state.slow[direction], ready)
     }
     for waiter in ready { waiter.continuation.resume() }
+    if let slow { await slow.pass() }
     return outcome
   }
 

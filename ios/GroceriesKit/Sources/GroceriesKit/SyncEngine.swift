@@ -84,6 +84,9 @@ public actor SyncEngine {
   private var unavailablePhotos: [String: Int] = [:]
   // Photos the server refused, which wait for the next launch.
   private var refusedPhotos: Set<String> = []
+  // How many times this launch has tried each photo. The least tried goes first, so one that can't get
+  // through holds up no other going the same way.
+  private var photoTries: [String: Int] = [:]
   private var latestCycle: Task<SyncOutcome, Never>?
   // The photos on their way, at most one each way.
   private var transfers: [PhotoDirection: Task<PhotoOutcome, Never>] = [:]
@@ -322,12 +325,12 @@ public actor SyncEngine {
       switch direction {
       case .upload:
         let waiting = try await database.writer.read(HeldPhotos.waiting)
-        for address in waiting where !refusedPhotos.contains(address) {
+        for address in leastTried(waiting) where !refusedPhotos.contains(address) {
           if try await upload(address, member: member) { return .moved }
         }
       case .download:
         let missing = try await database.writer.read(HeldPhotos.missing)
-        for address in missing where unavailablePhotos[address] != changes {
+        for address in leastTried(missing) where unavailablePhotos[address] != changes {
           if try await fetch(address, member: member) { return .moved }
         }
       }
@@ -340,12 +343,18 @@ public actor SyncEngine {
     }
   }
 
+  // Keeps the order of photos tried as often.
+  private func leastTried(_ addresses: [String]) -> [String] {
+    addresses.sorted { photoTries[$0, default: 0] < photoTries[$1, default: 0] }
+  }
+
   // Uploads a photo, which readies the writes that wait for it, and returns whether the server took
   // it. The phone makes only photos the server takes, so should it refuse one, trying again soon
   // wouldn't help: the phone reports it, keeps showing it, and leaves it and those writes waiting.
   private func upload(_ address: String, member: UUID) async throws -> Bool {
     let jpeg = try await database.writer.read { db in try HeldPhotos.jpeg(address, in: db) }
     guard let jpeg else { return false }
+    photoTries[address, default: 0] += 1
     let request = server.request(
       "PUT",
       SyncAPI.Path.photo(address),
@@ -367,6 +376,7 @@ public actor SyncEngine {
   // Fetches a photo the phone lacks, and returns whether the server had it.
   private func fetch(_ address: String, member: UUID) async throws -> Bool {
     let asked = changes
+    photoTries[address, default: 0] += 1
     let request = server.request(
       "GET",
       SyncAPI.Path.photo(address),

@@ -313,6 +313,31 @@ struct SyncModelTests {
       await fixture.photos.asked(.download, 2)
     }
   }
+
+  // A try under way at that moment used the connection the phone had before, so its failure doesn't
+  // hold back the next one.
+  @Test(arguments: [true, false])
+  func aTryUnderWayAtAFreshStartIsRepeatedAtOnce(byPath: Bool) async throws {
+    try await withFixture { fixture in
+      let gate = Gate()
+      fixture.photos.hold(.upload, at: gate)
+      fixture.photos.answer(.upload, .failed, .failed)
+      await fixture.activate()
+      await gate.arrival()
+      if byPath {
+        fixture.network.set(available: false)
+        fixture.network.set(available: true)
+      } else {
+        fixture.model.setActive(false)
+        fixture.model.setActive(true)
+      }
+      _ = await fixture.sleeper.requests(3)
+      gate.open()
+      // Only the second failure waits, and as long as two in a row do.
+      #expect(await fixture.photoSleeper.requests(1) == [.seconds(6)])
+      #expect(fixture.photos.moves(.upload) == 2)
+    }
+  }
 }
 
 struct SyncScheduleTests {
