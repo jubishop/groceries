@@ -12,7 +12,8 @@ public struct Household: Sendable {
     case invalidName
     case invalidNote
     case invalidAddress
-    // The item or its entry was forgotten or cleared, as by another phone, or never existed.
+    // The item was forgotten or its entry removed or cleared, as by another phone, or neither ever
+    // existed.
     case missing
     // The store was deleted, as by another phone, or never existed.
     case storeMissing

@@ -135,6 +135,38 @@ struct MergeTests {
     }
   }
 
+  // Removing an entry takes it off the other phone's list or cart too, with no purchase, and its
+  // item keeps its details there, which the other phone's add brings back.
+  @Test(arguments: [false, true])
+  func aRemovedEntryLeavesTheOtherPhoneToo(inCart: Bool) async throws {
+    try await withMilk { server, ann, ben, milk in
+      let costco = try ann.addStore("Costco")
+      ann.time.set(5)
+      _ = try ann.household.editItem(milk, note: "2%", stores: [costco])
+      try ann.household.setInCart(milk, inCart)
+      try await converge(ann, ben, on: server)
+      #expect(try ben.entries() == (inCart ? ([], ["Milk"]) : (["Milk"], [])))
+      let item = try #require(try ben.record(.item, milk))
+
+      ann.time.set(10)
+      try ann.household.removeEntry(milk)
+      try await converge(ann, ben, on: server)
+      #expect(try ben.entries() == ([], []))
+      #expect(try ben.remembered(milk)?.placement == .remembered)
+      #expect(try ben.record(.item, milk) == item)
+      #expect(try ben.records().filter { $0.type == .purchase }.isEmpty)
+
+      ben.time.set(20)
+      #expect(try ben.household.add("Milk") == .added(milk))
+      try await converge(ann, ben, on: server)
+      #expect(try ann.entries() == (["Milk"], []))
+      let returned = try #require(try ann.visible().onList.first)
+      #expect(returned.note == "2%")
+      #expect(returned.addedBy == "Ben")
+      #expect(try ann.record(.item, milk)?.ids(.stores) == [costco])
+    }
+  }
+
   @Test func bothClearingTheSameCartedEntryRecordsOnePurchase() async throws {
     try await withMilk { server, ann, ben, milk in
       ann.time.set(5)
@@ -205,8 +237,23 @@ struct MergeTests {
   }
 }
 
-// Forgetting an item or deleting a store on one phone while the other uses it.
+// Removing an entry, forgetting an item, or deleting a store on one phone while the other uses it.
 struct DeletionRaceTests {
+  @Test(arguments: [false, true])
+  func anEntryRemovedWhileTheOtherPhoneCartsItStaysRemoved(removerPushesFirst: Bool) async throws {
+    try await withMilk { server, ann, ben, milk in
+      ann.time.set(10)
+      try ann.household.removeEntry(milk)
+      ben.time.set(11)
+      try ben.household.setInCart(milk, true)
+      let (first, second) = removerPushesFirst ? (ann, ben) : (ben, ann)
+      try await converge(first, second, on: server)
+      #expect(try ben.entries() == ([], []))
+      #expect(try ben.remembered(milk)?.placement == .remembered)
+      #expect(try ben.history(of: milk)?.purchases.isEmpty == true)
+    }
+  }
+
   @Test(arguments: [false, true])
   func anItemForgottenWhileTheOtherPhoneCartsItStaysForgotten(forgetterPushesFirst: Bool)
     async throws
