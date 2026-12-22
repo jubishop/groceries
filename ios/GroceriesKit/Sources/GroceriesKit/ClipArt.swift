@@ -32,6 +32,9 @@ public struct ClipArtCatalog: Equatable, Sendable {
   private let drawings: [String: Drawing]
   // Each drawing but the fallback, with the words of its name and of each synonym.
   private let terms: [Terms]
+  // Those drawings by each name and synonym, its words run together. A name outranks a synonym, and
+  // otherwise the first in the catalog wins.
+  private let listed: [String: Drawing]
 
   public init(contentsOf url: URL) throws {
     try self.init(json: Data(contentsOf: url))
@@ -60,6 +63,9 @@ public struct ClipArtCatalog: Equatable, Sendable {
     self.fallback = fallback
     self.drawings = drawings
     terms = categories.flatMap(\.drawings).filter { $0 != fallback }.map(Terms.init)
+    let names = terms.map { ($0.name.joined(), $0.drawing) }
+    let synonyms = terms.flatMap { term in term.synonyms.map { ($0.joined(), term.drawing) } }
+    listed = Dictionary(names + synonyms) { first, _ in first }
   }
 
   // The drawing an item's `art` names.
@@ -85,9 +91,7 @@ public struct ClipArtCatalog: Equatable, Sendable {
   func named(_ text: String) -> Drawing? {
     let words = Self.singularWords(text)
     guard !words.isEmpty else { return nil }
-    let joined = words.joined()
-    return terms.first { $0.name.joined() == joined }?.drawing
-      ?? terms.first { $0.synonyms.contains { $0.joined() == joined } }?.drawing
+    return listed[words.joined()]
   }
 
   // The drawings whose names or synonyms share the most words with any of these texts, best first.

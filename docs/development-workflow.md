@@ -75,14 +75,12 @@ those files without a recorded pass, so run `bin/check --full` or
 `bin/check-ios` first. Evidence from the last three runs is in
 `.build/xcode/check/`.
 
-At most two such checks run on a Mac at once, across every repository that uses
-the bundle; another waits. The Git config value `groceries.testHost` names a
-second Mac to run them on; set it once in a clone, with
+At most two such checks run on the primary Mac at once, across every repository
+that uses the bundle; another waits. The Git config value `groceries.testHost`
+names a second Mac to run them on; set it once in a clone, with
 `git config groceries.testHost mac-mini`, and every worktree shares it. That
-Mac has two lanes that every app's checks share, and Groceries takes one at a
-time until
-[jubishop/project-starter#156](https://github.com/jubishop/project-starter/issues/156)
-gives each lane a folder of its own.
+Mac has lanes that every app's checks share, and Groceries can run a check in
+each free one at once, since each lane has a checkout of its own.
 
 ## Clip art
 
