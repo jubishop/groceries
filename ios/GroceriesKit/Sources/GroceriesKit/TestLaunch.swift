@@ -18,8 +18,8 @@ public struct TestLaunch: Equatable, Sendable {
   // `GROCERIES_SAMPLE_IMAGES=1`: pick art with a made-up model rather than Apple Intelligence, and
   // give a made-up picture in place of the photo library's picker.
   public let sampleImages: Bool
-  // `GROCERIES_FAKE_SERVER=<accepting, offline, or update-required>`: sync with an in-process fake
-  // server instead of the network.
+  // `GROCERIES_FAKE_SERVER=<accepting, offline, photos-timing-out, or update-required>`: sync with an
+  // in-process fake server instead of the network.
   public let fakeServer: FakeServer?
   // `GROCERIES_FAKE_FEEDBACK=1`: accept feedback and send it nowhere.
   public let fakeFeedback: Bool

@@ -4,10 +4,10 @@ import XCTest
 extension XCUIApplication {
   // Launches Groceries Dev, on an empty database unless `fresh` is false, at a fixed time when
   // `now` is given, syncing with the in-process fake server named by `server`: `accepting`,
-  // `offline`, or `update-required`. Its address searches find made-up places rather than Apple
-  // Maps', around a made-up location: `location`'s latitude and longitude, with a comma between, or
-  // `declined`, or else one in neither place. A made-up model picks its clip art, the photo library
-  // gives a made-up picture, and its feedback goes nowhere.
+  // `offline`, `photos-timing-out`, or `update-required`. Its address searches find made-up places
+  // rather than Apple Maps', around a made-up location: `location`'s latitude and longitude, with a
+  // comma between, or `declined`, or else one in neither place. A made-up model picks its clip art,
+  // the photo library gives a made-up picture, and its feedback goes nowhere.
   @MainActor
   static func groceries(
     fresh: Bool = true,

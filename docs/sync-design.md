@@ -484,19 +484,19 @@ Photos travel outside the change feed:
   `photo` field holds it, so changing a photo is an ordinary field write and
   identical photos are stored once.
 - **Upload:** a phone uploads a photo before pushing the write that names it.
-  That write waits in the outbox on its own, so a photo that can't get through
-  on a weak signal holds up another edit, even to the same item, only until
-  the attempt under way ends, within 60 seconds. The server checks that the
-  body's hash matches the address and that it is a JPEG, answering 400
-  otherwise, and that it fits the limits of 1 MiB and 1,600 pixels on its long
-  edge, answering 413 otherwise. An upload of a photo it holds answers 204
-  without rewriting it, but counts as the photo's latest upload for the sweep
-  below. The server rejects a record naming a photo it doesn't hold, so no
-  phone is sent an address it can't fetch. The phone then uploads the photo
-  again and retries the record, or, without the photo's bytes, retries it
-  without the `photo` field. A phone makes only photos the server takes, so
-  one it answers with 400 or 413 is reported and stays on the phone, waiting
-  with the write that names it until the next launch.
+  That write waits in the outbox on its own, and photos travel beside the
+  [sync cycle](#the-phones-sync-engine), so a photo that can't get through on
+  a weak signal holds up no other edit, even to the same item. The server
+  checks that the body's hash matches the address and that it is a JPEG,
+  answering 400 otherwise, and that it fits the limits of 1 MiB and 1,600
+  pixels on its long edge, answering 413 otherwise. An upload of a photo it
+  holds answers 204 without rewriting it, but counts as the photo's latest
+  upload for the sweep below. The server rejects a record naming a photo it
+  doesn't hold, so no phone is sent an address it can't fetch. The phone then
+  uploads the photo again and retries the record, or, without the photo's
+  bytes, retries it without the `photo` field. A phone makes only photos the
+  server takes, so one it answers with 400 or 413 is reported and stays on the
+  phone, waiting with the write that names it until the next launch.
 - **Download:** responses carry `ETag` with the address and
   `Cache-Control: private, max-age=31536000, immutable`. A phone fetches every
   photo its live items name, so photos work offline, keeps them in its
@@ -524,11 +524,19 @@ builds this in the app's package:
   `latest`.
 - **Sync cycle:** one at a time, it registers if needed, pushes its whole copy
   while reconciling, then pushes the outbox oldest first in batches, merging
-  rows for the same record into one, and deletes each pushed row once the push
-  succeeds. Then it pulls pages until `more` is false, merging each page with
-  the cursor and `latest` in one transaction. Photos come last: it uploads
-  those waiting, then fetches up to 5 missing ones, leaving the rest to the
-  next cycles, and pushes the outbox again after each photo.
+  rows for the same record into one. Once a push succeeds, it deletes exactly
+  the rows the push carried, since a photo that uploads meanwhile readies older
+  rows that the push left out. Then it pulls pages until `more` is false,
+  merging each page with the cursor and `latest` in one transaction, and
+  deletes the photos no item names. Its outcome comes from records alone.
+- **Photo transfers:** uploads and downloads each move in a task of their own,
+  one photo at a time until none is left, which a cycle that syncs starts
+  unless it is already running or backing off. The photo tried least since
+  launch goes first, so one that can't get through holds up no other going the
+  same way. Neither direction waits for the other: on a store's weak signal,
+  where sending is harder than receiving, the photos of what to buy still
+  arrive while an upload can't get through. Each upload starts a cycle at once,
+  which pushes the write that waited for it.
 - **Rejections:** the server's current copy replaces the phone's, or removes
   it when there is none, and the phone reports the type and reason to Sentry,
   never the content. A `PHOTO_MISSING` rejection is retried as
@@ -536,12 +544,22 @@ builds this in the app's package:
 - **When:** on launch, on returning to the foreground, every 3 seconds while
   the app is active, half a second after a local edit, and when the network
   path becomes available. Polling stops in the background, and on leaving the
-  foreground the phone asks for background time to push its outbox.
+  foreground the phone asks for background time to push its outbox, uploading
+  the photos that its writes wait for. A cycle follows the last upload it
+  tries, since one that ends during a cycle can ready its write after that
+  cycle's push.
 - **Failures:** requests time out after 10 seconds, or 60 for a photo's.
   Without a network path the engine waits for one; after a server error or
-  timeout it backs off from 3 seconds, doubling to 60.
-- **State shown:** the app shows when the phone is offline and how many edits
-  wait to sync, leaving out guesses, which nobody made.
+  timeout it backs off from 3 seconds, doubling to 60. Uploads and downloads
+  back off the same way, each on its own count, so one that keeps failing
+  leaves the cycles, and photos going the other way, at their usual pace.
+  Returning to the foreground or regaining a network path tries them again at
+  once, or as soon as a try already under way fails.
+- **State shown:** the app shows when the phone is offline or can't reach the
+  server and how many edits wait to sync, leaving out guesses, which nobody
+  made. While records sync but a photo's upload has failed, it shows how many
+  photos wait to upload instead, since the other phone can't see them yet. A
+  photo on its first try shows nothing, like any edit on its way.
 
 ### Reconciling
 

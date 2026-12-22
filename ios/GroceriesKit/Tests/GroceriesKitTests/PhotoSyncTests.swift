@@ -71,12 +71,12 @@ struct PhotoSyncTests {
       #expect(try household.contents().onList.map(\.image.photo) == [photo.address])
       // The person's name, the add, and the edit.
       #expect(try household.outbox().pendingEdits == 3)
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(server.photos == [photo.address: photo.jpeg])
       #expect(
         transport.calls.dropFirst() == [
           "POST /v1/records", "GET /v1/changes", "PUT /v1/photos/\(photo.address)",
-          "POST /v1/records",
+          "POST /v1/records", "GET /v1/changes",
         ]
       )
       // The rest of the edit didn't wait for the photo.
@@ -91,7 +91,7 @@ struct PhotoSyncTests {
       #expect(reporter.reported.isEmpty)
 
       // It uploads only once.
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(transport.calls.last == "GET /v1/changes")
     }
   }
@@ -103,19 +103,243 @@ struct PhotoSyncTests {
       let milk = try household.added("Milk")
       _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
       server.fail(.timedOut)
-      #expect(await engine.sync() == .failed)
+      #expect(await engine.sync() == .synced)
+      #expect(await engine.movePhoto(.upload) == .failed)
       try household.add("Eggs")
-      #expect(await engine.sync() == .failed)
-      let pushed = try transport.requests.filter { $0.httpMethod == "POST" }
-        .flatMap(ScriptedTransport.pushed)
-      #expect(pushed.contains { $0.string(.name) == "Eggs" })
+      #expect(await engine.sync() == .synced)
+      #expect(try transport.pushed().contains { $0.string(.name) == "Eggs" })
       #expect(try household.outbox().pendingEdits == 1)
+      #expect(try household.outbox().waitingPhotos == 1)
       #expect(try household.contents().remembered.last?.image.photo == photo.address)
 
       server.fail(nil)
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.movePhoto(.upload) == .moved)
       #expect(server.photos.keys.contains(photo.address))
+      #expect(await engine.sync() == .synced)
       #expect(try household.outbox().pendingEdits == 0)
+    }
+  }
+
+  // On a weak signal, an edit goes out half a second after it is made and the other phone's change
+  // comes in with the next poll, all while a photo's upload hangs.
+  @MainActor
+  @Test(.timeLimit(.minutes(1)))
+  func recordsKeepTheirPaceWhileAPhotoHangs() async throws {
+    let photo = try await preparedPhoto()
+    try await withServer { @MainActor household, engine, server, transport, _ throws in
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      let gate = Gate()
+      transport.hold("PUT /v1/photos/\(photo.address)", at: gate)
+      let sleeper = ManualSleeper()
+      let model = model(household, engine, sleeper: sleeper)
+      model.start()
+      defer { model.stop() }
+      model.setActive(true)
+      _ = await sleeper.requests(1)
+      sleeper.wake()
+      await gate.arrival()
+      #expect(await sleeper.requests(2) == [.zero, .seconds(3)])
+
+      try household.add("Eggs")
+      #expect(await sleeper.requests(3).last == .milliseconds(500))
+      sleeper.wake()
+      #expect(await sleeper.requests(4).last == .seconds(3))
+      #expect(try transport.pushed().contains { $0.string(.name) == "Eggs" })
+
+      let bread = record(
+        .item,
+        RecordID.item(name: "Bread"),
+        SyncClock(time: 5, counter: 0, member: otherMember),
+        [.name: .string("Bread")]
+      )
+      transport.answer { request in
+        guard request.url?.path() == SyncAPI.Path.changes else { return try server.handle(request) }
+        let page = PullResponse(changes: [WireRecord(bread)], cursor: "feed:9", more: false)
+        return (200, try SyncJSON.encode(page))
+      }
+      sleeper.wake()
+      #expect(await sleeper.requests(5).last == .seconds(3))
+      #expect(try household.contents().remembered.contains { $0.name == "Bread" })
+      #expect(model.status == .current)
+      #expect(model.notice == nil)
+
+      // Once the photo gets through, the write that names it goes at once.
+      gate.open()
+      #expect(await sleeper.requests(6).last == .zero)
+      sleeper.wake()
+      #expect(await sleeper.requests(7).last == .seconds(3))
+      #expect(try transport.pushed().last?.string(.photo) == photo.address)
+      #expect(try household.outbox().pendingEdits == 0)
+    }
+  }
+
+  // Sending is harder than receiving on a weak signal, so the other phone's photos still arrive.
+  @Test(.timeLimit(.minutes(1)))
+  func photosArriveWhileAnUploadHangs() async throws {
+    let (sent, shown) = (try await preparedPhoto(1), try await preparedPhoto(2))
+    try await withServer { household, engine, server, transport, _ throws in
+      server.photos = [shown.address: shown.jpeg]
+      try household.receive(itemNaming(shown.address, name: "Bread"))
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(sent)))
+      let gate = Gate()
+      transport.hold("PUT /v1/photos/\(sent.address)", at: gate)
+      async let upload = engine.movePhoto(.upload)
+      await gate.arrival()
+      #expect(await engine.movePhoto(.download) == .moved)
+      #expect(try household.held() == [sent.address, shown.address])
+      gate.open()
+      #expect(await upload == .moved)
+    }
+  }
+
+  // As when a weak signal carries a small photo but not a large one.
+  @Test func aPhotoThatCannotGetThroughHoldsUpNoOther() async throws {
+    let sent = [try await preparedPhoto(1), try await preparedPhoto(2)]
+    let shown = [try await preparedPhoto(3), try await preparedPhoto(4)]
+    try await withServer { household, engine, server, transport, _ throws in
+      for (index, photo) in sent.enumerated() {
+        let item = try household.added("Sent \(index)")
+        _ = try household.editItem(item, image: ImageEdit(photo: .set(photo)))
+      }
+      for (index, photo) in shown.enumerated() {
+        server.photos[photo.address] = photo.jpeg
+        try household.receive(itemNaming(photo.address, name: "Shown \(index)"))
+      }
+      let stuck = Mutex(Set<String>())
+      transport.answer { request in
+        let path = request.url?.path() ?? ""
+        guard path.hasPrefix(SyncAPI.Path.photos) else { return try server.handle(request) }
+        // The first photo tried each way never gets through.
+        let fails = stuck.withLock { stuck in
+          let way = request.httpMethod ?? ""
+          if !stuck.contains(where: { $0.hasPrefix(way) }) { stuck.insert(way + path) }
+          return stuck.contains(way + path)
+        }
+        if fails { throw URLError(.timedOut) }
+        return try server.handle(request)
+      }
+      for direction in PhotoDirection.allCases {
+        #expect(await engine.movePhoto(direction) == .failed)
+        #expect(await engine.movePhoto(direction) == .moved)
+        #expect(await engine.movePhoto(direction) == .failed)
+      }
+      #expect(try household.held().count == 3)
+      #expect(try household.outbox().waitingPhotos == 1)
+    }
+  }
+
+  // The write that waited for the photo becomes ready while a push that left it out is on its way,
+  // and that push carries later writes.
+  @Test func anUploadThatFinishesDuringAPushLosesNoWrite() async throws {
+    let photo = try await preparedPhoto()
+    try await withServer { household, engine, _, transport, _ throws in
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      try household.add("Eggs")
+      let gate = Gate()
+      transport.hold("POST /v1/records", at: gate)
+      async let cycle = engine.sync()
+      await gate.arrival()
+      #expect(await engine.movePhoto(.upload) == .moved)
+      #expect(try transport.pushed().allSatisfy { $0.fields[.photo] == nil })
+      gate.open()
+      #expect(await cycle == .synced)
+      #expect(try transport.pushed().last?.string(.photo) == photo.address)
+      #expect(try household.outbox().pendingEdits == 0)
+    }
+  }
+
+  // As when the app leaves the foreground during an upload and pushes what waits.
+  @Test func aPhotoOnItsWayIsSentOnce() async throws {
+    let photo = try await preparedPhoto()
+    try await withServer { household, engine, _, transport, _ throws in
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      let upload = "PUT /v1/photos/\(photo.address)"
+      let gate = Gate()
+      transport.hold(upload, at: gate)
+      async let first = engine.movePhoto(.upload)
+      await gate.arrival()
+      async let second = engine.movePhoto(.upload)
+      #expect(await engine.sync() == .synced)
+      gate.open()
+      #expect(await first == .moved)
+      // It waited for the first, or came after it and found no photo left.
+      #expect(await second != .failed)
+      #expect(await engine.movePhoto(.upload) == .idle)
+      #expect(transport.calls.filter { $0 == upload }.count == 1)
+    }
+  }
+
+  // As when the person returns to the app during an upload that began as they left it, whose failure
+  // says little of the connection the phone has now.
+  @Test func aPhotoOnItsWayThatFailsIsTriedAgainByWhoeverJoinedIt() async throws {
+    let photo = try await preparedPhoto()
+    try await withServer { household, engine, server, transport, _ throws in
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      let upload = "PUT /v1/photos/\(photo.address)"
+      let gate = Gate()
+      transport.hold(upload, at: gate)
+      server.answerUploads(500)
+      async let first = engine.movePhoto(.upload)
+      await gate.arrival()
+      server.answerUploads(204)
+      async let second = engine.movePhoto(.upload)
+      #expect(await engine.sync() == .synced)
+      gate.open()
+      #expect(await first == .failed)
+      #expect(await second == .moved)
+      #expect(transport.calls.filter { $0 == upload }.count == 2)
+    }
+  }
+
+  // The upload ends after the background cycle's push, so only another cycle can send the write that
+  // waited for it before iOS suspends the app.
+  @MainActor
+  @Test(.timeLimit(.minutes(1)))
+  func leavingPushesAWriteReadiedDuringTheCycle() async throws {
+    let photo = try await preparedPhoto()
+    try await withServer { @MainActor household, engine, _, transport, _ throws in
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      let gate = Gate()
+      transport.hold("GET /v1/changes", at: gate)
+      let model = model(household, engine, sleeper: ManualSleeper())
+      model.start()
+      defer { model.stop() }
+      model.enterBackground()
+      await gate.arrival()
+      #expect(await engine.movePhoto(.upload) == .moved)
+      gate.open()
+      await model.backgroundPush()
+      #expect(try transport.pushed().last?.string(.photo) == photo.address)
+      #expect(try household.outbox().pendingEdits == 0)
+    }
+  }
+
+  // Removing the photo during its upload leaves nothing behind on the phone.
+  @Test func aPhotoRemovedOnItsWayIsForgotten() async throws {
+    let photo = try await preparedPhoto()
+    try await withServer { household, engine, _, transport, reporter throws in
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      let gate = Gate()
+      transport.hold("PUT /v1/photos/\(photo.address)", at: gate)
+      async let upload = engine.movePhoto(.upload)
+      await gate.arrival()
+      _ = try household.editItem(milk, image: ImageEdit(photo: .remove))
+      #expect(await engine.sync() == .synced)
+      #expect(try household.held().isEmpty)
+      #expect(try household.outbox().pendingEdits == 0)
+      gate.open()
+      _ = await upload
+      #expect(await engine.syncWithPhotos() == .synced)
+      #expect(try household.held().isEmpty)
+      #expect(try transport.pushed().allSatisfy { $0.string(.photo).isEmpty })
+      #expect(reporter.reported.isEmpty)
     }
   }
 
@@ -127,7 +351,7 @@ struct PhotoSyncTests {
       let milk = try household.added("Milk")
       _ = try household.editItem(milk, image: ImageEdit(photo: .set(first)))
       _ = try household.editItem(milk, image: ImageEdit(photo: .set(second)))
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(Array(server.photos.keys) == [second.address])
       #expect(try household.held() == [second.address])
       #expect(try household.outbox().pendingEdits == 0)
@@ -140,10 +364,10 @@ struct PhotoSyncTests {
     try await withServer { household, engine, _, transport, _ throws in
       let milk = try household.added("Milk")
       _ = try household.editItem(milk, image: ImageEdit(art: "milk", photo: .set(photo)))
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       _ = try household.editItem(milk, image: ImageEdit(photo: .remove))
       #expect(try household.contents().onList.map(\.image) == [ItemImage(art: "milk")])
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       let push = try #require(transport.requests.last { $0.httpMethod == "POST" })
       #expect(try ScriptedTransport.pushed(push).first?.fields[.photo]?.value == .null)
       #expect(try household.held().isEmpty)
@@ -157,11 +381,11 @@ struct PhotoSyncTests {
     try await withServer { household, engine, server, _, reporter throws in
       let milk = try household.added("Milk")
       _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       server.photos = [:]
       let eggs = try household.added("Eggs")
       _ = try household.editItem(eggs, note: "A dozen", image: ImageEdit(photo: .set(photo)))
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(server.photos == [photo.address: photo.jpeg])
       #expect(try household.outbox().pendingEdits == 0)
       #expect(try household.record(.item, eggs)?.string(.photo) == photo.address)
@@ -178,14 +402,12 @@ struct PhotoSyncTests {
       server.answerUploads(status)
       let milk = try household.added("Milk")
       _ = try household.editItem(milk, note: "2%", image: ImageEdit(photo: .set(photo)))
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(reporter.reported == [.refused(status: status, code: nil)])
       #expect(try household.outbox().pendingEdits == 1)
       #expect(try household.contents().onList.map(\.image.photo) == [photo.address])
-      let pushed = try transport.requests.filter { $0.httpMethod == "POST" }
-        .flatMap(ScriptedTransport.pushed)
-      #expect(pushed.contains { $0.string(.note) == "2%" })
-      #expect(await engine.sync() == .synced)
+      #expect(try transport.pushed().contains { $0.string(.note) == "2%" })
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(transport.calls.filter { $0 == "PUT /v1/photos/\(photo.address)" }.count == 1)
     }
   }
@@ -200,7 +422,7 @@ struct PhotoSyncTests {
         itemNaming(forgotten.address, name: "Eggs", deleted: true)
       )
       #expect(try household.contents().remembered.map(\.image) == [ItemImage()])
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(
         try household.contents().remembered.map(\.image) == [ItemImage(photo: shown.address)]
       )
@@ -209,19 +431,20 @@ struct PhotoSyncTests {
     }
   }
 
-  // A cycle fetches only a few photos, so the phone keeps up with the list meanwhile.
-  @Test func fetchesAFewPhotosACycle() async throws {
-    var photos: [PreparedPhoto] = []
-    for seed in 0..<SyncEngine.fetchedPhotos + 2 { photos.append(try await preparedPhoto(seed)) }
-    try await withServer { [photos] household, engine, server, _, _ throws in
+  @Test func fetchesPhotosOneAtATime() async throws {
+    let photos = [try await preparedPhoto(1), try await preparedPhoto(2)]
+    try await withServer { household, engine, server, _, _ throws in
       for (index, photo) in photos.enumerated() {
         server.photos[photo.address] = photo.jpeg
         try household.receive(itemNaming(photo.address, name: "Item \(index)"))
       }
       #expect(await engine.sync() == .synced)
-      #expect(try household.held().count == SyncEngine.fetchedPhotos)
-      #expect(await engine.sync() == .synced)
+      #expect(try household.held().isEmpty)
+      #expect(await engine.movePhoto(.download) == .moved)
+      #expect(try household.held().count == 1)
+      #expect(await engine.movePhoto(.download) == .moved)
       #expect(try household.held() == Set(photos.map(\.address)))
+      #expect(await engine.movePhoto(.download) == .idle)
     }
   }
 
@@ -231,8 +454,8 @@ struct PhotoSyncTests {
     try await withServer { household, engine, server, transport, reporter throws in
       try household.receive(itemNaming(photo.address, name: "Milk"))
       let fetch = "GET /v1/photos/\(photo.address)"
-      #expect(await engine.sync() == .synced)
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(transport.calls.filter { $0 == fetch }.count == 1)
       #expect(try household.contents().remembered.map(\.image) == [ItemImage()])
       #expect(reporter.reported.isEmpty)
@@ -246,8 +469,32 @@ struct PhotoSyncTests {
         let page = PullResponse(changes: [WireRecord(change)], cursor: "feed:9", more: false)
         return (200, try SyncJSON.encode(page))
       }
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(transport.calls.filter { $0 == fetch }.count == 2)
+      #expect(try household.held() == [photo.address])
+    }
+  }
+
+  // The change that brings word of the photo arrives before the answer that the server lacks it.
+  @Test func aChangeDuringAFetchHasThePhoneAskAgain() async throws {
+    let photo = try await preparedPhoto()
+    try await withServer { household, engine, server, transport, _ throws in
+      try household.receive(itemNaming(photo.address, name: "Milk"))
+      let gate = Gate()
+      transport.hold("GET /v1/photos/\(photo.address)", at: gate)
+      async let fetch = engine.movePhoto(.download)
+      await gate.arrival()
+      server.photos = [photo.address: photo.jpeg]
+      transport.answer { request in
+        guard request.url?.path() == SyncAPI.Path.changes else { return try server.handle(request) }
+        let change = WireRecord(itemNaming(photo.address, name: "Eggs"))
+        let page = PullResponse(changes: [change], cursor: "feed:9", more: false)
+        return (200, try SyncJSON.encode(page))
+      }
+      #expect(await engine.sync() == .synced)
+      gate.open()
+      #expect(await fetch == .idle)
+      #expect(await engine.movePhoto(.download) == .moved)
       #expect(try household.held() == [photo.address])
     }
   }
@@ -257,7 +504,7 @@ struct PhotoSyncTests {
     try await withServer { household, engine, server, _, reporter throws in
       server.photos = [photo.address: Data("damaged".utf8)]
       try household.receive(itemNaming(photo.address, name: "Milk"))
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       #expect(reporter.reported == [.unreadable(path: "/v1/photos")])
       #expect(try household.held().isEmpty)
     }
@@ -268,12 +515,30 @@ struct PhotoSyncTests {
     try await withServer { household, engine, _, transport, _ throws in
       let milk = try household.added("Milk")
       _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
-      #expect(await engine.sync() == .synced)
+      #expect(await engine.syncWithPhotos() == .synced)
       for request in transport.requests {
         let isPhoto = request.url?.path().hasPrefix(SyncAPI.Path.photos) == true
         #expect(request.timeoutInterval == (isPhoto ? 60 : 10))
       }
     }
+  }
+
+  // The app's model on the real engine, with the waits between cycles the test ends.
+  @MainActor
+  private func model(
+    _ household: Household,
+    _ engine: SyncEngine,
+    sleeper: ManualSleeper
+  ) -> SyncModel {
+    SyncModel(
+      household: household,
+      sync: { await engine.sync() },
+      movePhoto: { await engine.movePhoto($0) },
+      sleeper: sleeper,
+      photoSleeper: ManualSleeper(),
+      network: FakeNetwork(),
+      activity: RecordingActivity()
+    )
   }
 
   private func withServer(
