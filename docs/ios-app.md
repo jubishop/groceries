@@ -261,6 +261,6 @@ phase runs it, so either fails the build before Swift compiles.
   two and logs "App animations complete notification not received". On
   2026-12-21 it struck 1 of 66 launches in the iOS 27.0 Simulator, on a
   loaded Mac. So the UI tests run with UIKit's animations off, which leaves
-  Core Animation nothing to report, and can't show a fault that needs those
-  animations, such as the keyboard deadlock above. The count leaves out a text
-  field's blinking caret.
+  Core Animation nothing to report, but may miss a fault that strikes during
+  an animation, as the keyboard deadlock above does. The count leaves out a
+  text field's blinking caret.
