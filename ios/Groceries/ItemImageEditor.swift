@@ -221,7 +221,8 @@ struct PhotoCropView: View {
         }
         .frame(width: proxy.size.width, height: proxy.size.height)
         .clipped()
-        // Without this, dragging doesn't move the picture, though pinching still zooms it.
+        // Without this, VoiceOver's element, which UI tests find too, takes in the whole picture, past
+        // the screen's edges, and changes size as the picture moves.
         .contentShape(.rect)
         .accessibilityElement()
         .accessibilityAddTraits(.isImage)
