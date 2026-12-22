@@ -4,8 +4,8 @@
 Deployment links /etc/systemd/system-generators/SERVICE-isolation to this file in the deploy kit. systemd runs it at
 boot and at each daemon-reload with its output directories; it reads the host's hosted-apps list, which
 jubishop/vps-infra installs, and writes UNIT.d/50-isolation.conf in the first directory for each of the app's units
-and backup jobs, with InaccessiblePaths= naming the shared paths and every other app's. Adding an app to the list and
-reloading systemd so hides it from every vps-service app, with no release of theirs.
+and jobs that asserts it, with InaccessiblePaths= naming the shared paths and every other app's. Adding an app to the
+list and reloading systemd so hides it from every vps-service app, with no release of theirs.
 
 When the list is unreadable or doesn't name this app, it writes nothing and exits 1, and systemd logs its error.
 Each unit asserts that its drop-in exists, so the app's units then refuse to start rather than run unisolated.
@@ -28,10 +28,10 @@ def main():
         host = kit.Host.from_kit(HERE)
         settings = host.settings()
         text = kit.isolation_dropin(kit.hidden_paths(kit.hosted_apps(host), host.service))
-        # A rollback restores units from an earlier revision's settings, which this kit's settings may not name.
-        # Timers start services and run nothing themselves.
-        generated = {name for name in kit.generated_units(host) if name.endswith('.service')}
-        for unit in sorted(set(kit.isolated_units(settings)) | generated):
+        # A rollback restores units from an earlier kit, which can differ from this kit's in what they assert, so an
+        # installed unit's text decides. One without the assertion, such as a timer or an app's own unit that runs
+        # without the sandbox, gets no drop-in.
+        for unit in kit.isolated_units({**host.units(settings), **kit.generated_units(host)}):
             directory = Path(sys.argv[1]) / (unit + '.d')
             directory.mkdir(parents=True, exist_ok=True)
             (directory / kit.ISOLATION).write_text(text)

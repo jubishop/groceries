@@ -38,7 +38,7 @@ def main():
         if problems:
             raise ValueError(problems[0] + '.')
         hidden = kit.hidden_paths(kit.hosted_apps(host), host.service)
-        user, service = settings['user'], settings['service']
+        user = settings['user']
         # During a deployment, the receiver streams the journal lines that carry its VPS_DEPLOYMENT field. journald
         # files this unit's output under this unit, so give its lines that field too, and bound its run time.
         field = os.environ.get('VPS_DEPLOYMENT', '')
@@ -47,7 +47,7 @@ def main():
                   '-p', f'RuntimeMaxSec={kit.DEPLOYMENT_COMMAND_LIMIT}'] if deploying else []
         runtime = ['-p', 'Environment=NODE_ENV=production'] if settings['runtime'] == 'node' else []
         properties = [*kit.sandbox(settings), 'InaccessiblePaths=' + ' '.join('-' + path for path in hidden),
-                      f'StateDirectory={service}', 'StateDirectoryMode=0700']
+                      *kit.state_directory(settings)]
         command = [str(host.path(kit.SYSTEMD_RUN)), '--quiet', '--wait', '--pipe', '--collect', f'--uid={user}',
                    f'--gid={user}', f'--working-directory={release}', '-p', f'EnvironmentFile={host.secrets}',
                    *runtime, *logged, *(part for value in properties for part in ('-p', value)), '--',
