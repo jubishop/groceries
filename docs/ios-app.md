@@ -142,6 +142,13 @@ photo fails to upload, and the required-update screen once the server answers
 [reports it to Sentry](#sentry-and-feedback). The engine also uploads and
 fetches [photos](sync-design.md#photos), beside the records.
 
+`URLSessionTransport` streams an uploaded photo in small pieces, because
+URLSession's timer for a stalled request restarts only as it hands the network
+more of the body. On macOS 27 it handed over a photo sent as plain data whole,
+within a moment, over HTTP/1.1 and over HTTP/3, which the production server
+offers, so a slow upload timed out as if it had stalled. Streamed, 1 MiB
+reached the production server at 5 KB/s in under 4 minutes.
+
 Groceries Dev syncs with the [local server](development-workflow.md#sync-server)
 at `http://localhost:8080`, which the Simulator reaches on the Mac. The
 [two-phone harness](development-workflow.md#two-phone-harness) tests two
@@ -165,12 +172,26 @@ area, and then it finds none outside it, so the search merges up to three:
   "Safeway Tacoma" isn't part of "Safeway", and searching that name would bury
   the stores in Tacoma under nearer ones.
 
-Each place shows once, by its name and address. Those with the most of the
-words typed come first, and among those the nearest. So what Maps offers
-besides comes last, such as a QFC that is closer to West Seattle than the
-nearest PCC, even when some words are in no address, as in "PCC in West
-Seattle". Each search's places show as soon as it finishes, and a failure shows
-only when nothing was found.
+Each place shows once, by its name and address. What was typed decides the
+order, judged by the places found anywhere:
+
+- **A name,** such as a chain's: at least half of the places share it, or
+  nearly all have its words. The places with that name come first, so what Maps
+  offers besides comes last, such as a QFC that is closer to West Seattle than
+  the nearest PCC. Among those, the ones with the most of the other words
+  typed come first, and then the nearest.
+- **A name and an area that no address has,** such as a neighborhood in "Trader
+  Joe's Ballard": only Apple Maps knows where it is, so its order for the
+  search anywhere replaces the nearest first. Words such as "near me",
+  "grocery", and "Avenue", which addresses lack or shorten, don't count as an
+  area.
+- **A kind of store,** such as "grocery store" or "bakery": the nearest come
+  first, whatever their names, after any in a city or street typed with it. On
+  2026-12-21 in Seattle, no name covered more than two fifths of the places a
+  kind found.
+
+Each search's places show as soon as it finishes, and a failure shows only when
+nothing was found.
 
 The location comes through the app's own `PhoneLocation` protocol. While the
 person hasn't allowed it, or when the phone can't tell where it is within 5
@@ -377,3 +398,17 @@ phase runs it, so either fails the build before Swift compiles.
   Core Animation nothing to report, but may miss a fault that strikes during
   an animation, as the keyboard deadlock above does. The count leaves out a
   text field's blinking caret.
+- **Staggered touches:** XCUITest's own gestures lift all their fingers at
+  once. XCTest's private `XCSynthesizedEventRecord` can lift them apart, but in
+  the iOS 27.0 Simulator the app sees the right touches only when the fingers
+  land together and the one that lifts first was added to the record last, as
+  the UI tests' `TwoFingers` does. Add it first, and as it lifts the app sees
+  both fingers in one place, and the one still down glides back to its own over
+  the rest of the gap. That made the crop screen seem to blink as a pinch
+  ended, so check the touches the app's window gets before trusting such a
+  trace.
+- **XCUITest's pinch:** it lands its fingers about 7 points apart, closer than
+  a hand can. UIKit's pinch leaves out the first 8 points they spread, at any
+  speed, so on the crop screen that pinch reaches 184 percent where the fingers
+  spread to 389. From 80 points apart, near the closest a thumb and finger
+  land, a spread to 350 percent gives 318, more than a scroll view's zoom.
