@@ -60,7 +60,9 @@ public struct URLSessionSentryTransport: SentryTransport {
 
 // A Sentry envelope holding one event, made without an SDK. The event holds nothing but the
 // failure: its fields as the failure context, the error type as the exception type, the event as
-// its value, and the environment and release.
+// its value, and the environment and release. Its fingerprint is the failure's kind, so Sentry
+// makes one issue of each kind; by the type and value alone, it would put every route's errors of
+// a type in one.
 enum SentryEnvelope {
   static func make(
     id: UUID,
@@ -76,6 +78,7 @@ enum SentryEnvelope {
       timestamp: timestamp.timeIntervalSince1970,
       environment: environment,
       release: release,
+      fingerprint: [failure.kind],
       exception: Event.Exceptions(values: [
         Event.Exception(
           type: failure.fields["error"] ?? failure.event,
@@ -129,6 +132,7 @@ enum SentryEnvelope {
     let level = "error"
     let environment: String
     let release: String?
+    let fingerprint: [String]
     let exception: Exceptions
     let tags: Tags
     let contexts: [String: [String: JSONValue]]
@@ -140,6 +144,7 @@ enum SentryEnvelope {
       case level
       case environment
       case release
+      case fingerprint
       case exception
       case tags
       case contexts
