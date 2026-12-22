@@ -120,6 +120,17 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // Finding the store the phone is in, which `phoneSettings` holds too: whether the person turned
+    // it on, the store it last found, and whether the person picked the view the list shows.
+    migrator.registerMigration("storeFinding") { db in
+      try db.execute(
+        sql: """
+          ALTER TABLE "phoneSettings" ADD COLUMN "viewPicked" INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE "phoneSettings" ADD COLUMN "findsStore" INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE "phoneSettings" ADD COLUMN "atStore" TEXT;
+          """
+      )
+    }
     return migrator
   }
 }

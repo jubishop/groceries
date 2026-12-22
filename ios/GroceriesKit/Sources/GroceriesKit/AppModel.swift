@@ -18,6 +18,8 @@ public final class AppModel {
   public let household: Household
   // Where store forms search for addresses.
   public let placeSearch: NearbySearch
+  // Finds the store the phone is in.
+  public let storeFinder: StoreFinder
   // What item images draw from.
   public let images: ItemImages
   // Where the Send Feedback form sends, or nil in a build that sends none.
@@ -36,6 +38,7 @@ public final class AppModel {
   ) {
     self.household = household
     self.placeSearch = placeSearch
+    storeFinder = StoreFinder(household: household, location: placeSearch.location)
     self.images = images
     artGuesser = ArtGuesser(household: household, picker: images.picker)
     self.feedback = feedback
@@ -53,9 +56,15 @@ public final class AppModel {
     )
   }
 
-  // Follows whether the app is active, which is when it picks art for the items without any.
+  // Follows whether the app is active, which is when it picks art for the items without any and
+  // starts finding the store the phone is in.
   public func setActive(_ active: Bool) {
     artGuesser.setActive(active)
+    if active { storeFinder.open() }
+  }
+
+  public func enterBackground() {
+    storeFinder.close()
   }
 }
 

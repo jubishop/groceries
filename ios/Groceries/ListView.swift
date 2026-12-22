@@ -11,8 +11,12 @@ struct ListView: View {
   // Shows a screen above the list.
   private let open: (Destination) -> Void
 
-  init(household: Household, open: @escaping (Destination) -> Void) {
-    _model = State(initialValue: ListModel(household: household))
+  init(
+    household: Household,
+    storeFinder: StoreFinder,
+    open: @escaping (Destination) -> Void
+  ) {
+    _model = State(initialValue: ListModel(household: household, storeFinder: storeFinder))
     self.open = open
   }
 

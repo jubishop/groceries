@@ -34,10 +34,12 @@ public final class ListModel {
   public var details: AddItemModel?
   public var failure: String?
   private let household: Household
+  private let storeFinder: StoreFinder
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
-  public init(household: Household) {
+  public init(household: Household, storeFinder: StoreFinder) {
     self.household = household
+    self.storeFinder = storeFinder
   }
 
   // Starts showing the list, once.
@@ -71,10 +73,11 @@ public final class ListModel {
     return contents.store
   }
 
-  // Shows the list in a store's view, or in All for nil, which clears a notice about the last view.
+  // Shows the list in the store's view the person picked, or in All for nil, which clears a notice
+  // about the last view.
   public func show(_ store: Store?) {
     notice = nil
-    perform { try household.showStore(store?.id) }
+    perform { try storeFinder.show(store?.id) }
   }
 
   public var canAdd: Bool {

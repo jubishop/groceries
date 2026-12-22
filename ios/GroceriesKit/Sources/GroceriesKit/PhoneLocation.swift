@@ -37,6 +37,9 @@ public enum LocationPermission: Sendable {
   case declined
 }
 
+// The person lets the app use only the phone's approximate location, which can be kilometers off.
+struct ApproximateLocation: Error {}
+
 // The phone's location, which the app reads only while it is open. Never store, sync, log, or
 // report it. Tests and UI tests use their own.
 public protocol PhoneLocation: Sendable {
@@ -46,14 +49,26 @@ public protocol PhoneLocation: Sendable {
   func requestPermission() async -> LocationPermission
   // Where the phone is now. It needs permission, and can take a while or never finish.
   func coordinate() async throws -> Coordinate
+  // The same, but closely enough to tell which store the phone is in. It throws
+  // `ApproximateLocation` when the person doesn't allow that.
+  func preciseCoordinate() async throws -> Coordinate
 }
 
 // The location Core Location gives, with When In Use permission.
 public struct SystemLocation: PhoneLocation {
   struct Unavailable: Error {}
 
-  // Core Location can first give where the phone was a while ago.
-  private static let oldestAge: TimeInterval = 5 * 60
+  // How long ago the phone can have been there, in seconds, and how far off that can be, in meters.
+  // Core Location can first give where the phone was a while ago, or only roughly where it is.
+  private struct Limits {
+    let age: TimeInterval
+    var error = CLLocationDistance.infinity
+
+    func allow(_ location: CLLocation) -> Bool {
+      -location.timestamp.timeIntervalSinceNow < age
+        && (0...error).contains(location.horizontalAccuracy)
+    }
+  }
 
   public init() {}
 
@@ -66,8 +81,17 @@ public struct SystemLocation: PhoneLocation {
   }
 
   public func coordinate() async throws -> Coordinate {
+    try await coordinate(Limits(age: 5 * 60))
+  }
+
+  public func preciseCoordinate() async throws -> Coordinate {
+    guard await LocationAuthorization().isPrecise else { throw ApproximateLocation() }
+    return try await coordinate(Limits(age: 60, error: StoreFinder.regionRadius / 2))
+  }
+
+  private func coordinate(_ limits: Limits) async throws -> Coordinate {
     for try await update in CLLocationUpdate.liveUpdates() {
-      if let location = update.location, -location.timestamp.timeIntervalSinceNow < Self.oldestAge {
+      if let location = update.location, limits.allow(location) {
         return Coordinate(
           latitude: location.coordinate.latitude,
           longitude: location.coordinate.longitude
@@ -97,6 +121,8 @@ private final class LocationAuthorization: NSObject, CLLocationManagerDelegate {
     }
   }
 
+  var isPrecise: Bool { manager.accuracyAuthorization == .fullAccuracy }
+
   func request() async -> LocationPermission {
     guard permission == .notAsked else { return permission }
     return await withCheckedContinuation { continuation in
@@ -116,14 +142,33 @@ private final class LocationAuthorization: NSObject, CLLocationManagerDelegate {
 
 // A made-up location that UI tests use in Groceries Dev, among the made-up places, so no test
 // meets the system's question.
-public struct SampleLocation: PhoneLocation {
-  public init() {}
+public struct SampleLocation: PhoneLocation, Equatable {
+  struct Unavailable: Error {}
 
-  public func permission() async -> LocationPermission { .allowed }
+  // Where the phone is, or nil when the person has declined to say.
+  private let place: Coordinate?
 
-  public func requestPermission() async -> LocationPermission { .allowed }
+  // Reads "declined", or a latitude and a longitude in degrees with a comma between them. Anything
+  // else is a place nearer Valley Grocers than Corner Market, but in neither.
+  init(_ text: String? = nil) {
+    let degrees = (text ?? "").split(separator: ",").compactMap { Double($0) }
+    if text == "declined" {
+      place = nil
+    } else if degrees.count == 2 {
+      place = Coordinate(latitude: degrees[0], longitude: degrees[1])
+    } else {
+      place = Coordinate(latitude: 40.008, longitude: -100)
+    }
+  }
+
+  public func permission() async -> LocationPermission { place == nil ? .declined : .allowed }
+
+  public func requestPermission() async -> LocationPermission { await permission() }
 
   public func coordinate() async throws -> Coordinate {
-    Coordinate(latitude: 40.008, longitude: -100)
+    guard let place else { throw Unavailable() }
+    return place
   }
+
+  public func preciseCoordinate() async throws -> Coordinate { try await coordinate() }
 }

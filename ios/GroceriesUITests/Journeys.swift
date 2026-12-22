@@ -5,16 +5,19 @@ extension XCUIApplication {
   // Launches Groceries Dev, on an empty database unless `fresh` is false, at a fixed time when
   // `now` is given, syncing with the in-process fake server named by `server`: `accepting`,
   // `offline`, or `update-required`. Its address searches find made-up places rather than Apple
-  // Maps', a made-up model picks its clip art, the photo library gives a made-up picture, and
-  // its feedback goes nowhere.
+  // Maps', around a made-up location: `location`'s latitude and longitude, with a comma between, or
+  // `declined`, or else one in neither place. A made-up model picks its clip art, the photo library
+  // gives a made-up picture, and its feedback goes nowhere.
   @MainActor
   static func groceries(
     fresh: Bool = true,
     now: Date? = nil,
-    server: String = "accepting"
+    server: String = "accepting",
+    location: String? = nil
   ) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["GROCERIES_SAMPLE_PLACES"] = "1"
+    if let location { app.launchEnvironment["GROCERIES_SAMPLE_LOCATION"] = location }
     app.launchEnvironment["GROCERIES_SAMPLE_IMAGES"] = "1"
     app.launchEnvironment["GROCERIES_FAKE_FEEDBACK"] = "1"
     if fresh { app.launchEnvironment["GROCERIES_FRESH_DATA"] = "1" }
@@ -25,6 +28,14 @@ extension XCUIApplication {
     app.launchEnvironment["GROCERIES_ANIMATIONS"] = "0"
     app.launch()
     return app
+  }
+
+  // Audits Settings, whose last footer large text pushes off the screen.
+  @MainActor
+  func auditSettings() throws {
+    try performGroceriesAudit(pushedOff: [
+      "Tell us what works, what doesn't, and what you'd like Groceries to do."
+    ])
   }
 
   // Enters a name at first launch, which opens the list.

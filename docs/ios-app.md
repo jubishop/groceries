@@ -115,6 +115,9 @@ Its `records` migration shapes the database as
 
 The `phoneSettings` migration adds a one-row table of what only this phone
 keeps and never syncs: the store whose view the list shows, or null for All.
+The `storeFinding` migration adds whether the person picked that view, whether
+the app finds [the store the phone is in](#the-store-the-phone-is-in), and the
+store it last found.
 
 The `itemImages` migration adds the item's `art`, and `photo`, a table of the
 JPEGs the phone holds, by address, with whether each has reached the server.
@@ -177,6 +180,35 @@ seconds, the search centers on the household's stores: on the one closest to
 all of the others, so a far-away store doesn't move it. The places then show no
 distance, which would be from that store rather than the person. With no store
 to center on either, they stay in Apple Maps' order.
+
+## The store the phone is in
+
+GroceriesKit's `StoreFinder` shows the view of the store the phone is in, as
+the [product brief](product-brief.md#the-store-the-phone-is-in--2026-12-22)
+decided. Its `store` says which store that is whichever view the list shows, or
+nil while the phone is in none, the switch is off, or the app doesn't know.
+
+- **Regions:** a store's region reaches 150 meters from its address, and a
+  store without coordinates has none. The store the phone is in counts as 50
+  meters nearer, so a location that wavers at an edge, or between neighbors,
+  changes nothing.
+- **Looking:** each look asks `PhoneLocation` once for a location good to 75
+  meters, half a region, and gives up after 15 seconds. The phone then counts
+  as where it last was. Leaving the app forgets that until the next look.
+- **Changing the view:** only coming to a store or leaving it does. The phone
+  keeps the store it last found, so that holds between launches. A view picked
+  before the first look finishes stays too.
+- **No region monitoring:** the app compares distances itself, since the iOS
+  27.0 Simulator has no region monitoring. On 2026-12-22, `CLMonitor` called a
+  store's region unsupported there, and `CLLocationManager` called region
+  monitoring unavailable, even with Always permission. Apple's documentation
+  doesn't say whether `CLMonitor` works with When In Use alone either. One look
+  every half minute needs no continuous tracking, and every part of it can be
+  checked in the Simulator.
+
+To check it with the real Core Location, run Dev without
+`GROCERIES_SAMPLE_PLACES` and move the Simulator with
+`xcrun simctl location "$udid" set <latitude>,<longitude>`.
 
 ## Item images
 
@@ -267,6 +299,8 @@ edit, `offline`, or `update-required`, which answers 426.
 Every UI test sets the last four, so none needs a server, Apple Maps, the
 location question, Apple Intelligence, or Sentry. GroceriesKit's tests use a
 fake search and location too, so no automated test reaches Apple Maps itself.
+`GROCERIES_SAMPLE_LOCATION` moves the made-up location to a
+`<latitude>,<longitude>`, or with `declined`, has the person not give it.
 
 `GROCERIES_ANIMATIONS=0`, which every UI test sets too, turns UIKit's
 animations off, so none can leave XCTest waiting for one to end; see
@@ -346,8 +380,8 @@ phase runs it, so either fails the build before Swift compiles.
   flags a text field as possibly clipped when its placeholder can't fit on one
   line at the largest text size, even while the field holds a short value, so
   placeholders stay short, such as "Search" with a footer that explains it.
-  It also flags an icon beside a title as long as "Delete Store" or "Attach
-  Screenshots", so such buttons show their title alone, as Clear Cart does.
+  It also flags an icon beside a title as long as "Delete Store" or "Send
+  Feedback", so such buttons show their title alone, as Clear Cart does.
 - **Dynamic Type audit:** it flags text that larger type would push off the
   screen, such as a footer below a tall row, though it does scale. Name such a
   text in `performGroceriesAudit(pushedOff:)`, which still fails one of a fixed
