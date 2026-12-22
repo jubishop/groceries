@@ -28,12 +28,15 @@ struct ResponseMiddleware: RouterMiddleware {
       // No route matches the path and method.
       response = try APIError.notFound.response
     } catch {
-      reporter.report(
-        "request failed",
-        fields: ["method": request.method.rawValue, "route": context.endpointPath ?? "unknown"],
-        error: error,
-        requestID: context.requestID
-      )
+      // Nobody waits for a cancelled request's answer, so what stopped it isn't a failure.
+      if !Task.isCancelled {
+        reporter.report(
+          "request failed",
+          fields: ["method": request.method.rawValue, "route": context.endpointPath ?? "unknown"],
+          error: error,
+          requestID: context.requestID
+        )
+      }
       response = try APIError.serverFailed.response
     }
     response.headers[.groceriesRequestID] = context.requestID

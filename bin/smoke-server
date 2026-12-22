@@ -5,13 +5,15 @@ Usage: bin/smoke-server [BINARY]
 
 It starts BINARY, build/groceries-server/groceries-server by default, on a free loopback port with a temporary data
 directory, and drives one phone through it: the health check, the app key and member checks, registration, a photo
-upload and download, a push, a pull, and an unchanged poll. It then stops the server, which must exit cleanly, rotates
-the feed, and checks that a restarted server kept every record and answers the old cursor with 410.
+upload and download, a push, a pull, an unchanged pull, and pulls that the server holds: one for its whole wait, and one
+that a push answers. It then stops the server while it holds another, which must answer it and exit cleanly, rotates the
+feed, and checks that a restarted server kept every record and answers the old cursor with 410.
 
 The server's own tests cover each route in detail; this proves the binary itself runs. See
 docs/development-workflow.md#static-linux-binary.
 """
 
+import concurrent.futures
 import hashlib
 import json
 from pathlib import Path
@@ -84,7 +86,7 @@ class Server:
         request = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=body, method=method,
                                          headers=headers)
         try:
-            with urllib.request.urlopen(request, timeout=10) as response:
+            with urllib.request.urlopen(request, timeout=30) as response:
                 return response.status, response.read(), response.headers
         except urllib.error.HTTPError as error:
             return error.code, error.read(), error.headers
@@ -121,6 +123,37 @@ class Server:
         return Path(self.log.name).read_text()
 
 
+def store(name, time_ms):
+    return {"type": "store", "id": STORE, "fields": {"name": {"value": name, "clock": clock(time_ms)}}}
+
+
+def held_pulls(server, page, tag):
+    """Check that the server holds a pull until its wait is over, a push changes something, or it stops, as it then
+    does."""
+    def pull(cursor, tag, wait):
+        started = time.monotonic()
+        status, content, headers = server.request("GET", f"/v1/changes?after={cursor}&wait={wait}",
+                                                  extra={"If-None-Match": tag})
+        return status, time.monotonic() - started, content, headers["ETag"]
+
+    def require(what, answer, status, least, most):
+        if answer[0] != status or not least <= answer[1] <= most:
+            raise SmokeFailure(f"{what} answered {answer[0]} after {answer[1]:.1f} seconds, not {status} after {least} to "
+                               f"{most}.")
+
+    require("A pull held for a second", pull(page["cursor"], tag, 1), 304, 0.9, 10)
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        held = pool.submit(pull, page["cursor"], tag, 25)
+        time.sleep(1)
+        server.expect(200, "POST", "/v1/records", {"records": [store("Bakery", 3000)]})
+        answer = held.result()
+        require("A held pull that a push should answer", answer, 200, 0.5, 15)
+        held = pool.submit(pull, json.loads(answer[2])["cursor"], answer[3], 25)
+        time.sleep(1)
+        server.stop()
+        require("A pull held as the server stopped", held.result(), 304, 0.5, 15)
+
+
 def first_run(server):
     server.expect(401, "GET", "/v1/changes", extra={"Groceries-App-Key": "wrong"})
     server.expect(403, "GET", "/v1/changes")
@@ -133,8 +166,7 @@ def first_run(server):
     if content != photo:
         raise SmokeFailure("The downloaded photo differs from the upload.")
 
-    records = [{"type": "store", "id": STORE, "fields": {"name": {"value": "Market", "clock": clock(2000)}}}]
-    content, _ = server.expect(200, "POST", "/v1/records", {"records": records})
+    content, _ = server.expect(200, "POST", "/v1/records", {"records": [store("Market", 2000)]})
     if json.loads(content) != {"rejections": []}:
         raise SmokeFailure(f"The push was rejected: {content!r}")
 
@@ -143,6 +175,7 @@ def first_run(server):
     if [change["type"] for change in page["changes"]] != ["member", "store"] or page["more"]:
         raise SmokeFailure(f"The pull returned {content!r}")
     server.expect(304, "GET", f"/v1/changes?after={page['cursor']}", extra={"If-None-Match": headers["ETag"]})
+    held_pulls(server, page, headers["ETag"])
     return page["cursor"]
 
 
@@ -162,8 +195,7 @@ def smoke(binary):
         except BaseException:
             server.kill()
             raise
-        server.stop()
-        print(f"Served registration, photos, a push, a pull, and a poll on port {server.port}.", flush=True)
+        print(f"Served registration, photos, a push, a pull, and held pulls on port {server.port}.", flush=True)
 
         rotation = subprocess.run([str(binary), "rotate-feed"], env=server.environment(), capture_output=True,
                                   text=True, timeout=30)

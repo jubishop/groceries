@@ -34,7 +34,9 @@ choice here is the agent's; the owner's decisions it rests on are in the
   rule: per field, the later clock wins. A merge that changes anything gives
   the record the feed's next sequence number.
 - Each phone pulls the records changed after its cursor and merges them with
-  the same rule.
+  the same rule. While the app is open, the server
+  [holds a request](#held-pulls--2026-12-22) of the phone's until there is
+  something to pull.
 
 Two orderings stay separate: clocks decide which write wins, and feed
 sequence numbers only tell a phone what is new.
@@ -398,7 +400,7 @@ echoes it, and the server's logs and Sentry reports carry it.
 | `GET /health` | Uptime check; needs no headers | 200 `ok` |
 | `PUT /v1/members/<member ID>` | Registration | 200 `{}` |
 | `POST /v1/records` | Push | 200 with rejections |
-| `GET /v1/changes?after=<cursor>` | Pull | 200, or 304 |
+| `GET /v1/changes?after=<cursor>&wait=<seconds>` | Pull, [held](#held-pulls--2026-12-22) when it has a wait | 200, or 304 |
 | `PUT /v1/photos/<address>` | Photo upload | 204 |
 | `GET /v1/photos/<address>` | Photo download | 200 |
 
@@ -442,13 +444,48 @@ A record on the wire:
   page's own database transaction, never a newer value, which would skip a
   push that committed after the page's read. A cursor from another feed, or
   past `head`, gets 410.
-- **Polling:** every 200 from the pull carries `ETag: "<feed ID>:<head>"`,
-  with the `head` its page's transaction read. A phone that has caught up
-  sends it back in `If-None-Match`. On every poll the server reads the feed
-  ID and `head` from the metadata table, as Screenr's polls read their change
-  mark, and while they match that ETag it answers 304 without running the
-  feed query. A `head` kept in memory could be set back by a push that
-  finishes late, hiding a newer push from polls.
+- **Unchanged pulls:** every 200 from the pull carries
+  `ETag: "<feed ID>:<head>"`, with the `head` its page's transaction read. A
+  phone that has caught up sends it back in `If-None-Match`. On every pull the
+  server reads the feed ID and `head` from the metadata table, as Screenr's
+  polls read their change mark, and while they match that ETag it answers 304
+  without running the feed query, at once or once the pull's wait is over. A
+  `head` kept in memory could be set back by a push that finishes late, hiding
+  a newer push from pulls.
+
+### Held pulls — 2026-12-22
+
+**Decision (owner):** While the app is open, the server holds the phone's pull
+until there is a change, then answers at once, instead of the phone polling
+every 3 seconds. There are still
+[no push notifications](product-brief.md#no-push-notifications-in-v1--2026-12-16).
+[jubishop/groceries#84](https://github.com/jubishop/groceries/issues/84)
+built it.
+
+**Why:** a change shows on the other phone as soon as it commits, which matters
+most when two people shop from one list, and a quiet half hour costs an open
+phone about 72 requests rather than 600.
+
+- **Wait:** a pull may add `wait`, a whole number of seconds up to the
+  server's [limit](#limits), which cuts a longer one short. When the phone's
+  ETag is out of date, or it sends none, the server answers at once.
+  Otherwise it answers when a commit moves `head`, or with 304 when the wait
+  is over. A pull without a wait, as from builds before this, is answered at
+  once.
+- **No missed change:** the server starts listening for commits before it
+  first reads `head`, so a push that lands between that read and the wait still
+  ends it. A commit carries no number. It only wakes the held pulls, and each
+  reads `head` from the database again.
+- **Shutting down:** the server answers held pulls with 304 as it stops, so a
+  deployment never waits for them.
+- **Dropped pulls:** the server doesn't notice when a phone drops a held pull,
+  as on leaving the app, and holds it to the end of its wait, which costs next
+  to nothing. Neither a dropped pull nor one that shutting down answers is a
+  failure, so nothing reports it.
+- **Rejected alternatives:** a WebSocket or an event stream is a second
+  protocol with its own ordering and reconnecting (agent), while a held pull
+  keeps the cursor, the ETag, and every rule for what is new. Apple doesn't
+  promise to deliver silent push notifications.
 
 ### Errors
 
@@ -564,21 +601,34 @@ builds this in the app's package:
   it when there is none, and the phone reports the type and reason to Sentry,
   never the content. A `PHOTO_MISSING` rejection is retried as
   [Photos](#photos) describes instead.
-- **When:** on launch, on returning to the foreground, every 3 seconds while
-  the app is active, half a second after a local edit, and when the network
-  path becomes available. Polling stops in the background, and on leaving the
+- **When:** on launch, on returning to the foreground, half a second after a
+  local edit, when the network path becomes available, and while the app is
+  active, when the server says that something changed. On leaving the
   foreground the phone asks for background time to push its outbox, uploading
   the photos that its writes wait for. A cycle follows the last upload it
   tries, since one that ends during a cycle can ready its write after that
   cycle's push.
-- **Failures:** requests time out after 10 seconds. A photo's request fails
-  instead once nothing has moved for 60 seconds, or after 10 minutes in all, so
-  a photo that moves slowly but steadily finishes, even 1 MiB at 5 KB/s, while
-  a stalled one soon gives way to the next. Without a network path the engine
-  waits for one; after a server error or timeout it backs off from 3 seconds,
-  doubling to 60. Uploads and downloads back off the same way, each on its own
-  count, so one that keeps failing leaves the cycles, and photos going the
-  other way, at their usual pace.
+- **Waiting for changes:** while the app is active, a cycle that syncs is
+  followed by a [held pull](#held-pulls--2026-12-22) of 25 seconds, outside any
+  cycle. An answer that something is new starts a cycle at once, which pulls it,
+  and a 304 starts the next held pull. Anything else that starts a cycle takes
+  the held pull's place, so an edit never waits behind it: the phone drops it
+  and holds another after the cycle. It also drops it on leaving the
+  foreground. When a 304 comes back in less than half the wait, as from an
+  older or restarting server, the phone waits 3 seconds before asking again.
+- **Failures:** requests time out after 10 seconds, and a held pull 10 seconds
+  after its wait, so a connection that dies silently can go unnoticed for about
+  35 seconds while nobody edits. An edit still finds out in 10, and losing the
+  network path ends the held pull and shows at once. A held pull that fails
+  shows and reports nothing itself: 3 seconds later a cycle finds out whether
+  the server can be reached. A photo's request fails instead once nothing has
+  moved for 60 seconds, or after 10 minutes in all, so a photo that moves
+  slowly but steadily finishes, even 1 MiB at 5 KB/s, while a stalled one soon
+  gives way to the next. Without a network path the engine waits for one; after
+  a server error or timeout it backs off from 3 seconds, doubling to 60.
+  Uploads and downloads back off the same way, each on its own count, so one
+  that keeps failing leaves the cycles, and photos going the other way, at
+  their usual pace.
   Returning to the foreground or regaining a network path tries them again at
   once, or as soon as a try already under way fails.
 - **State shown:** the app shows when the phone is offline or can't reach the
@@ -664,8 +714,10 @@ requires:
   each request through that test client.
 - **Control:** each phone has a fake time source, so tests set clocks and
   skew, and tests run each engine's sync cycle directly instead of waiting on
-  timers. Each phone's transport can go offline, lose a response after the
-  server handled the request, or answer with a chosen status.
+  timers. Tests of open phones run the app's own sync model instead, on one
+  fake time that the phones and the server wait on. Each phone's transport can
+  go offline, lose a response after the server handled the request, or answer
+  with a chosen status.
 - **Convergence:** once the first phone, the second, and the first again have
   synced, both phones' visible list matches the other's and the server's
   records.
@@ -683,6 +735,9 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - A restored server that lost a photo, which the phone holding it uploads
   again.
 - A 426 stopping sync until the build is updated.
+- Both phones open: one's edit reaching the other in under a second, a quiet
+  minute costing each at most 3 requests, and leaving the app ending its held
+  pull.
 - A [route](#order) both phones worked out alike, and one learned beside an
   older build that records no store, before and after that build is updated.
 
@@ -696,6 +751,7 @@ checks, and storage.
 | --- | --- |
 | Push | 500 records and 1 MiB |
 | Pull page | 500 records |
+| Pull wait | 25 seconds |
 | Photo | JPEG, 1 MiB, 1,600 pixels on the long edge |
 | Member name | 1 to 40 characters after trimming |
 | Store name | 1 to 60 characters after trimming |
@@ -704,6 +760,6 @@ checks, and storage.
 | Item name | 1 to 100 characters after trimming |
 | Note | 1,000 characters |
 | Art key | 60 characters |
-| Request timeout | 10 seconds |
+| Request timeout | 10 seconds, or 35 for a held pull |
 | Photo request timeout | 60 seconds without progress, 10 minutes in all |
-| Polling while active | Every 3 seconds |
+| Asking a server that doesn't hold pulls | Every 3 seconds |

@@ -8,20 +8,29 @@ public protocol HTTPTransport: Sendable {
 }
 
 // Sends requests through URLSession. A request gives up once nothing has moved for its
-// `timeoutInterval`, and in any case after 10 seconds, or 10 minutes for a photo.
+// `timeoutInterval`, and in any case after 10 seconds, 35 for one the server holds, or 10 minutes for a
+// photo.
 public struct URLSessionTransport: HTTPTransport {
   private let timeout: TimeInterval
+  private let heldTimeout: TimeInterval
   private let session: URLSession
+  private let heldSession: URLSession
   private let photoSession: URLSession
 
   public init() {
-    self.init(timeout: SyncServer.timeout, photoTimeLimit: SyncServer.photoTimeLimit)
+    self.init(
+      timeout: SyncServer.timeout,
+      heldTimeout: SyncServer.heldTimeout,
+      photoTimeLimit: SyncServer.photoTimeLimit
+    )
   }
 
   // Tests scale the limits down.
-  init(timeout: TimeInterval, photoTimeLimit: TimeInterval) {
+  init(timeout: TimeInterval, heldTimeout: TimeInterval, photoTimeLimit: TimeInterval) {
     self.timeout = timeout
+    self.heldTimeout = heldTimeout
     session = Self.session(timeLimit: timeout)
+    heldSession = Self.session(timeLimit: heldTimeout)
     photoSession = Self.session(timeLimit: photoTimeLimit)
   }
 
@@ -30,7 +39,7 @@ public struct URLSessionTransport: HTTPTransport {
     configuration.timeoutIntervalForResource = timeLimit
     configuration.httpCookieStorage = nil
     configuration.httpShouldSetCookies = false
-    // Sync keeps its own copy, so URLSession caches nothing, and a poll's 304 reaches the engine.
+    // Sync keeps its own copy, so URLSession caches nothing, and a pull's 304 reaches the engine.
     configuration.urlCache = nil
     configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
     // The engine waits for a network path itself.
@@ -39,9 +48,13 @@ public struct URLSessionTransport: HTTPTransport {
   }
 
   public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-    let isPhoto = request.timeoutInterval > timeout
+    // Each kind of request has a longer timeout than the last, which tells them apart.
     let (data, response) =
-      isPhoto ? try await sendPhoto(request) : try await session.data(for: request)
+      switch request.timeoutInterval {
+      case ...timeout: try await session.data(for: request)
+      case ...heldTimeout: try await heldSession.data(for: request)
+      default: try await sendPhoto(request)
+      }
     guard let response = response as? HTTPURLResponse else {
       throw URLError(.badServerResponse)
     }
@@ -133,6 +146,9 @@ private final class UploadBody: NSObject, URLSessionTaskDelegate, StreamDelegate
 public struct SyncServer: Sendable {
   // Seconds before a request gives up.
   static let timeout: TimeInterval = 10
+  // Seconds before a pull that the server holds gives up: the wait it asks for, and the time any other
+  // request has.
+  static let heldTimeout = TimeInterval(SyncLimits.pullWait) + timeout
   // Seconds without progress before a photo's gives up, and seconds it can take in all, since a photo
   // can move steadily but slowly on a weak signal.
   static let photoTimeout: TimeInterval = 60

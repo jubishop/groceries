@@ -6,8 +6,8 @@ import Testing
 
 @MainActor
 struct SyncModelTests {
-  // The model, on a named household, with the sleeps, sync, photos, network, and background time the
-  // test controls.
+  // The model, on a named household, with the sleeps, sync, waits on the server, photos, network, and
+  // background time the test controls.
   @MainActor
   private struct Fixture {
     let model: SyncModel
@@ -15,6 +15,7 @@ struct SyncModelTests {
     let sleeper = ManualSleeper()
     let photoSleeper = ManualSleeper()
     let sync = FakeSync()
+    let server = FakeServerWait()
     let photos = FakePhotos()
     let network = FakeNetwork()
     let activity = RecordingActivity()
@@ -30,10 +31,11 @@ struct SyncModelTests {
         let milk = try household.added("Milk")
         _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
       }
-      let (sync, photos) = (sync, photos)
+      let (sync, server, photos) = (sync, server, photos)
       model = SyncModel(
         household: household,
         sync: { await sync.sync() },
+        waitForChange: { await server.wait() },
         movePhoto: { await photos.move($0) },
         sleeper: sleeper,
         photoSleeper: photoSleeper,
@@ -43,13 +45,27 @@ struct SyncModelTests {
       model.start()
     }
 
-    // Has the app become active, its first cycle run, and the next one wait.
+    // Has the app become active, its first cycle run, and the next one wait: on the server after one
+    // that synced, or for its backoff.
     func activate() async {
       model.setActive(true)
       _ = await sleeper.requests(1)
       sleeper.wake()
       await model.runsEnded(1)
+      if model.status == .current {
+        await server.began(1)
+      } else {
+        _ = await sleeper.requests(2)
+      }
+    }
+
+    // Loses the network path while the model waits on the server, then regains it, each of which has a
+    // cycle start at once.
+    func loseAndRegainNetwork() async {
+      network.set(available: false)
       _ = await sleeper.requests(2)
+      network.set(available: true)
+      #expect(await sleeper.requests(3) == [.zero, .zero, .zero])
     }
   }
 
@@ -64,36 +80,142 @@ struct SyncModelTests {
     }
   }
 
-  @Test func syncsAtOnceWhenActiveThenPolls() async throws {
+  @Test func syncsAtOnceWhenActiveThenOnEachChange() async throws {
     try await withFixture { fixture in
-      fixture.model.setActive(true)
-      #expect(await fixture.sleeper.requests(1) == [.zero])
-      fixture.sleeper.wake()
-      #expect(await fixture.sleeper.requests(2) == [.zero, .seconds(3)])
+      await fixture.activate()
       #expect(fixture.sync.cycles == 1)
-      fixture.sleeper.wake()
-      #expect(await fixture.sleeper.requests(3) == [.zero, .seconds(3), .seconds(3)])
+      // A quiet wait is followed by another, not a cycle.
+      fixture.server.answer(.unchanged)
+      await fixture.server.began(2)
+      #expect(fixture.sync.cycles == 1)
+      // The other phone's change is synced at once.
+      fixture.server.answer(.changed)
+      await fixture.model.runsEnded(2)
       #expect(fixture.sync.cycles == 2)
-
-      // Inactive, it stops polling.
-      fixture.model.setActive(false)
-      #expect(fixture.sleeper.pendingCount == 0)
+      await fixture.server.began(3)
+      #expect(await fixture.sleeper.requests(1) == [.zero])
+      #expect(fixture.sleeper.requestedCount == 1)
     }
   }
 
-  @Test func anEditSyncsHalfASecondLater() async throws {
+  @Test func anEditSyncsHalfASecondLaterDuringAWait() async throws {
     try await withFixture { fixture in
-      fixture.model.setActive(true)
-      _ = await fixture.sleeper.requests(1)
-      fixture.sleeper.wake()
-      _ = await fixture.sleeper.requests(2)
+      await fixture.activate()
+      #expect(fixture.server.heldCount == 1)
       try fixture.household.add("Milk")
-      // The edit's sync replaces the poll's.
-      #expect(await fixture.sleeper.requests(3) == [.zero, .seconds(3), .milliseconds(500)])
+      #expect(await fixture.sleeper.requests(2) == [.zero, .milliseconds(500)])
+      // The edit's cycle takes the wait's place, and pulls as well.
+      #expect(fixture.server.heldCount == 0)
       #expect(fixture.sleeper.pendingCount == 1)
       fixture.sleeper.wake()
-      #expect(await fixture.sleeper.requests(4).last == .seconds(3))
+      await fixture.server.began(2)
       #expect(fixture.sync.cycles == 2)
+    }
+  }
+
+  // The request a server holds ends as the person leaves the app, whether or not an edit waits, and
+  // another follows the cycle that runs on returning.
+  @Test(arguments: [true, false]) func leavingTheAppDropsTheWait(background: Bool) async throws {
+    try await withFixture { fixture in
+      await fixture.activate()
+      if background {
+        fixture.model.enterBackground()
+        await fixture.model.backgroundPush()
+      } else {
+        fixture.model.setActive(false)
+      }
+      #expect(fixture.server.heldCount == 0)
+      #expect(fixture.sleeper.pendingCount == 0)
+      #expect(fixture.model.status == .current)
+      #expect(fixture.server.count == 1)
+
+      fixture.model.setActive(true)
+      #expect(await fixture.sleeper.requests(2) == [.zero, .zero])
+      fixture.sleeper.wake()
+      await fixture.server.began(2)
+      #expect(fixture.server.heldCount == 1)
+    }
+  }
+
+  // A server that doesn't hold requests is polled every 3 seconds.
+  @Test func anEarlyAnswerWaitsBeforeAskingAgain() async throws {
+    try await withFixture { fixture in
+      await fixture.activate()
+      for count in 2...4 {
+        fixture.server.answer(.unchangedEarly)
+        #expect(await fixture.sleeper.requests(count).last == .seconds(3))
+        #expect(fixture.server.count == count - 1)
+        fixture.sleeper.wake()
+        await fixture.server.began(count)
+      }
+      #expect(fixture.sync.cycles == 1)
+      // An edit needn't wait for the poll.
+      fixture.server.answer(.unchangedEarly)
+      _ = await fixture.sleeper.requests(5)
+      try fixture.household.add("Milk")
+      #expect(await fixture.sleeper.requests(6).last == .milliseconds(500))
+      #expect(fixture.sleeper.pendingCount == 1)
+    }
+  }
+
+  // A wait that fails, as when a server restarts, isn't shown. A cycle tells whether the server can be
+  // reached.
+  @Test func aFailedWaitIsFollowedByACycle() async throws {
+    try await withFixture { fixture in
+      await fixture.activate()
+      fixture.server.answer(.failed)
+      #expect(await fixture.sleeper.requests(2) == [.zero, .seconds(3)])
+      #expect(fixture.model.status == .current)
+      #expect(fixture.model.notice == nil)
+      fixture.sync.answer(.failed)
+      fixture.sleeper.wake()
+      #expect(await fixture.sleeper.requests(3).last == .seconds(3))
+      #expect(fixture.sync.cycles == 2)
+      #expect(fixture.model.status == .unreachable)
+      #expect(fixture.server.count == 1)
+    }
+  }
+
+  // A wait that ends just as something else asks for a cycle gives way to it. Were both to run one, the
+  // model would hold two requests and know of only one, which leaving the app would then drop alone.
+  @Test(arguments: [true, false])
+  func aWaitThatEndsAsACycleIsAskedForGivesWay(poll: Bool) async throws {
+    try await withFixture { fixture in
+      await fixture.activate()
+      if poll {
+        fixture.server.answer(.failed)
+      } else {
+        try fixture.household.add("Milk")
+      }
+      _ = await fixture.sleeper.requests(2)
+      fixture.sleeper.wake()
+      // The wait has ended, but its task goes on only once this one gives up the main actor.
+      fixture.model.setActive(true)
+      #expect(await fixture.sleeper.requests(3).last == .zero)
+      for _ in 0..<1_000 { await Task.yield() }
+      #expect(fixture.sync.cycles == 1)
+      fixture.sleeper.wake()
+      await fixture.model.runsEnded(2)
+      #expect(fixture.sync.cycles == 2)
+      await fixture.server.began(2)
+      fixture.model.setActive(false)
+      #expect(fixture.server.heldCount == 0)
+    }
+  }
+
+  @Test func losingTheNetworkDuringAWaitShowsAtOnce() async throws {
+    try await withFixture { fixture in
+      await fixture.activate()
+      fixture.sync.answer(.offline)
+      fixture.network.set(available: false)
+      #expect(await fixture.sleeper.requests(2) == [.zero, .zero])
+      #expect(fixture.server.heldCount == 0)
+      fixture.sleeper.wake()
+      await fixture.model.runsEnded(2)
+      #expect(fixture.model.status == .offline)
+      // It then waits for a network path.
+      #expect(fixture.sleeper.pendingCount == 0)
+      #expect(fixture.server.count == 1)
     }
   }
 
@@ -121,7 +243,7 @@ struct SyncModelTests {
       )
       fixture.sync.answer(.synced)
       fixture.sleeper.wake()
-      #expect(await fixture.sleeper.requests(6).last == .seconds(3))
+      await fixture.server.began(1)
       #expect(fixture.model.status == .current)
       #expect(fixture.model.notice == nil)
     }
@@ -201,6 +323,31 @@ struct SyncModelTests {
     }
   }
 
+  // The app comes back while the background push still uploads a photo, and syncs. Should the push then
+  // fail, a cycle tells whether the server can be reached, rather than leave the notice to the next
+  // change.
+  @Test func aBackgroundPushThatFailsAfterReturningIsFollowedByACycle() async throws {
+    try await withFixture(photo: try await preparedPhoto()) { fixture in
+      let upload = Gate()
+      fixture.photos.hold(.upload, at: upload)
+      fixture.model.enterBackground()
+      await fixture.photos.asked(.upload, 1)
+      await fixture.activate()
+      #expect(fixture.server.heldCount == 1)
+
+      fixture.sync.answer(.failed)
+      upload.open()
+      await fixture.model.backgroundPush()
+      #expect(fixture.model.status == .unreachable)
+      try #require(fixture.server.heldCount == 0)
+      #expect(await fixture.sleeper.requests(2) == [.zero, .zero])
+      fixture.sync.answer(.synced)
+      fixture.sleeper.wake()
+      await fixture.server.began(2)
+      #expect(fixture.model.status == .current)
+    }
+  }
+
   @Test func photosFollowACycleThatSyncs() async throws {
     try await withFixture { fixture in
       fixture.sync.answer(.failed)
@@ -213,8 +360,8 @@ struct SyncModelTests {
       fixture.sleeper.wake()
       await fixture.photos.asked(.upload, 2)
       await fixture.photos.asked(.download, 2)
-      // Each photo follows the last, and the upload's write goes at once, in place of the poll.
-      #expect(await fixture.sleeper.requests(4) == [.zero, .seconds(3), .seconds(3), .zero])
+      // Each photo follows the last, and the upload's write goes at once.
+      #expect(await fixture.sleeper.requests(3) == [.zero, .seconds(3), .zero])
       #expect(fixture.photoSleeper.pendingCount == 0)
     }
   }
@@ -224,12 +371,12 @@ struct SyncModelTests {
       fixture.photos.answer(.upload, .failed, .failed, .failed, .failed, .moved)
       await fixture.activate()
       #expect(await fixture.photoSleeper.requests(1) == [.seconds(3)])
-      // Records poll at their usual pace, and start no upload meanwhile, but still fetch photos.
+      // Changes sync as they come, and start no upload meanwhile, but still fetch photos.
       for count in 2...4 {
-        #expect(await fixture.sleeper.requests(count).last == .seconds(3))
-        fixture.sleeper.wake()
-        await fixture.model.runsEnded(count)
+        fixture.server.answer(.changed)
+        await fixture.server.began(count)
       }
+      #expect(fixture.sync.cycles == 4)
       #expect(fixture.photos.moves(.upload) == 1)
       await fixture.photos.asked(.download, 4)
       #expect(fixture.model.status == .current)
@@ -250,9 +397,9 @@ struct SyncModelTests {
           .seconds(3), .seconds(6), .seconds(12), .seconds(24),
         ]
       )
-      #expect(await fixture.sleeper.requests(5).last == .seconds(3))
+      #expect(fixture.sleeper.requestedCount == 1)
       fixture.photoSleeper.wake()
-      #expect(await fixture.sleeper.requests(6).last == .zero)
+      #expect(await fixture.sleeper.requests(2).last == .zero)
       #expect(fixture.model.notice == nil)
     }
   }
@@ -264,10 +411,23 @@ struct SyncModelTests {
       await fixture.activate()
       #expect(await fixture.photoSleeper.requests(1) == [.seconds(3)])
       #expect(fixture.model.notice == nil)
-      fixture.sleeper.wake()
+      fixture.server.answer(.changed)
       await fixture.photos.asked(.upload, 2)
       #expect(fixture.photos.moves(.download) == 1)
       #expect(fixture.photoSleeper.pendingCount == 1)
+    }
+  }
+
+  // A photo readied just as the last one finished has no change to start it.
+  @Test func aQuietWaitStartsPhotos() async throws {
+    try await withFixture { fixture in
+      await fixture.activate()
+      await fixture.photos.asked(.upload, 1)
+      await fixture.photos.asked(.download, 1)
+      fixture.server.answer(.unchanged)
+      await fixture.photos.asked(.upload, 2)
+      await fixture.photos.asked(.download, 2)
+      #expect(fixture.sync.cycles == 1)
     }
   }
 
@@ -278,10 +438,10 @@ struct SyncModelTests {
       await fixture.activate()
       _ = await fixture.photoSleeper.requests(1)
       fixture.sync.answer(.failed)
-      fixture.sleeper.wake()
+      fixture.server.answer(.changed)
       await fixture.model.runsEnded(2)
       #expect(fixture.model.notice?.title == "Can't Reach the Server")
-      _ = await fixture.sleeper.requests(3)
+      _ = await fixture.sleeper.requests(2)
       fixture.photoSleeper.wake()
       fixture.sync.answer(.synced)
       fixture.sleeper.wake()
@@ -299,14 +459,13 @@ struct SyncModelTests {
       await fixture.activate()
       _ = await fixture.photoSleeper.requests(2)
       if byPath {
-        fixture.network.set(available: false)
-        fixture.network.set(available: true)
+        await fixture.loseAndRegainNetwork()
       } else {
         fixture.model.setActive(false)
         #expect(fixture.photoSleeper.pendingCount == 0)
         fixture.model.setActive(true)
+        #expect(await fixture.sleeper.requests(2) == [.zero, .zero])
       }
-      #expect(await fixture.sleeper.requests(3) == [.zero, .seconds(3), .zero])
       #expect(fixture.photoSleeper.pendingCount == 0)
       fixture.sleeper.wake()
       await fixture.photos.asked(.upload, 2)
@@ -325,13 +484,12 @@ struct SyncModelTests {
       await fixture.activate()
       await gate.arrival()
       if byPath {
-        fixture.network.set(available: false)
-        fixture.network.set(available: true)
+        await fixture.loseAndRegainNetwork()
       } else {
         fixture.model.setActive(false)
         fixture.model.setActive(true)
+        _ = await fixture.sleeper.requests(2)
       }
-      _ = await fixture.sleeper.requests(3)
       gate.open()
       // Only the second failure waits, and as long as two in a row do.
       #expect(await fixture.photoSleeper.requests(1) == [.seconds(6)])
@@ -341,9 +499,9 @@ struct SyncModelTests {
 }
 
 struct SyncScheduleTests {
-  @Test func pollsOnlyWhileActive() {
+  @Test func waitsForChangesOnlyWhileActive() {
     var schedule = SyncSchedule(active: true)
-    #expect(schedule.next(after: .synced) == .seconds(3))
+    #expect(schedule.next(after: .synced) == .change)
     #expect(schedule.next(after: .unnamed) == nil)
     schedule.active = false
     #expect(schedule.next(after: .synced) == nil)
@@ -352,10 +510,10 @@ struct SyncScheduleTests {
   @Test func failuresBackOffToAMinute() {
     var schedule = SyncSchedule(active: true)
     let waits = (0..<7).map { _ in schedule.next(after: .failed) }
-    let expected: [Duration?] = [3, 6, 12, 24, 48, 60, 60].map { .seconds($0) }
+    let expected = [3, 6, 12, 24, 48, 60, 60].map { SyncSchedule.Wait?.some(.delay(.seconds($0))) }
     #expect(waits == expected)
-    #expect(schedule.next(after: .synced) == .seconds(3))
-    #expect(schedule.next(after: .failed) == .seconds(3))
+    #expect(schedule.next(after: .synced) == .change)
+    #expect(schedule.next(after: .failed) == .delay(.seconds(3)))
   }
 
   @Test func offlineWaitsForANetworkPath() {
@@ -364,7 +522,7 @@ struct SyncScheduleTests {
     #expect(schedule.failures == 0)
     // A path the requests can't use backs off like a failure.
     schedule.pathAvailable = true
-    #expect(schedule.next(after: .offline) == .seconds(3))
+    #expect(schedule.next(after: .offline) == .delay(.seconds(3)))
   }
 
   @Test func aRequiredUpdateStops() {

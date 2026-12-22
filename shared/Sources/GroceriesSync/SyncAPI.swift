@@ -9,6 +9,9 @@ public enum SyncAPI {
     public static let photos = "/v1/photos"
     // The query parameter that carries a pull's cursor.
     public static let after = "after"
+    // The query parameter that has the server hold a pull that would answer 304, for at most this many
+    // seconds, until something changes.
+    public static let wait = "wait"
 
     public static func member(_ id: UUID) -> String { "\(members)/\(id.uuidString)" }
 

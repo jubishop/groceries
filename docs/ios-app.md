@@ -353,8 +353,8 @@ build in the Simulator, never starts Sentry.
   location. The user is the member's opaque ID. A failed launch goes by its
   error's domain and code, since its description could quote the database.
   Breadcrumbs of screens and taps lose their titles and labels, which name
-  items and stores. The app's own requests leave no breadcrumbs, since a poll
-  every 3 seconds would crowd out the rest.
+  items and stores. The app's own requests leave no breadcrumbs, since an open
+  app always has one under way, and they would crowd out the rest.
 - **Send Feedback:** Settings opens a form that takes a message and up to three
   screenshots and sends them as Sentry user feedback. It asks for no name or
   email, since the member's ID says who sent it, and attaches no logs, since the

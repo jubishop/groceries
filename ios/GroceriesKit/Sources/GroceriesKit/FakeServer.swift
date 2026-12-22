@@ -46,6 +46,7 @@ struct FakeServerTransport: HTTPTransport {
       if request.httpMethod == "GET" {
         let head = FeedCursor(feedID: FakeServer.feedID, seq: 0)
         if request.value(forHTTPHeaderField: "If-None-Match") == head.entityTag {
+          if let wait = Self.wait(url) { try await Task.sleep(for: .seconds(wait)) }
           return (Data(), try response(304, to: url))
         }
         return try respond(
@@ -56,6 +57,15 @@ struct FakeServerTransport: HTTPTransport {
       }
       return try respond(200, EmptyResponse(), to: url)
     }
+  }
+
+  // The seconds the phone asks the server to hold a pull, or nil for one to answer at once.
+  private static func wait(_ url: URL) -> Int? {
+    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+    guard let text = query?.first(where: { $0.name == SyncAPI.Path.wait })?.value else {
+      return nil
+    }
+    return Int(text)
   }
 
   private func respond(

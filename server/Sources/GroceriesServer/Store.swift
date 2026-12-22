@@ -7,6 +7,8 @@ import SQLiteNIO
 // JSON and its feed sequence number, and a metadata row with the feed ID and `head`. One
 // connection serves every request, one transaction at a time.
 final class Store: Sendable {
+  // Sent once each write transaction has committed.
+  let commits = CommitSignal()
   private let connection: SQLiteConnection
   private let lock = AsyncLock()
 
@@ -30,14 +32,17 @@ final class Store: Sendable {
     return store
   }
 
+  // In a task of its own, since a cancelled task runs nothing on the connection.
   func close() async throws {
-    try await connection.close()
+    try await Task { try await connection.close() }.value
   }
 
   // Runs `body` in a write transaction, which no other transaction overlaps, and commits it, or
   // rolls it back when `body` throws.
   func write<Value>(_ body: (Transaction) async throws -> Value) async throws -> Value {
-    try await transaction(begin: "BEGIN IMMEDIATE", body)
+    let value = try await transaction(begin: "BEGIN IMMEDIATE", body)
+    commits.send()
+    return value
   }
 
   // Runs `body` in a read transaction, which sees one consistent copy of the database.
@@ -103,9 +108,11 @@ final class Store: Sendable {
     }
   }
 
+  // In a task of its own, since a cancelled task runs nothing on the connection, which would leave the
+  // transaction open for the next one to fail in.
   private func rollBack() async {
     do {
-      _ = try await connection.query("ROLLBACK")
+      try await Task { _ = try await connection.query("ROLLBACK") }.value
     } catch {
       // SQLite has already rolled the transaction back after some errors, such as a full disk,
       // which fails this ROLLBACK. The error that ended the transaction is the one to report.
