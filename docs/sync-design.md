@@ -61,9 +61,9 @@ proposed unless the design found something better.
   phones run one function from the shared package, in any delivery order. A
   phone can push its whole copy back after the server restores a backup
   without overwriting anything newer.
-- **Safe guesses:** a phone creating an item can write its guesses at the
-  lowest clock, so they never overwrite an edit another phone made to that
-  item.
+- **Safe guesses:** a phone creating an item can write its guesses, such as
+  its art, at the lowest clock, so they never overwrite an edit another phone
+  made to that item.
 
 **Tradeoff:** every field stores a clock, and among truly concurrent edits a
 phone whose clock runs fast wins within its error. iPhones set their time
@@ -119,7 +119,7 @@ Every record has a type and a UUID, and fields that follow these rules:
 | --- | --- | --- |
 | `member` | Random, made at first launch | `name` |
 | `store` | Random | `name`, `address`, `latitude`, `longitude`, `includesItemsWithoutStores`, `deleted` |
-| `item` | Derived from its name | `name`, `stores`, `note`, `photo`, `renamedTo`, `deleted` |
+| `item` | Derived from its name | `name`, `stores`, `note`, `art`, `photo`, `renamedTo`, `deleted` |
 | `entry` | Its item's ID | `checked`, `addedBy`, `addedAt`, `cartedBy`, `cartedAt`, `deleted` |
 | `purchase` | Derived from its fields | `itemID`, `boughtBy`, `boughtAt` (all immutable) |
 
@@ -131,11 +131,12 @@ Every record has a type and a UUID, and fields that follow these rules:
   `longitude` are degrees or `null`. Each change of address writes all three
   in one action, so a merge never pairs one address with another's
   coordinates. A new store writes `includesItemsWithoutStores: true`.
-- **Item:** an item the household remembers. Only `name` is required.
-  `stores` is a set of store IDs, sent sorted, where an empty set means no
-  store, `photo` is a [photo address](#photos) or `null`, and `renamedTo` holds
-  every [rename](#item-identity) that moved the item: the rename's clock, with
-  the ID of the item it moved to.
+- **Item:** an item the household remembers. Only `name` is required. `stores`
+  is a set of store IDs, sent sorted, where an empty set means no store, `art`
+  is the key of a [clip art](clip-art.md) drawing, `photo` is a
+  [photo address](#photos) or `null`, and `renamedTo` holds every
+  [rename](#item-identity) that moved the item: the rename's clock, with the
+  ID of the item it moved to.
 - **Entry:** an item's place on the list. An item has at most one entry, so
   the entry shares its ID. `addedBy` is a member ID and `addedAt` is
   milliseconds since the epoch on the adding phone. Moving the entry into the
@@ -188,9 +189,11 @@ package owns it, and its tests show the same results on macOS and Linux.
   clock, as by an edit, wins, and the note, stores, and photo, which a
   creation leaves absent, are untouched. A note or stores given with the add
   are the person's edit, so they take a real clock. Added in a store's view,
-  the item's stores holding that store are a guess too, at the zero clock.
-  Between two first-seen guesses the higher member ID wins, even when one was
-  made long before the other.
+  the item's stores holding that store are a guess too, at the zero clock. So
+  is the `art` a phone's model picks, for any live item whose `art` was never
+  written; without a confident match, it is the grocery bag's key. Between two
+  first-seen guesses the higher member ID wins, even when one was made long
+  before the other.
 - **Adding:** an add, unless the item is already on the list unchecked,
   writes the item's `deleted: false` and the entry's `deleted: false`,
   `checked: false`, `addedBy`, and `addedAt`, so an add later than a forget
@@ -198,24 +201,25 @@ package owns it, and its tests show the same results on macOS and Linux.
 - **Forgetting and adding again:** forgetting deletes the item and its entry.
   A phone that adds a name it holds as forgotten starts fresh: with a real
   clock, it writes the item's name, an empty note, no photo, and empty stores,
-  or in a store's view, stores holding that store. It keeps `renamedTo`, and
-  purchases outlive the item, so its history returns.
+  or in a store's view, stores holding that store. It keeps `art`, which still
+  suits the name, and `renamedTo`, and purchases outlive the item, so its
+  history returns.
 - **Renaming:** a rename that keeps the normalized name only writes `name`.
   One that changes it moves the item: the phone writes the new name's item
   with that name, `deleted: false`, and the old item's stores, note, and
-  photo, and deletes the old item and entry, adding a link to the old item's
-  `renamedTo`: the write's clock with the new item's ID. Each rename writes its
-  link on its own old item, so renames of different items into one name, even
-  on two phones offline, keep every link. An item keeps the links of its
-  earlier renames, each with its own clock, since the field's clock is only the
-  last one's.
-  If the old item is on the list, the phone also writes its entry's fields
-  with `deleted: false` to the new item's entry; otherwise it leaves that
-  entry alone, so renaming an item that isn't on the list doesn't put it
-  there. If the new name is already a live item, the moved fields overwrite
-  its own, so the app confirms that merge first; a forgotten one comes back
-  holding them. An edit another phone makes to the old item during the move
-  stays on the deleted item.
+  photo, and its `art` when a person chose it, which its real clock tells,
+  since a guess suited the old name. It deletes the old item and entry, adding
+  a link to the old item's `renamedTo`: the write's clock with the new item's
+  ID. Each rename writes its link on its own old item, so renames of different
+  items into one name, even on two phones offline, keep every link. An item
+  keeps the links of its earlier renames, each with its own clock, since the
+  field's clock is only the last one's. If the old item is on the list, the
+  phone also writes its entry's fields with `deleted: false` to the new item's
+  entry; otherwise it leaves that entry alone, so renaming an item that isn't
+  on the list doesn't put it there. If the new name is already a live item,
+  the moved fields overwrite its own, so the app confirms that merge first; a
+  forgotten one comes back holding them. An edit another phone makes to the
+  old item during the move stays on the deleted item.
 
 The server checks that each item's ID derives from its name, so every live
 item has a distinct normalized name.
@@ -286,6 +290,10 @@ the delete was in flight:
 - A purchase counts toward every live item whose [history](#purchases) holds
   it, whether or not the item it was bought as is live.
 - An `addedBy` or `boughtBy` naming an unknown member shows as Someone.
+- An `art` that is empty, or that names a drawing the build lacks, as one from
+  a newer build can, shows as the grocery bag. The server takes any key within
+  the limit, so new drawings need no server change.
+- An item whose photo the phone doesn't hold yet shows its clip art.
 
 ## Merge rules
 
@@ -306,6 +314,7 @@ apply the same records in any order and converge.
 | Two phones change different fields of one record | Both changes |
 | Both add the same name offline | One item and one entry, credited to the later add |
 | An item's note or stores edited during a forget | The item stays forgotten, holding the edit |
+| A phone's model picks art for an item whose art someone chose | The chosen drawing, however late the pick |
 | An add later than a forget | The item returns with the fields it kept |
 | An uncheck after Clear cart cleared the entry | The entry stays cleared, and its purchase stays |
 | An entry removed while another phone moves it into the cart | The entry stays removed, with no purchase |
@@ -391,20 +400,19 @@ A record on the wire:
   without a name or with a field it would reject. Later name changes are
   ordinary member records in a push. A 403 for an unregistered member, as
   after a restore, makes the phone register again and retry.
-- **Push:** `{"cursor": "...", "records": [...]}`, at most 500 records and
-  1 MiB. `cursor` is the phone's pull cursor, left out before its first pull
-  and while it [reconciles](#reconciling). A cursor a pull would answer with
-  410 gets 410 here too, before anything merges, so after a restore a phone
+- **Push:** `{"cursor": "...", "records": [...]}`, at most 500 records and 1
+  MiB. `cursor` is the phone's pull cursor, left out before its first pull and
+  while it [reconciles](#reconciling). A cursor a pull would answer with 410
+  gets 410 here too, before anything merges, so after a restore a phone
   reconciles before it pushes edits to records the restored server lacks. The
   server validates each record and merges the valid ones in one transaction.
   It rejects a record, not the request, for an unknown type or field, a wrong
-  value type or malformed clock, a name, note, address, or coordinate outside
-  the [limits](#limits), a changed immutable field, an item ID that doesn't
-  derive from its name or a purchase ID that doesn't derive from its fields,
-  or a photo it doesn't hold, with reason
-  `PHOTO_MISSING`. The response lists each rejection as
-  `{"type", "id", "reason", "current"}`, where `current` is the server's copy
-  or `null`.
+  value type or malformed clock, a name, note, art key, address, or coordinate
+  outside the [limits](#limits), a changed immutable field, an item ID that
+  doesn't derive from its name or a purchase ID that doesn't derive from its
+  fields, or a photo it doesn't hold, with reason `PHOTO_MISSING`. The
+  response lists each rejection as `{"type", "id", "reason", "current"}`,
+  where `current` is the server's copy or `null`.
 - **Pull:** without `after`, the pull starts from the beginning. The response
   is `{"changes": [...], "cursor": "...", "more": true|false}`, with at most
   500 records. When `more` is false, the cursor names `head` as read in the
@@ -454,9 +462,11 @@ Keep sync changes additive, as Screenr keeps its payloads:
 
 - **Additive:** add a record type or field to the shared package, deploy the
   server, then ship the app. A phone ignores types and fields it doesn't know
-  and never writes them, so older builds lose nothing. A build that adds one
-  to its database pulls from the beginning once, since earlier builds skipped
-  it.
+  and never writes them, so older builds lose nothing. Earlier builds skipped
+  the field in what they pulled, so the migration that adds it to a phone's
+  database has the phone [reconcile](#reconciling) once, which pulls from the
+  beginning. Clearing the cursor alone would do that too, but would push the
+  outbox without the cursor that reveals a restored server.
 - **Breaking:** removing, renaming, or retyping a field, or changing a merge
   rule, needs the server and every phone to agree. First ship a build that
   handles both forms, then raise `GROCERIES_IOS_MINIMUM_BUILD` with the
@@ -466,25 +476,31 @@ Keep sync changes additive, as Screenr keeps its payloads:
 
 Photos travel outside the change feed:
 
-- **Format:** the phone downscales a photo to at most 1,600 pixels on its long
-  edge and encodes a JPEG of at most 1 MiB, lowering its quality until it
-  fits.
+- **Format:** the phone crops a photo to a square, downscales it to at most
+  1,600 pixels a side, and encodes a JPEG of at most 1 MiB from its pixels
+  alone, so no metadata, such as a location, goes with it, lowering its
+  quality and then its size until it fits.
 - **Address:** the lowercase hex SHA-256 of the JPEG's bytes. An item's
   `photo` field holds it, so changing a photo is an ordinary field write and
   identical photos are stored once.
-- **Upload:** a phone uploads a photo before pushing the record that names it.
-  The server checks that the body's hash matches the address and that it is a
-  JPEG, answering 400 otherwise, and that it fits the limits of 1 MiB and
+- **Upload:** a phone uploads a photo before pushing the write that names it.
+  That write waits in the outbox on its own, so a photo that can't get through
+  on a weak signal holds up no other edit, not even another field of the same
+  item. The server checks that the body's hash matches the address and that it
+  is a JPEG, answering 400 otherwise, and that it fits the limits of 1 MiB and
   1,600 pixels on its long edge, answering 413 otherwise. An upload of a photo
   it holds answers 204 without rewriting it, but counts as the photo's latest
-  upload for the sweep below. The server rejects a
-  record naming a photo it doesn't hold, so no phone is sent an address it
-  can't fetch. The phone then uploads the photo again and retries the record,
-  or, without the photo's bytes, retries it without the `photo` field.
+  upload for the sweep below. The server rejects a record naming a photo it
+  doesn't hold, so no phone is sent an address it can't fetch. The phone then
+  uploads the photo again and retries the record, or, without the photo's
+  bytes, retries it without the `photo` field. A phone makes only photos the
+  server takes, so one it answers with 400 or 413 is reported and stays on the
+  phone, waiting with the write that names it until the next launch.
 - **Download:** responses carry `ETag` with the address and
   `Cache-Control: private, max-age=31536000, immutable`. A phone fetches every
-  photo its live items name, so photos work offline, keeps them in Application
-  Support, and deletes the ones no item names.
+  photo its live items name, so photos work offline, keeps them in its
+  database, and deletes the ones no item names. It asks again for a photo the
+  server lacks once a pull brings a change, or at the next launch.
 - **Server storage:** each photo is
   `<data directory>/photos/<first two hex digits>/<address>.jpg`, which the
   backups include. A daily sweep deletes photos that no item
@@ -498,18 +514,20 @@ Photos travel outside the change feed:
 builds this in the app's package:
 
 - **Database:** a GRDB table per record type, with a value column and a clock
-  column per field, plus an append-only outbox of writes to push, a photo
-  upload queue, and sync state: the member ID, registration, the cursor,
-  whether it is [reconciling](#reconciling), and `latest`.
+  column per field, plus an append-only outbox of writes to push, the photos
+  the phone holds, each with whether it has uploaded, and sync state: the
+  member ID, registration, the cursor, whether it is
+  [reconciling](#reconciling), and `latest`.
 - **Local edits:** one transaction stamps the clock, merges the writes into
   the tables with the shared merge, appends them to the outbox, and raises
   `latest`.
-- **Sync cycle:** one at a time, it registers if needed, uploads queued
-  photos, pushes its whole copy while reconciling, then pushes the outbox
-  oldest first in batches, merging rows for the same record into one, and
-  deletes each pushed row once the push succeeds. Then it pulls pages until
-  `more` is false, merging each page with the cursor and `latest` in one
-  transaction, and fetches missing photos.
+- **Sync cycle:** one at a time, it registers if needed, pushes its whole copy
+  while reconciling, then pushes the outbox oldest first in batches, merging
+  rows for the same record into one, and deletes each pushed row once the push
+  succeeds. Then it pulls pages until `more` is false, merging each page with
+  the cursor and `latest` in one transaction. Photos come last: it uploads
+  those waiting, then fetches up to 5 missing ones, leaving the rest to the
+  next cycles, and pushes the outbox again after each photo.
 - **Rejections:** the server's current copy replaces the phone's, or removes
   it when there is none, and the phone reports the type and reason to Sentry,
   never the content. A `PHOTO_MISSING` rejection is retried as
@@ -518,11 +536,11 @@ builds this in the app's package:
   the app is active, half a second after a local edit, and when the network
   path becomes available. Polling stops in the background, and on leaving the
   foreground the phone asks for background time to push its outbox.
-- **Failures:** requests time out after 10 seconds. Without a network path
-  the engine waits for one; after a server error or timeout it backs off from
-  3 seconds, doubling to 60.
+- **Failures:** requests time out after 10 seconds, or 60 for a photo's.
+  Without a network path the engine waits for one; after a server error or
+  timeout it backs off from 3 seconds, doubling to 60.
 - **State shown:** the app shows when the phone is offline and how many edits
-  wait to sync.
+  wait to sync, leaving out guesses, which nobody made.
 
 ### Reconciling
 
@@ -615,7 +633,10 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - Reconciling after a feed reset, with writes the server lost restored,
   including an edit queued to a record it lost, and a reconcile interrupted
   partway.
-- A photo uploaded on one phone and shown on the other.
+- Art guessed on one phone, and chosen on the other.
+- A photo uploaded on one phone, shown on the other, and removed.
+- A restored server that lost a photo, which the phone holding it uploads
+  again.
 - A 426 stopping sync until the build is updated.
 
 The shared package's own tests cover the merge, clocks, normalization, and
@@ -635,5 +656,6 @@ checks, and storage.
 | Latitude and longitude | -90 to 90 and -180 to 180 degrees |
 | Item name | 1 to 100 characters after trimming |
 | Note | 1,000 characters |
-| Request timeout | 10 seconds |
+| Art key | 60 characters |
+| Request timeout | 10 seconds, or 60 for a photo |
 | Polling while active | Every 3 seconds |
