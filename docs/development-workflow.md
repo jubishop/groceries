@@ -69,12 +69,12 @@ those files without a recorded pass, so run `bin/check --full` or
 `bin/check-ios` first. Evidence from the last three runs is in
 `.build/xcode/check/`.
 
-Two such checks at once run on this Mac, across every repository that uses the
-bundle. The Git config value `groceries.testHost` names a second Mac to run
-them on, in its `groceries` lane; set it once in a clone, with
-`git config groceries.testHost mac-mini`, and every worktree shares it. Until
-[jubishop/home-infra#257](https://github.com/jubishop/home-infra/issues/257)
-adds that lane, each check says so and runs here.
+At most two such checks run on a Mac at once, across every repository that uses
+the bundle; another waits. The Git config value `groceries.testHost` names a
+second Mac to run them on, in its `groceries` lane; set it once in a clone,
+with `git config groceries.testHost mac-mini`, and every worktree shares it.
+Until [jubishop/home-infra#257](https://github.com/jubishop/home-infra/issues/257)
+adds that lane, each check says so and runs on the Mac that started it.
 
 ## Clip art
 
