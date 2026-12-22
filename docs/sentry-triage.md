@@ -27,9 +27,10 @@ reports to the `groceries-ios` and `groceries-server` projects that
 The app reports through
 [AppTelemetry](../Packages/AppTelemetry/README.md#decisions), as the
 [iPhone app guide](ios-app.md#sentry-and-feedback) describes. Beside crashes,
-fatal hangs, and MetricKit's diagnostics, it sends these errors itself, each
-with no stack trace, the exception's type and value naming what happened, and
-one Sentry issue for each type and value:
+fatal hangs, and MetricKit's diagnostics, it sends these errors itself. The
+exception's type and value name what happened, and each pair makes one Sentry
+issue. An event's only stack trace is of the code that reported the error, not
+of where the error arose:
 
 | Type | Value |
 | --- | --- |
@@ -82,5 +83,5 @@ Beyond the skills' shared rules, keep out of GitHub and committed files:
 - List content: item names, notes, photos, store names and addresses, and
   purchase history. Store addresses can locate the household.
 
-Server reports carry none of these, but the app's logs, breadcrumbs, and
-feedback can.
+Server reports carry none of these, and the app leaves them out of the errors
+and breadcrumbs it sends, but feedback's message and screenshots can hold them.
