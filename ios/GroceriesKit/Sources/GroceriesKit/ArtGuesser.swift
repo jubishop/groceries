@@ -15,7 +15,6 @@ public final class ArtGuesser {
   private let picker: ArtPicker
   private let logger = Logger(subsystem: "com.artisanalsoftware.Groceries", category: "art")
   private var observation: AnyDatabaseCancellable?
-  private var waiting: [ItemWithoutArt] = []
   // Items the model failed on, which wait until the app is next active.
   private var failed: Set<UUID> = []
   private var active = false
@@ -38,9 +37,7 @@ public final class ArtGuesser {
       observation = household.observe(
         Household.itemsWithoutArt,
         onError: { [weak self] error in self?.log(error) },
-        onChange: { [weak self] items in
-          self?.update(items)
-        }
+        onChange: { [weak self] _ in self?.itemsChanged() }
       )
     }
     resume()
@@ -51,7 +48,7 @@ public final class ArtGuesser {
     while true {
       if let work {
         await work.value
-      } else if next(in: try household.read(Household.itemsWithoutArt)) == nil {
+      } else if try next() == nil {
         return
       } else {
         // The database has an item whose change hasn't arrived yet.
@@ -60,8 +57,7 @@ public final class ArtGuesser {
     }
   }
 
-  private func update(_ items: [ItemWithoutArt]) {
-    waiting = items
+  private func itemsChanged() {
     resume()
     let waiters = changeWaiters
     changeWaiters = []
@@ -69,28 +65,34 @@ public final class ArtGuesser {
   }
 
   private func resume() {
-    guard work == nil, next(in: waiting) != nil else { return }
+    guard active, work == nil else { return }
     work = Task { [weak self] in
-      while let self, let item = next(in: waiting) {
-        await pick(for: item)
+      do {
+        while let self, let item = try next() {
+          await pick(for: item)
+        }
+      } catch {
+        self?.log(error)
       }
       self?.work = nil
     }
   }
 
-  private func next(in items: [ItemWithoutArt]) -> ItemWithoutArt? {
+  // The next item to pick for, read from the database each time, since a list the observation sent
+  // can be from before the last guess.
+  private func next() throws -> ItemWithoutArt? {
     guard active else { return nil }
     let modelAvailable = picker.isAvailable
-    return items.first { item in
-      !failed.contains(item.id) && (modelAvailable || picker.catalog.named(item.name) != nil)
-    }
+    return try household.read(Household.itemsWithoutArt)
+      .first { item in
+        !failed.contains(item.id) && (modelAvailable || picker.catalog.named(item.name) != nil)
+      }
   }
 
   private func pick(for item: ItemWithoutArt) async {
     do {
       let match = try await picker.picks(for: item.name).match
       try household.guessArt((match ?? picker.catalog.fallback).key, for: item.id)
-      waiting.removeAll { $0.id == item.id }
     } catch {
       failed.insert(item.id)
       log(error)
