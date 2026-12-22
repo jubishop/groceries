@@ -485,17 +485,18 @@ Photos travel outside the change feed:
   identical photos are stored once.
 - **Upload:** a phone uploads a photo before pushing the write that names it.
   That write waits in the outbox on its own, so a photo that can't get through
-  on a weak signal holds up no other edit, not even another field of the same
-  item. The server checks that the body's hash matches the address and that it
-  is a JPEG, answering 400 otherwise, and that it fits the limits of 1 MiB and
-  1,600 pixels on its long edge, answering 413 otherwise. An upload of a photo
-  it holds answers 204 without rewriting it, but counts as the photo's latest
-  upload for the sweep below. The server rejects a record naming a photo it
-  doesn't hold, so no phone is sent an address it can't fetch. The phone then
-  uploads the photo again and retries the record, or, without the photo's
-  bytes, retries it without the `photo` field. A phone makes only photos the
-  server takes, so one it answers with 400 or 413 is reported and stays on the
-  phone, waiting with the write that names it until the next launch.
+  on a weak signal holds up another edit, even to the same item, only until
+  the attempt under way ends, within 60 seconds. The server checks that the
+  body's hash matches the address and that it is a JPEG, answering 400
+  otherwise, and that it fits the limits of 1 MiB and 1,600 pixels on its long
+  edge, answering 413 otherwise. An upload of a photo it holds answers 204
+  without rewriting it, but counts as the photo's latest upload for the sweep
+  below. The server rejects a record naming a photo it doesn't hold, so no
+  phone is sent an address it can't fetch. The phone then uploads the photo
+  again and retries the record, or, without the photo's bytes, retries it
+  without the `photo` field. A phone makes only photos the server takes, so
+  one it answers with 400 or 413 is reported and stays on the phone, waiting
+  with the write that names it until the next launch.
 - **Download:** responses carry `ETag` with the address and
   `Cache-Control: private, max-age=31536000, immutable`. A phone fetches every
   photo its live items name, so photos work offline, keeps them in its

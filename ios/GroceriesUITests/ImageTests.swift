@@ -42,7 +42,8 @@ final class ImageTests: XCTestCase {
     let oatMilk = app.buttons["Oat milk"]
     XCTAssertTrue(oatMilk.waitForExistence(timeout: 10))
     XCTAssertFalse(app.staticTexts["Suggested"].exists)
-    // With one drawing, so larger type pushes none off the screen, which the audit would fail.
+    // With one drawing, so larger type pushes none off the screen, and one whose colors the audit
+    // doesn't take for text that lacks contrast.
     try app.performGroceriesAudit()
     oatMilk.tap()
     XCTAssertTrue(app.navigationBars["Item Details"].waitForExistence(timeout: 10))

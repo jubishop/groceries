@@ -63,7 +63,8 @@ public final class ItemImageModel {
     }
   }
 
-  // What the person changed.
+  // What the person changed. A drawing they chose counts even when the item already shows it, which
+  // makes a guess their own.
   var edit: ImageEdit {
     let photoEdit: ImageEdit.Photo? =
       switch photo {
@@ -72,7 +73,7 @@ public final class ItemImageModel {
       case .removed: kept.photo == nil ? nil : .remove
       case nil: nil
       }
-    return ImageEdit(art: art == kept.art ? nil : art, photo: photoEdit)
+    return ImageEdit(art: art, photo: photoEdit)
   }
 
   // Follows what the item has, as it changes or the name in the form for adding an item does.

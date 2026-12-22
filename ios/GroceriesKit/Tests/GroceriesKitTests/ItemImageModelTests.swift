@@ -30,6 +30,20 @@ struct ItemImageModelTests {
     }
   }
 
+  // Choosing the drawing the model guessed makes it the person's, so renaming the item keeps it.
+  @Test func choosingTheGuessedArtMakesItTheirs() async throws {
+    try await withHouseholdAndImages { household, images throws in
+      let id = try household.added("Milk")
+      try household.guessArt("milk", for: id)
+      let details = ItemDetailsModel(household: household, itemID: id)
+      details.image.chooseArt(for: details.name, from: images)
+      details.image.chooser?.choose(images.catalog.drawing("milk"))
+      details.name = "The usual"
+      details.save()
+      #expect(try household.contents().onList.map(\.image) == [ItemImage(art: "milk")])
+    }
+  }
+
   @Test func theChooserSuggestsTheModelsPicks() async throws {
     let model = FakeArtModel(products: ["Acme Fizz": "soda"])
     try await withHouseholdAndImages(model: model) { household, images throws in

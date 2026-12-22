@@ -314,11 +314,13 @@ phase runs it, so either fails the build before Swift compiles.
   It also flags an icon beside a title as long as "Delete Store" or "Attach
   Screenshots", so such buttons show their title alone, as Clear Cart does.
 - **Dynamic Type audit:** it flags text that larger type would push off the
-  screen, such as a footer below a tall row, though it does scale, so
-  `performGroceriesAudit()` passes over text in the lowest 30% of the screen.
+  screen, such as a footer below a tall row, though it does scale. Name such a
+  text in `performGroceriesAudit(pushedOff:)`, which still fails one of a fixed
+  size.
 - **Contrast audit:** it reads the pixels of an element's whole frame, so it
-  takes a drawing's colors, or a keyboard over a row, for its text. Audit a
-  form before its keyboard opens.
+  takes a drawing's colors, or a keyboard over a row, for its text. Audit the
+  Clip Art screen with a search that finds one drawing whose colors pass, such
+  as Oat milk's, and a form before its keyboard opens.
 - **Keyboard deadlock:** iOS 26 and 27 can deadlock an app that brings its
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's

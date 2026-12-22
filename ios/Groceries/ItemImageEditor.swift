@@ -319,8 +319,6 @@ struct ArtChooserView: View {
             cell(drawing)
           }
           .buttonStyle(.plain)
-          // Lets UI tests' audits tell a drawing from text, whose contrast they check.
-          .accessibilityIdentifier("Drawing")
           .accessibilityAddTraits(drawing.key == model.chosen ? .isSelected : [])
         }
       }
