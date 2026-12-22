@@ -17,7 +17,7 @@ public final class AppModel {
 
   public let household: Household
   // Where store forms search for addresses.
-  public let placeSearch: any PlaceSearch
+  public let placeSearch: NearbySearch
   // What item images draw from.
   public let images: ItemImages
   // Where the Send Feedback form sends, or nil in a build that sends none.
@@ -29,7 +29,7 @@ public final class AppModel {
   // `onMember` gets the member's opaque ID once the person has a name.
   public init(
     household: Household,
-    placeSearch: any PlaceSearch,
+    placeSearch: NearbySearch,
     images: ItemImages,
     feedback: (any FeedbackSender)?,
     onMember: @escaping @MainActor (UUID) -> Void
