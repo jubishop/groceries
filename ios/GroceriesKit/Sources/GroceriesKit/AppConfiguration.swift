@@ -13,6 +13,7 @@ public struct AppConfiguration: Equatable, Sendable {
   }
 
   public let variant: Variant
+  public let bundleID: String
   public let serverURL: URL
   // The key every request to the server carries. Dev's is the local server's development key; a
   // Release build's comes from a build setting that Git ignores.
@@ -20,12 +21,17 @@ public struct AppConfiguration: Equatable, Sendable {
   // The marketing version, such as `1.0`, and the build number.
   public let version: String
   public let build: Int
+  // The full SHA of the commit the build came from.
+  public let gitCommit: String
 
   public init(infoDictionary: [String: Any]) throws(Failure) {
     let variant = try Self.value(for: "GroceriesVariant", in: infoDictionary) {
       Variant(rawValue: $0)
     }
     self.variant = variant
+    bundleID = try Self.value(for: "CFBundleIdentifier", in: infoDictionary) { text in
+      text.isEmpty ? nil : text
+    }
     serverURL = try Self.value(for: "GroceriesServerURL", in: infoDictionary) { text in
       guard let url = URL(string: text), url.host() != nil else { return nil }
       switch (variant, url.scheme) {
@@ -46,6 +52,9 @@ public struct AppConfiguration: Equatable, Sendable {
         number > 0
       else { return nil }
       return number
+    }
+    gitCommit = try Self.value(for: "GitCommit", in: infoDictionary) { text in
+      text.count == 40 && Self.matches(text, allowed: Self.digits + "abcdef") ? text : nil
     }
   }
 

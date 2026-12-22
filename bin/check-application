@@ -1,28 +1,21 @@
 #!/usr/bin/env python3
 """Run Groceries' application checks; bin/check --full calls this after the foundation checks.
 
-It needs Swift and fails on any warning. Everywhere, such as on Linux in GitHub Actions, it checks the clip art set
-with bin/check-clip-art and runs the tests of the shared sync package and the sync server with swift test. On a Mac
-with Xcode, it checks the Swift formatting of ios/, shared/, server/, and harness/ with bin/format-swift --check before
-the package tests, and after them:
+It needs Swift and fails on any warning. Everywhere, it checks the clip art set with bin/check-clip-art. On a Mac, it
+then builds the server's groceries-server natively and serves the sync API from it with bin/smoke-server, as CI's
+release job does from the static Linux binary, and runs bin/check-ios --reuse, which checks the Swift formatting, runs
+every Swift package's tests, builds the iPhone app's Release variant, and runs its scheme's tests, unless they already
+passed for these files. Elsewhere, such as on Linux in GitHub Actions, where bin/check-ios can't run, it runs the
+shared sync package's and the sync server's tests with swift test.
 
-1. Builds the server's groceries-server natively and serves the sync API from it with bin/smoke-server, as CI's
-   release job does from the static Linux binary.
-2. Runs GroceriesKit's tests on the Mac, with swift test.
-3. Runs the two-phone harness's tests in harness/, with swift test.
-4. Makes a Release build of the iPhone app in ios/ for the Simulator.
-5. Runs the Groceries scheme's tests, which run GroceriesKit's tests again, the hosted tests, and the UI tests, in an
-   iPhone Simulator it creates on the newest iOS runtime and deletes afterward. A failed or skipped test fails it.
-
-Logs and result bundles from the last run are in build/check/. See docs/development-workflow.md#checks.
+Its own steps' logs from the last run are in build/check/, and bin/check-ios's are in .build/xcode/check/. See
+docs/development-workflow.md#checks.
 """
 
 import fcntl
-import json
 import os
 from pathlib import Path
 import re
-import shlex
 import shutil
 import signal
 import subprocess
@@ -32,41 +25,19 @@ import threading
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 OUTPUT = BUILD / "check"
-IOS_BUILD = ROOT / "ios/build"
-MINIMUM_IOS = 27
-# The minutes each step may take before the check stops it, and the seconds for each Simulator or result tool call.
-STEP_MINUTES = {"Clip art": 1, "Formatting": 5, "Shared package tests": 15, "Server tests": 15, "Server build": 15,
-                "Server smoke test": 5, "GroceriesKit tests": 30, "Harness tests": 30, "Release build": 30,
-                "Simulator tests": 60}
-TOOL_SECONDS = 300
-SIMULATOR_NAME = re.compile(r"groceries-check-(\d+)")
+# Where bin/check-ios builds the server's tests, which hold most of what groceries-server needs.
+SERVER_BUILD = ROOT / ".build/xcode/packages/server"
+# The minutes each step may take before the check stops it.
+STEP_MINUTES = {"Clip art": 1, "Shared package tests": 15, "Server tests": 15, "Server build": 15,
+                "Server smoke test": 5}
 WARNING = re.compile(r"warning:", re.IGNORECASE)
-# The App Intents extractor prints this for targets that do not link App Intents. It is not a build diagnostic,
-# and result bundles do not count it.
-NOT_A_WARNING = re.compile(r"appintentsmetadataprocessor\[\d+:\d+\] warning: Metadata extraction skipped, "
-                           r"no AppIntents\.framework dependency found$")
-# A macOS SDKROOT that a shell profile exports reaches clang through xcodebuild, which then warns while linking
-# Simulator test bundles, and Git's repository variables, such as the GIT_DIR Git exports to hooks, would send
-# SwiftPM's package checkouts to this repository.
+# Git's repository variables, such as the GIT_DIR Git exports to hooks, would send SwiftPM's package checkouts to this
+# repository.
 ENVIRONMENT = {key: value for key, value in os.environ.items() if key != "SDKROOT" and not key.startswith("GIT_")}
-XCODEBUILD = ["xcodebuild", "-hideShellScriptEnvironment", "-project", "ios/Groceries.xcodeproj",
-              "-scheme", "Groceries", "-derivedDataPath", str(IOS_BUILD / "DerivedData")]
 
 
 class CheckFailure(Exception):
     pass
-
-
-def tool(*command):
-    """Return a tool's output, failing the check when it fails or outlasts TOOL_SECONDS."""
-    try:
-        result = subprocess.run(command, cwd=ROOT, env=ENVIRONMENT, capture_output=True, text=True,
-                                timeout=TOOL_SECONDS)
-    except subprocess.TimeoutExpired:
-        raise CheckFailure(f"{shlex.join(command)} did not finish within {TOOL_SECONDS} seconds.") from None
-    if result.returncode:
-        raise CheckFailure(f"{shlex.join(command)} failed with status {result.returncode}:\n{result.stderr}")
-    return result.stdout
 
 
 def stop(process):
@@ -103,7 +74,7 @@ def run(label, command):
         try:
             for line in process.stdout:
                 stream.write(line)
-                if WARNING.search(line) and not NOT_A_WARNING.search(line.rstrip()):
+                if WARNING.search(line):
                     warnings.append(line.rstrip())
             status = process.wait()
         except BaseException:
@@ -120,94 +91,9 @@ def run(label, command):
         raise CheckFailure("\n".join([*warnings, f"{label} reported {len(warnings)} warning(s); see {log}"]))
 
 
-def check_results(label, bundle, tests):
-    """Require a result bundle with no errors or warnings, and for tests, at least one passed and none failed or
-    skipped."""
-    build = json.loads(tool("xcrun", "xcresulttool", "get", "build-results", "--path", str(bundle)))
-    problems = [f"{key} is {build.get(key)}" for key in ("errorCount", "warningCount", "analyzerWarningCount")
-                if build.get(key) != 0]
-    if tests:
-        summary = json.loads(tool("xcrun", "xcresulttool", "get", "test-results", "summary", "--path", str(bundle)))
-        if summary.get("result") != "Passed" or summary.get("failedTests") != 0:
-            problems.append(f"the result is {summary.get('result')} with {summary.get('failedTests')} failed test(s)")
-        if summary.get("skippedTests") != 0:
-            problems.append(f"{summary.get('skippedTests')} test(s) were skipped")
-        if not summary.get("passedTests"):
-            problems.append("no tests passed")
-    if problems:
-        raise CheckFailure(f"{label}: " + "; ".join(problems) + f"; see {bundle}")
-
-
-def simulators():
-    """Return the name, UDID, and state of each Simulator in the default set."""
-    listing = json.loads(tool("xcrun", "simctl", "list", "--json", "devices"))
-    return [(device["name"], device["udid"], device.get("state"))
-            for devices in listing.get("devices", {}).values() for device in devices]
-
-
-def running(pid):
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    return True
-
-
-def delete_simulator(udid):
-    """Shut down and delete a Simulator, reporting rather than raising a failure, which never fails the check."""
-    try:
-        if any(found == udid and state != "Shutdown" for _, found, state in simulators()):
-            tool("xcrun", "simctl", "shutdown", udid)
-        tool("xcrun", "simctl", "delete", udid)
-    except (CheckFailure, ValueError) as error:
-        print(f"Could not delete Simulator {udid}; delete it with: xcrun simctl delete {udid}\n{error}",
-              file=sys.stderr, flush=True)
-
-
-def create_simulator():
-    """Create an iPhone Simulator on the newest iOS runtime, named for this process, boot it, and return its UDID.
-
-    It first deletes the Simulators that checks which have since ended left behind, as one stopped with SIGKILL does.
-    """
-    for name, udid, _ in simulators():
-        match = SIMULATOR_NAME.fullmatch(name)
-        if match and not running(int(match[1])):
-            print(f"Deleting Simulator {name} ({udid}), which an ended check left behind.", flush=True)
-            delete_simulator(udid)
-    listing = json.loads(tool("xcrun", "simctl", "list", "--json", "runtimes"))
-    runtimes = [runtime for runtime in listing.get("runtimes", [])
-                if runtime.get("platform") == "iOS" and runtime.get("isAvailable")]
-
-    def version(runtime):
-        return tuple(int(part) for part in runtime["version"].split("."))
-    runtime = max(runtimes, key=version, default=None)
-    if runtime is None or version(runtime)[0] < MINIMUM_IOS:
-        raise CheckFailure(f"An iOS {MINIMUM_IOS} or later Simulator runtime is required. "
-                           "Install one with: xcodebuild -downloadPlatform iOS")
-    devices = [kind for kind in runtime.get("supportedDeviceTypes", []) if kind.get("productFamily") == "iPhone"]
-    if not devices:
-        raise CheckFailure(f"{runtime['name']} supports no iPhone Simulator.")
-    name = f"groceries-check-{os.getpid()}"
-    udid = tool("xcrun", "simctl", "create", name, devices[0]["identifier"], runtime["identifier"]).strip()
-    print(f"Created {devices[0]['name']} Simulator {name} ({udid}) on {runtime['name']}.", flush=True)
-    try:
-        # A new Simulator's first boot can outlast a UI test's launch timeout.
-        tool("xcrun", "simctl", "bootstatus", udid, "-b")
-        # The keyboard's slide-to-type introduction covers the keyboard at its first appearance, where a UI test's
-        # tap would land.
-        tool("xcrun", "simctl", "spawn", udid, "defaults", "write", "com.apple.keyboard.preferences",
-             "DidShowContinuousPathIntroduction", "-bool", "true")
-    except BaseException:
-        delete_simulator(udid)
-        raise
-    return udid
-
-
 def lock_checkout():
-    """Hold this checkout's check lock until the process exits, waiting while another check holds it, since each
-    replaces build/check/ and builds in build/ and ios/build/."""
+    """Hold this checkout's check lock until the process ends or becomes bin/check-ios, which takes its own, waiting
+    while another check holds it, since each replaces build/check/."""
     BUILD.mkdir(parents=True, exist_ok=True)
     descriptor = os.open(BUILD / "check.lock", os.O_RDWR | os.O_CREAT, 0o644)
     try:
@@ -215,63 +101,34 @@ def lock_checkout():
     except BlockingIOError:
         print("Waiting for another bin/check-application run in this checkout to finish.", flush=True)
         fcntl.flock(descriptor, fcntl.LOCK_EX)
-    return descriptor
 
 
 def smoke_server():
-    """Build groceries-server natively in the server tests' scratch path, which already holds most of the build, and
-    serve the sync API from it with bin/smoke-server, catching a smoke script the server no longer agrees with before
-    CI's release job does."""
-    package = ["--package-path", "server", "--scratch-path", str(BUILD / "server")]
+    """Build groceries-server natively and serve the sync API from it with bin/smoke-server, catching a smoke script the
+    server no longer agrees with before CI's release job does."""
+    package = ["--package-path", "server", "--scratch-path", str(SERVER_BUILD)]
     run("Server build", ["swift", "build", *package, "--product", "groceries-server"])
-    binary = Path(tool("swift", "build", *package, "--show-bin-path").strip()) / "groceries-server"
-    run("Server smoke test", [sys.executable, str(ROOT / "bin/smoke-server"), str(binary)])
-
-
-def check_ios():
-    run("GroceriesKit tests", ["swift", "test", "--package-path", "ios/GroceriesKit",
-                               "--scratch-path", str(IOS_BUILD / "GroceriesKit")])
-    run("Harness tests", ["swift", "test", "--package-path", "harness", "--scratch-path", str(BUILD / "harness")])
-    release = OUTPUT / "release-build.xcresult"
-    run("Release build", [*XCODEBUILD, "-configuration", "Release", "-destination", "generic/platform=iOS Simulator",
-                          "-resultBundlePath", str(release), "build"])
-    check_results("Release build", release, tests=False)
-    udid = create_simulator()
-    try:
-        tests = OUTPUT / "tests.xcresult"
-        run("Simulator tests", [*XCODEBUILD, "-configuration", "Debug", "-destination", f"id={udid}",
-                                "-resultBundlePath", str(tests), "-collect-test-diagnostics", "never",
-                                "-parallel-testing-enabled", "NO", "test"])
-        check_results("Simulator tests", tests, tests=True)
-    finally:
-        delete_simulator(udid)
+    folder = subprocess.run(["swift", "build", *package, "--show-bin-path"], cwd=ROOT, env=ENVIRONMENT, check=True,
+                            capture_output=True, text=True, timeout=300).stdout.strip()
+    run("Server smoke test", [sys.executable, str(ROOT / "bin/smoke-server"), str(Path(folder) / "groceries-server")])
 
 
 def check():
     if not shutil.which("swift"):
         raise CheckFailure("Swift is required. Install its latest release, as https://www.swift.org/install/ "
                            "describes.")
-    xcode = sys.platform == "darwin" and shutil.which("xcodebuild") is not None
-    # Otherwise Simulator tools run Xcode's first-launch install themselves, which waits for a password.
-    if xcode and subprocess.run(["xcodebuild", "-checkFirstLaunchStatus"], cwd=ROOT, env=ENVIRONMENT,
-                                capture_output=True, timeout=TOOL_SECONDS).returncode:
-        raise CheckFailure("Xcode's first-launch install is pending. Run: sudo xcodebuild -runFirstLaunch")
     lock_checkout()
     shutil.rmtree(OUTPUT, ignore_errors=True)
     OUTPUT.mkdir(parents=True)
     run("Clip art", [sys.executable, str(ROOT / "bin/check-clip-art")])
-    # Xcode's swift-format is the reference, and the Linux toolchain's may be another version.
-    if xcode:
-        run("Formatting", [str(ROOT / "bin/format-swift"), "--check"])
-    run("Shared package tests", ["swift", "test", "--package-path", "shared", "--scratch-path", str(BUILD / "shared")])
-    run("Server tests", ["swift", "test", "--package-path", "server", "--scratch-path", str(BUILD / "server")])
-    if xcode:
+    if shutil.which("xcodebuild"):
         smoke_server()
-        check_ios()
-    else:
-        print("Skipped formatting, the server's smoke test, and the iPhone app's checks: they run only on macOS with "
-              "Xcode.", flush=True)
-    print(f"The application checks passed with no warnings. Logs and result bundles are in {OUTPUT}.", flush=True)
+        # In place of this process, so a signal that stops the check reaches it and it deletes its Simulator.
+        os.execv(ROOT / "bin/check-ios", ["bin/check-ios", "--reuse"])
+    for label, package in (("Shared package tests", "shared"), ("Server tests", "server")):
+        run(label, ["swift", "test", "--package-path", package, "--scratch-path", str(BUILD / package)])
+    print("Skipped the server's smoke test and bin/check-ios, which run only on a Mac with Xcode.", flush=True)
+    print(f"The application checks passed with no warnings. Logs are in {OUTPUT}.", flush=True)
 
 
 def main():
@@ -281,7 +138,7 @@ def main():
     if sys.argv[1:]:
         print("Usage: bin/check-application", file=sys.stderr)
         return 2
-    # Stopped with SIGTERM, the check still stops its step and deletes its Simulator.
+    # Stopped with SIGTERM, the check still stops its step.
     signal.signal(signal.SIGTERM, lambda number, frame: sys.exit(128 + number))
     try:
         check()

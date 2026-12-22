@@ -1,0 +1,45 @@
+{
+  "configurations" : [
+    {
+      "id" : "6C000000-0000-4000-8000-00000000003C",
+      "name" : "Test Scheme Action",
+      "options" : {
+
+      }
+    }
+  ],
+  "defaultOptions" : {
+    "targetForVariableExpansion" : {
+      "containerPath" : "container:Groceries.xcodeproj",
+      "identifier" : "6C000000000000000000000A",
+      "name" : "Groceries"
+    }
+  },
+  "testTargets" : [
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:GroceriesKit",
+        "identifier" : "GroceriesKitTests",
+        "name" : "GroceriesKitTests"
+      }
+    },
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:Groceries.xcodeproj",
+        "identifier" : "6C0000000000000000000032",
+        "name" : "GroceriesAppTests"
+      }
+    },
+    {
+      "parallelizable" : false,
+      "target" : {
+        "containerPath" : "container:Groceries.xcodeproj",
+        "identifier" : "6C000000000000000000000B",
+        "name" : "GroceriesUITests"
+      }
+    }
+  ],
+  "version" : 2
+}

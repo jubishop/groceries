@@ -12,6 +12,8 @@ struct GroceriesApp: App {
     } catch {
       fatalError("The build's Groceries settings are invalid: \(error)")
     }
+    // Sentry starts first, so it can catch a crash in the rest of launch.
+    let reporter = SentryReporter.start(configuration)
     guard let server = SyncServer(configuration: configuration) else {
       fatalError("The build's version can't name it to the server.")
     }
@@ -23,12 +25,23 @@ struct GroceriesApp: App {
       let directory = URL.applicationSupportDirectory.appending(path: "Database")
       let database = try test.openDatabase(in: directory)
       let household = Household(database: database, time: test.time)
-      let engine = SyncEngine(database: database, server: server, transport: test.transport)
+      let engine = SyncEngine(
+        database: database,
+        server: server,
+        transport: test.transport,
+        reporter: reporter
+      )
       launch = .ready(
-        AppModel(household: household, placeSearch: test.placeSearch),
+        AppModel(
+          household: household,
+          placeSearch: test.placeSearch,
+          feedback: test.feedback(reporter.feedback),
+          onMember: { reporter.setMember($0) }
+        ),
         SyncModel(household: household, engine: engine)
       )
     } catch {
+      reporter.reportLaunchFailure(error)
       launch = .failed(error.localizedDescription)
     }
   }

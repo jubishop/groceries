@@ -20,9 +20,8 @@ for the layout, variants, and commands, and the
   `Info.plist` key in `Config/Groceries.xcconfig` as an `INFOPLIST_KEY_`
   setting when Xcode supports one, and a variant value in `Dev.xcconfig` or
   `Release.xcconfig`.
-- **App key:** never commit the production app key. It lives only in
-  `Config/AppKey.xcconfig`, which Git ignores; see the
-  [app key](../docs/ios-app.md#app-key).
+- **App key:** never commit the production app key; see where the
+  [app key](../docs/ios-app.md#app-key) lives.
 - **Code placement:** `GroceriesKit` holds the app's logic: its settings, the
   local database, the sync engine, and `@Observable` view models. It builds
   for macOS as well as iOS, for `swift test` on the Mac, so it imports UIKit
@@ -31,9 +30,12 @@ for the layout, variants, and commands, and the
 - **Database:** change the schema only with a new migration in
   `AppDatabase`. Never change a migration once a build that ran it has
   shipped.
-- **Dependencies:** GRDB is the only third-party package, until Sentry
-  arrives through the `ios-app` bundle's telemetry package. Use the platform
-  or small in-house code for everything else.
+- **Dependencies:** GRDB, and Sentry through the `ios-app` bundle's
+  AppTelemetry package, are the only third-party packages. Use the platform or
+  small in-house code for everything else.
+- **Sentry:** report through `SentryReporter`, and send nothing that names a
+  person or anything on the list, such as an error's description; see
+  [Sentry and feedback](../docs/ios-app.md#sentry-and-feedback).
 
 ## Swift
 
@@ -41,7 +43,7 @@ for the layout, variants, and commands, and the
   memory safety. Default actor isolation is MainActor in the app target, and
   nonisolated in GroceriesKit and the test targets.
 - **Warnings:** warnings are errors. Every build and test run ends with zero
-  warnings; `bin/check-application` enforces it.
+  warnings; `bin/check-ios` enforces it.
 - **Formatting:** run `bin/format-swift`, which formats every Swift file in
   `ios/`, `shared/`, `server/`, and `harness/`. The app's build phase fails on
   unformatted Swift: 2-space indents and 100-column lines.
@@ -93,6 +95,6 @@ for the layout, variants, and commands, and the
   app's settings.
 - **UI journeys:** XCUITest in `GroceriesUITests`, against in-process fakes
   rather than a server. Mark test methods that drive the app `@MainActor`.
-- **Simulators:** never use a shared booted Simulator. `bin/check-application`
+- **Simulators:** never use a shared booted Simulator. `bin/check-ios`
   creates its own; for direct `xcodebuild` runs, create and delete one as the
   [guide](../docs/ios-app.md#run-the-dev-app) shows.
