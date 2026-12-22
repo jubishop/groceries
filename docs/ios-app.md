@@ -193,8 +193,8 @@ nil while the phone is in none, the switch is off, or the app doesn't know.
   store without coordinates has none. The store the phone is in counts as 50
   meters nearer, plus however far off the location can be, so one that wavers
   at an edge, or between neighbors, or jumps around indoors, changes nothing.
-  Once a view is picked by hand, a location that rough doesn't bring the phone
-  to another store either.
+  Once a view is picked by hand, only a location surely inside another store's
+  region brings the phone there.
 - **Looking:** each look asks Core Location for 100-meter accuracy, which takes
   less power than its default, the best it can get, and stops it at the first
   location that good and under a minute old, or after 15 seconds. Without one,
@@ -204,8 +204,8 @@ nil while the phone is in none, the switch is off, or the app doesn't know.
   keeps the store it last found, so that holds between launches. A view picked
   before the app has noticed where the phone now is stays too.
 - **While the list is in use:** `TouchFollower` tells the finder when a finger
-  is on the list, and the add field when its text changes. What a look finds
-  then waits until the list has been left alone for 5 seconds.
+  is on the list, and the add field when its text changes. The view then waits
+  until the list has been left alone for 5 seconds, though `store` doesn't.
 - **No region monitoring:** the app compares distances itself, since the iOS
   27.0 Simulator has no region monitoring. On 2026-12-22, `CLMonitor` called a
   store's region unsupported there, and `CLLocationManager` called region

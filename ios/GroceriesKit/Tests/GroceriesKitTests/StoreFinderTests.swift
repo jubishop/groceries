@@ -306,57 +306,66 @@ struct StoreFinderTests {
     }
   }
 
-  // No view changes under the person's finger or right after it. Then the list shows where the last
-  // look found the phone.
+  // No view changes under the person's finger or right after it, though the app knows the store.
+  // Then the list shows where the last look found the phone.
   @Test func theViewWaitsWhileTheListIsTouched() async throws {
     try await withTown { town in
+      let list = ListModel(household: town.household, storeFinder: town.finder)
+      list.start()
       town.finder.open()
       town.finder.setOn(true)
       try await town.expect(in: nil, showing: nil)
-      town.finder.setTouching(true)
+      list.setTouching(true)
       try await town.move(to: market)
-      try town.expectNow(in: nil, showing: nil)
-      town.finder.setTouching(false)
+      try town.expectNow(in: town.market, showing: nil)
+      list.setTouching(false)
       await until { town.waits.durations.contains(StoreFinder.calm) }
       // Another touch starts the wait over.
-      town.finder.setTouching(true)
+      list.setTouching(true)
       await until { !town.waits.durations.contains(StoreFinder.calm) }
-      try town.expectNow(in: nil, showing: nil)
-      town.finder.setTouching(false)
+      try town.expectNow(in: town.market, showing: nil)
+      list.setTouching(false)
       await until { town.waits.durations.contains(StoreFinder.calm) }
       try await town.move(to: north(2000))
-      try town.expectNow(in: nil, showing: nil)
+      try town.expectNow(in: town.farm, showing: nil)
       town.waits.end(StoreFinder.calm)
-      try await town.expect(in: town.farm, showing: town.farm)
+      await until { list.store?.id == town.farm }
 
-      // A view picked meanwhile stays, and leaving the app ends the wait.
-      town.finder.setTouching(true)
+      // A view picked meanwhile stays.
+      list.setTouching(true)
       try await town.move(to: market)
       try town.pick(nil)
-      town.finder.setTouching(false)
+      list.setTouching(false)
       await until { town.waits.durations.contains(StoreFinder.calm) }
       town.waits.end(StoreFinder.calm)
-      try await town.expect(in: town.market, showing: nil)
-      town.finder.setTouching(true)
+      await until { !town.waits.durations.contains(StoreFinder.calm) }
+      for _ in 1...2 { try await town.move(to: market) }
+      try town.expectNow(in: town.market, showing: nil)
+
+      // Leaving the app ends the wait.
+      list.setTouching(true)
       town.finder.close()
       town.phone.place = .at(home)
       town.finder.open()
       try await town.expect(in: nil, showing: nil)
+      try await town.move(to: market)
+      try town.expectNow(in: town.market, showing: town.market)
     }
   }
 
   @Test func theViewWaitsWhileThePersonTypes() async throws {
     try await withTown { town in
       let list = ListModel(household: town.household, storeFinder: town.finder)
+      list.start()
       town.finder.open()
       town.finder.setOn(true)
       try await town.expect(in: nil, showing: nil)
       list.draft = "Mi"
       await until { town.waits.durations.contains(StoreFinder.calm) }
       try await town.move(to: market)
-      try town.expectNow(in: nil, showing: nil)
+      try town.expectNow(in: town.market, showing: nil)
       town.waits.end(StoreFinder.calm)
-      try await town.expect(in: town.market, showing: town.market)
+      await until { list.store?.id == town.market }
       #expect(list.draft == "Mi")
     }
   }

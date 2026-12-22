@@ -217,11 +217,16 @@ public final class StoreFinder {
     }
   }
 
-  // Places the phone where the last look found it, once the person isn't using the list.
+  // Places the phone where the last look found it. The list shows it once the person isn't using
+  // the list.
   private func place() {
-    guard case .none = listUse, let sighting else { return }
-    self.sighting = nil
+    guard let sighting else { return }
     do {
+      guard case .none = listUse else {
+        whereabouts = .found(try household.store(at: sighting.fix))
+        return
+      }
+      self.sighting = nil
       whereabouts = .found(try household.place(at: sighting.fix, keepingView: picked))
       picked = false
     } catch {
@@ -270,31 +275,18 @@ extension Household {
     }
   }
 
-  // Takes where the phone is, or nil when no store has an address to be at, and returns the store
-  // it is in: the nearest one whose region it is in, unless the person picked the view of another
-  // whose region it is in too. Coming to a store shows its view, and leaving for none shows All,
-  // unless `keepingView`. While the phone stays in one store, the view stays as it is.
-  //
-  // How far off the fix can be never takes the phone out of its store, nor into one whose view would
-  // replace another the person picked, so a rough fix that jumps around undoes no picked view.
+  // The store the phone is in, by where it is, or nil when no store has an address to be at.
+  func store(at fix: PhoneFix?) throws -> UUID? {
+    try read { db in try Self.store(at: fix, PhoneSettings.fetch(db), db) }
+  }
+
+  // Takes where the phone is, and returns the store it is in. Coming to a store shows its view, and
+  // leaving for none shows All, unless `keepingView`. While the phone stays in one store, the view
+  // stays as it is.
   func place(at fix: PhoneFix?, keepingView: Bool) throws -> UUID? {
     try database.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
-      var distances: [UUID: Double] = [:]
-      for store in try Self.stores(db) {
-        guard let fix, let address = store.address?.coordinate else { continue }
-        var distance = fix.coordinate.distance(to: address)
-        if store.id == settings.atStore {
-          distance -= StoreFinder.lead + fix.error
-        } else if settings.viewPicked, settings.listStore != store.id {
-          distance += fix.error
-        }
-        if distance <= StoreFinder.regionRadius { distances[store.id] = distance }
-      }
-      var found = distances.min { $0.value < $1.value }?.key
-      if settings.viewPicked, let picked = settings.listStore, distances[picked] != nil {
-        found = picked
-      }
+      let found = try Self.store(at: fix, settings, db)
       guard found != settings.atStore else { return found }
       settings.atStore = found
       if !keepingView, settings.listStore != found {
@@ -304,5 +296,33 @@ extension Household {
       try settings.save(db)
       return found
     }
+  }
+
+  // The nearest store whose region the phone is in, unless the person picked the view of another
+  // whose region it is in too.
+  //
+  // How far off the fix can be never takes the phone out of its store, nor into one whose view would
+  // replace another the person picked, so a rough fix that jumps around undoes no picked view.
+  private static func store(
+    at fix: PhoneFix?,
+    _ settings: PhoneSettings,
+    _ db: Database
+  ) throws -> UUID? {
+    guard let fix else { return nil }
+    var distances: [UUID: Double] = [:]
+    for store in try stores(db) {
+      guard let address = store.address?.coordinate else { continue }
+      var distance = fix.coordinate.distance(to: address)
+      if store.id == settings.atStore {
+        distance -= StoreFinder.lead + fix.error
+      } else if settings.viewPicked, settings.listStore != store.id {
+        distance += fix.error
+      }
+      if distance <= StoreFinder.regionRadius { distances[store.id] = distance }
+    }
+    if settings.viewPicked, let picked = settings.listStore, distances[picked] != nil {
+      return picked
+    }
+    return distances.min { $0.value < $1.value }?.key
   }
 }
