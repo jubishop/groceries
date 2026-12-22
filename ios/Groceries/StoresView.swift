@@ -5,7 +5,7 @@ import SwiftUI
 struct StoresView: View {
   @State private var model: StoresModel
 
-  init(household: Household, placeSearch: any PlaceSearch) {
+  init(household: Household, placeSearch: NearbySearch) {
     _model = State(initialValue: StoresModel(household: household, placeSearch: placeSearch))
   }
 
@@ -65,7 +65,7 @@ struct StoresView: View {
 struct StoreDetailsView: View {
   @State private var model: StoreFormModel
 
-  init(household: Household, placeSearch: any PlaceSearch, storeID: UUID) {
+  init(household: Household, placeSearch: NearbySearch, storeID: UUID) {
     _model = State(
       initialValue: StoreFormModel(household: household, placeSearch: placeSearch, storeID: storeID)
     )
@@ -211,8 +211,10 @@ private struct PlaceSearchView: View {
     .navigationBarTitleDisplayMode(.inline)
     .failureAlert($model.failure)
     // A search that starts with the store's name shows its places at once, without a keyboard
-    // over them.
-    .onAppear {
+    // over them. Otherwise the keyboard waits for the person to answer the location question.
+    .task {
+      guard model.state == .idle else { return }
+      await model.askForLocation()
       if model.state == .idle { focused = true }
     }
   }
@@ -222,36 +224,51 @@ private struct PlaceSearchView: View {
     case .idle:
       EmptyView()
     case .searching:
-      Section {
-        ProgressView()
-          .frame(maxWidth: .infinity)
-          .accessibilityLabel("Searching")
-      }
-    case .found(let places):
+      Section { searchingRow }
+    case .found(let places, let searching):
       Section {
         if places.isEmpty {
           Text("Apple Maps found no places.")
             .foregroundStyle(.muted)
         }
-        ForEach(Array(places.enumerated()), id: \.offset) { _, place in
+        ForEach(places) { found in
           Button {
             endEditing()
-            model.choose(place)
+            model.choose(found.place)
           } label: {
             VStack(alignment: .leading, spacing: 2) {
-              Text(place.name)
+              Text(found.place.name)
                 .foregroundStyle(.primary)
-              Text(place.address.text)
+              Text(details(found, separator: " \u{00B7} ", width: .abbreviated))
                 .font(.subheadline)
                 .foregroundStyle(.muted)
             }
           }
           .accessibilityElement(children: .combine)
-          .accessibilityLabel(place.name)
-          .accessibilityValue(place.address.text)
+          .accessibilityLabel(found.place.name)
+          .accessibilityValue(details(found, separator: ", ", width: .wide))
         }
+        if searching { searchingRow }
       }
     }
+  }
+
+  private var searchingRow: some View {
+    ProgressView()
+      .frame(maxWidth: .infinity)
+      .accessibilityLabel("Searching")
+  }
+
+  // How far a place is, when known, then its address.
+  private func details(
+    _ found: FoundPlace,
+    separator: String,
+    width: Measurement<UnitLength>.FormatStyle.UnitWidth
+  ) -> String {
+    guard let distance = found.distance else { return found.place.address.text }
+    let length = Measurement(value: distance, unit: UnitLength.meters)
+      .formatted(.measurement(width: width, usage: .road))
+    return length + separator + found.place.address.text
   }
 }
 

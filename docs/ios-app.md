@@ -147,6 +147,38 @@ at `http://localhost:8080`, which the Simulator reaches on the Mac. The
 [two-phone harness](development-workflow.md#two-phone-harness) tests two
 engines against the server in process.
 
+## Store address search
+
+GroceriesKit's `NearbySearch` finds places for a store's address, as the
+[product brief](product-brief.md#address-search-around-the-person--2026-12-21)
+decided. Apple Maps can miss the nearest places unless it has to stay in an
+area, and then it finds none outside it, so the search merges up to three:
+
+- **Around the person:** an area 20 km across, which Apple Maps has to stay in.
+  By default it takes an area as only a hint: on 2026-12-21, "grocery store"
+  in West Seattle then missed four stores within 0.5 km. An area 6 km across
+  missed the QFC nearest to Vashon, 9 km away.
+- **Anywhere:** no area, which finds more places but can miss the nearest.
+- **By the shared name:** when most places found anywhere share a name and only
+  part of it was typed, that name, also with no area. On 2026-12-21 in Seattle,
+  "PCC" found 5 stores and "PCC Community Markets", the name they share, 17.
+  "Safeway Tacoma" isn't part of "Safeway", and searching that name would bury
+  the stores in Tacoma under nearer ones.
+
+Each place shows once, by its name and address. Those with the most of the
+words typed come first, and among those the nearest. So what Maps offers
+besides comes last, such as a QFC that is closer to West Seattle than the
+nearest PCC, even when some words are in no address, as in "PCC in West
+Seattle". Each search's places show as soon as it finishes, and a failure shows
+only when nothing was found.
+
+The location comes through the app's own `PhoneLocation` protocol. While the
+person hasn't allowed it, or when the phone can't tell where it is within 5
+seconds, the search centers on the household's stores: on the one closest to
+all of the others, so a far-away store doesn't move it. The places then show no
+distance, which would be from that store rather than the person. With no store
+to center on either, they stay in Apple Maps' order.
+
 ## Item images
 
 An item shows its photo when the phone holds one, and otherwise its
@@ -192,12 +224,12 @@ build in the Simulator, never starts Sentry.
 - **What it reports:** crashes, fatal hangs, and MetricKit's diagnostics, which
   AppTelemetry sets up; a launch that couldn't open the database; and each
   problem sync meets, once a launch.
-- **What it leaves out:** anyone's name, and anything on the list. The user is
-  the member's opaque ID. A failed launch goes by its error's domain and code,
-  since its description could quote the database. Breadcrumbs of screens and
-  taps lose their titles and labels, which name items and stores. The app's own
-  requests leave no breadcrumbs, since a poll every 3 seconds would crowd out
-  the rest.
+- **What it leaves out:** anyone's name, anything on the list, and the phone's
+  location. The user is the member's opaque ID. A failed launch goes by its
+  error's domain and code, since its description could quote the database.
+  Breadcrumbs of screens and taps lose their titles and labels, which name
+  items and stores. The app's own requests leave no breadcrumbs, since a poll
+  every 3 seconds would crowd out the rest.
 - **Send Feedback:** Settings opens a form that takes a message and up to three
   screenshots and sends them as Sentry user feedback. It asks for no name or
   email, since the member's ID says who sent it, and attaches no logs, since the
@@ -227,15 +259,16 @@ UI tests launch Groceries Dev with environment settings that only Dev reads:
 `GROCERIES_FRESH_DATA=1` empties its database first, as at first launch, and
 `GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch.
 `GROCERIES_SAMPLE_PLACES=1` has store address searches find two made-up places
-instead of asking Apple Maps, and `GROCERIES_SAMPLE_IMAGES=1` has a made-up
-model pick clip art and the photo library give a made-up picture.
-`GROCERIES_FAKE_SERVER` syncs with an in-process fake server instead of the
-network: `accepting`, which takes every edit, `offline`, `photos-timing-out`,
-which takes every edit but no photo, or `update-required`, which answers 426.
-`GROCERIES_FAKE_FEEDBACK=1` has Send Feedback accept a report and drop it.
-Every UI test sets the last four, so none needs a server, Apple Maps, Apple
-Intelligence, or Sentry. GroceriesKit's tests use a fake search too, so no
-automated test reaches Apple Maps itself.
+around a made-up location, instead of asking Apple Maps and for the phone's
+location, and `GROCERIES_SAMPLE_IMAGES=1` has a made-up model pick clip art and
+the photo library give a made-up picture. `GROCERIES_FAKE_SERVER` syncs with an
+in-process fake server instead of the network: `accepting`, which takes every
+edit, `offline`, `photos-timing-out`, which takes every edit but no photo, or
+`update-required`, which answers 426. `GROCERIES_FAKE_FEEDBACK=1` has Send
+Feedback accept a report and drop it. Every UI test sets the last four, so none
+needs a server, Apple Maps, the location question, Apple Intelligence, or
+Sentry. GroceriesKit's tests use a fake search and location too, so no automated
+test reaches Apple Maps itself.
 
 `GROCERIES_ANIMATIONS=0`, which every UI test sets too, turns UIKit's
 animations off, so none can leave XCTest waiting for one to end; see

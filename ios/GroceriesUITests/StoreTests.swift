@@ -22,6 +22,7 @@ final class StoreTests: XCTestCase {
     app.buttons["Choose Address"].tap()
     let search = app.textFields["Search"]
     XCTAssertTrue(search.waitForExistence(timeout: 10))
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
     search.typeText("market\n")
     let place = app.buttons["Corner Market"]
     XCTAssertTrue(place.waitForExistence(timeout: 10))
@@ -51,6 +52,29 @@ final class StoreTests: XCTestCase {
     app.navigationBars.buttons["Save"].tap()
     XCTAssertTrue(app.navigationBars["Stores"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.storeRow("Corner Market").text, "")
+  }
+
+  // The search lists the places nearest the person first, each with its distance.
+  @MainActor
+  func testTheAddressSearchListsTheNearestPlacesFirst() throws {
+    let app = XCUIApplication.groceries()
+    app.enterName("Alex")
+    app.openStores()
+    app.buttons["Add Store"].tap()
+    XCTAssertTrue(app.navigationBars["New Store"].waitForExistence(timeout: 10))
+    app.buttons["Choose Address"].tap()
+    let search = app.textFields["Search"]
+    XCTAssertTrue(search.waitForExistence(timeout: 10))
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
+    search.typeText("springfield\n")
+    let nearest = app.buttons["Valley Grocers"]
+    let farther = app.buttons["Corner Market"]
+    XCTAssertTrue(nearest.waitForExistence(timeout: 10))
+    XCTAssertTrue(farther.waitForExistence(timeout: 10))
+    XCTAssertLessThan(nearest.frame.minY, farther.frame.minY)
+    XCTAssertTrue(nearest.text.hasSuffix(", 200 Valley Road, Springfield"), nearest.text)
+    XCTAssertTrue(farther.text.hasSuffix(", 1 Main Street, Springfield"), farther.text)
+    try app.performGroceriesAudit()
   }
 
   // A store's view shows its items and, while its setting says so, those with no store. New items

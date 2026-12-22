@@ -9,7 +9,8 @@ public struct TestLaunch: Equatable, Sendable {
   public let animates: Bool
   // `GROCERIES_NOW=<milliseconds since the Unix epoch>`: the app's fixed time.
   public let now: Date?
-  // `GROCERIES_SAMPLE_PLACES=1`: search made-up places rather than Apple Maps.
+  // `GROCERIES_SAMPLE_PLACES=1`: search made-up places rather than Apple Maps, around a
+  // made-up location.
   public let samplePlaces: Bool
   // `GROCERIES_SAMPLE_IMAGES=1`: pick art with a made-up model rather than Apple Intelligence, and
   // give a made-up picture in place of the photo library's picker.
@@ -53,8 +54,12 @@ public struct TestLaunch: Equatable, Sendable {
     return .fixed(now)
   }
 
-  public var placeSearch: any PlaceSearch {
-    samplePlaces ? SamplePlaceSearch() : MapsPlaceSearch()
+  public var location: any PhoneLocation {
+    samplePlaces ? SampleLocation() : SystemLocation()
+  }
+
+  public var placeSearch: NearbySearch {
+    NearbySearch(maps: samplePlaces ? SamplePlaceSearch() : MapsPlaceSearch(), location: location)
   }
 
   public var artModel: any ArtModel {
