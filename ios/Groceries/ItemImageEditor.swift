@@ -221,6 +221,7 @@ struct PhotoCropView: View {
         }
         .frame(width: proxy.size.width, height: proxy.size.height)
         .clipped()
+        // Without this, dragging doesn't move the picture, though pinching still zooms it.
         .contentShape(.rect)
         .accessibilityElement()
         .accessibilityAddTraits(.isImage)
@@ -256,7 +257,7 @@ struct PhotoCropView: View {
 // Moves and zooms the crop screen's picture as fingers drag and pinch. UIKit's recognizers work
 // together, while SwiftUI's drag reports nothing during a pinch, and its pinch goes on measuring one
 // finger once the other lifts.
-private struct CropGestures: UIViewRepresentable {
+struct CropGestures: UIViewRepresentable {
   let model: PhotoCropModel
   // The side of the crop's square, in points.
   let side: CGFloat
@@ -279,20 +280,29 @@ private struct CropGestures: UIViewRepresentable {
   func makeCoordinator() -> Coordinator { Coordinator(model: model, side: side) }
 
   final class Coordinator: NSObject, UIGestureRecognizerDelegate {
-    let pan = UIPanGestureRecognizer()
-    let pinch = UIPinchGestureRecognizer()
+    let pan: UIPanGestureRecognizer
+    let pinch: UIPinchGestureRecognizer
     var side: CGFloat
     private let model: PhotoCropModel
 
-    init(model: PhotoCropModel, side: CGFloat) {
+    init(
+      model: PhotoCropModel,
+      side: CGFloat,
+      pan: UIPanGestureRecognizer = UIPanGestureRecognizer(),
+      pinch: UIPinchGestureRecognizer = UIPinchGestureRecognizer()
+    ) {
       self.model = model
       self.side = side
+      self.pan = pan
+      self.pinch = pinch
     }
 
     @objc func follow(_ recognizer: UIGestureRecognizer) {
       switch recognizer.state {
       case .began, .changed:
-        let drag = pan.translation(in: pan.view)
+        // Before the pan begins, it counts travel that it takes back as it does, which would make the
+        // picture jump.
+        let drag = pan.state == .possible ? .zero : pan.translation(in: pan.view)
         model.follow(zoom: pinch.scale, right: drag.x / side, down: drag.y / side)
       default:
         // Whether it ended or the system cut it off, the crop stays where it is, and the other
