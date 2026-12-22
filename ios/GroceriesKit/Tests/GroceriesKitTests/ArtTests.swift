@@ -127,6 +127,19 @@ struct ArtGuesserTests {
     }
   }
 
+  // The items the guesser read can have art by the time it picks, such as from its own last guess.
+  @Test func asksNothingAboutAnItemThatGotArtAfterTheItemsWereRead() async throws {
+    let model = FakeArtModel()
+    try await withGuesser(model: model) { household, guesser, _ throws in
+      let id = try household.added("Hinge")
+      // This reads the items without art, and picks for them only once the test waits.
+      guesser.setActive(true)
+      try household.guessArt("grocery-bag", for: id)
+      try await guesser.settled()
+      #expect(model.asked.isEmpty)
+    }
+  }
+
   @Test func aFailedGuessWaitsUntilTheAppIsNextActive() async throws {
     let model = FakeArtModel(products: ["Acme Fizz": "soda"])
     model.set(failing: true)
