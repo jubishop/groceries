@@ -139,9 +139,15 @@ extension Household {
     }
   }
 
-  // Shows the list in a store's view, or in All for nil. Only this phone remembers it.
+  // Shows the list in the view the person picked: a store's, or All for nil. Only this phone
+  // remembers it.
   public func showStore(_ id: UUID?) throws {
-    try database.writer.write { db in try PhoneSettings.setListStore(id, db) }
+    try database.writer.write { db in
+      var settings = try PhoneSettings.fetch(db)
+      settings.listStore = id
+      settings.viewPick = .new
+      try settings.save(db)
+    }
   }
 
   // The household's stores, by name.
@@ -152,7 +158,7 @@ extension Household {
 
   // The store whose view the list shows, or nil for All, as when the store was deleted.
   static func listStore(_ db: Database, among stores: [Store]) throws -> Store? {
-    guard let id = try PhoneSettings.listStore(db) else { return nil }
+    guard let id = try PhoneSettings.fetch(db).listStore else { return nil }
     return stores.first { $0.id == id }
   }
 

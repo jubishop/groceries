@@ -32,6 +32,24 @@ struct TestLaunchTests {
     }
   }
 
+  @Test func devTakesItsSampleLocation() async throws {
+    let places: [String?: Coordinate?] = [
+      nil: Coordinate(latitude: 40.008, longitude: -100),
+      "40.01,-100": Coordinate(latitude: 40.01, longitude: -100),
+      "declined": nil,
+    ]
+    for (text, place) in places {
+      var environment = ["GROCERIES_SAMPLE_PLACES": "1"]
+      environment["GROCERIES_SAMPLE_LOCATION"] = text
+      let location = TestLaunch(environment: environment, variant: .dev).location
+      #expect(await location.permission() == (place == nil ? .declined : .allowed))
+      if let place {
+        #expect(try await location.coordinate() == place)
+        #expect(try await location.preciseFix().coordinate == place)
+      }
+    }
+  }
+
   @Test func onlyDevCanTurnAnimationsOff() {
     let still = ["GROCERIES_ANIMATIONS": "0"]
     #expect(!TestLaunch(environment: still, variant: .dev).animates)

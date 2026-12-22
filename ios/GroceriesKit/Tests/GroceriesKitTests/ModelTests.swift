@@ -360,17 +360,18 @@ extension ListModel {
   }
 }
 
-// Waits until `condition` holds, checking it again each time what it read changes.
+// Waits until `condition` holds, checking it again each time what it read changes. It ends too once
+// the test's time limit cancels it, so a test that fails doesn't leave its process running.
 @MainActor
 func until(_ condition: @escaping @MainActor () -> Bool) async {
-  while !condition() {
-    await withCheckedContinuation { continuation in
-      withObservationTracking {
-        _ = condition()
-      } onChange: {
-        continuation.resume()
-      }
+  while !condition(), !Task.isCancelled {
+    let (changes, change) = AsyncStream.makeStream(of: Void.self)
+    withObservationTracking {
+      _ = condition()
+    } onChange: {
+      change.finish()
     }
+    for await _ in changes {}
   }
 }
 

@@ -27,17 +27,23 @@ public final class ListModel {
   public private(set) var state = State.loading
   // The add field's text. Editing it clears the notice.
   public var draft = "" {
-    didSet { if draft != oldValue { notice = nil } }
+    didSet {
+      guard draft != oldValue else { return }
+      notice = nil
+      storeFinder.setTouching(false)
+    }
   }
   public private(set) var notice: Notice?
   // The details form for an item being added, while it is open.
   public var details: AddItemModel?
   public var failure: String?
   private let household: Household
+  private let storeFinder: StoreFinder
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
-  public init(household: Household) {
+  public init(household: Household, storeFinder: StoreFinder) {
     self.household = household
+    self.storeFinder = storeFinder
   }
 
   // Starts showing the list, once.
@@ -71,10 +77,16 @@ public final class ListModel {
     return contents.store
   }
 
-  // Shows the list in a store's view, or in All for nil, which clears a notice about the last view.
+  // Shows the list in the store's view the person picked, or in All for nil, which clears a notice
+  // about the last view.
   public func show(_ store: Store?) {
     notice = nil
-    perform { try household.showStore(store?.id) }
+    perform { try storeFinder.show(store?.id) }
+  }
+
+  // Follows whether the person's finger is on the list, so its view doesn't change under it.
+  public func setTouching(_ touching: Bool) {
+    storeFinder.setTouching(touching)
   }
 
   public var canAdd: Bool {
