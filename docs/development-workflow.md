@@ -142,7 +142,7 @@ immutable once a deployed server has run it; change the schema with a new one.
 ### Static Linux binary
 
 `bin/build-server` builds `build/groceries-server/groceries-server`, a fully
-static binary for `bishop`'s x86-64 CPU, with the Swift Static Linux SDK, and
+static binary for `knight`'s x86-64 CPU, with the Swift Static Linux SDK, and
 writes the checkout's revision beside it in `REVISION`. It installs the SDK
 release that matches the toolchain from swift.org's release index when none
 is installed. The SDK needs an open-source toolchain, such as the
@@ -222,7 +222,7 @@ can install the build. Its `--help` gives every step and what it needs.
 
 ## Deployment
 
-The server runs on `bishop` as `groceries-web.service`, deployed by Project
+The server runs on `knight` as `groceries-web.service`, deployed by Project
 Starter's `vps-service` bundle, whose [page](vps-service/README.md) describes
 the deploy kit, releases, isolation, backups, and recovery. Its settings are
 under `bundles.vps-service` in `.project-starter.json`: the `groceries` user,
@@ -233,7 +233,7 @@ records it runs on.
 
 - **Deploys:** a push to `main` runs the check workflow, whose `release` job
   packages the static binary with its `REVISION`. Once the `check` job
-  passes, the `deploy` job hands the release to `bishop`, which backs up the
+  passes, the `deploy` job hands the release to `knight`, which backs up the
   database, switches `/opt/groceries/current` to it, and restarts
   `groceries-web`, rolling back unless `/health` answers. The job then
   requires `https://groceries.jubishop.com/health` to answer through
@@ -251,7 +251,7 @@ records it runs on.
 - **Deploy kit:** a change to `ops/vps-service/`, `ops/Caddyfile`, or the
   bundle's settings changes the kit, so install it before that change
   deploys, from a trusted checkout, with
-  `bin/install-deploy-kit root@<bishop's tailnet address> <revision>`.
+  `bin/install-deploy-kit root@<knight's tailnet address> <revision>`.
 - **Secrets:** `/etc/groceries/app.env`, readable only by root, holds
   `GROCERIES_APP_KEY` and `SENTRY_DSN`, plus `GROCERIES_IOS_MINIMUM_BUILD`
   when one is set, and `/etc/groceries/backup.env` the backup and alert

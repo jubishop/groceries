@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Groceries server as a static Linux binary for bishop, an x86-64 VPS.
+"""Build the Groceries server as a static Linux binary for knight, an x86-64 VPS.
 
 It builds server/'s groceries-server in release mode with the Swift Static Linux SDK, installing the SDK that matches
 the Swift toolchain from swift.org first when it is missing, and fails on any warning. The binary and a REVISION file
