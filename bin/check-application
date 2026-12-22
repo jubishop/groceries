@@ -9,7 +9,7 @@ and runs its scheme's tests, unless they already passed for these files. Elsewhe
 Actions, where bin/check-ios can't run, it runs the shared sync package's and the sync server's tests with swift test.
 
 It stops a step that outlasts its time limit, which starts over once the step stops waiting for one of a Mac's build
-slots.
+slots. Ctrl-C, a SIGTERM, or a closed terminal stops the running step too.
 
 Its own steps' logs from the last run are in build/check/, and bin/check-ios's are in .build/xcode/check/. See
 docs/development-workflow.md#checks.
@@ -168,6 +168,22 @@ def check():
     print(f"The application checks passed with no warnings. Logs are in {OUTPUT}.", flush=True)
 
 
+def exit_when_stopped():
+    """Have the first SIGINT, SIGTERM, or SIGHUP end the check with SystemExit, so that it stops its step, which runs in
+    a session of its own and gets no signal itself. Ignore later ones, which would cut that short: bin/check sends a
+    SIGTERM after a closed terminal's SIGHUP. A signal the check starts with ignored, as nohup sets SIGHUP, stays so."""
+    stopped = False
+
+    def stop(number, _frame):
+        nonlocal stopped
+        if not stopped:
+            stopped = True
+            sys.exit(128 + number)
+    for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(number) != signal.SIG_IGN:
+            signal.signal(number, stop)
+
+
 def main():
     if sys.argv[1:] in (["-h"], ["--help"]):
         print(__doc__.strip())
@@ -175,8 +191,7 @@ def main():
     if sys.argv[1:]:
         print("Usage: bin/check-application", file=sys.stderr)
         return 2
-    # Stopped with SIGTERM, the check still stops its step.
-    signal.signal(signal.SIGTERM, lambda number, frame: sys.exit(128 + number))
+    exit_when_stopped()
     try:
         check()
     except (CheckFailure, OSError, ValueError, subprocess.SubprocessError) as error:
