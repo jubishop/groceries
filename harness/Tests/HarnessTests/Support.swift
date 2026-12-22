@@ -186,8 +186,15 @@ final class TestPhone: Sendable {
     )
   }
 
+  // Runs a cycle, then uploads photos until none is left or one fails, with another cycle after each,
+  // then fetches photos the same way. Returns what the last cycle came to.
   func sync() async -> SyncOutcome {
-    await engine.sync()
+    var outcome = await engine.sync()
+    while outcome == .synced, await engine.movePhoto(.upload) == .moved {
+      outcome = await engine.sync()
+    }
+    while outcome == .synced, await engine.movePhoto(.download) == .moved {}
+    return outcome
   }
 
   var member: UUID {

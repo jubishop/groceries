@@ -23,6 +23,50 @@ func clientHeader(build: Int) -> ClientHeader {
   return header
 }
 
+// Holds whatever passes through it until the test opens it.
+final class Gate: Sendable {
+  private struct State {
+    var opened = false
+    var held: [CheckedContinuation<Void, Never>] = []
+    var arrivals: [CheckedContinuation<Void, Never>] = []
+  }
+
+  private let state = Mutex(State())
+
+  func pass() async {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      let ready = state.withLock { state in
+        if state.opened { return [continuation] }
+        state.held.append(continuation)
+        defer { state.arrivals = [] }
+        return state.arrivals
+      }
+      for waiter in ready { waiter.resume() }
+    }
+  }
+
+  // Returns once something is held.
+  func arrival() async {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      let arrived = state.withLock { state in
+        guard state.held.isEmpty else { return true }
+        state.arrivals.append(continuation)
+        return false
+      }
+      if arrived { continuation.resume() }
+    }
+  }
+
+  func open() {
+    let held = state.withLock { state in
+      state.opened = true
+      defer { state.held = [] }
+      return state.held
+    }
+    for continuation in held { continuation.resume() }
+  }
+}
+
 // A transport that answers each request with its handler, by default as a server holding nothing
 // else would, and keeps the requests.
 final class ScriptedTransport: HTTPTransport {
@@ -31,6 +75,7 @@ final class ScriptedTransport: HTTPTransport {
   private struct State {
     var requests: [URLRequest] = []
     var handler: Handler
+    var slow: [String: Gate] = [:]
   }
 
   private let state: Mutex<State>
@@ -42,20 +87,28 @@ final class ScriptedTransport: HTTPTransport {
   var requests: [URLRequest] { state.withLock { $0.requests } }
 
   // Each request as "<method> <path>".
-  var calls: [String] {
-    requests.map { "\($0.httpMethod ?? "") \($0.url?.path() ?? "")" }
+  var calls: [String] { requests.map(Self.call) }
+
+  private static func call(_ request: URLRequest) -> String {
+    "\(request.httpMethod ?? "") \(request.url?.path() ?? "")"
   }
 
   func answer(_ handler: @escaping Handler) {
     state.withLock { $0.handler = handler }
   }
 
+  // Holds the answers to each `call`, a "<method> <path>", at the gate, as a weak signal would.
+  func hold(_ call: String, at gate: Gate) {
+    state.withLock { $0.slow[call] = gate }
+  }
+
   func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-    let handler = state.withLock { state in
+    let (handler, slow) = state.withLock { state in
       state.requests.append(request)
-      return state.handler
+      return (state.handler, state.slow[Self.call(request)])
     }
     let (status, body) = try handler(request)
+    if let slow { await slow.pass() }
     guard
       let url = request.url,
       let response = HTTPURLResponse(
@@ -86,6 +139,11 @@ final class ScriptedTransport: HTTPTransport {
         200, try SyncJSON.encode(PullResponse(changes: [], cursor: cursor.description, more: false))
       )
     }
+  }
+
+  // The records every push so far carried.
+  func pushed() throws -> [SyncRecord] {
+    try requests.filter { $0.httpMethod == "POST" }.flatMap(Self.pushed)
   }
 
   // The records a push request carried.
@@ -133,6 +191,17 @@ func withEngine<Result: Sendable>(
     }
   }
   .value
+}
+
+extension SyncEngine {
+  // Runs a cycle, then uploads photos until none is left or one fails, with another cycle after each,
+  // then fetches photos the same way. Returns what the last cycle came to.
+  func syncWithPhotos() async -> SyncOutcome {
+    var outcome = await sync()
+    while outcome == .synced, await movePhoto(.upload) == .moved { outcome = await sync() }
+    while outcome == .synced, await movePhoto(.download) == .moved {}
+    return outcome
+  }
 }
 
 extension Household {
@@ -226,6 +295,60 @@ final class FakeSync: Sendable {
     state.withLock { state in
       state.cycles += 1
       return state.outcome
+    }
+  }
+}
+
+// Photos that come to the outcomes the test lines up each way, and to idle once those run out.
+final class FakePhotos: Sendable {
+  private struct State {
+    var outcomes: [PhotoDirection: [PhotoOutcome]] = [:]
+    var moves: [PhotoDirection: Int] = [:]
+    var slow: [PhotoDirection: Gate] = [:]
+    var waiting:
+      [(direction: PhotoDirection, count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+  }
+
+  private let state = Mutex(State())
+
+  func moves(_ direction: PhotoDirection) -> Int {
+    state.withLock { $0.moves[direction, default: 0] }
+  }
+
+  func answer(_ direction: PhotoDirection, _ outcomes: PhotoOutcome...) {
+    state.withLock { $0.outcomes[direction] = outcomes }
+  }
+
+  // Holds the photos going that way at the gate, as a weak signal would.
+  func hold(_ direction: PhotoDirection, at gate: Gate) {
+    state.withLock { $0.slow[direction] = gate }
+  }
+
+  func move(_ direction: PhotoDirection) async -> PhotoOutcome {
+    let (outcome, slow, ready) = state.withLock { state in
+      state.moves[direction, default: 0] += 1
+      let moves = state.moves[direction, default: 0]
+      let ready = state.waiting.filter { $0.direction == direction && $0.count <= moves }
+      state.waiting.removeAll { $0.direction == direction && $0.count <= moves }
+      var outcomes = state.outcomes[direction, default: []]
+      let outcome = outcomes.isEmpty ? PhotoOutcome.idle : outcomes.removeFirst()
+      state.outcomes[direction] = outcomes
+      return (outcome, state.slow[direction], ready)
+    }
+    for waiter in ready { waiter.continuation.resume() }
+    if let slow { await slow.pass() }
+    return outcome
+  }
+
+  // Returns once `count` moves that way have been asked for.
+  func asked(_ direction: PhotoDirection, _ count: Int) async {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      let ready = state.withLock { state in
+        guard state.moves[direction, default: 0] < count else { return true }
+        state.waiting.append((direction, count, continuation))
+        return false
+      }
+      if ready { continuation.resume() }
     }
   }
 }

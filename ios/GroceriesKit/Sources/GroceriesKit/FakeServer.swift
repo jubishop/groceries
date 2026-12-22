@@ -8,6 +8,8 @@ public enum FakeServer: String, Sendable, CaseIterable {
   case accepting
   // The phone has no network connection.
   case offline
+  // Accepts every request but a photo's, which times out, as on a weak signal.
+  case photosTimingOut = "photos-timing-out"
   // The server no longer serves this build.
   case updateRequired = "update-required"
 
@@ -32,7 +34,9 @@ struct FakeServerTransport: HTTPTransport {
         minimumBuild: 1_000_000
       )
       return try respond(426, body, to: url)
-    case .accepting:
+    case .photosTimingOut where url.path().hasPrefix(SyncAPI.Path.photos):
+      throw URLError(.timedOut)
+    case .accepting, .photosTimingOut:
       if request.httpMethod == "POST" {
         return try respond(200, PushResponse(rejections: []), to: url)
       }

@@ -5,7 +5,8 @@ import os
 
 // What a sync cycle came to.
 public enum SyncOutcome: Equatable, Sendable {
-  // Every queued edit reached the server, and the phone holds the server's changes.
+  // Every queued edit reached the server, but those that wait for a photo to upload, and the phone
+  // holds the server's changes.
   case synced
   // No name has been entered on this phone, so it has no member to sync.
   case unnamed
@@ -15,6 +16,26 @@ public enum SyncOutcome: Equatable, Sendable {
   case failed
   // The server no longer serves this build.
   case updateRequired(minimumBuild: Int?)
+}
+
+// Which way a photo moves.
+public enum PhotoDirection: Hashable, Sendable, CaseIterable {
+  // To the server, from the phone that took or picked it.
+  case upload
+  // To the phone, which lacks a photo one of its items names.
+  case download
+}
+
+// What moving one photo came to.
+public enum PhotoOutcome: Equatable, Sendable {
+  // The photo got through, so another may be waiting. After an upload, the write that waited for it
+  // is ready to push.
+  case moved
+  // No photo is left to move that way for now.
+  case idle
+  // The photo didn't get through, and moves again on a later try. Whatever stops records too, such as
+  // being offline or a required update, is for the next cycle to tell.
+  case failed
 }
 
 // A problem sync reports, which never carries list content.
@@ -44,10 +65,11 @@ public struct LoggingSyncReporter: SyncReporter {
   }
 }
 
-// Moves records and photos between the phone's database and the server. Each cycle registers the
-// member if the server hasn't, pushes the phone's whole copy while reconciling, pushes the outbox
-// oldest first, pulls the server's changes, then uploads and fetches photos, as the sync design's
-// phone engine describes. Cycles run one at a time.
+// Moves records and photos between the phone's database and the server, as the sync design's phone
+// engine describes. Each cycle registers the member if the server hasn't, pushes the phone's whole
+// copy while reconciling, pushes the outbox oldest first, then pulls the server's changes. Cycles run
+// one at a time. Photos move beside the cycles, one at a time each way, so one that is slow or stuck
+// holds up no record, and no photo going the other way.
 public actor SyncEngine {
   private let database: AppDatabase
   private let server: SyncServer
@@ -55,12 +77,19 @@ public actor SyncEngine {
   private let reporter: any SyncReporter
   // Problems already reported, which this launch doesn't report again.
   private var reported: Set<SyncProblem> = []
-  // Photos the server didn't have or sent damaged, which wait for the next change it sends, or the
-  // next launch.
-  private var unavailablePhotos: Set<String> = []
+  // How many pulled pages have brought changes.
+  private var changes = 0
+  // Photos the server didn't have or sent damaged, each with `changes` as the phone asked for it. They
+  // wait for the next change it sends, or the next launch.
+  private var unavailablePhotos: [String: Int] = [:]
   // Photos the server refused, which wait for the next launch.
   private var refusedPhotos: Set<String> = []
+  // How many times this launch has tried each photo. The least tried goes first, so one that can't get
+  // through holds up no other going the same way.
+  private var photoTries: [String: Int] = [:]
   private var latestCycle: Task<SyncOutcome, Never>?
+  // The photos on their way, at most one each way.
+  private var transfers: [PhotoDirection: Task<PhotoOutcome, Never>] = [:]
 
   public init(
     database: AppDatabase,
@@ -128,7 +157,7 @@ public actor SyncEngine {
     if progress.reconciling { try await pushEverything(member) }
     try await pushOutbox(member)
     try await pull(member)
-    try await syncPhotos(member)
+    try await deleteUnusedPhotos()
     return .synced
   }
 
@@ -155,11 +184,11 @@ public actor SyncEngine {
     for record in records {
       if try batch.add(record) { continue }
       // The batch is full, so it goes, and the record starts the next.
-      try await push(batch, through: nil, member: member)
+      try await push(batch, rows: [], member: member)
       batch = try PushBatch(cursor: nil)
       _ = try batch.add(record)
     }
-    if !batch.isEmpty { try await push(batch, through: nil, member: member) }
+    if !batch.isEmpty { try await push(batch, rows: [], member: member) }
     try await updateProgress { $0.reconciling = false }
   }
 
@@ -168,21 +197,21 @@ public actor SyncEngine {
       let next = try await database.writer.read { db in
         try Outbox.nextBatch(db, cursor: try SyncProgress.fetch(db)?.cursor)
       }
-      guard let (batch, through) = next else { return }
-      try await push(batch, through: through, member: member)
+      guard let (batch, rows) = next else { return }
+      try await push(batch, rows: rows, member: member)
     }
   }
 
-  // Pushes a batch, then in one transaction removes the outbox rows it carried, through `through`,
-  // and settles the records the server rejected.
-  private func push(_ batch: PushBatch, through: Int64?, member: UUID) async throws {
+  // Pushes a batch, then in one transaction removes `rows`, the outbox rows it carried, and settles
+  // the records the server rejected.
+  private func push(_ batch: PushBatch, rows: [Int64], member: UUID) async throws {
     let body = try SyncJSON.encode(batch.request)
     let (data, _) = try await send(
       server.request("POST", SyncAPI.Path.records, member: member, body: body)
     )
     let rejections = try decode(PushResponse.self, data, path: SyncAPI.Path.records).rejections
     let lost = try await database.writer.write { db in
-      if let through { try Outbox.remove(through: through, in: db) }
+      try Outbox.remove(rows, in: db)
       return try Self.settle(rejections, of: batch, in: db)
     }
     for rejection in lost {
@@ -266,40 +295,70 @@ public actor SyncEngine {
         progress.cursor = next
         try progress.save(db)
       }
-      if !records.isEmpty { unavailablePhotos = [] }
+      if !records.isEmpty { changes += 1 }
       if !page.more { return }
     }
   }
 
-  // Deletes the photos no item names, uploads those waiting, and fetches those the live items name.
-  // Photos come after records, and the outbox goes again after each one, so a slow photo holds up
-  // edits no longer than it takes. A cycle fetches only a few, so a new phone keeps up with the list
-  // while the rest arrive over the next cycles.
-  private func syncPhotos(_ member: UUID) async throws {
-    if try await database.writer.read(HeldPhotos.hasUnused) {
-      try await database.writer.write(HeldPhotos.deleteUnused)
+  private func deleteUnusedPhotos() async throws {
+    guard try await database.writer.read(HeldPhotos.hasUnused) else { return }
+    try await database.writer.write(HeldPhotos.deleteUnused)
+  }
+
+  // Moves one photo, whatever cycle is running: uploads the first one waiting, or fetches one that a
+  // live item names. A call made while a photo is on its way in that direction waits for that one. It
+  // returns what that came to, unless it failed: that try began earlier, perhaps on a connection the
+  // phone has since lost, so the call then makes one of its own.
+  public func movePhoto(_ direction: PhotoDirection) async -> PhotoOutcome {
+    while let transfer = transfers[direction] {
+      let outcome = await transfer.value
+      guard outcome == .failed else { return outcome }
     }
-    let waiting = try await database.writer.read(HeldPhotos.waiting)
-    for address in waiting where !refusedPhotos.contains(address) {
-      try await upload(address, member: member)
-      try await pushOutbox(member)
+    let next = Task {
+      defer { transfers[direction] = nil }
+      return await moveNextPhoto(direction)
     }
-    let missing = try await database.writer.read(HeldPhotos.missing)
-    for address in missing.filter({ !unavailablePhotos.contains($0) }).prefix(Self.fetchedPhotos) {
-      try await fetch(address, member: member)
-      try await pushOutbox(member)
+    transfers[direction] = next
+    return await next.value
+  }
+
+  private func moveNextPhoto(_ direction: PhotoDirection) async -> PhotoOutcome {
+    do {
+      let state = try await database.writer.read { db in try SyncState.fetch(db) }
+      guard let member = state?.memberID else { return .idle }
+      switch direction {
+      case .upload:
+        let waiting = try await database.writer.read(HeldPhotos.waiting)
+        for address in leastTried(waiting) where !refusedPhotos.contains(address) {
+          if try await upload(address, member: member) { return .moved }
+        }
+      case .download:
+        let missing = try await database.writer.read(HeldPhotos.missing)
+        for address in leastTried(missing) where unavailablePhotos[address] != changes {
+          if try await fetch(address, member: member) { return .moved }
+        }
+      }
+      return .idle
+    } catch is Interruption {
+      return .failed
+    } catch {
+      report(.failure(String(reflecting: type(of: error))))
+      return .failed
     }
   }
 
-  // The most photos one cycle fetches.
-  static let fetchedPhotos = 5
+  // Keeps the order of photos tried as often.
+  private func leastTried(_ addresses: [String]) -> [String] {
+    addresses.sorted { photoTries[$0, default: 0] < photoTries[$1, default: 0] }
+  }
 
-  // Uploads a photo, which readies the writes that wait for it. The phone makes only photos the
-  // server takes, so should it refuse one, trying again soon wouldn't help: the phone reports it,
-  // keeps showing it, and leaves it and those writes waiting.
-  private func upload(_ address: String, member: UUID) async throws {
+  // Uploads a photo, which readies the writes that wait for it, and returns whether the server took
+  // it. The phone makes only photos the server takes, so should it refuse one, trying again soon
+  // wouldn't help: the phone reports it, keeps showing it, and leaves it and those writes waiting.
+  private func upload(_ address: String, member: UUID) async throws -> Bool {
     let jpeg = try await database.writer.read { db in try HeldPhotos.jpeg(address, in: db) }
-    guard let jpeg else { return }
+    guard let jpeg else { return false }
+    photoTries[address, default: 0] += 1
     let request = server.request(
       "PUT",
       SyncAPI.Path.photo(address),
@@ -312,13 +371,16 @@ public actor SyncEngine {
     guard response.statusCode < 400 else {
       refusedPhotos.insert(address)
       reportRefusal(response, data)
-      return
+      return false
     }
     try await database.writer.write { db in try HeldPhotos.markUploaded(address, in: db) }
+    return true
   }
 
-  // Fetches a photo the phone lacks.
-  private func fetch(_ address: String, member: UUID) async throws {
+  // Fetches a photo the phone lacks, and returns whether the server had it.
+  private func fetch(_ address: String, member: UUID) async throws -> Bool {
+    let asked = changes
+    photoTries[address, default: 0] += 1
     let request = server.request(
       "GET",
       SyncAPI.Path.photo(address),
@@ -327,17 +389,18 @@ public actor SyncEngine {
     )
     let (jpeg, response) = try await send(request, allowing: [404])
     if response.statusCode == 404 {
-      unavailablePhotos.insert(address)
-      return
+      unavailablePhotos[address] = asked
+      return false
     }
     guard PhotoAddress.of(jpeg) == address else {
-      unavailablePhotos.insert(address)
+      unavailablePhotos[address] = asked
       report(.unreadable(path: SyncAPI.Path.photos))
-      return
+      return false
     }
     try await database.writer.write { db in
       try HeldPhotos.save(downloaded: jpeg, address: address, in: db)
     }
+    return true
   }
 
   // Sends a request, turning a failure to reach the server and every status but success, 304, and
