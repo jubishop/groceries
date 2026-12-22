@@ -201,19 +201,15 @@ def main():
             run('ssh', host, 'discard')
         except subprocess.SubprocessError:
             print('Could not remove the uploaded archive from the host.', file=sys.stderr)
-    url = settings['publicUrl'] + settings['healthPath']
-    try:
-        run('curl', '--fail', '--silent', '--show-error', '--max-time', '20', '--output', os.devnull, url)
-    except subprocess.CalledProcessError as error:
-        raise ValueError(f'Public health check failed: {url}') from error
-    for check in settings.get('healthChecks', []):
+    # The checks that activation made on the loopback port: the health path needs no particular text.
+    for check in [{'path': settings['healthPath']}, *settings.get('healthChecks', [])]:
         url = settings['publicUrl'] + check['path']
         try:
             answer = run('curl', '--fail', '--silent', '--show-error', '--max-time', '20', '--write-out', '%{http_code}',
                          url, capture=True, text=False)
         except subprocess.CalledProcessError as error:
             raise ValueError(f'Public health check failed: {url}') from error
-        # --fail accepts a redirect, whose empty body would pass a check that only excludes text.
+        # --fail accepts a redirect.
         body, status = answer[:-3], answer[-3:].decode()
         if not status.startswith('2'):
             raise ValueError(f'Public health check failed: {url} answered {status}.')
