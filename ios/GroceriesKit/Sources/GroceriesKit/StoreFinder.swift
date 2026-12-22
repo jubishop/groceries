@@ -116,6 +116,8 @@ public final class StoreFinder {
 
   // Shows the list in the view the person picked: a store's, or All for nil.
   func show(_ store: UUID?) throws {
+    // What the last look found is from before the pick, so it must not count as found since.
+    if let sighting { try settle(sighting) }
     try household.showStore(store)
     // Where stores are close together, the view picked says which one the phone is in.
     if case .found = whereabouts { look() }
@@ -232,11 +234,16 @@ public final class StoreFinder {
         whereabouts = .found(try household.store(at: sighting.fix))
         return
       }
-      self.sighting = nil
-      whereabouts = .found(try household.place(at: sighting.fix))
+      try settle(sighting)
     } catch {
       log(error)
     }
+  }
+
+  // Keeps where the look found the phone, and has the list show it.
+  private func settle(_ sighting: Sighting) throws {
+    self.sighting = nil
+    whereabouts = .found(try household.place(at: sighting.fix))
   }
 
   // Says why the phone can't be found, so it counts as in no store.

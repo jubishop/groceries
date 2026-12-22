@@ -450,6 +450,41 @@ struct StoreFinderTests {
     }
   }
 
+  // What a look found can still wait for the person to leave the list alone when they pick a view. It
+  // is from before the pick, so a pick made after moving stays even when the next look comes late.
+  @Test func aViewPickedWhileAnOlderLookWaitsStays() async throws {
+    try await withTown(CarriedPhone(.at(market))) { town in
+      town.finder.open()
+      town.finder.setOn(true)
+      try await town.expect(in: town.market, showing: town.market)
+      town.finder.setTouching(true)
+      try await town.move(to: north(20))
+      town.finder.setTouching(false)
+      await until { town.waits.durations.contains(StoreFinder.calm) }
+      town.phone.place = .searching
+      try town.pick(town.farm)
+      await until { town.waits.durations.contains(StoreFinder.timeLimit) }
+      town.waits.end(StoreFinder.calm)
+      await until { !town.waits.durations.contains(StoreFinder.calm) }
+      let rests = town.waits.rests
+      town.waits.end(StoreFinder.timeLimit)
+      await until { town.waits.rests > rests }
+      try await town.move(to: home)
+      try town.expectNow(in: nil, showing: town.farm)
+
+      // It still says where the phone was if they leave the app before the next look ends.
+      town.finder.setTouching(true)
+      try await town.move(to: market)
+      try town.expectNow(in: town.market, showing: town.farm)
+      town.phone.place = .searching
+      try town.pick(nil)
+      town.finder.close()
+      town.phone.place = .at(market)
+      town.finder.open()
+      try await town.expect(in: town.market, showing: nil)
+    }
+  }
+
   // Once the app has found the phone in a store, a view picked there goes when the phone leaves, even
   // if no look has found the phone since, as deep inside the store.
   @Test func aViewPickedInAStoreGoesAfterLeavingTheApp() async throws {
