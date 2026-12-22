@@ -22,6 +22,9 @@ REVISION = re.compile(r'[0-9a-f]{40}')
 DIGEST = re.compile(r'[0-9a-f]{64}')
 # Words that go unquoted into ExecStart= and systemd-run: no whitespace, quotes, '$', '%', or '\'.
 WORD = re.compile(r'[A-Za-z0-9._/=:,+@-]+')
+# The words an operator gives run-release-script may also hold a URL's query string. They reach only systemd-run, as
+# arguments, and it runs them without a shell, though it expands '$'.
+OPERATOR_WORD = re.compile(r'[A-Za-z0-9._/=:,+@?&-]+')
 ENVIRONMENT_NAME = re.compile(r'[A-Z_][A-Z0-9_]*')
 SIZE = re.compile(r'[1-9][0-9]*[KMG]')
 QUOTA = re.compile(r'[1-9][0-9]*%')
@@ -406,9 +409,9 @@ def check_postgresql(database, require):
             and database['unit'].endswith('.service'), 'backup.postgresql.unit must name the server\'s service')
 
 
-def check_command(command, runtime, where, require):
+def check_command(command, runtime, where, require, plain=WORD):
     if not require(isinstance(command, list) and command and all(
-            isinstance(word, str) and WORD.fullmatch(word) for word in command),
+            isinstance(word, str) and plain.fullmatch(word) for word in command),
             f'{where} must list plain words, such as ["bin/server", "serve"]'):
         return
     if runtime == 'static':
