@@ -548,11 +548,14 @@ builds this in the app's package:
   the photos that its writes wait for. A cycle follows the last upload it
   tries, since one that ends during a cycle can ready its write after that
   cycle's push.
-- **Failures:** requests time out after 10 seconds, or 60 for a photo's.
-  Without a network path the engine waits for one; after a server error or
-  timeout it backs off from 3 seconds, doubling to 60. Uploads and downloads
-  back off the same way, each on its own count, so one that keeps failing
-  leaves the cycles, and photos going the other way, at their usual pace.
+- **Failures:** requests time out after 10 seconds. A photo's request fails
+  instead once nothing has moved for 60 seconds, or after 10 minutes in all, so
+  a photo that moves slowly but steadily finishes, even 1 MiB at 5 KB/s, while
+  a stalled one soon gives way to the next. Without a network path the engine
+  waits for one; after a server error or timeout it backs off from 3 seconds,
+  doubling to 60. Uploads and downloads back off the same way, each on its own
+  count, so one that keeps failing leaves the cycles, and photos going the
+  other way, at their usual pace.
   Returning to the foreground or regaining a network path tries them again at
   once, or as soon as a try already under way fails.
 - **State shown:** the app shows when the phone is offline or can't reach the
@@ -676,5 +679,6 @@ checks, and storage.
 | Item name | 1 to 100 characters after trimming |
 | Note | 1,000 characters |
 | Art key | 60 characters |
-| Request timeout | 10 seconds, or 60 for a photo |
+| Request timeout | 10 seconds |
+| Photo request timeout | 60 seconds without progress, 10 minutes in all |
 | Polling while active | Every 3 seconds |

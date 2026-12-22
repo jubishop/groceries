@@ -520,6 +520,8 @@ struct PhotoSyncTests {
         let isPhoto = request.url?.path().hasPrefix(SyncAPI.Path.photos) == true
         #expect(request.timeoutInterval == (isPhoto ? 60 : 10))
       }
+      // The largest photo gets through at 5 KB/s.
+      #expect(Double(SyncLimits.photoBytes) / 5_000 < SyncServer.photoTimeLimit)
     }
   }
 
