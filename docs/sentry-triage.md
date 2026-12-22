@@ -22,6 +22,13 @@ reports to the `groceries-ios` and `groceries-server` projects that
   `bin/testflight` tags `ios-v<version>b<build>`. Debug builds and the
   Simulator never report.
 
+Where the closeout would use `--commit` or `--next`, close a
+`groceries-server` issue with `close_sentry_issue.py`'s `--resolve` instead,
+once any fix is deployed, so its next failure reopens it. Sentry can't reopen
+an issue resolved in a commit until a release lists that commit, and only the
+app's releases list any; `--next` ignores failures from the newest release
+Sentry knows, which can be the one running.
+
 ## App reports
 
 The app reports through
@@ -51,35 +58,50 @@ from the app; look for a 5xx in the server's reports.
 The server posts its own reports, without a Sentry SDK, as the
 [sync server](development-workflow.md#sync-server) describes:
 
-- An event's exception type is the error's Swift type, or the failure's event
-  name when there is no error. Its `event` and `request_id` tags name the
-  failure and the request, and its `failure` context holds the fields that
-  say where it happened, the error's type and `code`, and `folded`.
+- An event's exception type is the error's Swift type and its value the
+  failure's event name, which is the type when there is no error. Its `event`
+  and `request_id` tags name the failure and the request, and its `failure`
+  context holds a failed request's `method` and `route`, the error's type and
+  `code`, and `folded`.
+- Sentry groups events by that type and value alone, so one issue can hold
+  several failures, such as every route's SQLite errors: tell them apart by
+  their `failure` contexts, fetching more events with `--events`.
 - Sentry gets the first failure of a kind at once, then at most one report
   an hour, whose `folded` counts the failures that hour folded into it, so
   Sentry's event counts understate how often a failure happened. A restart
   drops a pending count.
-- Every failure also prints one JSON line on standard error, which the
-  deployed service's journal keeps; find a report's line there by its
-  `request_id` tag's value, which the line holds as `requestId`. Read the
-  host only.
+- Every failure also prints one JSON line, which `knight` keeps for 30 days
+  under `journalctl --namespace=groceries`; find a report's line there by its
+  `request_id` tag's value, which the line holds as `requestId`.
 
 ## Feedback
 
-Sentry's AI spam detection is off for `groceries-ios` and
-`groceries-server`, so every piece of feedback reaches the intake and
-`bin/snfeedback`, which read unresolved items only. Detection archives
-feedback it judges spam on arrival, where neither would see it, so keep it
-off, as the [setup](../.agents/scripts/sentry-cli/README.md#setup) describes;
-the intake fails while either project has it on. Real spam gets a tracking
-issue, which triage closes.
+The app sends the message, up to three screenshots named `screenshot-<n>.jpg`,
+and breadcrumbs from before it, including screens and taps without their titles
+and labels, moves to and from the foreground, and changes in the phone's
+connection, which can show it was offline. It attaches no logs, since it keeps
+no log file, so their absence is no defect.
+
+`search_related_errors.py --bundle` finds only the same member's errors from
+the minutes before the report. When sync could be involved, also search with
+`--query environment:production` and a `--period` that starts a day or more
+earlier, for what that misses:
+
+- A sync problem the app reported earlier in the same launch.
+- Another member's phone, which may have failed to send the change.
+- The server, whose reports and journal lines name no member. Read the journal
+  around the report too, since Sentry folds repeated failures, and match its
+  lines by time and route.
+
+Sentry's AI spam detection is off for both projects and must stay off, as the
+bundle's [setup](../.agents/scripts/sentry-cli/README.md#setup) explains, so
+triage closes the tracking issue that real spam gets.
 
 ## Privacy
 
 Beyond the skills' shared rules, keep out of GitHub and committed files:
 
-- Household members' names and contact details, and who added, bought, or
-  changed what.
+- Who added, bought, or changed what.
 - List content: item names, notes, photos, store names and addresses, and
   purchase history. Store addresses can locate the household.
 
