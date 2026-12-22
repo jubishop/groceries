@@ -39,7 +39,7 @@ public struct URLSessionTransport: HTTPTransport {
     configuration.timeoutIntervalForResource = timeLimit
     configuration.httpCookieStorage = nil
     configuration.httpShouldSetCookies = false
-    // Sync keeps its own copy, so URLSession caches nothing, and a poll's 304 reaches the engine.
+    // Sync keeps its own copy, so URLSession caches nothing, and a pull's 304 reaches the engine.
     configuration.urlCache = nil
     configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
     // The engine waits for a network path itself.

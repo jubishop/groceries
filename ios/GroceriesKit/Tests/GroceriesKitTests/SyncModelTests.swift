@@ -176,6 +176,33 @@ struct SyncModelTests {
     }
   }
 
+  // A wait that ends just as something else asks for a cycle gives way to it. Were both to run one, the
+  // model would hold two requests and know of only one, which leaving the app would then drop alone.
+  @Test(arguments: [true, false])
+  func aWaitThatEndsAsACycleIsAskedForGivesWay(poll: Bool) async throws {
+    try await withFixture { fixture in
+      await fixture.activate()
+      if poll {
+        fixture.server.answer(.failed)
+      } else {
+        try fixture.household.add("Milk")
+      }
+      _ = await fixture.sleeper.requests(2)
+      fixture.sleeper.wake()
+      // The wait has ended, but its task goes on only once this one gives up the main actor.
+      fixture.model.setActive(true)
+      #expect(await fixture.sleeper.requests(3).last == .zero)
+      for _ in 0..<1_000 { await Task.yield() }
+      #expect(fixture.sync.cycles == 1)
+      fixture.sleeper.wake()
+      await fixture.model.runsEnded(2)
+      #expect(fixture.sync.cycles == 2)
+      await fixture.server.began(2)
+      fixture.model.setActive(false)
+      #expect(fixture.server.heldCount == 0)
+    }
+  }
+
   @Test func losingTheNetworkDuringAWaitShowsAtOnce() async throws {
     try await withFixture { fixture in
       await fixture.activate()
@@ -293,6 +320,31 @@ struct SyncModelTests {
       #expect(fixture.photos.moves(.download) == 0)
       #expect(fixture.sleeper.pendingCount == 0)
       #expect(fixture.photoSleeper.pendingCount == 0)
+    }
+  }
+
+  // The app comes back while the background push still uploads a photo, and syncs. Should the push then
+  // fail, a cycle tells whether the server can be reached, rather than leave the notice to the next
+  // change.
+  @Test func aBackgroundPushThatFailsAfterReturningIsFollowedByACycle() async throws {
+    try await withFixture(photo: try await preparedPhoto()) { fixture in
+      let upload = Gate()
+      fixture.photos.hold(.upload, at: upload)
+      fixture.model.enterBackground()
+      await fixture.photos.asked(.upload, 1)
+      await fixture.activate()
+      #expect(fixture.server.heldCount == 1)
+
+      fixture.sync.answer(.failed)
+      upload.open()
+      await fixture.model.backgroundPush()
+      #expect(fixture.model.status == .unreachable)
+      try #require(fixture.server.heldCount == 0)
+      #expect(await fixture.sleeper.requests(2) == [.zero, .zero])
+      fixture.sync.answer(.synced)
+      fixture.sleeper.wake()
+      await fixture.server.began(2)
+      #expect(fixture.model.status == .current)
     }
   }
 

@@ -213,6 +213,9 @@ public final class SyncModel {
     repeat {
       photo = await movePhoto(.upload)
     } while await cycle() == .synced && photo == .moved
+    // Back in the app, which has synced and waits on the server, only another cycle would clear a
+    // failure this shows.
+    if status != .current, case .onChange = upcoming { request(after: .zero) }
   }
 
   // Runs one cycle and shows what it came to.
@@ -318,8 +321,11 @@ public final class SyncModel {
     upcoming = .nothing
   }
 
+  // Runs a cycle, and another while requests come in meanwhile, then waits for the next. A wait that
+  // ended just as a request replaced it runs none: that request's cycle would lose track of the wait
+  // that followed this one, and never cancel it.
   private func runCycles() async {
-    guard !running else { return }
+    guard !running, !Task.isCancelled else { return }
     running = true
     upcoming = .nothing
     var outcome: SyncOutcome
