@@ -276,7 +276,7 @@ def release(args):
         if receipt.build is None:
             rel.require_github()
             rel.require_sentry()
-            rel.check_secrets(found)
+            rel.build_secrets(found)  # Fails now, before anything changes, rather than at the archive.
         if receipt.status == "preparing":
             if rel.require_main(found):
                 rel.push_version(found)

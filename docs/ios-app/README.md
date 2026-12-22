@@ -103,5 +103,5 @@ Besides `project`, `scheme`, `checkedPaths`, `sentryOrg`, and the first of
 | `releaseGate` | The command, as a list, that must pass on a commit before a release pushes or uploads it, such as `["bin/check-ios", "--reuse"]` |
 | `tagPrefix` | What release tags start with, such as `v` |
 | `testflightGroup` | The TestFlight group's name; App Store Connect says whether it is external or internal |
-| `buildSecrets` | A local file of build-time secrets, such as `~/.config/app/build.env`, or `""` |
+| `buildSecrets` | A local file of build-time secrets, such as `~/.config/app/build.env`, or `""`; a value can't have `$`, whitespace, or a final backslash, which Xcode would alter; release logs show a value as its setting's name, such as `<APP_KEY>`, so leave out a short ordinary value, such as `1`, which would be replaced throughout |
 | `versionTrailers` | Trailers for version commits, such as a deploy skip, or `{}` |

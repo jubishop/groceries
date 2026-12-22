@@ -1,4 +1,4 @@
-# Groceries' site in bishop's shared Caddyfile. Apply a change there by hand,
+# Groceries' site in knight's shared Caddyfile. Apply a change there by hand,
 # keeping every other site; deployment stops while the two differ.
 groceries.jubishop.com {
     tls /etc/caddy/certs/groceries.pem /etc/caddy/certs/groceries.key

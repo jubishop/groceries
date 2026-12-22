@@ -73,7 +73,7 @@ hand-written pages to bypass failed checks.
 - [Development workflow](development-workflow.md): this project's setup,
   checks, versions, app releases, and deployment.
 - [Shared VPS deployment](vps-service/README.md): Project Starter's
-  `vps-service` bundle, which deploys the server to `bishop`.
+  `vps-service` bundle, which deploys the server to `knight`.
 - [Git remotes](git-remotes.md): the primary remote and fresh-clone setup.
 - [Running Groceries](running-groceries.md): the Apple Developer, App Store
   Connect, TestFlight, and Sentry records Groceries runs on.

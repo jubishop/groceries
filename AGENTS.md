@@ -32,7 +32,7 @@ take precedence over this block and the foundation pages wherever they differ.
 ## Project
 
 Groceries is a native iPhone app for sharing one grocery list within a
-household, offline-first, with a sync server on the VPS `bishop`. Read the
+household, offline-first, with a sync server on the VPS `knight`. Read the
 [product brief](docs/product-brief.md) before product work and the
 [architecture](docs/architecture.md) before technical work.
 
@@ -49,7 +49,7 @@ household, offline-first, with a sync server on the VPS `bishop`. Read the
   checks the Swift code, `bin/testflight` releases the app, and `bin/snissue`
   and `bin/snfeedback` triage Sentry errors and feedback, and the
   `vps-service` bundle's `bin/install-deploy-kit` installs its deploy kit on
-  `bishop`. Record new commands here and in the
+  `knight`. Record new commands here and in the
   [development workflow](docs/development-workflow.md), which describes each
   one.
 - **Mac checks:** hosted CI runs `bin/check --full` on Linux, which can't
