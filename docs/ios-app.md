@@ -194,6 +194,10 @@ has Send Feedback accept a report and drop it. Every UI test sets the last
 three, so none needs a server, Apple Maps, or Sentry. GroceriesKit's tests use a
 fake search too, so no automated test reaches Apple Maps itself.
 
+`GROCERIES_ANIMATIONS=0`, which every UI test sets too, turns UIKit's
+animations off, so none can leave XCTest waiting for one to end; see
+[lost animation stops](#toolchain-notes).
+
 In the Simulator, name the target and suite with `-only-testing`, such as
 `GroceriesKitTests/AppConfigurationTests`, `GroceriesAppTests`, or
 `GroceriesUITests/LaunchTests`, with `udid` set as in
@@ -280,3 +284,14 @@ phase runs it, so either fails the build before Swift compiles.
   `keyboardSafeNavigation(_:)`, `keyboardSafeSheet(item:content:)`, and
   `keyboardSafeAlert(item:title:actions:message:)` end editing before each new
   screen, sheet, and alert.
+- **Lost animation stops:** before and after each step, XCTest waits up to 60
+  seconds for UIKit's animations to end, by counting the starts and stops Core
+  Animation reports. As the keyboard rises, Core Animation can report one of
+  its animations starting twice and stopping once. The count then never
+  returns to zero, so for the rest of that launch each step waits a minute or
+  two and logs "App animations complete notification not received". On
+  2026-12-21 it struck 1 of 66 launches in the iOS 27.0 Simulator, on a
+  loaded Mac. So the UI tests run with UIKit's animations off, which leaves
+  Core Animation nothing to report, but may miss a fault that strikes during
+  an animation, as the keyboard deadlock above does. The count leaves out a
+  text field's blinking caret.

@@ -27,6 +27,13 @@ struct TestLaunchTests {
     }
   }
 
+  @Test func onlyDevCanTurnAnimationsOff() {
+    let still = ["GROCERIES_ANIMATIONS": "0"]
+    #expect(!TestLaunch(environment: still, variant: .dev).animates)
+    #expect(TestLaunch(environment: [:], variant: .dev).animates)
+    #expect(TestLaunch(environment: still, variant: .release).animates)
+  }
+
   @Test func releaseIgnoresIt() {
     let launch = TestLaunch(environment: environment, variant: .release)
     #expect(!launch.freshData)
