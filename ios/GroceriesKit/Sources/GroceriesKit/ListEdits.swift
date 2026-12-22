@@ -21,6 +21,14 @@ public enum ItemEditOutcome: Equatable, Sendable {
   case needsMerge(into: String)
 }
 
+// One move of an entry into the cart, by this phone.
+struct CartMove {
+  let entry: UUID
+  let clock: SyncClock
+  // Milliseconds since the Unix epoch, as `cartedAt` holds.
+  let time: Int
+}
+
 extension Household {
   // Adds an item to the list by name, and sets its note, stores, and image when they are given. An
   // item the household remembers keeps its note, image, and stores; one it has forgotten starts
@@ -92,17 +100,41 @@ extension Household {
   }
 
   // Moves an entry to the cart, crediting this phone's member at this time, or back to the list.
-  public func setInCart(_ id: UUID, _ inCart: Bool) throws {
+  // `store` is the one the phone is in, or nil when that is none or not known. Returns the move into
+  // the cart.
+  @discardableResult
+  func setInCart(_ id: UUID, _ inCart: Bool, in store: UUID? = nil) throws -> CartMove? {
     try edit { edit in
       guard try Self.liveEntry(id, edit) != nil else { throw Failure.missing }
-      if inCart {
-        edit.write(
-          .entry,
-          id,
-          [.checked: .bool(true), .cartedBy: .id(edit.member), .cartedAt: .integer(edit.now)]
-        )
-      } else {
-        edit.write(.entry, id, [.checked: .bool(false)])
+      guard inCart else {
+        edit.write(.entry, id, [.checked: .bool(false), .cartedIn: .null])
+        return nil
+      }
+      edit.write(
+        .entry,
+        id,
+        [.checked: .bool(true), .cartedBy: .id(edit.member), .cartedAt: .integer(edit.now)]
+      )
+      if let store { edit.write(.entry, id, [.cartedIn: .id(store)]) }
+      return CartMove(entry: id, clock: edit.clock, time: edit.now)
+    }
+  }
+
+  // Records the store of this phone's moves into the cart that came before it knew the store, with
+  // each move's own clock, as if the move had written it. A move that Clear cart has recorded as a
+  // purchase meanwhile gives that its store.
+  func setStore(_ store: UUID, of moves: [CartMove]) throws {
+    try edit(byPerson: false) { edit in
+      for move in moves {
+        if let entry = try edit.fetch(.entry, move.entry), entry.bool(.checked),
+          entry.fields[.cartedAt]?.clock == move.clock
+        {
+          edit.write(.entry, move.entry, [.cartedIn: .id(store)], clock: move.clock)
+        }
+        let purchase = RecordID.purchase(itemID: move.entry, boughtBy: edit.member, at: move.time)
+        if let record = try edit.fetch(.purchase, purchase), record.id(.boughtIn) == nil {
+          edit.write(.purchase, purchase, [.boughtIn: .id(store)], clock: edit.zero)
+        }
       }
     }
   }
@@ -117,21 +149,29 @@ extension Household {
   }
 
   // Removes these entries from the cart, as Clear cart does for the ones it shows, and records a
-  // purchase of each, crediting whoever moved it into the cart, at the time they did. The household
-  // still remembers their items.
+  // purchase of each, crediting whoever moved it into the cart, at the time they did, in the store
+  // they did. The household still remembers their items. It ends the trip, so every store's view takes
+  // its route up again.
   public func clearCart(_ ids: [UUID]) throws {
     try edit { edit in
+      try ViewOrder.deleteAll(edit.db)
       for id in ids {
         guard let entry = try Self.liveEntry(id, edit), entry.bool(.checked) else { continue }
         edit.write(.entry, id, [.deleted: .bool(true)])
         let member = entry.id(.cartedBy) ?? edit.member
         let time = entry.integer(.cartedAt) ?? edit.now
+        let purchase = RecordID.purchase(itemID: id, boughtBy: member, at: time)
         edit.write(
           .purchase,
-          RecordID.purchase(itemID: id, boughtBy: member, at: time),
+          purchase,
           [.itemID: .id(id), .boughtBy: .id(member), .boughtAt: .integer(time)],
           clock: edit.zero
         )
+        // A purchase whose store isn't known leaves it out, so it can't hide the store that another
+        // phone's copy of the same purchase names.
+        if let store = entry.cartedIn {
+          edit.write(.purchase, purchase, [.boughtIn: .id(store)], clock: edit.zero)
+        }
       }
     }
   }
@@ -196,6 +236,7 @@ extension Household {
         let movedFields: [FieldName] = [.checked, .addedBy, .addedAt, .cartedBy, .cartedAt]
         var moved = entry.fields.filter { movedFields.contains($0.key) }.mapValues(\.value)
         moved[.deleted] = .bool(false)
+        if let store = entry.cartedIn { moved[.cartedIn] = .id(store) }
         edit.write(.entry, newID, moved)
       }
       return .saved(newID)

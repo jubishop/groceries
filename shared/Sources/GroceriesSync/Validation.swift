@@ -110,6 +110,7 @@ enum FieldKind {
   // A number of degrees within the range, or null.
   case coordinate(ClosedRange<Double>)
   case id
+  case idOrNull
   // Distinct IDs sorted by their uppercase strings.
   case idSet
   // An object from distinct clocks to IDs.
@@ -125,14 +126,14 @@ enum FieldKind {
       return .bool(flag)
     case (.integer, .integer(let number)):
       return .integer(number)
-    case (.coordinate, .null), (.photo, .null):
+    case (.coordinate, .null), (.idOrNull, .null), (.photo, .null):
       return .null
     // JSON writes a whole number of degrees without a fraction, which reads as an integer.
     case (.coordinate, .integer(let number)):
       return .number(Double(number))
     case (.coordinate, .number(let number)):
       return .number(number)
-    case (.id, .string(let text)):
+    case (.id, .string(let text)), (.idOrNull, .string(let text)):
       guard let id = UUID(uuidString: text) else { return nil }
       return .id(id)
     case (.photo, .string(let text)):
@@ -229,6 +230,7 @@ extension RecordType {
         .addedAt: .mutable(.integer),
         .cartedBy: .mutable(.id),
         .cartedAt: .mutable(.integer),
+        .cartedIn: .mutable(.idOrNull),
         .deleted: .mutable(.bool),
       ]
     case .purchase:
@@ -236,6 +238,8 @@ extension RecordType {
         .itemID: .immutable(.id),
         .boughtBy: .immutable(.id),
         .boughtAt: .immutable(.integer),
+        // Absent when no store is known, so a copy of the purchase that names one adds it.
+        .boughtIn: .immutable(.id),
       ]
     }
   }

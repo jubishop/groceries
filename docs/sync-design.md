@@ -107,9 +107,9 @@ Every record has a type and a UUID, and fields that follow these rules:
 - **Absent fields:** a field never written has no clock and loses to any
   write. A creation writes only the fields it sets, and readers take an absent
   field as empty: `""`, `[]`, `false`, or `null`.
-- **Immutable fields:** fields marked immutable below are set at creation and
-  never change value. Phones write them with the zero clock, and the server
-  rejects a write that changes one.
+- **Immutable fields:** fields marked immutable below never change value once
+  set. Phones write them with the zero clock, and the server rejects a write
+  that changes one.
 - **Deletion:** `deleted` is an ordinary field. Deleting writes `true`, and
   the record stays as a tombstone. Stores are never undeleted. Items and
   entries, whose IDs derive from what they are, come back when a later write
@@ -120,8 +120,8 @@ Every record has a type and a UUID, and fields that follow these rules:
 | `member` | Random, made at first launch | `name` |
 | `store` | Random | `name`, `address`, `latitude`, `longitude`, `includesItemsWithoutStores`, `deleted` |
 | `item` | Derived from its name | `name`, `stores`, `note`, `art`, `photo`, `renamedTo`, `deleted` |
-| `entry` | Its item's ID | `checked`, `addedBy`, `addedAt`, `cartedBy`, `cartedAt`, `deleted` |
-| `purchase` | Derived from its fields | `itemID`, `boughtBy`, `boughtAt` (all immutable) |
+| `entry` | Its item's ID | `checked`, `addedBy`, `addedAt`, `cartedBy`, `cartedAt`, `cartedIn`, `deleted` |
+| `purchase` | Derived from its first three fields | `itemID`, `boughtBy`, `boughtAt`, `boughtIn` (all immutable) |
 
 - **Member:** one per app install, as the brief's
   [no sign-in decision](product-brief.md#one-household-no-sign-in--2026-12-16)
@@ -141,12 +141,18 @@ Every record has a type and a UUID, and fields that follow these rules:
   the entry shares its ID. `addedBy` is a member ID and `addedAt` is
   milliseconds since the epoch on the adding phone. Moving the entry into the
   cart writes `checked: true` with `cartedBy` and `cartedAt`, the member and
-  time it moved; moving it back writes only `checked: false`. Removing an
-  entry writes only `deleted: true`, recording no purchase. Clear cart deletes
-  the entries it clears, and adding the item again brings its entry back.
+  time it moved, and in a store, `cartedIn`, that store's ID. Moving it back
+  writes only `checked: false` and `cartedIn: null`. A phone that finds out only
+  afterward that the move was in a store adds `cartedIn` with the move's own
+  clock. `cartedIn` counts only while its clock is `cartedAt`'s, since a later
+  move that knew no store, as any by an older build, leaves the last one's
+  behind. Removing an entry writes only `deleted: true`, recording no purchase.
+  Clear cart deletes the entries it clears, and adding the item again brings its
+  entry back.
 - **Purchase:** one purchase of an item, as [Purchases](#purchases)
   describes. `itemID` is the item's ID when it was bought, `boughtBy` a member
-  ID, and `boughtAt` milliseconds since the epoch.
+  ID, `boughtAt` milliseconds since the epoch, and `boughtIn` the ID of the
+  store it was bought in, or absent when that isn't known.
 
 Field values are JSON: strings, booleans, integers, numbers, `null`, arrays of
 UUID strings, and, for `renamedTo`, an object with each rename's clock as the
@@ -215,11 +221,12 @@ package owns it, and its tests show the same results on macOS and Linux.
   keeps the links of its earlier renames, each with its own clock, since the
   field's clock is only the last one's. If the old item is on the list, the
   phone also writes its entry's fields with `deleted: false` to the new item's
-  entry; otherwise it leaves that entry alone, so renaming an item that isn't
-  on the list doesn't put it there. If the new name is already a live item,
-  the moved fields overwrite its own, so the app confirms that merge first; a
-  forgotten one comes back holding them. An edit another phone makes to the
-  old item during the move stays on the deleted item.
+  entry, with `cartedIn` only when it counts; otherwise it leaves that entry
+  alone, so renaming an item that isn't on the list doesn't put it there. If
+  the new name is already a live item, the moved fields overwrite its own, so
+  the app confirms that merge first; a forgotten one comes back holding them. An
+  edit another phone makes to the old item during the move stays on the deleted
+  item.
 
 The server checks that each item's ID derives from its name, so every live
 item has a distinct normalized name.
@@ -227,12 +234,19 @@ item has a distinct normalized name.
 ### Purchases
 
 Clear cart records a purchase of each entry it clears, in the same action
-that deletes the entry: `itemID` is the entry's item, and `boughtBy` and
-`boughtAt` are the entry's `cartedBy` and `cartedAt`, so whoever moved it into
-the cart is credited, at the time they did. Its fields never change, so the
-phone writes them with the zero clock. Its ID derives from all three, so two
-phones that clear the same carted entry offline record one purchase, and the
-server checks that derivation.
+that deletes the entry: `itemID` is the entry's item, and `boughtBy`,
+`boughtAt`, and `boughtIn` are the entry's `cartedBy`, `cartedAt`, and
+`cartedIn`, so whoever moved it into the cart is credited, at the time they did.
+Its fields never change, so the phone writes them with the zero clock. Its ID
+derives from the first three, so two phones that clear the same carted entry
+offline record one purchase, and the server checks that derivation.
+
+The ID leaves out `boughtIn`, which a phone may not know, as with an older
+build. A purchase made in no known store has no `boughtIn` at all, rather than
+`null`, so when one copy of a purchase names the store and another doesn't, the
+merge keeps the store, whichever comes first. A phone that finds out only after
+Clear cart that a move of its own was in a store adds it to the purchase the
+same way.
 
 An item's history is every purchase made under its own ID, and what the history
 of each item renamed into it held at the rename: the purchases made under that
@@ -273,7 +287,12 @@ again records the same buy.
 ### Order
 
 No record holds an order. Entries show in the order they were added, by
-`addedAt`, then by name, and stores and remembered items show by name.
+`addedAt`, then by name, and stores and remembered items show by name. In a
+store's view, the entries on the list follow the
+[route](ios-app.md#the-route-through-a-store), which each phone works out from
+the purchases it holds that name the store. It depends on nothing else, such as
+the date, so phones that hold the same purchases work out the same route. Each
+phone holds the order it shows still during a trip.
 
 ### References and deletion
 
@@ -289,6 +308,8 @@ the delete was in flight:
   true, those whose item has no store.
 - A purchase counts toward every live item whose [history](#purchases) holds
   it, whether or not the item it was bought as is live.
+- A deleted store has no view to show its route in. The purchases that name it
+  stay.
 - An `addedBy` or `boughtBy` naming an unknown member shows as Someone.
 - An `art` that is empty, or that names a drawing the build lacks, as one from
   a newer build can, shows as the grocery bag. The server takes any key within
@@ -319,6 +340,7 @@ apply the same records in any order and converge.
 | An uncheck after Clear cart cleared the entry | The entry stays cleared, and its purchase stays |
 | An entry removed while another phone moves it into the cart | The entry stays removed, with no purchase |
 | Both clear the same carted entry offline | One purchase |
+| An older build that records no store and a newer one clear the same entry | One purchase, naming the store |
 | Both rename different items to one name offline | One item, counting both old items' purchases |
 | Both rename one item to different names offline | Both new items, and only the later rename's counts the old item's purchases |
 | One renames an item while the other renames a second item to its old name offline | If the first rename is later, only its new item remains, counting both old items' purchases; otherwise the old name's item returns counting both, and the new item counts only the first's |
@@ -410,9 +432,10 @@ A record on the wire:
   value type or malformed clock, a name, note, art key, address, or coordinate
   outside the [limits](#limits), a changed immutable field, an item ID that
   doesn't derive from its name or a purchase ID that doesn't derive from its
-  fields, or a photo it doesn't hold, with reason `PHOTO_MISSING`. The
-  response lists each rejection as `{"type", "id", "reason", "current"}`,
-  where `current` is the server's copy or `null`.
+  item, member, and time, or a photo it doesn't hold, with reason
+  `PHOTO_MISSING`. The response lists each rejection as
+  `{"type", "id", "reason", "current"}`, where `current` is the server's copy or
+  `null`.
 - **Pull:** without `after`, the pull starts from the beginning. The response
   is `{"changes": [...], "cursor": "...", "more": true|false}`, with at most
   500 records. When `more` is false, the cursor names `head` as read in the
@@ -660,6 +683,8 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - A restored server that lost a photo, which the phone holding it uploads
   again.
 - A 426 stopping sync until the build is updated.
+- A [route](#order) both phones worked out alike, and one learned beside an
+  older build that records no store, before and after that build is updated.
 
 The shared package's own tests cover the merge, clocks, normalization, and
 derived IDs on both platforms, and the server's tests cover its routes,

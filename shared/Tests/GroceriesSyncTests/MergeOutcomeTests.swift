@@ -233,6 +233,25 @@ struct MergeOutcomeTests {
     #expect(purchases.first?.value(.boughtAt) == .integer(5))
   }
 
+  // A build that doesn't know stores for purchases clears the same entry as one that does, and every
+  // copy keeps the store.
+  @Test(arguments: [true, false], [true, false])
+  func onlyOneOfTwoPhonesThatClearAnEntryNamesItsStore(
+    firstPushesFirst: Bool,
+    olderMemberIsHigher: Bool
+  ) {
+    let (newer, older) = olderMemberIsHigher ? (memberA, memberB) : (memberB, memberA)
+    let carted = Self.cart(Self.milk, member: newer, clock: clock(5, 0, newer), in: Self.store)
+    let unnamed = Self.cart(Self.milk, member: newer, clock: clock(5, 0, newer))
+    let server = sync(
+      Self.base + carted + Self.clear(Self.milk, carted: carted, clock: clock(20, 0, newer)),
+      Self.base + unnamed + Self.clear(Self.milk, carted: unnamed, clock: clock(30, 0, older)),
+      firstPushesFirst: firstPushesFirst
+    )
+    let purchases = server.records.values.filter { $0.type == .purchase }
+    #expect(purchases.map { $0.value(.boughtIn) } == [.id(Self.store)])
+  }
+
   // Readers leave a deleted store out of an item's stores.
   @Test(arguments: [true, false])
   func aStoreDeletedWhileAnotherPhoneMarksAnItemWithIt(firstPushesFirst: Bool) {
@@ -448,16 +467,21 @@ struct MergeOutcomeTests {
     ]
   }
 
-  // A move into the cart, which credits the member and the time.
-  private static func cart(_ item: UUID, member: UUID, clock: SyncClock) -> [SyncRecord] {
-    [
-      record(
-        .entry,
-        item,
-        clock,
-        [.checked: .bool(true), .cartedBy: .id(member), .cartedAt: .integer(clock.time)]
-      )
-    ]
+  // A move into the cart, which credits the member and the time, and names the store when known.
+  private static func cart(
+    _ item: UUID,
+    member: UUID,
+    clock: SyncClock,
+    in store: UUID? = nil
+  ) -> [SyncRecord] {
+    var write = record(
+      .entry,
+      item,
+      clock,
+      [.checked: .bool(true), .cartedBy: .id(member), .cartedAt: .integer(clock.time)]
+    )
+    if let store { write.fields[.cartedIn] = SyncField(.id(store), clock: clock) }
+    return [write]
   }
 
   // Clear cart's writes for one entry: the entry's deletion and its purchase, whose immutable
@@ -472,14 +496,15 @@ struct MergeOutcomeTests {
     guard case .id(let member) = entry.value(.cartedBy),
       case .integer(let time) = entry.value(.cartedAt)
     else { return [] }
-    return [
-      record(.entry, item, clock, [.deleted: .bool(true)]),
-      record(
-        .purchase,
-        RecordID.purchase(itemID: item, boughtBy: member, at: time),
-        .zero(member: clock.member),
-        [.itemID: .id(item), .boughtBy: .id(member), .boughtAt: .integer(time)]
-      ),
-    ]
+    var purchase = record(
+      .purchase,
+      RecordID.purchase(itemID: item, boughtBy: member, at: time),
+      .zero(member: clock.member),
+      [.itemID: .id(item), .boughtBy: .id(member), .boughtAt: .integer(time)]
+    )
+    if case .id(let store) = entry.value(.cartedIn) {
+      purchase.fields[.boughtIn] = SyncField(.id(store), clock: .zero(member: clock.member))
+    }
+    return [record(.entry, item, clock, [.deleted: .bool(true)]), purchase]
   }
 }

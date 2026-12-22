@@ -45,7 +45,8 @@ clients off the server.
 
 **Decision:** The household has exactly one list, and nobody creates,
 renames, reorders, or deletes lists. The app opens straight to it, and its
-entries show in the order they were added (agent).
+entries show in the order they were added (agent), except along the
+[route](#the-route-through-each-store--2026-12-21) in a store's view.
 
 **Why:** The owner simplified the product, giving no further reason. This
 replaces the design interview's many named lists, editable sections per list,
@@ -115,14 +116,56 @@ view, and once the phone leaves, All. The rest is the agent's:
 - **Neighbors:** where two stores' regions overlap, the phone is in the nearer,
   unless the person picked the other's view.
 - **Privacy:** the phone compares its location with the stores' addresses
-  itself and keeps only which store it is in. Neither syncs, and neither is
-  logged or reported.
+  itself and keeps only which store it is in. Neither is logged or reported,
+  and all that syncs is the store an item was moved into the cart in, for the
+  [route](#the-route-through-each-store--2026-12-21).
 
 **Why:** The owner wanted this eventually (2026-12-16), and
 [jubishop/groceries#26](https://github.com/jubishop/groceries/issues/26)
 records the agent's decisions. The view matters only while the app is open, so
 nothing needs a background wake-up. The [app guide](ios-app.md#the-store-the-phone-is-in)
 says how the phone finds the store.
+
+### The route through each store — 2026-12-21
+
+**Decision:** A store's view shows its entries in the order the household
+usually picks them up there, learned from the order they are tapped into the
+cart. There are no sections or aisles, nothing to drag, and nothing to set up.
+Only taps made in the store teach it. The rest is the agent's:
+
+- **One route per store, from both members:** two items are compared only when
+  one member tapped both on one trip. Walking together, each member's taps
+  follow the walk, and the other's fill the gaps. Splitting up teaches the order
+  within each part, and nothing between them.
+- **Taps within two seconds of each other are one place,** whose own order they
+  don't teach, such as a few items checked off at once in the parking lot.
+- **What usually happens wins:** recent trips count more, and one odd trip
+  among several changes nothing. Items whose order is unclear, as when trips
+  went both ways, stay in the order they were added. Where trips contradict each
+  other about several items, the surest pairs win. Items never picked up in that
+  store come last.
+- **It holds still during a trip:** the order changes only once Clear cart runs,
+  or as the view opens with nothing in the cart, even if the app is closed
+  meanwhile. An item added during a trip takes its place on the route without
+  moving the others.
+- **Being in the store** is what
+  [Show the Store I'm In](#the-store-the-phone-is-in--2026-12-22) finds,
+  whichever view is open. A phone with that switch off, or without the precise
+  location, teaches nothing, but shows the route the other phone taught. A tap
+  before the app has found the phone counts only when it must have been made in
+  the store, so one made at home or on the way there doesn't.
+- **Everything else keeps its order:** All, the In cart group, and Remembered
+  items. Purchases from before this shipped name no store, so they teach
+  nothing.
+
+**Why:** The order entries were added in matches no store's layout, and the
+owner chose learning it over arranging items by hand. The two members usually
+walk a store together and either may tap an item, and they often check items off
+afterward, at home or in the car, in no useful order.
+[jubishop/groceries#58](https://github.com/jubishop/groceries/issues/58)
+records the decisions, and the
+[app guide](ios-app.md#the-route-through-a-store) says how the app learns the
+route.
 
 ### Household item memory — 2026-12-16
 
@@ -175,13 +218,13 @@ picked gives way to a pick for the new name.
 ### Purchase history — 2026-12-16
 
 **Decision:** Groceries keeps every purchase of each item: who bought it and
-when. A purchase is recorded when Clear cart clears the item, crediting
-whoever moved it into the cart, at the time they did. Items left in the cart
-don't count until it is cleared, and adds aren't recorded. Each remembered
-item's row shows when it was last bought and by whom, such as "Last bought
-Dec 12 by Sam". Its details show how many times it was bought, the typical
-gap between purchases, such as "About every 9 days", and every purchase,
-newest first.
+when, and where when their phone knew the store. A purchase is recorded when
+Clear cart clears the item, crediting whoever moved it into the cart, at the
+time they did. Items left in the cart don't count until it is cleared, and adds
+aren't recorded. Each remembered item's row shows when it was last bought and
+by whom, such as "Last bought Dec 12 by Sam". Its details show how many times
+it was bought, the typical gap between purchases, such as "About every 9 days",
+and every purchase, newest first.
 
 **Why:** The owner wants to see when each item was last bought, how often,
 and who buys it. The typical gap is the median of the gaps between purchases

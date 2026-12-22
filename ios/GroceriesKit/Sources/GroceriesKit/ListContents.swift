@@ -47,7 +47,8 @@ public struct Entry: Identifiable, Hashable, Sendable, Named {
 // What the list shows: the entries on it and those in the cart, in the view of the store it shows,
 // the items the household remembers, and the household's stores.
 public struct ListContents: Equatable, Sendable {
-  public let onList: [Entry]
+  // In the order they were added, or in a store's view that `ListModel` shows, along its route.
+  public internal(set) var onList: [Entry]
   public let inCart: [Entry]
   public let remembered: [RememberedItem]
   // By name.
@@ -203,7 +204,7 @@ extension Household {
     Date(timeIntervalSince1970: Double(milliseconds) / 1000)
   }
 
-  private static func byAddition(_ lhs: Entry, _ rhs: Entry) -> Bool {
+  static func byAddition(_ lhs: Entry, _ rhs: Entry) -> Bool {
     if lhs.addedAt != rhs.addedAt { return lhs.addedAt < rhs.addedAt }
     return byName(lhs, rhs)
   }
@@ -217,7 +218,7 @@ private struct Buy: Hashable {
 
 // How much of an item's purchases a history counts: those up to a rename, or all of them, which
 // ranks above any rename.
-private enum Reach: Comparable {
+enum Reach: Comparable {
   case upTo(SyncClock)
   case whole
 
@@ -233,7 +234,7 @@ private enum Reach: Comparable {
 
 // The links that renames leave, from each item to the items renamed into it, which each old item's
 // `renamedTo` holds.
-private struct Renames {
+struct Renames {
   private struct Link {
     let source: UUID
     let clock: SyncClock
