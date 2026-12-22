@@ -106,26 +106,31 @@ final class RecordingReporter: SyncReporter {
   }
 }
 
-// Runs `body` with a named household and a sync engine on its database.
-func withEngine<Result>(
+// Runs `body` with a named household and a sync engine on its database, at the priority the app runs
+// both. At a test's own lower one, the engine's reads, which GRDB queues as user-initiated, would
+// wait on the test's.
+func withEngine<Result: Sendable>(
   transport: ScriptedTransport = ScriptedTransport(),
   named: Bool = true,
-  _ body: (Household, SyncEngine, RecordingReporter) async throws -> Result
+  _ body: @escaping @Sendable (Household, SyncEngine, RecordingReporter) async throws -> Result
 ) async throws -> Result {
-  try await withAsyncTemporaryDirectory { directory in
-    let time = FakeTime()
-    let database = try AppDatabase(directory: directory)
-    let household = Household(database: database, time: time.source)
-    if named { try household.setName("Alex") }
-    let reporter = RecordingReporter()
-    let engine = SyncEngine(
-      database: database,
-      server: testServer,
-      transport: transport,
-      reporter: reporter
-    )
-    return try await body(household, engine, reporter)
+  try await Task(priority: .userInitiated) {
+    try await withAsyncTemporaryDirectory { directory in
+      let time = FakeTime()
+      let database = try AppDatabase(directory: directory)
+      let household = Household(database: database, time: time.source)
+      if named { try household.setName("Alex") }
+      let reporter = RecordingReporter()
+      let engine = SyncEngine(
+        database: database,
+        server: testServer,
+        transport: transport,
+        reporter: reporter
+      )
+      return try await body(household, engine, reporter)
+    }
   }
+  .value
 }
 
 extension Household {

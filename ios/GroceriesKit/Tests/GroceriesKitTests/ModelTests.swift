@@ -9,7 +9,12 @@ import Testing
 struct ModelTests {
   @Test func appAsksForANameUntilOneIsEntered() throws {
     try withHousehold(named: false) { household, _ in
-      let app = AppModel(household: household, placeSearch: FakePlaceSearch())
+      let app = AppModel(
+        household: household,
+        placeSearch: FakePlaceSearch(),
+        feedback: nil,
+        onMember: { _ in Issue.record("The phone has no member yet") }
+      )
       #expect(app.phase == .naming)
       let name = NameModel(household: household)
       #expect(!name.canSave)
@@ -19,6 +24,21 @@ struct ModelTests {
       #expect(name.save())
       let saved = try household.memberName()
       #expect(saved == "Alex")
+    }
+  }
+
+  @Test func appShowsTheNameAndPassesOnTheMembersID() throws {
+    try withHousehold { household, _ in
+      var members: [UUID] = []
+      let app = AppModel(
+        household: household,
+        placeSearch: FakePlaceSearch(),
+        feedback: nil,
+        onMember: { members.append($0) }
+      )
+      #expect(app.phase == .named("Alex"))
+      let member = try household.member()
+      #expect(members == [member])
     }
   }
 

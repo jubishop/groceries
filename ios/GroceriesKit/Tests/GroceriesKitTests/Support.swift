@@ -143,7 +143,7 @@ extension Household {
   }
 
   func memberName() throws -> String? {
-    try read { db in try Household.memberName(db) }
+    try read { db in try Household.member(db)?.name }
   }
 
   func contents() throws -> ListContents {

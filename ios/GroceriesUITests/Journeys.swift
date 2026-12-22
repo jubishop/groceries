@@ -5,7 +5,7 @@ extension XCUIApplication {
   // Launches Groceries Dev, on an empty database unless `fresh` is false, at a fixed time when
   // `now` is given, syncing with the in-process fake server named by `server`: `accepting`,
   // `offline`, or `update-required`. Its address searches find made-up places rather than Apple
-  // Maps'.
+  // Maps', and its feedback goes nowhere.
   @MainActor
   static func groceries(
     fresh: Bool = true,
@@ -14,6 +14,7 @@ extension XCUIApplication {
   ) -> XCUIApplication {
     let app = XCUIApplication()
     app.launchEnvironment["GROCERIES_SAMPLE_PLACES"] = "1"
+    app.launchEnvironment["GROCERIES_FAKE_FEEDBACK"] = "1"
     if fresh { app.launchEnvironment["GROCERIES_FRESH_DATA"] = "1" }
     if let now {
       app.launchEnvironment["GROCERIES_NOW"] = String(Int(now.timeIntervalSince1970 * 1000))

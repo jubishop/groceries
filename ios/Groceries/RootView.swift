@@ -51,12 +51,17 @@ private struct PhaseView: View {
     case .naming:
       WelcomeView(household: app.household)
     case .named(let name):
-      HomeView(household: app.household, placeSearch: app.placeSearch, memberName: name)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-          if let notice = sync.notice {
-            SyncNoticeBar(notice: notice)
-          }
+      HomeView(
+        household: app.household,
+        placeSearch: app.placeSearch,
+        feedback: app.feedback,
+        memberName: name
+      )
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if let notice = sync.notice {
+          SyncNoticeBar(notice: notice)
         }
+      }
     case .failed(let reason):
       FailureView(reason: reason)
     }
@@ -90,6 +95,7 @@ enum Destination: Hashable {
 private struct HomeView: View {
   let household: Household
   let placeSearch: any PlaceSearch
+  let feedback: (any FeedbackSender)?
   let memberName: String
   @State private var path: [Destination] = []
 
@@ -107,7 +113,7 @@ private struct HomeView: View {
           case .store(let id):
             StoreDetailsView(household: household, placeSearch: placeSearch, storeID: id)
           case .settings:
-            SettingsView(household: household, memberName: memberName)
+            SettingsView(household: household, memberName: memberName, feedback: feedback)
           }
         }
     }
