@@ -22,6 +22,12 @@ reports to the `groceries-ios` and `groceries-server` projects that
   `bin/testflight` tags `ios-v<version>b<build>`. Debug builds and the
   Simulator never report.
 
+Close a `groceries-server` issue with `close_sentry_issue.py`'s `--resolve`,
+never `--commit` or `--next`, once any fix is deployed, so its next failure
+reopens it. Sentry can't reopen an issue resolved in a commit until a release
+lists that commit, and only the app's releases list any; `--next` ignores
+failures from the newest release Sentry knows, which can be the one running.
+
 ## App reports
 
 The app reports through
@@ -51,10 +57,14 @@ from the app; look for a 5xx in the server's reports.
 The server posts its own reports, without a Sentry SDK, as the
 [sync server](development-workflow.md#sync-server) describes:
 
-- An event's exception type is the error's Swift type, or the failure's event
-  name when there is no error. Its `event` and `request_id` tags name the
-  failure and the request, and its `failure` context holds the fields that
-  say where it happened, the error's type and `code`, and `folded`.
+- An event's exception type is the error's Swift type and its value the
+  failure's event name, which is the type when there is no error. Its `event`
+  and `request_id` tags name the failure and the request, and its `failure`
+  context holds a failed request's `method` and `route`, the error's type and
+  `code`, and `folded`.
+- Sentry groups events by that type and value alone, so one issue can hold
+  several failures, such as every route's SQLite errors: tell them apart by
+  their `failure` contexts, fetching more events with `--events`.
 - Sentry gets the first failure of a kind at once, then at most one report
   an hour, whose `folded` counts the failures that hour folded into it, so
   Sentry's event counts understate how often a failure happened. A restart
