@@ -1,21 +1,27 @@
-"""The second Mac's side of bin/check-ios's lane, which bin/check-ios sends over SSH to /usr/bin/python3 -c.
+"""The second Mac's side of bin/check-ios's lanes, which bin/check-ios sends over SSH to /usr/bin/python3 -c.
 
-It runs under the host's Python 3.9, so it uses nothing newer. LANE names the adopter's lane, its testLane setting.
+It runs under the host's Python 3.9, so it uses nothing newer. APP is the adopter's testLane setting, which names its
+folder on the host: one mirror, which bin/check-ios pushes each commit to, and a checkout for each lane its checks have
+used there, so its checks in different lanes run at once.
 
-probe LANE prints, as one JSON line, who holds the host's desktop, whether FileVault is on, whether the desktop
-session takes commands, whether the host has home-infra's lane lock helper, the host's Xcode and macOS, and the lane's
-checkout, so bin/check-ios can refuse the host. It also creates the mirror that bin/check-ios pushes the commit to.
+probe APP prints, as one JSON line, who holds the host's desktop, whether FileVault is on, whether the desktop session
+takes commands, whether the host has home-infra's lane lock helper, the host's Xcode and macOS, and the app's folder,
+so bin/check-ios can refuse the host. It also creates the mirror.
 
-run LANE REVISION XCODE [ARGUMENTS...] runs once that helper holds the lane on the host, and the host's scheduled-jobs
-lock, shared. It refuses an Xcode other than XCODE, checks out REVISION in the lane's checkout with only that commit's
-files besides the build output in .build/, and runs that checkout's bin/check-ios --here with ARGUMENTS in the desktop
-session under nice. It prefixes each line of the check's output with 1 or 2 for the stream it came from, and each of
-its own messages with h, and writes them to stderr, then writes the check's evidence folder, which the check names in
-a "Check evidence: " line, to stdout as a tar archive. bin/check-ios writes a line to stdin every few seconds; when
-stdin ends or goes quiet for HEARTBEAT_TIMEOUT_SECONDS, the connection is gone, so it stops the check, and the helper
-then frees the lane.
+receive APP PATH takes a push to the mirror, as git receive-pack does for the PATH that git push adds.
+
+run APP REVISION XCODE [ARGUMENTS...] runs once that helper holds a lane on the host, whose number and Simulator limit
+it gives in LANE_NUMBER and SIMULATOR_LIMIT, and the host's scheduled-jobs lock, shared. It refuses an Xcode other than
+XCODE, checks out REVISION in the lane's checkout with only that commit's files besides the build output in .build/,
+and runs that checkout's bin/check-ios --here with ARGUMENTS in the desktop session under nice. It prefixes each line
+of the check's output with 1 or 2 for the stream it came from, and each of its own messages with h, and writes them to
+stderr, then writes the check's evidence folder, which the check names in a "Check evidence: " line, to stdout as a tar
+archive. bin/check-ios writes a line to stdin every few seconds; when stdin ends or goes quiet for
+HEARTBEAT_TIMEOUT_SECONDS, the connection is gone, so it stops the check, and the helper then frees the lane.
 """
 
+import contextlib
+import fcntl
 import json
 import os
 import pwd
@@ -28,13 +34,18 @@ import threading
 import time
 from pathlib import Path
 
-# Relative to the host's home folder: home-infra's helper, which its bin/deploy-mac-mini installs, holds the lane and
-# the scheduled-jobs lock that the host's own jobs take, so none starts under a check.
+# Relative to the host's home folder: home-infra's helper, which its bin/deploy-mac-mini installs, holds a lane and the
+# scheduled-jobs lock that the host's own jobs take, so none starts under a check.
 LANE_LOCK = "Library/Application Support/home-infra/mac-mini/mac_mini_lane_lock.py"
 LANES = "Library/Caches/ios-app-lanes"
+# Where the helper gives a check its lane's number, from 1, and the most Simulators it may run at once.
+LANE_NUMBER = "MAC_MINI_LANE"
+SIMULATOR_LIMIT = "MAC_MINI_LANE_SIMULATORS"
+# Each check pushes its commit to a ref of its own, named for the time it began, in seconds since the epoch, and its
+# process ID. The mirror keeps a check's ref this long, far past the check's own end, so later pushes stay small.
 REFS = "refs/check-ios/"
-# The mirror keeps this many of the newest commits pushed to it, besides the one a run checks.
-MIRROR_REFS = 20
+REF_NAME = re.compile(re.escape(REFS) + r"(\d+)-\d+")
+REF_DAYS = 7
 # The check's build output, which every checkout keeps between runs, so the lane's next run builds on it.
 BUILD_OUTPUT = "/.build/"
 EVIDENCE_LINE = re.compile(rb"^Check evidence: (.+)$")
@@ -43,19 +54,34 @@ STOP_GRACE_SECONDS = 20
 HOMEBREW = ("/opt/homebrew/bin", "/usr/local/bin")
 # Its owner is the user at the desktop.
 CONSOLE = "/dev/console"
-# Exit statuses besides bin/check-ios's 0 and 1; the helper adds 75 for a busy lane, and ssh 255 for a failed
-# connection.
+# Exit statuses besides bin/check-ios's 0 and 1; the helper adds 75 when it has no lane for the check, and ssh 255 for
+# a failed connection.
 LANE_FAILED = 3
 STOPPED = 4
 WRITE = threading.Lock()
 
 
-def mirror(lane):
-    return LANES + "/" + lane + "/mirror.git"
+def mirror(app):
+    return LANES + "/" + app + "/mirror.git"
 
 
-def checkout(lane):
-    return LANES + "/" + lane + "/lane-1"
+def checkout(app, number):
+    return LANES + "/" + app + "/lane-" + number
+
+
+@contextlib.contextmanager
+def mirror_lock(app, operation):
+    """Hold the lock on the app's mirror, yielding whether it was free, which LOCK_NB asks instead of waiting.
+
+    Checks share the mirror, so each push and checkout holds this shared, and making the mirror or deleting from it
+    holds it alone. Otherwise git gc could delete the old objects that a push under way builds on."""
+    with open(str(Path.home() / LANES / app / "mirror.lock"), "a") as lock:
+        try:
+            fcntl.flock(lock, operation)
+        except BlockingIOError:
+            yield None
+        else:
+            yield lock
 
 
 def say(message):
@@ -84,11 +110,13 @@ def desktop(user, command):
     """command in the desktop session, where the Simulator and the tests run, under nice.
 
     Root can join that session; launchctl asuser alone can't. sudo -u resets the environment, so this passes PATH,
-    with Homebrew's Python ahead of the system's when PATH lacks it, and LANG."""
+    with Homebrew's Python ahead of the system's when PATH lacks it, LANG, and what the helper set."""
     path = os.environ.get("PATH", os.defpath).split(os.pathsep)
     path = [entry for entry in HOMEBREW if entry not in path] + path
     return ["sudo", "-n", "launchctl", "asuser", str(user.pw_uid), "sudo", "-n", "-H", "-u", user.pw_name,
-            "env", "PATH=" + os.pathsep.join(path), "LANG=en_US.UTF-8", "nice", "-n", "10"] + list(command)
+            "env", "PATH=" + os.pathsep.join(path), "LANG=en_US.UTF-8",
+            *(name + "=" + os.environ[name] for name in (LANE_NUMBER, SIMULATOR_LIMIT) if name in os.environ),
+            "nice", "-n", "10"] + list(command)
 
 
 def output_of(command):
@@ -105,14 +133,15 @@ def xcode():
     return " ".join(text.split()) if status == 0 else None
 
 
-def probe(lane):
+def probe(app):
     user = pwd.getpwuid(os.getuid())
     home = Path.home()
-    if not (home / mirror(lane) / "HEAD").exists():
-        (home / mirror(lane)).mkdir(parents=True, exist_ok=True)
-        git("init", "--quiet", "--bare", str(home / mirror(lane)))
+    if not (home / mirror(app) / "HEAD").exists():
+        (home / mirror(app)).mkdir(parents=True, exist_ok=True)
+        with mirror_lock(app, fcntl.LOCK_EX):
+            git("init", "--quiet", "--bare", str(home / mirror(app)))
     console = pwd.getpwuid(os.stat(CONSOLE).st_uid).pw_name
-    report = {"user": user.pw_name, "console": console, "lane": str(home / checkout(lane))}
+    report = {"user": user.pw_name, "console": console, "folder": str(home / LANES / app)}
     if console != user.pw_name:
         report["filevault"] = output_of(["fdesetup", "isactive"])[0] == 0
     else:
@@ -125,27 +154,47 @@ def probe(lane):
     return 0
 
 
-def prepare(lane, revision):
+def receive(app, path):
+    """Become git receive-pack, which holds the mirror's lock, shared, until the push ends, and collects no garbage
+    itself."""
+    with mirror_lock(app, fcntl.LOCK_SH) as lock:
+        os.set_inheritable(lock.fileno(), True)
+        os.execvp("git", ["git", "-c", "receive.autogc=false", "receive-pack", path])
+
+
+def prepare(app, number, revision):
     """Check out revision in the lane with only its files and the build output, keeping the lane's path."""
     home = Path.home()
-    bare, worktree = home / mirror(lane), home / checkout(lane)
-    try:
-        git("checkout", "--quiet", "--detach", "--force", revision, cwd=worktree)
-    except (OSError, RuntimeError):
-        # A missing or broken worktree, such as one whose mirror was made again, is made again.
-        shutil.rmtree(str(worktree), ignore_errors=True)
-        git("worktree", "prune", cwd=bare)
-        git("worktree", "add", "--quiet", "--detach", "--force", str(worktree), revision, cwd=bare)
+    worktree = home / checkout(app, number)
+    with mirror_lock(app, fcntl.LOCK_SH):
+        try:
+            git("checkout", "--quiet", "--detach", "--force", revision, cwd=worktree)
+        except (OSError, RuntimeError):
+            # A missing or broken worktree, such as one whose mirror was made again, is made again. The second --force
+            # replaces one still locked by a run that was killed while it made it.
+            shutil.rmtree(str(worktree), ignore_errors=True)
+            git("worktree", "add", "--quiet", "--detach", "--force", "--force", str(worktree), revision,
+                cwd=home / mirror(app))
     git("clean", "-ffdxq", "-e", BUILD_OUTPUT, cwd=worktree)
     if git("rev-parse", "HEAD", cwd=worktree) != revision or git("status", "--porcelain", cwd=worktree):
         raise RuntimeError("the lane's checkout " + str(worktree) + " does not hold exactly " + revision)
-    refs = git("for-each-ref", "--sort=-committerdate", "--format=%(refname)", REFS, cwd=bare).split()
-    stale = [ref for ref in refs if ref != REFS + revision][MIRROR_REFS:]
-    if stale:
-        subprocess.run(["git", "update-ref", "--stdin"], cwd=bare, check=True, universal_newlines=True,
-                       input="".join("delete " + ref + "\n" for ref in stale))
-    subprocess.run(["git", "gc", "--auto", "--quiet"], cwd=bare, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return worktree
+
+
+def tidy(app):
+    """Delete the refs of checks that began over REF_DAYS ago, and those an earlier bundle named for their commits,
+    and let git collect garbage, leaving it to a later check while another uses the mirror."""
+    bare = Path.home() / mirror(app)
+    with mirror_lock(app, fcntl.LOCK_EX | fcntl.LOCK_NB) as alone:
+        if not alone:
+            return
+        oldest = time.time() - REF_DAYS * 24 * 60 * 60
+        for ref in git("for-each-ref", "--format=%(refname)", REFS, cwd=bare).split():
+            named = REF_NAME.fullmatch(ref)
+            if not named or int(named.group(1)) < oldest:
+                git("update-ref", "-d", ref, cwd=bare)
+        # In the foreground, so it ends before the lock does.
+        git("-c", "gc.autoDetach=false", "gc", "--auto", "--quiet", cwd=bare)
 
 
 def relay(stream, tag, evidence):
@@ -194,19 +243,26 @@ def send_evidence(folder):
     sys.stdout.buffer.flush()
 
 
-def run(lane, revision, expected_xcode, *arguments):
+def run(app, revision, expected_xcode, *arguments):
     user = pwd.getpwuid(os.getuid())
     # The host swaps Xcode only under the scheduled-jobs lock, so it can't change during the check.
     selected = xcode()
     if selected != expected_xcode:
         say("The second Mac's Xcode is now " + repr(selected) + ", not " + repr(expected_xcode))
         return LANE_FAILED
+    number, simulators = os.environ[LANE_NUMBER], os.environ[SIMULATOR_LIMIT]
     try:
-        worktree = prepare(lane, revision)
-    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        worktree = prepare(app, number, revision)
+    except (OSError, RuntimeError) as error:
         say("Could not prepare the second Mac's lane: " + str(error))
         return LANE_FAILED
-    say("Running on the second Mac, " + os.uname().nodename + ", at " + revision[:12] + ".")
+    try:
+        tidy(app)
+    except (OSError, RuntimeError) as error:
+        # Old commits left in the mirror don't change the check.
+        say("Could not delete old commits from the second Mac's mirror: " + str(error))
+    say("Running on the second Mac, " + os.uname().nodename + ", at " + revision[:12] + ", in lane " + number
+        + ", with at most " + simulators + " Simulators at once.")
     beats = {"last": time.monotonic(), "ended": False}
     threading.Thread(target=watch_heartbeat, args=(beats,), daemon=True).start()
     evidence = []
@@ -242,6 +298,8 @@ def main():
     mode, args = sys.argv[1], sys.argv[2:]
     if mode == "probe":
         return probe(*args)
+    if mode == "receive":
+        return receive(*args)
     if mode == "run":
         try:
             return run(*args)

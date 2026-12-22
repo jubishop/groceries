@@ -18,14 +18,14 @@ CHECK_SCRIPTS aren't covered files, so a change to them alone needs no pass to p
 check again.
 
 One check at a time runs in a checkout; another waits. Then, where the Git config key that testHostConfig names
-holds a second Mac's SSH destination, a check of a commit whose covered files and scripts match HEAD runs there in
-the lane testLane names whenever that lane is free, and otherwise here once a validation slot here is free, waiting
-for whichever frees first; its output streams back, its evidence comes back into .build/xcode/check/, and a pass
-there is recorded here. It stays here, saying why, when the second Mac is unreachable, has no one logged in at its
-desktop, refuses commands there, runs another Xcode, or lacks home-infra's lane lock helper or its lane, and comes
-back here when the connection fails during the run or the run ends without a result. A failure there fails the
-check. On this Mac, the check holds one of the Mac-wide validation slots that every ios-app adopter shares for its
-whole run.
+holds a second Mac's SSH destination, a check of a commit whose covered files and scripts match HEAD runs there
+whenever one of that Mac's lanes is free, and otherwise here once a validation slot here is free, waiting for
+whichever frees first; its output streams back, its evidence comes back into .build/xcode/check/, and a pass there is
+recorded here. It stays here, saying why, when the second Mac is unreachable, has no one logged in at its desktop,
+refuses commands there, runs another Xcode, or lacks home-infra's lane lock helper, and comes back here when the
+connection fails during the run or the run ends without a result. A failure there fails the check. On this Mac, the
+check holds one of the Mac-wide validation slots that every ios-app adopter shares for its whole run. In a lane, it
+runs at most the lane's limit of Simulators at once: a test plan whose tests can run in parallel uses that many.
 
 Each step runs under a supervisor that stops every process it started when the step outlasts its time limit, prints
 nothing for QUIET_MINUTES, or the check ends, however it ends.
@@ -78,6 +78,8 @@ TESTING = ("--set", "testing")
 # What simctl says for a device set whose folder doesn't exist, as the testing set's doesn't before any clone.
 MISSING_SET = "Provided set path does not exist"
 MY_MAC_DESTINATION = "platform=macOS,name=My Mac"
+# In a second Mac's lane, the most Simulators the check may run at once, xcodebuild's clones included.
+SIMULATOR_LIMIT = os.environ.get(lanes.host_side.SIMULATOR_LIMIT)
 # The second Mac runs its check from the commit, so the check's own files must match HEAD too.
 CHECK_FILES = ("bin/check-ios", "bin/check-swift-results", "bin/format-swift", ":(glob)bin/_ios_*.py",
                "bin/_checks.py", ".project-starter.json")
@@ -343,7 +345,7 @@ def test_destination(found, name, output, minutes, report):
             descriptor = held.enter_context(slots.my_mac_lock(f"bin/check-ios in {ROOT}"))
             held_descriptors.append(descriptor)
             held.callback(held_descriptors.remove, descriptor)
-            destination = MY_MAC_DESTINATION
+            destination, workers = MY_MAC_DESTINATION, []
             environment = {slots.MY_MAC_VARIABLE: str(descriptor)}
         else:
             udid = create_simulator(name)
@@ -356,10 +358,14 @@ def test_destination(found, name, output, minutes, report):
             capture("xcrun", "simctl", "spawn", udid, "defaults", "write", "com.apple.keyboard.preferences",
                     "DidShowContinuousPathIntroduction", "-bool", "true")
             destination, environment = f"platform=iOS Simulator,id={udid}", None
+            # xcodebuild shuts the Simulator down and runs the plan's parallel test targets on this many clones of it.
+            # It runs any others on the Simulator itself.
+            workers = ["-parallel-testing-worker-count", SIMULATOR_LIMIT] if SIMULATOR_LIMIT else []
         # Collecting diagnostics after a failed UI test can take many minutes or never finish.
         status = run(f"Tests on {name}", xcodebuild(found, "-testPlan", found["testPlan"], "-destination", destination,
-                                                    "-collect-test-diagnostics", "never", "-resultBundlePath",
-                                                    str(bundle), "test"), log, minutes, environment)
+                                                    *workers, "-collect-test-diagnostics", "never",
+                                                    "-resultBundlePath", str(bundle), "test"),
+                     log, minutes, environment)
         if not bundle.is_dir():
             raise CheckFailure(tail(log) + f"\nTests on {name} made no result bundle (status {status}); see {log}")
         check_results(f"Tests on {name}", bundle, log)
@@ -381,7 +387,11 @@ def check_here(found, args, output, report):
         if status:
             raise CheckFailure(tail(log) + f"\nRelease build failed with status {status}; see {log}")
         check_results("Release build", bundle, log, build_only=True)
-    for name in found["destinations"]:
+    waiting = list(found["destinations"])
+    while waiting:
+        # While another check's My Mac tests hold their lock, this one's tests elsewhere go first.
+        name = next((name for name in waiting if name != app.MY_MAC or slots.my_mac_holder() is None), waiting[0])
+        waiting.remove(name)
         test_destination(found, name, output, args.test_timeout, report)
 
 
@@ -418,7 +428,7 @@ def second_mac(found, args, key, xcode, macos):
 
 
 def run_on_second_mac(found, args, lane, place, xcode):
-    """Take the second Mac's lane or a validation slot here, whichever is free first, and run in the lane if it is.
+    """Take a lane on the second Mac or a validation slot here, whichever is free first, and run in a lane it took.
 
     Return the evidence folder and exit status of the run there once it ends, or None to run here, with place holding
     a slot here once one was free."""
@@ -435,20 +445,20 @@ def run_on_second_mac(found, args, lane, place, xcode):
                 print(f"Running on this Mac: the second Mac, {lane.host}, can't run it: {failure}.", flush=True)
                 return None
             output = new_run()
-            # A run there leaves the queue here once it holds the lane, so it holds up no run here.
+            # A run there leaves the queue here once it holds a lane, so it holds up no run here.
             status = lane.attempt(revision, xcode, holder, arguments, output, started=place.leave)
             if status is not None:
                 prune_runs(output)
                 return output, status
             output.rmdir()
         if place.poll(ready=lambda: not my_mac or slots.my_mac_holder() is None):
-            print(f"Running on this Mac: the second Mac's lane is held by {lane.holder}, and a validation slot here "
-                  "is free.", flush=True)
+            print(f"Running on this Mac: the second Mac is busy with {lane.holder}, and a validation slot here is "
+                  "free.", flush=True)
             return None
         holders = (lane.holder, *place.holders)
         if holders != shown and "" not in place.holders:
-            print(f"Waiting for the second Mac's lane, held by {lane.holder}, or a validation slot here, held by: "
-                  + "; ".join(slots.held_by(held) for held in place.holders), flush=True)
+            print(f"Waiting for a lane on the second Mac, busy with {lane.holder}, or a validation slot here, held "
+                  "by: " + "; ".join(slots.held_by(held) for held in place.holders), flush=True)
             shown = holders
         time.sleep(LANE_POLL_SECONDS)
 
@@ -470,9 +480,9 @@ def remote_result(found, lane, output, status, key, tools):
         return remote
     if status == lanes.UNREACHABLE:
         reason = f"the connection to the second Mac, {lane.host}, failed during its run"
-    elif status == lanes.UNKNOWN_LANE:
-        reason = (f"home-infra's lane lock helper on the second Mac, {lane.host}, has no lane {found['testLane']}; "
-                  "add it there")
+    elif status == lanes.USAGE:
+        reason = (f"home-infra's lane lock helper on the second Mac, {lane.host}, doesn't take "
+                  f"{lanes.FOLDER_PER_LANE}; install the current one with home-infra's bin/deploy-mac-mini")
     elif status == lanes.host_side.STOPPED:
         reason = f"the second Mac, {lane.host}, stopped its check when this Mac's heartbeat ended"
     else:
