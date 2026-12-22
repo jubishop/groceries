@@ -174,7 +174,7 @@ class Release:
             return 0
 
         rel.require_sentry()
-        rel.check_secrets(found)
+        rel.build_secrets(found)  # Fails now, before anything changes, rather than at the archive.
         rel.require_clean()
         unpushed = rel.require_main(found)
         head = rel.git("rev-parse", "HEAD")

@@ -4,7 +4,7 @@ status: current
 
 # Architecture
 
-Groceries is a Swift iPhone app and a Swift sync server on the VPS `bishop`,
+Groceries is a Swift iPhone app and a Swift sync server on the VPS `knight`,
 which share one package of sync types and merge rules. The
 [product brief](product-brief.md) defines what it does.
 The [sync design](sync-design.md) defines the data model, wire protocol,
@@ -19,14 +19,14 @@ recommendation, the owner accepted it.
 ### Swift server with Hummingbird and SQLite — 2026-12-16
 
 **Decision:** The server is Swift, using Hummingbird and SQLite, and deploys
-to `bishop` as a static Linux binary. One shared Swift package of sync types
+to its VPS as a static Linux binary. One shared Swift package of sync types
 and merge rules serves both the app and the server.
 
 **Why:** Screenr's TypeScript server exists for its web client, which
 Groceries will never have. With Swift, the app and server share one definition
 of the sync types and merge rules, so they can't drift apart, and a single
 test run can cover two phones and the server end to end. Groceries is for one
-family, so SQLite suits its scale and needs no database service on `bishop`.
+family, so SQLite suits its scale and needs no database service there.
 
 **Rejected alternatives:** TypeScript with PostgreSQL, Screenr's setup, was
 the owner's first choice for parity, and TypeScript with SQLite the second,

@@ -78,20 +78,21 @@ a new one the same way, store it with
 
 ## Production server
 
-The server runs on the shared VPS `bishop`, as
+The server runs on the shared VPS `knight`, as
 [deployment](development-workflow.md#deployment) describes, on these records,
-created on 2026-12-21 for jubishop/groceries#13. Their credentials stay in
-`/etc/groceries` on `bishop`, the owner's `~/.config/groceries`, and the
-GitHub environment's secrets.
+created on 2026-12-21 for jubishop/groceries#13. It moved there from `bishop`
+that evening (jubishop/vps-infra#81), with a new certificate and deploy key.
+Their credentials stay in `/etc/groceries` on `knight`, the owner's
+`~/.config/groceries`, and the GitHub environment's secrets.
 
 | Record | Purpose |
 | --- | --- |
-| Cloudflare DNS record `groceries.jubishop.com`, a proxied `A` record to `bishop` | The public hostname, with no Cloudflare Access, since the server checks its own app key |
+| Cloudflare DNS record `groceries.jubishop.com`, a proxied `A` record to `knight` | The public hostname, with no Cloudflare Access, since the server checks its own app key |
 | Configuration Rule "Groceries strict origin TLS" in `jubishop.com` | Full (strict) TLS to the origin for that hostname |
-| Cloudflare Origin CA certificate for `groceries.jubishop.com`, ECDSA, expiring 2041-12-17 | The certificate Caddy serves from `/etc/caddy/certs/groceries.pem` |
+| Cloudflare Origin CA certificate for `groceries.jubishop.com`, ECDSA, expiring 2041-12-18 | The certificate Caddy serves from `/etc/caddy/certs/groceries.pem` |
 | R2 bucket `groceries-backups`, private, Standard, in western North America | The restic repository for backups |
 | Cloudflare account token "Groceries VPS backups", with Workers R2 Storage Bucket Item Write on that bucket only | The backups' object credential in `backup.env` |
 | GitHub environment `production`, deploying only from `main` | The deploy job's secrets: `VPS_DEPLOY_HOST`, `VPS_DEPLOY_KEY`, `VPS_DEPLOY_KNOWN_HOSTS`, `TS_OAUTH_CLIENT_ID`, and `TS_AUDIENCE` |
-| Deploy key `groceries-github-actions-production`, Ed25519 | `VPS_DEPLOY_KEY`, whose forced command on `bishop` runs only `/usr/local/sbin/groceries-receive-release` |
+| Deploy key `groceries-github-actions-production`, Ed25519 | `VPS_DEPLOY_KEY`, whose forced command on `knight` runs only `/usr/local/sbin/groceries-receive-release` |
 | Tailscale federated identity "Groceries", `Ts7bVv4Bq611CNTRL-khW5TJdd2Q11CNTRL`, with the writable `auth_keys` scope and `tag:ci`, limited to the subject `repo:jubishop@13165/groceries@1499893329:environment:production` | Lets the deploy job join the tailnet as an ephemeral `tag:ci` node; its client ID and audience are `TS_OAUTH_CLIENT_ID` and `TS_AUDIENCE`. Agents created it through the API with the OAuth client in `~/.env` |
 | UptimeRobot keyword monitor "Keyword on groceries.jubishop.com/health", ID `805118209` | Sends `GET https://groceries.jubishop.com/health` every five minutes and emails the owner when the answer lacks `ok`, as Screenr's does. Keep it on `GET`, since the server answers `HEAD /health` with 401. Agents created it through the API with `UPTIMEROBOT_API_KEY` in `~/.env`, and it passed its first check on 2026-12-21 |
