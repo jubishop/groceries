@@ -65,10 +65,11 @@ The server posts its own reports, without a Sentry SDK, as the
 
 ## Feedback
 
-The app sends the message, up to three screenshots named
-`screenshot-<n>.jpg`, and breadcrumbs of the screens and taps before it,
-without their titles and labels. It attaches no logs, since it keeps no log
-file, so their absence is no defect.
+The app sends the message, up to three screenshots named `screenshot-<n>.jpg`,
+and breadcrumbs from before it, including screens and taps without their titles
+and labels, moves to and from the foreground, and changes in the phone's
+connection, which can show it was offline. It attaches no logs, since it keeps
+no log file, so their absence is no defect.
 
 `search_related_errors.py --bundle` finds only the same member's errors from
 the minutes before the report. When sync could be involved, also search with
