@@ -38,6 +38,8 @@ final class ServerLink: HTTPTransport {
     var next: [Fault?] = []
     // "<method> <path>" of each request the server handled.
     var handled: [String] = []
+    // Fields that the phone's build doesn't know, so it neither sends nor reads them.
+    var unknown: Set<FieldName> = []
   }
 
   private let state = Mutex(State())
@@ -54,6 +56,11 @@ final class ServerLink: HTTPTransport {
     state.withLock { $0.steady = .offline }
   }
 
+  // Makes the phone one of a build that doesn't know these fields, or knows them all again.
+  func hide(_ fields: Set<FieldName>) {
+    state.withLock { $0.unknown = fields }
+  }
+
   func reconnect() {
     state.withLock { $0.steady = nil }
   }
@@ -66,8 +73,10 @@ final class ServerLink: HTTPTransport {
   func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
     guard let url = request.url, let method = HTTPRequest.Method(request.httpMethod ?? "GET")
     else { throw URLError(.badURL) }
-    let (client, fault) = state.withLock { state in
-      (state.client, state.next.isEmpty ? state.steady : state.next.removeFirst())
+    let (client, fault, unknown) = state.withLock { state in
+      (
+        state.client, state.next.isEmpty ? state.steady : state.next.removeFirst(), state.unknown
+      )
     }
     switch fault {
     case .offline:
@@ -87,7 +96,16 @@ final class ServerLink: HTTPTransport {
       headers[field] = value
     }
     var body: ByteBuffer?
-    if let data = request.httpBody { body = ByteBuffer(bytes: data) }
+    if var data = request.httpBody {
+      if !unknown.isEmpty, url.path() == SyncAPI.Path.records {
+        let push = try JSONDecoder().decode(PushRequest.self, from: data)
+        data = try JSONEncoder()
+          .encode(
+            PushRequest(cursor: push.cursor, records: push.records.map { $0.without(unknown) })
+          )
+      }
+      body = ByteBuffer(bytes: data)
+    }
     let answer = try await client.executeRequest(
       uri: uri,
       method: method,
@@ -98,10 +116,19 @@ final class ServerLink: HTTPTransport {
     if fault == .lostResponse { throw URLError(.networkConnectionLost) }
     var fields: [String: String] = [:]
     for field in answer.headers { fields[field.name.rawName] = field.value }
-    return (
-      Data(answer.body.readableBytesView),
-      try Self.response(url, status: Int(answer.status.code), headers: fields)
-    )
+    var data = Data(answer.body.readableBytesView)
+    if !unknown.isEmpty, url.path() == SyncAPI.Path.changes, answer.status == .ok {
+      let page = try JSONDecoder().decode(PullResponse.self, from: data)
+      data = try JSONEncoder()
+        .encode(
+          PullResponse(
+            changes: page.changes.map { $0.without(unknown) },
+            cursor: page.cursor,
+            more: page.more
+          )
+        )
+    }
+    return (data, try Self.response(url, status: Int(answer.status.code), headers: fields))
   }
 
   private static func response(
@@ -118,6 +145,13 @@ final class ServerLink: HTTPTransport {
       )
     else { throw URLError(.badServerResponse) }
     return response
+  }
+}
+
+extension WireRecord {
+  fileprivate func without(_ unknown: Set<FieldName>) -> WireRecord {
+    let known = fields.filter { name, _ in !unknown.contains { $0.rawValue == name } }
+    return WireRecord(type: type, id: id, fields: known)
   }
 }
 

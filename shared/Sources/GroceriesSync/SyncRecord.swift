@@ -25,9 +25,11 @@ public enum FieldName: String, CaseIterable, Hashable, Sendable {
   case addedAt
   case cartedBy
   case cartedAt
+  case cartedIn
   case itemID
   case boughtBy
   case boughtAt
+  case boughtIn
 }
 
 // A field's value. IDs are UUIDs on the phone and server, and uppercase UUID strings on the wire.
@@ -97,8 +99,8 @@ extension FieldName {
     case .stores: .ids([])
     case .renamedTo: .renames([:])
     case .deleted, .includesItemsWithoutStores, .checked: .bool(false)
-    case .latitude, .longitude, .photo, .addedBy, .addedAt, .cartedBy, .cartedAt, .itemID,
-      .boughtBy, .boughtAt:
+    case .latitude, .longitude, .photo, .addedBy, .addedAt, .cartedBy, .cartedAt, .cartedIn,
+      .itemID, .boughtBy, .boughtAt, .boughtIn:
       .null
     }
   }

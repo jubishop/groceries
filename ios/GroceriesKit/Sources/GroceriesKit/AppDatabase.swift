@@ -131,6 +131,20 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // The store an entry was moved into the cart in, and the one a purchase was made in. Earlier
+    // builds skipped both in what they pulled, so the phone reconciles once, which pulls every record
+    // again.
+    migrator.registerMigration("storeRoutes") { db in
+      try db.execute(
+        sql: """
+          ALTER TABLE "entry" ADD COLUMN "cartedIn" TEXT;
+          ALTER TABLE "entry" ADD COLUMN "cartedInClock" TEXT;
+          ALTER TABLE "purchase" ADD COLUMN "boughtIn" TEXT;
+          ALTER TABLE "purchase" ADD COLUMN "boughtInClock" TEXT;
+          UPDATE "syncState" SET "cursor" = NULL, "reconciling" = 1;
+          """
+      )
+    }
     return migrator
   }
 }

@@ -51,6 +51,9 @@ public final class StoreFinder {
   nonisolated static let timeLimit = Duration.seconds(15)
   // How long the person must leave the list alone before the app changes its view.
   nonisolated static let calm = Duration.seconds(5)
+  // How soon after a move into the cart a look must find the phone in a store for the move to count
+  // as made there, when the app didn't know where the phone was at the time.
+  nonisolated static let moveWait = Duration.seconds(5 * 60)
 
   public private(set) var status = Status.off
   public var failure: String?
@@ -63,6 +66,8 @@ public final class StoreFinder {
   // What the last look found, until the list can show it.
   @ObservationIgnored private var sighting: Sighting?
   @ObservationIgnored private var listUse = ListUse.none
+  // The moves into the cart that wait for a look to find the phone.
+  @ObservationIgnored private var waitingMoves: [CartMove] = []
   // The looking under way. It doesn't keep the finder, whose end stops it.
   @ObservationIgnored private(set) var work: Task<Void, Never>?
 
@@ -102,6 +107,7 @@ public final class StoreFinder {
       return
     }
     stop()
+    waitingMoves = []
     status = on ? .on : .off
     if on { askForLocation() }
   }
@@ -121,6 +127,14 @@ public final class StoreFinder {
     try household.showStore(store)
     // Where stores are close together, the view picked says which one the phone is in.
     if case .found = whereabouts { look() }
+  }
+
+  // Moves an entry to the cart, in the store the phone is in. People often open the app, tap an item,
+  // and put the phone away before the app has found it, so a move made meanwhile takes the store that
+  // the next look finds, unless that comes too late.
+  func moveToCart(_ entry: UUID) throws {
+    let move = try household.setInCart(entry, true, in: store)
+    if let move, status == .on, whereabouts == .unknown { waitingMoves.append(move) }
   }
 
   // Follows whether the person's finger is on the list, whose view then stays as it is until they
@@ -231,7 +245,7 @@ public final class StoreFinder {
     guard let sighting else { return }
     do {
       guard case .none = listUse else {
-        whereabouts = .found(try household.store(at: sighting.fix))
+        try find(household.store(at: sighting.fix))
         return
       }
       try settle(sighting)
@@ -243,7 +257,18 @@ public final class StoreFinder {
   // Keeps where the look found the phone, and has the list show it.
   private func settle(_ sighting: Sighting) throws {
     self.sighting = nil
-    whereabouts = .found(try household.place(at: sighting.fix))
+    try find(household.place(at: sighting.fix))
+  }
+
+  // Takes the store the phone is in, or nil for none, which the moves into the cart that waited for
+  // it were made in too.
+  private func find(_ store: UUID?) throws {
+    whereabouts = .found(store)
+    guard !waitingMoves.isEmpty else { return }
+    let now = household.time.milliseconds
+    let moves = waitingMoves.filter { .milliseconds(now - $0.time) <= Self.moveWait }
+    waitingMoves = []
+    if let store, !moves.isEmpty { try household.setStore(store, of: moves) }
   }
 
   // Says why the phone can't be found, so it counts as in no store.
@@ -251,6 +276,7 @@ public final class StoreFinder {
     self.status = status
     whereabouts = .unknown
     sighting = nil
+    waitingMoves = []
   }
 
   // Where the phone is, if it can tell in time.

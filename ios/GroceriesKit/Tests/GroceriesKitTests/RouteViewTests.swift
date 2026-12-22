@@ -1,0 +1,307 @@
+import Foundation
+import GroceriesSync
+import Synchronization
+import Testing
+
+@testable import GroceriesKit
+
+// A store's view, whose entries follow the route that earlier trips took through the store.
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct RouteViewTests {
+  // Taps three seconds apart teach the order, whichever view is open. New items come last.
+  @Test(arguments: [false, true])
+  func aViewFollowsTheRouteOneMemberWalks(inAllView: Bool) async throws {
+    try await withShoppers { alex, _ in
+      try await alex.enter(alex.market)
+      if inAllView { alex.list.show(nil) }
+      try alex.shop(["Eggs", "Milk", "Bread"], apart: 3)
+      try await alex.clearCart()
+      try await alex.leave()
+
+      try alex.add(["Tea", "Bread", "Milk", "Jam", "Eggs"])
+      try await alex.expect(["Tea", "Bread", "Milk", "Jam", "Eggs"])
+      try await alex.enter(alex.market)
+      try await alex.expect(["Eggs", "Milk", "Bread", "Tea", "Jam"])
+      // Another store has a route of its own.
+      try await alex.enter(alex.bakery)
+      try await alex.expect(["Tea", "Bread", "Milk", "Jam", "Eggs"])
+    }
+  }
+
+  enum Lesson: CaseIterable {
+    case away
+    case locationOff
+    case switchOff
+    // Each tap follows the last within two seconds, however long they take together.
+    case together
+  }
+
+  @Test(arguments: Lesson.allCases)
+  func thisTeachesNothing(lesson: Lesson) async throws {
+    try await withShoppers { alex, _ in
+      switch lesson {
+      case .away: try await alex.enter(nil)
+      case .locationOff: alex.declineLocation()
+      case .switchOff:
+        try await alex.enter(alex.market)
+        alex.finder.setOn(false)
+      case .together: try await alex.enter(alex.market)
+      }
+      for _ in 0..<3 {
+        try alex.shop(["Eggs", "Milk", "Bread"], apart: lesson == .together ? 2 : 60)
+        try await alex.clearCart()
+        alex.time.advance(by: 86_400)
+      }
+      try alex.add(["Bread", "Milk", "Eggs"])
+      if let store = alex.storeID(alex.market) { try alex.finder.show(store) }
+      try await alex.expect(["Bread", "Milk", "Eggs"])
+    }
+  }
+
+  // Walking together, either member taps each item. Each one's taps follow the walk, and the gaps in
+  // them are filled by the other's, though Sam's phone runs a minute and a half ahead.
+  @Test func aViewFollowsTheRouteTwoMembersShare() async throws {
+    let walk = ["Apples", "Bread", "Cheese", "Dill", "Eggs", "Fish"]
+    try await withShoppers { alex, sam in
+      sam.time.advance(by: 90)
+      try await alex.enter(alex.market)
+      try await sam.enter(sam.market)
+      for taps in ["ASASAS", "AASASS", "SAASSA", "ASSSAA"] {
+        try alex.add(walk)
+        try sync(alex.phone, sam.phone)
+        for (name, tapper) in zip(walk, taps) {
+          try (tapper == "A" ? alex : sam).tap(name)
+          for shopper in [alex, sam] { shopper.time.advance(by: 30) }
+        }
+        try sync(alex.phone, sam.phone)
+        try await sam.clearCart()
+        for shopper in [alex, sam] { shopper.time.advance(by: 86_400) }
+        try sync(alex.phone, sam.phone)
+      }
+      try alex.add(walk.reversed())
+      try sync(alex.phone, sam.phone)
+      for shopper in [alex, sam] {
+        try await shopper.leave()
+        try await shopper.enter(shopper.market)
+        try await shopper.expect(walk)
+      }
+    }
+  }
+
+  // Splitting up teaches the order within each member's part, and nothing between the parts.
+  @Test func aViewFollowsEachPartOfASplitRoute() async throws {
+    try await withShoppers { alex, sam in
+      try await alex.enter(alex.market)
+      try await sam.enter(sam.market)
+      for _ in 0..<3 {
+        try alex.add(["Apples", "Bread", "Cheese", "Dill", "Eggs", "Fish"])
+        try sync(alex.phone, sam.phone)
+        for (first, second) in [("Apples", "Dill"), ("Bread", "Eggs"), ("Cheese", "Fish")] {
+          try alex.tap(first)
+          try sam.tap(second)
+          for shopper in [alex, sam] { shopper.time.advance(by: 30) }
+        }
+        try sync(alex.phone, sam.phone)
+        try await alex.clearCart()
+        for shopper in [alex, sam] { shopper.time.advance(by: 86_400) }
+        try sync(alex.phone, sam.phone)
+      }
+      try alex.add(["Fish", "Eggs", "Cheese", "Bread"])
+      try sync(alex.phone, sam.phone)
+      for shopper in [alex, sam] {
+        try await shopper.leave()
+        try await shopper.enter(shopper.market)
+        try await shopper.expect(["Eggs", "Fish", "Bread", "Cheese"])
+      }
+    }
+  }
+
+  // An item keeps its place on the route under a new name.
+  @Test func aRenamedItemKeepsItsPlace() async throws {
+    try await withShoppers { alex, _ in
+      try await alex.enter(alex.market)
+      try alex.shop(["Eggs", "Milk", "Bread"], apart: 60)
+      try await alex.clearCart()
+      _ = try alex.household.editItem(RecordID.item(name: "Milk"), name: "Oat Milk")
+      try alex.add(["Bread", "Oat Milk", "Eggs"])
+      try await alex.expect(["Eggs", "Oat Milk", "Bread"])
+      // One renamed on its way through the store keeps the place it was picked up at.
+      try alex.tap("Eggs")
+      alex.time.advance(by: 60)
+      try alex.tap("Oat Milk")
+      _ = try alex.household.editItem(RecordID.item(name: "Oat Milk"), name: "Soy Milk")
+      alex.time.advance(by: 60)
+      try alex.tap("Bread")
+      try alex.add(["Tofu"])
+      alex.time.advance(by: 60)
+      try alex.tap("Tofu")
+      try await alex.clearCart()
+      try alex.add(["Tofu", "Soy Milk"])
+      try await alex.expect(["Soy Milk", "Tofu"])
+    }
+  }
+}
+
+// Where a phone is, which the test moves, or nil when its person doesn't give the location.
+final class MovedLocation: PhoneLocation {
+  private struct Unavailable: Error {}
+
+  private let place = Mutex<Coordinate?>(nil)
+
+  func move(to coordinate: Coordinate?) {
+    place.withLock { $0 = coordinate }
+  }
+
+  func permission() async -> LocationPermission {
+    place.withLock { $0 } == nil ? .declined : .allowed
+  }
+
+  func requestPermission() async -> LocationPermission { await permission() }
+
+  func coordinate() async throws -> Coordinate {
+    guard let coordinate = place.withLock({ $0 }) else { throw Unavailable() }
+    return coordinate
+  }
+
+  func preciseFix() async throws -> PhoneFix {
+    PhoneFix(coordinate: try await coordinate(), error: 5)
+  }
+}
+
+// A member with a phone, which finds the store it is in, and its list.
+@MainActor
+final class Shopper {
+  let phone: TestPhone
+  let location = MovedLocation()
+  let finder: StoreFinder
+  let list: ListModel
+  let market = Coordinate(latitude: 40, longitude: -100)
+  let bakery = Coordinate(latitude: 41, longitude: -100)
+  private let home = Coordinate(latitude: 42, longitude: -100)
+
+  var household: Household { phone.household }
+  var time: FakeTime { phone.time }
+
+  init(_ phone: TestPhone) throws {
+    self.phone = phone
+    location.move(to: home)
+    try phone.household.setFindsStore(true)
+    finder = StoreFinder(household: phone.household, location: location)
+    list = ListModel(household: phone.household, storeFinder: finder)
+    list.start()
+  }
+
+  // Opens the app at a store, or for nil, at none.
+  func enter(_ store: Coordinate?) async throws {
+    finder.close()
+    location.move(to: store ?? home)
+    finder.open()
+    await until { [finder] in finder.whereabouts != .unknown }
+    #expect(finder.store == store.flatMap(storeID))
+    try await showChanges()
+  }
+
+  func leave() async throws { try await enter(nil) }
+
+  func declineLocation() {
+    finder.close()
+    location.move(to: nil)
+    finder.open()
+  }
+
+  func storeID(_ place: Coordinate) -> UUID? {
+    do {
+      return try household.contents().stores.first { $0.address?.coordinate == place }?.id
+    } catch {
+      Issue.record(error)
+      return nil
+    }
+  }
+
+  // Adds items a second apart, so their order is the one they are named in.
+  func add(_ names: [String]) throws {
+    for name in names {
+      time.advance(by: 1)
+      try household.add(name)
+    }
+  }
+
+  func tap(_ name: String) throws {
+    let id = RecordID.item(name: name)
+    let entry = try #require(try household.contents().onList.first { $0.id == id }, "\(name)")
+    list.setInCart(entry, true)
+    #expect(list.failure == nil)
+  }
+
+  // Clears the cart the list shows.
+  func clearCart() async throws {
+    try await showChanges()
+    list.clearCart()
+    #expect(list.failure == nil)
+  }
+
+  // Waits until the list shows what the phone holds.
+  func showChanges() async throws {
+    let held = try household.contents()
+    await until { [list] in
+      guard let shown = list.contents else { return false }
+      return shown.store == held.store && shown.inCart == held.inCart
+        && Set(shown.onList) == Set(held.onList)
+    }
+  }
+
+  // Adds items the list lacks, then taps each into the cart, some seconds after the last.
+  func shop(_ names: [String], apart seconds: TimeInterval) throws {
+    try add(names.reversed())
+    for name in names {
+      time.advance(by: seconds)
+      try tap(name)
+    }
+  }
+
+  // Checks the names on the list, in order.
+  func expect(
+    _ names: [String],
+    at sourceLocation: SourceLocation = #_sourceLocation
+  ) async throws {
+    try await showChanges()
+    #expect(list.names == names, sourceLocation: sourceLocation)
+  }
+}
+
+extension ListModel {
+  var names: [String] { contents?.onList.map(\.name) ?? [] }
+}
+
+// Runs `body` with Alex and Sam, whose phones hold the same two stores, a market and a bakery.
+@MainActor
+func withShoppers(
+  _ body: @MainActor (Shopper, Shopper) async throws -> Void
+) async throws {
+  try await withAsyncTemporaryDirectory { directory in
+    var phones: [TestPhone] = []
+    for name in ["Alex", "Sam"] {
+      let time = FakeTime()
+      let database = try AppDatabase(directory: directory.appending(path: name))
+      let household = Household(database: database, time: time.source)
+      try household.setName(name)
+      phones.append(TestPhone(household, time))
+    }
+    let alex = try Shopper(phones[0])
+    let sam = try Shopper(phones[1])
+    for (name, place) in [("Market", alex.market), ("Bakery", alex.bakery)] {
+      let address = StoreAddress(
+        text: "\(name) Street",
+        latitude: place.latitude,
+        longitude: place.longitude
+      )
+      try alex.household.addStore(
+        StoreDraft(name: name, address: address, includesItemsWithoutStores: true)
+      )
+    }
+    try sync(alex.phone, sam.phone)
+    try await body(alex, sam)
+    for shopper in [alex, sam] { shopper.finder.close() }
+  }
+}

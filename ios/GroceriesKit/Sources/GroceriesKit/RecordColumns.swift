@@ -14,6 +14,7 @@ enum RecordColumns {
     case integer
     case numberOrNull
     case id
+    case idOrNull
     case ids
     case renames
   }
@@ -45,10 +46,10 @@ enum RecordColumns {
     case .entry:
       [
         .checked: .bool, .addedBy: .id, .addedAt: .integer, .cartedBy: .id, .cartedAt: .integer,
-        .deleted: .bool,
+        .cartedIn: .idOrNull, .deleted: .bool,
       ]
     case .purchase:
-      [.itemID: .id, .boughtBy: .id, .boughtAt: .integer]
+      [.itemID: .id, .boughtBy: .id, .boughtAt: .integer, .boughtIn: .id]
     }
   }
 
@@ -70,6 +71,15 @@ enum RecordColumns {
     let sql = "SELECT * FROM \"purchase\" WHERE itemID IN (\(marks))"
     let arguments = StatementArguments(itemIDs.map(\.uuidString))
     return try Row.fetchAll(db, sql: sql, arguments: arguments)
+      .map {
+        try record(.purchase, from: $0)
+      }
+  }
+
+  // The purchases made in this store.
+  static func purchases(in store: UUID, _ db: Database) throws -> [SyncRecord] {
+    let sql = "SELECT * FROM \"purchase\" WHERE boughtIn = ?"
+    return try Row.fetchAll(db, sql: sql, arguments: [store.uuidString])
       .map {
         try record(.purchase, from: $0)
       }
@@ -145,7 +155,7 @@ enum RecordColumns {
     switch (kind, value) {
     case (.text, .string(let text)), (.textOrNull, .string(let text)):
       text.databaseValue
-    case (.textOrNull, .null), (.numberOrNull, .null):
+    case (.textOrNull, .null), (.numberOrNull, .null), (.idOrNull, .null):
       .null
     case (.bool, .bool(let flag)):
       flag.databaseValue
@@ -153,7 +163,7 @@ enum RecordColumns {
       number.databaseValue
     case (.numberOrNull, .number(let number)):
       number.databaseValue
-    case (.id, .id(let id)):
+    case (.id, .id(let id)), (.idOrNull, .id(let id)):
       id.uuidString.databaseValue
     case (.ids, .ids(let ids)):
       String(decoding: try JSONEncoder().encode(ids.map(\.uuidString)), as: UTF8.self)
@@ -170,7 +180,7 @@ enum RecordColumns {
     switch (kind, stored.storage) {
     case (.text, .string(let text)), (.textOrNull, .string(let text)):
       return .string(text)
-    case (.textOrNull, .null), (.numberOrNull, .null):
+    case (.textOrNull, .null), (.numberOrNull, .null), (.idOrNull, .null):
       return .null
     case (.bool, .int64(let number)):
       return .bool(number != 0)
@@ -178,7 +188,7 @@ enum RecordColumns {
       return .integer(Int(number))
     case (.numberOrNull, .double(let number)):
       return .number(number)
-    case (.id, .string(let text)):
+    case (.id, .string(let text)), (.idOrNull, .string(let text)):
       guard let id = UUID(uuidString: text) else { return nil }
       return .id(id)
     case (.ids, .string(let text)):

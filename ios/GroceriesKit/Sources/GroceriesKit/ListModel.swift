@@ -40,6 +40,10 @@ public final class ListModel {
   private let household: Household
   private let storeFinder: StoreFinder
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
+  // The route each store's view follows, by the store. A view keeps the one it has during a trip,
+  // whatever is tapped or synced, and learns it again as it opens with nothing in the cart, or after
+  // Clear cart.
+  @ObservationIgnored private var routes: [UUID: StoreRoute] = [:]
 
   public init(household: Household, storeFinder: StoreFinder) {
     self.household = household
@@ -59,7 +63,7 @@ public final class ListModel {
   // Shows new contents. A notice goes once it stops being true, as when the person marks an item the
   // view left out with the store, or removes one already on the list.
   private func update(_ contents: ListContents) {
-    state = .shown(contents)
+    show(contents, opening: contents.store?.id != store?.id)
     switch notice {
     case .alreadyOnList(let name):
       let id = RecordID.item(name: name)
@@ -69,6 +73,32 @@ public final class ListModel {
     case nil:
       break
     }
+  }
+
+  // Takes the app coming back to the screen as opening the view the list shows.
+  public func reopen() {
+    guard case .shown(let contents) = state else { return }
+    show(contents, opening: true)
+  }
+
+  // Shows contents, with the entries on the list along the route when they are a store's view.
+  private func show(_ contents: ListContents, opening: Bool) {
+    var contents = contents
+    if let store = contents.store?.id {
+      do {
+        let route: StoreRoute
+        if let kept = routes[store], !(opening && contents.inCart.isEmpty) {
+          route = kept
+        } else {
+          route = try household.read { db in try Household.route(through: store, db) }
+          routes[store] = route
+        }
+        contents.onList = route.sorted(contents.onList)
+      } catch {
+        failure = error.localizedDescription
+      }
+    }
+    state = .shown(contents)
   }
 
   // The store whose view the list shows, or nil for All.
@@ -136,7 +166,13 @@ public final class ListModel {
   }
 
   public func setInCart(_ entry: Entry, _ inCart: Bool) {
-    perform { try household.setInCart(entry.id, inCart) }
+    perform {
+      if inCart {
+        try storeFinder.moveToCart(entry.id)
+      } else {
+        try household.setInCart(entry.id, false)
+      }
+    }
   }
 
   // Takes an entry off the list or out of the cart without recording a purchase.
@@ -147,7 +183,10 @@ public final class ListModel {
   // Removes the entries the cart shows, recording their purchases.
   public func clearCart() {
     guard case .shown(let contents) = state else { return }
-    perform { try household.clearCart(contents.inCart.map(\.id)) }
+    perform {
+      try household.clearCart(contents.inCart.map(\.id))
+      routes = [:]
+    }
   }
 
   // The day an entry was added, as of now.
