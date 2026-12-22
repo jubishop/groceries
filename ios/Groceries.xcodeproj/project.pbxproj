@@ -146,6 +146,7 @@
         6C000000000000000000000C /* Sources */,
         6C000000000000000000000D /* Frameworks */,
         6C000000000000000000000E /* Resources */,
+        6C000000000000000000003B /* Record Git Commit */,
       );
       buildRules = (
       );
@@ -318,6 +319,27 @@
       runOnlyForDeploymentPostprocessing = 1;
       shellPath = /bin/sh;
       shellScript = "# Archives only, so no build that can reach testers lacks the server's key or has one\n# that AppConfiguration rejects at launch.\ncase \"${GROCERIES_APP_KEY}\" in\n'' | *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~-]*)\n  echo \"error: GROCERIES_APP_KEY must be set, using only letters, digits, and -._~. Set it in ios/Config/AppKey.xcconfig, which Git ignores, or on the xcodebuild command line.\"\n  exit 1\n  ;;\nesac\n";
+      showEnvVarsInLog = 0;
+    };
+    6C000000000000000000003B /* Record Git Commit */ = {
+      isa = PBXShellScriptBuildPhase;
+      alwaysOutOfDate = 1;
+      buildActionMask = 2147483647;
+      files = (
+      );
+      inputFileListPaths = (
+      );
+      inputPaths = (
+        "$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+      );
+      name = "Record Git Commit";
+      outputFileListPaths = (
+      );
+      outputPaths = (
+      );
+      runOnlyForDeploymentPostprocessing = 0;
+      shellPath = /bin/sh;
+      shellScript = "# AppConfiguration reads the commit, which Sentry's events carry. Git's own variables, as a\n# hook sets, would name another checkout.\nunset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE\ncommit=$(git -C \"${SRCROOT}\" rev-parse HEAD) || exit 1\nexec plutil -replace GitCommit -string \"$commit\" \"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n";
       showEnvVarsInLog = 0;
     };
 /* End PBXShellScriptBuildPhase section */

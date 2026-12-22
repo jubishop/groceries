@@ -59,8 +59,8 @@ hand-written pages to bypass failed checks.
   PodHaven and Screenr.
 - [Sync design](sync-design.md): records, clocks, merge rules, the change
   feed, requests, photos, the repository layout, and the two-phone harness.
-- [iPhone app guide](ios-app.md): the app's layout, variants, app key, and
-  commands.
+- [iPhone app guide](ios-app.md): the app's layout, variants, app key, Sentry
+  reports, and commands.
 - [Clip art](clip-art.md): the item clip art set's decisions, catalog, style
   guide, and tools.
 - [iOS app tooling](ios-app/README.md): Project Starter's `ios-app` bundle,
@@ -71,7 +71,7 @@ hand-written pages to bypass failed checks.
 - [Project Starter foundation](foundation/README.md): shared engineering
   and knowledge search policy.
 - [Development workflow](development-workflow.md): this project's setup,
-  checks, versions, and deployment.
+  checks, versions, app releases, and deployment.
 - [Shared VPS deployment](vps-service/README.md): Project Starter's
   `vps-service` bundle, which deploys the server to `bishop`.
 - [Git remotes](git-remotes.md): the primary remote and fresh-clone setup.

@@ -6,7 +6,7 @@ import Testing
 struct TestLaunchTests {
   private let environment = [
     "GROCERIES_FRESH_DATA": "1", "GROCERIES_NOW": "1765931234567",
-    "GROCERIES_FAKE_SERVER": "offline",
+    "GROCERIES_FAKE_SERVER": "offline", "GROCERIES_FAKE_FEEDBACK": "1",
   ]
 
   @Test func devReadsTheEnvironment() {
@@ -16,6 +16,7 @@ struct TestLaunchTests {
     #expect(launch.time.now() == Date(timeIntervalSince1970: 1_765_931_234.567))
     #expect(launch.fakeServer == .offline)
     #expect(launch.transport is FakeServerTransport)
+    #expect(launch.feedback(nil) is FakeFeedbackSender)
   }
 
   @Test func devSyncsOverTheNetworkWithoutAKnownFakeServer() {
@@ -38,6 +39,7 @@ struct TestLaunchTests {
     #expect(!launch.freshData)
     #expect(launch.now == nil)
     #expect(launch.fakeServer == nil)
+    #expect(launch.feedback(nil) == nil)
   }
 
   @Test func freshDataEmptiesTheDatabase() throws {

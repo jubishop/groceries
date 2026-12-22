@@ -22,17 +22,20 @@ Simulator runtime, which `xcodebuild -downloadPlatform iOS` installs.
 | `ios/GroceriesAppTests/` | Hosted tests, which run inside Groceries Dev. |
 | `ios/GroceriesUITests/` | XCUITest UI tests. |
 | `ios/GroceriesKit/` | A local Swift package of the app's logic: `Sources/GroceriesKit` and `Tests/GroceriesKitTests`. |
+| `ios/Groceries.xctestplan` | The scheme's test plan, which the checks run. |
 | `ios/Icons/` | The script that draws the [app icons](#app-icons). |
 | `ios/ClipArt/` | The items' [clip art](clip-art.md): its catalog, drawings, and contact sheet script. |
 | `ios/build/` | Build output. Git ignores it. |
 
 `Groceries/`, `GroceriesAppTests/`, and `GroceriesUITests/` are synchronized
 folders: a file added on disk joins its target with no `project.pbxproj`
-change. The Groceries scheme builds the app and tests GroceriesKit, the
-hosted tests, and the UI tests. GroceriesKit builds for macOS as well as iOS,
-so `swift test` runs its tests on the Mac and a two-phone test harness can
-run it beside the server. The shared sync package sits at the repository root
-in `shared/`, and GroceriesKit depends on it as `../../shared`.
+change. The Groceries scheme builds the app, and its test plan tests
+GroceriesKit, the hosted tests, and the UI tests. GroceriesKit builds for macOS
+as well as iOS, so `swift test` runs its tests on the Mac and a two-phone test
+harness can run it beside the server. The shared sync package sits at the
+repository root in `shared/`, and GroceriesKit depends on it as `../../shared`.
+It depends on [AppTelemetry](../Packages/AppTelemetry/README.md), the `ios-app`
+bundle's Sentry package, the same way.
 
 ## Variants
 
@@ -52,11 +55,13 @@ a configuration named Debug, so the names stay Debug and Release.
 `Release.xcconfig` the variant values, and `Groceries.xcconfig`,
 `GroceriesAppTests.xcconfig`, and `GroceriesUITests.xcconfig` the target
 settings. `Config/Version.xcconfig` holds the marketing version, and local
-builds are build 1. Both variants target iOS 27 on iPhone, in portrait only.
-`Groceries/Info.plist` passes the variant, server, and app key to the app,
-which reads them through GroceriesKit's `AppConfiguration` and stops at launch
-when one is missing or invalid. Xcode preprocesses that file, so Dev's local
-networking exception sits in an `#if GROCERIES_DEV` block.
+builds are build 1. The app target's Record Git Commit build phase writes the
+commit's full SHA to the built `Info.plist` as `GitCommit`. Both variants
+target iOS 27 on iPhone, in portrait only. `Groceries/Info.plist` passes the
+variant, server, and app key to the app, which reads them and the build's own
+values through GroceriesKit's `AppConfiguration` and stops at launch when one
+is missing or invalid. Xcode preprocesses that file, so Dev's local networking
+exception sits in an `#if GROCERIES_DEV` block.
 
 ## App key
 
@@ -72,17 +77,18 @@ enters this public repository: a Release build reads `GROCERIES_APP_KEY` from
 GROCERIES_APP_KEY = <the production key>
 ```
 
-The key itself lives in `~/.config/groceries`, where the server's deployment,
-[jubishop/groceries#13](https://github.com/jubishop/groceries/issues/13),
-keeps a copy for the release command that
-[jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15)
-adopts. The key uses only letters, digits, and `-._~`, as
-`openssl rand -hex 32` makes one: an `.xcconfig` file ends a value at two
-slashes, so a key in base64's alphabet could arrive cut short. The app target's
-Check App Key build phase runs only when archiving, and fails the archive when
-the key is empty or has any other character, which `AppConfiguration` would
-reject at launch, so no build for testers lacks a usable key. Release builds
-for the Simulator, such as the checks', need no key.
+On the owner's Mac the key lives in two files in `~/.config/groceries`:
+`app.env`, the recovery copy of the server's settings, and `build.env`, which
+holds only the key and which
+[`bin/testflight`](development-workflow.md#releasing-the-app) passes to the
+archive. Change both, and the server's own copy, together. The key uses only
+letters, digits, and `-._~`, as `openssl rand -hex 32` makes one: an
+`.xcconfig` file ends a value at two slashes, so a key in base64's alphabet
+could arrive cut short. The app target's Check App Key build phase runs only
+when archiving, and fails the archive when the key is empty or has any other
+character, which `AppConfiguration` would reject at launch, so no build for
+testers lacks a usable key. Release builds for the Simulator, such as the
+checks', need no key.
 
 ## Local database
 
@@ -126,10 +132,9 @@ through an `HTTPTransport`: URLSession in the app, and in-process fakes in
 tests. `SyncModel` decides when it runs, as that design's **When** and
 **Failures** say, and what the app shows: a bar below the list while the phone
 is offline or can't reach the server, saying how many edits wait, and the
-required-update screen once the server answers 426. Until Sentry arrives with
-[jubishop/groceries#15](https://github.com/jubishop/groceries/issues/15),
-sync logs its problems instead of reporting them, and photos, which no build
-takes yet, sync with
+required-update screen once the server answers 426. Sync logs each problem
+once a launch and [reports it to Sentry](#sentry-and-feedback). Photos, which
+no build takes yet, sync with
 [jubishop/groceries#11](https://github.com/jubishop/groceries/issues/11).
 
 Groceries Dev syncs with the [local server](development-workflow.md#sync-server)
@@ -137,13 +142,37 @@ at `http://localhost:8080`, which the Simulator reaches on the Mac. The
 [two-phone harness](development-workflow.md#two-phone-harness) tests two
 engines against the server in process.
 
+## Sentry and feedback
+
+GroceriesKit's `SentryReporter` starts Sentry through
+[AppTelemetry](../Packages/AppTelemetry/README.md) as the app launches, in the
+`groceries-ios` project. Only a Release build on a phone reports: Dev, and any
+build in the Simulator, never starts Sentry.
+
+- **What it reports:** crashes, fatal hangs, and MetricKit's diagnostics, which
+  AppTelemetry sets up; a launch that couldn't open the database; and each
+  problem sync meets, once a launch.
+- **What it leaves out:** anyone's name, and anything on the list. The user is
+  the member's opaque ID. A failed launch goes by its error's domain and code,
+  since its description could quote the database. Breadcrumbs of screens and
+  taps lose their titles and labels, which name items and stores. The app's own
+  requests leave no breadcrumbs, since a poll every 3 seconds would crowd out
+  the rest.
+- **Send Feedback:** Settings opens a form that takes a message and up to three
+  screenshots and sends them as Sentry user feedback. It asks for no name or
+  email, since the member's ID says who sent it, and attaches no logs, since the
+  app keeps no log file. The phone keeps feedback sent offline until it is back
+  online. A build that doesn't report shows the form but can't send.
+
+[Sentry triage](sentry-triage.md) says what the reports look like.
+
 ## Checks
 
-`bin/check --full` runs `bin/check-application`, which on a Mac with Xcode
-checks the app and fails on any warning, failed test, or skipped test; see
-[checks](development-workflow.md#checks). Run `bin/check-application` alone to
-skip the foundation checks. Its logs and result bundles are in
-`build/check/`.
+`bin/check --full` on a Mac with Xcode checks the app with `bin/check-ios`,
+which fails on any warning, failed or skipped test, or runtime diagnostic, such
+as a priority inversion; see
+[Swift checks](development-workflow.md#swift-checks). Run `bin/check-ios`
+alone to skip everything else.
 
 ## Run one test
 
@@ -160,8 +189,9 @@ and `GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch.
 `GROCERIES_SAMPLE_PLACES=1` has store address searches find two made-up places
 instead of asking Apple Maps. `GROCERIES_FAKE_SERVER` syncs with an in-process
 fake server instead of the network: `accepting`, which takes every edit,
-`offline`, or `update-required`, which answers 426. Every UI test sets the
-last two, so none needs a server or Apple Maps. GroceriesKit's tests use a
+`offline`, or `update-required`, which answers 426. `GROCERIES_FAKE_FEEDBACK=1`
+has Send Feedback accept a report and drop it. Every UI test sets the last
+three, so none needs a server, Apple Maps, or Sentry. GroceriesKit's tests use a
 fake search too, so no automated test reaches Apple Maps itself.
 
 `GROCERIES_ANIMATIONS=0`, which every UI test sets too, turns UIKit's
@@ -230,11 +260,10 @@ phase runs it, so either fails the build before Swift compiles.
 
 - **`SDKROOT`:** a macOS `SDKROOT` exported by a shell profile reaches clang
   through `xcodebuild`, which then warns while linking Simulator test
-  bundles. `bin/check-application` removes it, as `env -u SDKROOT` does
-  above.
+  bundles. `bin/check-ios` removes it, as `env -u SDKROOT` does above.
 - **App Intents notice:** the build prints "Metadata extraction skipped, no
   AppIntents.framework dependency found". It is not a build warning, and
-  `bin/check-application` ignores it.
+  `bin/check-ios` ignores it.
 - **Dev on devices:** a Debug configuration limited to the Simulator through
   `SUPPORTED_PLATFORMS` stops `xcodebuild` from finding any device
   destination, even for Release builds, so Dev stays a Simulator variant by
@@ -243,8 +272,10 @@ phase runs it, so either fails the build before Swift compiles.
   flags a text field as possibly clipped when its placeholder can't fit on one
   line at the largest text size, even while the field holds a short value, so
   placeholders stay short, such as "Search" with a footer that explains it.
-  It also flags an icon beside a destructive title as long as "Delete Store",
-  so such buttons show their title alone, as Clear Cart does.
+  It also flags an icon beside a title as long as "Delete Store" or "Attach
+  Screenshots", so such buttons show their title alone, as Clear Cart does.
+- **Dynamic Type audit:** it flags text that larger type would push off the
+  screen, such as a footer below a tall row, though it does scale.
 - **Keyboard deadlock:** iOS 26 and 27 can deadlock an app that brings its
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's

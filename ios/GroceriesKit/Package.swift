@@ -20,14 +20,19 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../../shared"),
+    .package(path: "../../Packages/AppTelemetry"),
     .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
+    // The SDK AppTelemetry starts, whose exact pin there picks the version.
+    .package(url: "https://github.com/getsentry/sentry-cocoa.git", from: "9.37.0"),
   ],
   targets: [
     .target(
       name: "GroceriesKit",
       dependencies: [
         .product(name: "GroceriesSync", package: "shared"),
+        .product(name: "AppTelemetry", package: "AppTelemetry"),
         .product(name: "GRDB", package: "GRDB.swift"),
+        .product(name: "Sentry", package: "sentry-cocoa"),
       ],
       swiftSettings: swiftSettings
     ),
@@ -37,6 +42,7 @@ let package = Package(
         "GroceriesKit",
         .product(name: "GroceriesSync", package: "shared"),
         .product(name: "GRDB", package: "GRDB.swift"),
+        .product(name: "Sentry", package: "sentry-cocoa"),
       ],
       swiftSettings: swiftSettings
     ),

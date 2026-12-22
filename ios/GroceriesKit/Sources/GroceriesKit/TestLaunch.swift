@@ -14,6 +14,8 @@ public struct TestLaunch: Equatable, Sendable {
   // `GROCERIES_FAKE_SERVER=<accepting, offline, or update-required>`: sync with an in-process fake
   // server instead of the network.
   public let fakeServer: FakeServer?
+  // `GROCERIES_FAKE_FEEDBACK=1`: accept feedback and send it nowhere.
+  public let fakeFeedback: Bool
 
   public init(environment: [String: String], variant: AppConfiguration.Variant) {
     guard variant == .dev else {
@@ -22,11 +24,13 @@ public struct TestLaunch: Equatable, Sendable {
       now = nil
       samplePlaces = false
       fakeServer = nil
+      fakeFeedback = false
       return
     }
     freshData = environment["GROCERIES_FRESH_DATA"] == "1"
     animates = environment["GROCERIES_ANIMATIONS"] != "0"
     samplePlaces = environment["GROCERIES_SAMPLE_PLACES"] == "1"
+    fakeFeedback = environment["GROCERIES_FAKE_FEEDBACK"] == "1"
     if let text = environment["GROCERIES_NOW"], let milliseconds = Int(text) {
       now = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
     } else {
@@ -52,6 +56,11 @@ public struct TestLaunch: Equatable, Sendable {
   public var transport: any HTTPTransport {
     guard let fakeServer else { return URLSessionTransport() }
     return fakeServer.transport
+  }
+
+  // The fake feedback sender, or the build's own, which only a build that reports has.
+  public func feedback(_ sender: (any FeedbackSender)?) -> (any FeedbackSender)? {
+    fakeFeedback ? FakeFeedbackSender() : sender
   }
 
   // Opens the app's database in `directory`, emptying it first for fresh data.

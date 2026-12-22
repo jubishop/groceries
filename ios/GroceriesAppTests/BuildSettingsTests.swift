@@ -4,13 +4,15 @@ import Testing
 // Checks the settings that the .xcconfig files give the built Groceries Dev
 // app, which hosts these tests.
 struct BuildSettingsTests {
-  @Test func buildsTheDevVariant() {
+  @Test func buildsTheDevVariant() throws {
     let info = Bundle.main.infoDictionary ?? [:]
     #expect(Bundle.main.bundleIdentifier == "com.artisanalsoftware.Groceries.dev")
     #expect(info["CFBundleDisplayName"] as? String == "Groceries Dev")
     #expect(info["GroceriesVariant"] as? String == "dev")
     #expect(info["GroceriesServerURL"] as? String == "http://localhost:8080")
     #expect(info["GroceriesAppKey"] as? String == "groceries-local-development-key")
+    let commit = try #require(info["GitCommit"] as? String)
+    #expect(commit.wholeMatch(of: /[0-9a-f]{40}/) != nil)
     let security = info["NSAppTransportSecurity"] as? [String: Any]
     #expect(security?["NSAllowsLocalNetworking"] as? Bool == true)
     let icons = info["CFBundleIcons"] as? [String: Any]
