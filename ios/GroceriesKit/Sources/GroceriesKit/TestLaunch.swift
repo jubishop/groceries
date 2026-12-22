@@ -12,6 +12,9 @@ public struct TestLaunch: Equatable, Sendable {
   // `GROCERIES_SAMPLE_PLACES=1`: search made-up places rather than Apple Maps, around a
   // made-up location.
   public let samplePlaces: Bool
+  // `GROCERIES_SAMPLE_LOCATION=<latitude>,<longitude>`: where that made-up location is, or
+  // `declined` for a person who doesn't give it.
+  let sampleLocation: SampleLocation
   // `GROCERIES_SAMPLE_IMAGES=1`: pick art with a made-up model rather than Apple Intelligence, and
   // give a made-up picture in place of the photo library's picker.
   public let sampleImages: Bool
@@ -27,6 +30,7 @@ public struct TestLaunch: Equatable, Sendable {
       animates = true
       now = nil
       samplePlaces = false
+      sampleLocation = SampleLocation()
       sampleImages = false
       fakeServer = nil
       fakeFeedback = false
@@ -35,6 +39,7 @@ public struct TestLaunch: Equatable, Sendable {
     freshData = environment["GROCERIES_FRESH_DATA"] == "1"
     animates = environment["GROCERIES_ANIMATIONS"] != "0"
     samplePlaces = environment["GROCERIES_SAMPLE_PLACES"] == "1"
+    sampleLocation = SampleLocation(environment["GROCERIES_SAMPLE_LOCATION"])
     sampleImages = environment["GROCERIES_SAMPLE_IMAGES"] == "1"
     fakeFeedback = environment["GROCERIES_FAKE_FEEDBACK"] == "1"
     if let text = environment["GROCERIES_NOW"], let milliseconds = Int(text) {
@@ -55,7 +60,7 @@ public struct TestLaunch: Equatable, Sendable {
   }
 
   public var location: any PhoneLocation {
-    samplePlaces ? SampleLocation() : SystemLocation()
+    samplePlaces ? sampleLocation : SystemLocation()
   }
 
   public var placeSearch: NearbySearch {

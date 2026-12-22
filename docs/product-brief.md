@@ -71,9 +71,9 @@ each phone remembers the last view picked (all three agent).
 
 **Why:** Shopping at one store, the owner wants to see only what that store
 carries. The owner first chose stores per list, then household stores the
-same day. The address lets the phone later pick the store it is in, as
-[jubishop/groceries#26](https://github.com/jubishop/groceries/issues/26)
-plans; the owner gave no separate reason for the setting.
+same day. The address lets the phone tell
+[which store it is in](#the-store-the-phone-is-in--2026-12-22); the owner gave
+no separate reason for the setting.
 [jubishop/groceries#9](https://github.com/jubishop/groceries/issues/9)
 builds the store screens and views.
 
@@ -87,13 +87,42 @@ there first instead, as
 The search asks for When In Use permission the first time it opens (agent), and
 works without waiting for the answer. Without the location, it centers on the
 household's stores that have addresses, or else on nowhere in particular, and
-never asks again (agent). The location goes only to Apple Maps, as the area to
-search: Groceries never stores, syncs, logs, or reports it (agent).
+never asks again (agent). For this the location goes only to Apple Maps, as
+the area to search: Groceries never stores, syncs, logs, or reports it (agent).
 
 **Why:** The owner searched "PCC" from West Seattle and got five stores, none
 of them theirs, until they typed the neighborhood. The
 [app guide](ios-app.md#store-address-search) says how the search finds a store
 from a short name.
+
+### The store the phone is in — 2026-12-22
+
+**Decision:** In one of the household's stores, the list shows that store's
+view, and once the phone leaves, All. The rest is the agent's:
+
+- **Off until turned on:** each person turns on Show the Store I'm In in
+  Settings, on their own phone. Turning it on asks for When In Use permission,
+  never Always, if they have never been asked. Without permission, or with only
+  the approximate location, the switch stays on, and Settings says what is
+  missing and links to where to allow it.
+- **While the app is open:** it finds the store on launch, on returning to the
+  app, and every half minute, and never in the background.
+- **A view picked by hand wins:** it stays until the phone leaves the store it
+  is in or comes to another, even if the app closes meanwhile. A rough location
+  indoors doesn't count as either.
+- **Never mid-tap:** the view doesn't change while someone touches the list or
+  types in it, or for 5 seconds after.
+- **Neighbors:** where two stores' regions overlap, the phone is in the nearer,
+  unless the person picked the other's view.
+- **Privacy:** the phone compares its location with the stores' addresses
+  itself and keeps only which store it is in. Neither syncs, and neither is
+  logged or reported.
+
+**Why:** The owner wanted this eventually (2026-12-16), and
+[jubishop/groceries#26](https://github.com/jubishop/groceries/issues/26)
+records the agent's decisions. The view matters only while the app is open, so
+nothing needs a background wake-up. The [app guide](ios-app.md#the-store-the-phone-is-in)
+says how the phone finds the store.
 
 ### Household item memory — 2026-12-16
 

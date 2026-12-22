@@ -63,6 +63,27 @@ struct AppDatabaseTests {
     }
   }
 
+  // A phone that updates keeps the view its list shows, and doesn't start finding its store.
+  @Test func updatingToStoreFindingKeepsTheView() throws {
+    try withTemporaryDirectory { directory in
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
+      let store = UUID()
+      do {
+        let old = try DatabasePool(path: path)
+        try AppDatabase.migrator.migrate(old, upTo: "itemImages")
+        try old.write { db in
+          try db.execute(
+            sql: "INSERT INTO phoneSettings (id, listStore) VALUES (1, ?)",
+            arguments: [store.uuidString]
+          )
+        }
+      }
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      #expect(try household.read(PhoneSettings.fetch) == PhoneSettings(listStore: store))
+    }
+  }
+
   // The migration's tables are frozen SQL, so a field added to the record columns without a
   // migration fails here rather than on a phone.
   @Test func hasATableForEachRecordTypeWithItsColumns() throws {

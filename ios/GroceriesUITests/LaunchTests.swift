@@ -38,7 +38,7 @@ final class LaunchTests: XCTestCase {
     XCTAssertTrue(field.waitForExistence(timeout: 10))
     XCTAssertEqual(field.text, "Alex")
     XCTAssertFalse(app.navigationBars.buttons["Save"].isEnabled)
-    try app.performGroceriesAudit()
+    try app.auditSettings()
     field.replaceText("Sam")
     app.navigationBars.buttons["Save"].tap()
     XCTAssertTrue(app.textFields["Your Name"].waitForExistence(timeout: 10))

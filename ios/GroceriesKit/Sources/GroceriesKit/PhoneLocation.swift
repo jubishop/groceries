@@ -29,6 +29,12 @@ public struct Coordinate: Hashable, Sendable {
   }
 }
 
+// Where the phone is, and how far from there it can really be, in meters.
+public struct PhoneFix: Hashable, Sendable {
+  let coordinate: Coordinate
+  let error: Double
+}
+
 // Whether the person lets the app use the phone's location while it is open.
 public enum LocationPermission: Sendable {
   case notAsked
@@ -36,6 +42,9 @@ public enum LocationPermission: Sendable {
   // Declined, or turned off for the app or the whole phone.
   case declined
 }
+
+// The person lets the app use only the phone's approximate location, which can be kilometers off.
+struct ApproximateLocation: Error {}
 
 // The phone's location, which the app reads only while it is open. Never store, sync, log, or
 // report it. Tests and UI tests use their own.
@@ -46,14 +55,14 @@ public protocol PhoneLocation: Sendable {
   func requestPermission() async -> LocationPermission
   // Where the phone is now. It needs permission, and can take a while or never finish.
   func coordinate() async throws -> Coordinate
+  // The same, but closely enough to tell which store the phone is in. It throws
+  // `ApproximateLocation` when the person doesn't allow that.
+  func preciseFix() async throws -> PhoneFix
 }
 
 // The location Core Location gives, with When In Use permission.
 public struct SystemLocation: PhoneLocation {
   struct Unavailable: Error {}
-
-  // Core Location can first give where the phone was a while ago.
-  private static let oldestAge: TimeInterval = 5 * 60
 
   public init() {}
 
@@ -66,20 +75,74 @@ public struct SystemLocation: PhoneLocation {
   }
 
   public func coordinate() async throws -> Coordinate {
-    for try await update in CLLocationUpdate.liveUpdates() {
-      if let location = update.location, -location.timestamp.timeIntervalSinceNow < Self.oldestAge {
-        return Coordinate(
+    try await LocationSearch().first(within: LocationLimits(age: 5 * 60)).coordinate
+  }
+
+  public func preciseFix() async throws -> PhoneFix {
+    guard await LocationAuthorization().isPrecise else { throw ApproximateLocation() }
+    return try await LocationSearch().first(within: .inAStore)
+  }
+}
+
+// How long ago the phone can have been there, in seconds, and how far off that can be, in meters.
+// Core Location can first give where the phone was a while ago, or only roughly where it is.
+struct LocationLimits {
+  // For telling which store the phone is in. It is too short for a look to take the location the
+  // last one got, which Core Location can give first.
+  static let inAStore = LocationLimits(age: 15, error: LocationSearch.accuracy)
+
+  let age: TimeInterval
+  var error = CLLocationDistance.infinity
+
+  func allow(_ location: CLLocation) -> Bool {
+    -location.timestamp.timeIntervalSinceNow < age
+      && (0...error).contains(location.horizontalAccuracy)
+  }
+}
+
+// One search for where the phone is. Core Location works only until it ends or is cancelled.
+@MainActor
+private final class LocationSearch: NSObject, CLLocationManagerDelegate {
+  // How closely Core Location looks, in meters. Its default is as closely as it can, which takes
+  // more power than finding a store needs.
+  nonisolated static let accuracy = kCLLocationAccuracyHundredMeters
+
+  private let manager = CLLocationManager()
+  private let locations: AsyncThrowingStream<CLLocation, any Error>
+  private let found: AsyncThrowingStream<CLLocation, any Error>.Continuation
+
+  override init() {
+    (locations, found) = AsyncThrowingStream.makeStream(of: CLLocation.self)
+    super.init()
+  }
+
+  // The first location within the limits.
+  func first(within limits: LocationLimits) async throws -> PhoneFix {
+    manager.delegate = self
+    manager.desiredAccuracy = Self.accuracy
+    manager.startUpdatingLocation()
+    // Core Location doesn't keep its delegate, so this lives until the search ends.
+    defer { withExtendedLifetime(self) { manager.stopUpdatingLocation() } }
+    for try await location in locations where limits.allow(location) {
+      return PhoneFix(
+        coordinate: Coordinate(
           latitude: location.coordinate.latitude,
           longitude: location.coordinate.longitude
-        )
-      }
-      if update.authorizationDenied || update.authorizationDeniedGlobally
-        || update.authorizationRestricted
-      {
-        throw Unavailable()
-      }
+        ),
+        error: location.horizontalAccuracy
+      )
     }
-    throw Unavailable()
+    throw SystemLocation.Unavailable()
+  }
+
+  func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    for location in locations { found.yield(location) }
+  }
+
+  func locationManager(_ manager: CLLocationManager, didFailWithError error: any Error) {
+    // Core Location keeps trying after it can't tell yet.
+    if let error = error as? CLError, error.code == .locationUnknown { return }
+    found.finish(throwing: error)
   }
 }
 
@@ -96,6 +159,8 @@ private final class LocationAuthorization: NSObject, CLLocationManagerDelegate {
     default: .allowed
     }
   }
+
+  var isPrecise: Bool { manager.accuracyAuthorization == .fullAccuracy }
 
   func request() async -> LocationPermission {
     guard permission == .notAsked else { return permission }
@@ -116,14 +181,35 @@ private final class LocationAuthorization: NSObject, CLLocationManagerDelegate {
 
 // A made-up location that UI tests use in Groceries Dev, among the made-up places, so no test
 // meets the system's question.
-public struct SampleLocation: PhoneLocation {
-  public init() {}
+public struct SampleLocation: PhoneLocation, Equatable {
+  struct Unavailable: Error {}
 
-  public func permission() async -> LocationPermission { .allowed }
+  // Where the phone is, or nil when the person has declined to say.
+  private let place: Coordinate?
 
-  public func requestPermission() async -> LocationPermission { .allowed }
+  // Reads "declined", or a latitude and a longitude in degrees with a comma between them. Anything
+  // else is a place nearer Valley Grocers than Corner Market, but in neither.
+  init(_ text: String? = nil) {
+    let degrees = (text ?? "").split(separator: ",").compactMap { Double($0) }
+    if text == "declined" {
+      place = nil
+    } else if degrees.count == 2 {
+      place = Coordinate(latitude: degrees[0], longitude: degrees[1])
+    } else {
+      place = Coordinate(latitude: 40.008, longitude: -100)
+    }
+  }
+
+  public func permission() async -> LocationPermission { place == nil ? .declined : .allowed }
+
+  public func requestPermission() async -> LocationPermission { await permission() }
 
   public func coordinate() async throws -> Coordinate {
-    Coordinate(latitude: 40.008, longitude: -100)
+    guard let place else { throw Unavailable() }
+    return place
+  }
+
+  public func preciseFix() async throws -> PhoneFix {
+    PhoneFix(coordinate: try await coordinate(), error: 5)
   }
 }

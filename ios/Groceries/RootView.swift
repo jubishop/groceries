@@ -34,7 +34,9 @@ private struct SyncedView: View {
       sync.start()
       switch phase {
       case .active: sync.setActive(true)
-      case .background: sync.enterBackground()
+      case .background:
+        app.enterBackground()
+        sync.enterBackground()
       default: sync.setActive(false)
       }
     }
@@ -56,6 +58,7 @@ private struct PhaseView: View {
       HomeView(
         household: app.household,
         placeSearch: app.placeSearch,
+        storeFinder: app.storeFinder,
         feedback: app.feedback,
         memberName: name
       )
@@ -97,13 +100,14 @@ enum Destination: Hashable {
 private struct HomeView: View {
   let household: Household
   let placeSearch: NearbySearch
+  let storeFinder: StoreFinder
   let feedback: (any FeedbackSender)?
   let memberName: String
   @State private var path: [Destination] = []
 
   var body: some View {
     NavigationStack(path: $path) {
-      ListView(household: household) { path.append($0) }
+      ListView(household: household, storeFinder: storeFinder) { path.append($0) }
         .navigationDestination(for: Destination.self) { destination in
           switch destination {
           case .rememberedItems:
@@ -115,7 +119,12 @@ private struct HomeView: View {
           case .store(let id):
             StoreDetailsView(household: household, placeSearch: placeSearch, storeID: id)
           case .settings:
-            SettingsView(household: household, memberName: memberName, feedback: feedback)
+            SettingsView(
+              household: household,
+              memberName: memberName,
+              storeFinder: storeFinder,
+              feedback: feedback
+            )
           }
         }
     }
