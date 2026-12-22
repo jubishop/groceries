@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import GRDB
 import GroceriesSync
@@ -415,6 +416,88 @@ struct StoreFinderTests {
     }
   }
 
+  // The person can leave the app before it has found the phone since they picked a view, whether it
+  // hasn't yet or what it found waits for them to leave the list alone. The view stays even so.
+  @Test(arguments: [false, true])
+  func aViewPickedRightBeforeLeavingTheAppStays(relaunches: Bool) async throws {
+    try await withTown(CarriedPhone(.at(market))) { town in
+      town.finder.open()
+      town.finder.setOn(true)
+      try await town.expect(in: town.market, showing: town.market)
+      @MainActor func comeBack() {
+        town.finder.close()
+        if relaunches { town.relaunch() }
+        town.phone.place = .at(home)
+        town.finder.open()
+      }
+      town.finder.close()
+      town.phone.place = .searching
+      town.finder.open()
+      try town.pick(town.farm)
+      comeBack()
+      try await town.expect(in: nil, showing: town.farm)
+
+      try await town.move(to: market)
+      try town.expectNow(in: town.market, showing: town.market)
+      town.finder.setTouching(true)
+      try await town.move(to: home)
+      try town.expectNow(in: nil, showing: town.market)
+      let rests = town.waits.rests
+      try town.pick(town.farm)
+      await until { town.waits.rests > rests }
+      comeBack()
+      try await town.expect(in: nil, showing: town.farm)
+    }
+  }
+
+  // Once the app has found the phone in a store, a view picked there goes when the phone leaves, even
+  // if no look has found the phone since, as deep inside the store.
+  @Test func aViewPickedInAStoreGoesAfterLeavingTheApp() async throws {
+    try await withTown(CarriedPhone(.at(market))) { town in
+      town.finder.open()
+      town.finder.setOn(true)
+      try await town.expect(in: town.market, showing: town.market)
+      town.phone.place = .lost
+      let rests = town.waits.rests
+      try town.pick(town.farm)
+      await until { town.waits.rests > rests }
+      town.finder.close()
+      town.phone.place = .at(home)
+      town.finder.open()
+      try await town.expect(in: nil, showing: nil)
+    }
+  }
+
+  // A view picked while the person doesn't let the app find the phone doesn't outlast their allowing
+  // it, which shows the view of the store they are in, as turning finding on does.
+  @Test func allowingTheLocationShowsTheStoreAfterAPick() async throws {
+    try await withTown(CarriedPhone(.at(market), permission: .declined)) { town in
+      town.finder.open()
+      town.finder.setOn(true)
+      await until { town.finder.status == .declined }
+      try town.pick(town.farm)
+      town.finder.close()
+      town.phone.allowed = .allowed
+      town.finder.open()
+      try await town.expect(in: town.market, showing: town.market)
+    }
+  }
+
+  // What the last look found is on the list by the time the person comes back, though they were
+  // using the list as they left.
+  @Test func leavingTheAppEndsTheWait() async throws {
+    try await withTown { town in
+      town.finder.open()
+      town.finder.setOn(true)
+      try await town.expect(in: nil, showing: nil)
+      town.finder.setTouching(true)
+      try await town.move(to: market)
+      try town.expectNow(in: town.market, showing: nil)
+      town.finder.close()
+      try town.expectNow(in: nil, showing: town.market)
+    }
+  }
+
   // Where regions overlap, the phone is in the nearer store. Its own store counts as a bit nearer,
   // so a location that wavers between the two, or at the edge, changes nothing.
   @Test func theNearerOfTwoNeighborsWins() async throws {
@@ -471,6 +554,22 @@ struct StoreFinderTests {
       try await town.move(to: home)
       try town.expectNow(in: nil, showing: nil)
     }
+  }
+
+  // Core Location can first give the location the last look got, which says nothing about where the
+  // phone is now.
+  @Test func aLookTakesNoLocationFromTheLastOne() {
+    func location(_ age: Duration) -> CLLocation {
+      CLLocation(
+        coordinate: CLLocationCoordinate2D(latitude: 40, longitude: -100),
+        altitude: 0,
+        horizontalAccuracy: 65,
+        verticalAccuracy: -1,
+        timestamp: Date(timeIntervalSinceNow: -(age / .seconds(1)))
+      )
+    }
+    #expect(LocationLimits.inAStore.allow(location(.seconds(5))))
+    #expect(!LocationLimits.inAStore.allow(location(StoreFinder.interval)))
   }
 
   // It looks once, then not again until the interval is over, however often the app comes back to

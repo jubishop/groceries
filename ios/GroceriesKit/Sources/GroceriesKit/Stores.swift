@@ -145,7 +145,7 @@ extension Household {
     try database.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
       settings.listStore = id
-      settings.viewPicked = true
+      settings.viewPick = .new
       try settings.save(db)
     }
   }

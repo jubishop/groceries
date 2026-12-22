@@ -125,7 +125,7 @@ public struct AppDatabase: Sendable {
     migrator.registerMigration("storeFinding") { db in
       try db.execute(
         sql: """
-          ALTER TABLE "phoneSettings" ADD COLUMN "viewPicked" INTEGER NOT NULL DEFAULT 0;
+          ALTER TABLE "phoneSettings" ADD COLUMN "viewPick" INTEGER NOT NULL DEFAULT 0;
           ALTER TABLE "phoneSettings" ADD COLUMN "findsStore" INTEGER NOT NULL DEFAULT 0;
           ALTER TABLE "phoneSettings" ADD COLUMN "atStore" TEXT;
           """

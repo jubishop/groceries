@@ -115,9 +115,10 @@ Its `records` migration shapes the database as
 
 The `phoneSettings` migration adds a one-row table of what only this phone
 keeps and never syncs: the store whose view the list shows, or null for All.
-The `storeFinding` migration adds whether the person picked that view, whether
-the app finds [the store the phone is in](#the-store-the-phone-is-in), and the
-store it last found.
+The `storeFinding` migration adds whether the person picked that view and the
+app has found the phone since, whether the app finds
+[the store the phone is in](#the-store-the-phone-is-in), and the store it last
+found.
 
 The `itemImages` migration adds the item's `art`, and `photo`, a table of the
 JPEGs the phone holds, by address, with whether each has reached the server.
@@ -204,12 +205,14 @@ nil while the phone is in none, the switch is off, or the app doesn't know.
   region brings the phone there.
 - **Looking:** each look asks Core Location for 100-meter accuracy, which takes
   less power than its default, the best it can get, and stops it at the first
-  location that good and under a minute old, or after 15 seconds. Without one,
-  the phone counts as where it last was. Leaving the app forgets that until the
-  next look.
+  location that good and under 15 seconds old, or after 15 seconds. Core
+  Location can first give the location the last look got, which is older than
+  that. Without one, the phone counts as where it last was. Leaving the app
+  forgets that until the next look.
 - **Changing the view:** only coming to a store or leaving it does. The phone
   keeps the store it last found, so that holds between launches. A view picked
-  before the app has noticed where the phone now is stays too.
+  before the app has noticed where the phone now is stays too, even if the
+  person leaves the app while it is still finding the phone.
 - **While the list is in use:** `TouchFollower` tells the finder when a finger
   is on the list, and the add field when its text changes. The view then waits
   until the list has been left alone for 5 seconds, though `store` doesn't.

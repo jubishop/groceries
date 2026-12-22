@@ -60,9 +60,6 @@ public final class StoreFinder {
   private let sleep: @Sendable (Duration) async throws -> Void
   private let logger = Logger(subsystem: "com.artisanalsoftware.Groceries", category: "stores")
   @ObservationIgnored private var isOpen = false
-  // Whether the person has picked a view since the app last found the phone. It stays, since they
-  // picked it wherever the phone turns out to be.
-  @ObservationIgnored private var picked = false
   // What the last look found, until the list can show it.
   @ObservationIgnored private var sighting: Sighting?
   @ObservationIgnored private var listUse = ListUse.none
@@ -120,7 +117,6 @@ public final class StoreFinder {
   // Shows the list in the view the person picked: a store's, or All for nil.
   func show(_ store: UUID?) throws {
     try household.showStore(store)
-    picked = true
     // Where stores are close together, the view picked says which one the phone is in.
     if case .found = whereabouts { look() }
   }
@@ -159,9 +155,20 @@ public final class StoreFinder {
     look()
   }
 
-  // Stops as the app leaves the screen. The phone can be anywhere once it comes back.
+  // Stops as the app leaves the screen, showing what the last look found. The phone can be anywhere
+  // once the app comes back, so only a view picked while it was still finding the phone stays then
+  // wherever that is.
   func close() {
     isOpen = false
+    stopListUse()
+    place()
+    if status != .on || whereabouts != .unknown {
+      do {
+        try household.keepPickedView()
+      } catch {
+        log(error)
+      }
+    }
     stop()
   }
 
@@ -170,7 +177,6 @@ public final class StoreFinder {
     work = nil
     stopListUse()
     whereabouts = .unknown
-    picked = false
     sighting = nil
   }
 
@@ -227,8 +233,7 @@ public final class StoreFinder {
         return
       }
       self.sighting = nil
-      whereabouts = .found(try household.place(at: sighting.fix, keepingView: picked))
-      picked = false
+      whereabouts = .found(try household.place(at: sighting.fix))
     } catch {
       log(error)
     }
@@ -271,6 +276,17 @@ extension Household {
       var settings = try PhoneSettings.fetch(db)
       settings.findsStore = on
       settings.atStore = nil
+      if settings.viewPick == .new { settings.viewPick = .kept }
+      try settings.save(db)
+    }
+  }
+
+  // Has a view the person just picked stay only until the phone leaves where it was last found.
+  func keepPickedView() throws {
+    try database.writer.write { db in
+      var settings = try PhoneSettings.fetch(db)
+      guard settings.viewPick == .new else { return }
+      settings.viewPick = .kept
       try settings.save(db)
     }
   }
@@ -281,17 +297,19 @@ extension Household {
   }
 
   // Takes where the phone is, and returns the store it is in. Coming to a store shows its view, and
-  // leaving for none shows All, unless `keepingView`. While the phone stays in one store, the view
-  // stays as it is.
-  func place(at fix: PhoneFix?, keepingView: Bool) throws -> UUID? {
+  // leaving for none shows All, unless the person has picked a view since the app last found the
+  // phone. While the phone stays in one store, the view stays as it is.
+  func place(at fix: PhoneFix?) throws -> UUID? {
     try database.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
       let found = try Self.store(at: fix, settings, db)
-      guard found != settings.atStore else { return found }
+      guard found != settings.atStore || settings.viewPick == .new else { return found }
       settings.atStore = found
-      if !keepingView, settings.listStore != found {
+      if settings.viewPick == .new {
+        settings.viewPick = .kept
+      } else if settings.listStore != found {
         settings.listStore = found
-        settings.viewPicked = false
+        settings.viewPick = .none
       }
       try settings.save(db)
       return found
@@ -315,12 +333,12 @@ extension Household {
       var distance = fix.coordinate.distance(to: address)
       if store.id == settings.atStore {
         distance -= StoreFinder.lead + fix.error
-      } else if settings.viewPicked, settings.listStore != store.id {
+      } else if settings.viewPick != .none, settings.listStore != store.id {
         distance += fix.error
       }
       if distance <= StoreFinder.regionRadius { distances[store.id] = distance }
     }
-    if settings.viewPicked, let picked = settings.listStore, distances[picked] != nil {
+    if settings.viewPick != .none, let picked = settings.listStore, distances[picked] != nil {
       return picked
     }
     return distances.min { $0.value < $1.value }?.key

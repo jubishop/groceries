@@ -80,14 +80,17 @@ public struct SystemLocation: PhoneLocation {
 
   public func preciseFix() async throws -> PhoneFix {
     guard await LocationAuthorization().isPrecise else { throw ApproximateLocation() }
-    return try await LocationSearch()
-      .first(within: LocationLimits(age: 60, error: LocationSearch.accuracy))
+    return try await LocationSearch().first(within: .inAStore)
   }
 }
 
 // How long ago the phone can have been there, in seconds, and how far off that can be, in meters.
 // Core Location can first give where the phone was a while ago, or only roughly where it is.
-private struct LocationLimits {
+struct LocationLimits {
+  // For telling which store the phone is in. It is too short for a look to take the location the
+  // last one got, which Core Location can give first.
+  static let inAStore = LocationLimits(age: 15, error: LocationSearch.accuracy)
+
   let age: TimeInterval
   var error = CLLocationDistance.infinity
 
