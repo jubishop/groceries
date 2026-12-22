@@ -20,6 +20,7 @@ extension XCUIApplication {
       app.launchEnvironment["GROCERIES_NOW"] = String(Int(now.timeIntervalSince1970 * 1000))
     }
     app.launchEnvironment["GROCERIES_FAKE_SERVER"] = server
+    app.launchEnvironment["GROCERIES_ANIMATIONS"] = "0"
     app.launch()
     return app
   }

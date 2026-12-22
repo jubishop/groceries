@@ -21,6 +21,7 @@ struct GroceriesApp: App {
       environment: ProcessInfo.processInfo.environment,
       variant: configuration.variant
     )
+    if !test.animates { UIView.setAnimationsEnabled(false) }
     do {
       let directory = URL.applicationSupportDirectory.appending(path: "Database")
       let database = try test.openDatabase(in: directory)
