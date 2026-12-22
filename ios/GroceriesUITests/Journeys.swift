@@ -85,6 +85,30 @@ extension XCUIApplication {
     goBack()
   }
 
+  // Where the made-up Valley Grocers is.
+  static let valleyGrocers = "40.01,-100"
+
+  // Adds the made-up Valley Grocers, with its address, from the list, and comes back to it.
+  @MainActor
+  func addValleyGrocers() {
+    openStores()
+    buttons["Add Store"].tap()
+    XCTAssertTrue(navigationBars["New Store"].waitForExistence(timeout: 10))
+    buttons["Choose Address"].tap()
+    let search = textFields["Search"]
+    XCTAssertTrue(search.waitForExistence(timeout: 10))
+    XCTAssertTrue(keyboards.firstMatch.waitForExistence(timeout: 10))
+    search.typeText("valley\n")
+    let place = buttons["Valley Grocers"]
+    XCTAssertTrue(place.waitForExistence(timeout: 10))
+    place.tap()
+    XCTAssertTrue(navigationBars["New Store"].waitForExistence(timeout: 10))
+    navigationBars.buttons["Add"].tap()
+    XCTAssertTrue(storeRow("Valley Grocers").waitForExistence(timeout: 10))
+    goBack()
+    XCTAssertTrue(navigationBars["Groceries"].waitForExistence(timeout: 10))
+  }
+
   // Shows the list in a store's view, or in All, from the store menu.
   @MainActor
   func pickView(_ name: String) {
@@ -109,6 +133,14 @@ extension XCUIApplication {
   func entry(_ name: String) -> XCUIElement {
     buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS 'Added by'", name))
       .firstMatch
+  }
+
+  // The names of the entries on screen, from the top.
+  @MainActor
+  var entryNames: [String] {
+    buttons.matching(NSPredicate(format: "value CONTAINS 'Added by'")).allElementsBoundByIndex
+      .sorted { $0.frame.minY < $1.frame.minY }
+      .map(\.label)
   }
 
   // The image in an item's form, whose value says what it shows, such as "Clip art, Milk" or

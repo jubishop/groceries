@@ -84,6 +84,43 @@ struct AppDatabaseTests {
     }
   }
 
+  // An earlier build skipped the stores it pulled, so a phone that updates pulls every record again,
+  // after pushing its own copy. What is in its cart has no store.
+  @Test func updatingToStoreRoutesReconcilesOnce() throws {
+    try withTemporaryDirectory { directory in
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
+      let member = UUID()
+      let milk = RecordID.item(name: "Milk")
+      do {
+        let old = try DatabasePool(path: path)
+        try AppDatabase.migrator.migrate(old, upTo: "storeFinding")
+        let clock = SyncClock(time: 5, counter: 0, member: member).description
+        try old.write { db in
+          try db.execute(
+            sql: """
+              INSERT INTO syncState (id, memberID, latestTime, latestCounter, registered, cursor)
+              VALUES (1, :member, 5, 0, 1, 'feed:7');
+              INSERT INTO item (id, name, nameClock, deleted, deletedClock)
+              VALUES (:milk, 'Milk', :clock, 0, :clock);
+              INSERT INTO entry (id, checked, checkedClock, cartedBy, cartedByClock, cartedAt,
+                cartedAtClock, deleted, deletedClock)
+              VALUES (:milk, 1, :clock, :member, :clock, 5, :clock, 0, :clock);
+              """,
+            arguments: ["member": member.uuidString, "milk": milk.uuidString, "clock": clock]
+          )
+        }
+      }
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      #expect(
+        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+      )
+      #expect(try household.contents().inCart.map(\.name) == ["Milk"])
+      try household.clearCart([milk])
+      #expect(try household.purchases().map { $0.fields[.boughtIn] } == [nil])
+    }
+  }
+
   // The migration's tables are frozen SQL, so a field added to the record columns without a
   // migration fails here rather than on a phone.
   @Test func hasATableForEachRecordTypeWithItsColumns() throws {

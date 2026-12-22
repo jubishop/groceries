@@ -51,7 +51,7 @@ struct RecordColumnsTests {
         clock,
         [
           .checked: .bool(true), .addedBy: .id(otherMember), .addedAt: .integer(1_765_931_234_000),
-          .cartedBy: .id(otherMember), .cartedAt: .integer(1_765_931_234_500),
+          .cartedBy: .id(otherMember), .cartedAt: .integer(1_765_931_234_500), .cartedIn: .null,
           .deleted: .bool(false),
         ]
       )
@@ -70,7 +70,7 @@ struct RecordColumnsTests {
         .zero(member: otherMember),
         [
           .itemID: .id(item.id), .boughtBy: .id(otherMember),
-          .boughtAt: .integer(1_765_931_234_500),
+          .boughtAt: .integer(1_765_931_234_500), .boughtIn: .id(storeID),
         ]
       )
       try household.receive(item, entry, store, purchase)
@@ -89,9 +89,12 @@ struct RecordColumnsTests {
           .longitude: SyncField(.number(-122), clock: later),
         ]
       )
-      try household.receive(pictured, located)
+      var carted = entry
+      carted.merge([.cartedIn: SyncField(.id(storeID), clock: later)])
+      try household.receive(pictured, located, carted)
       #expect(try household.record(.item, item.id) == pictured)
       #expect(try household.record(.store, storeID) == located)
+      #expect(try household.record(.entry, entry.id) == carted)
     }
   }
 

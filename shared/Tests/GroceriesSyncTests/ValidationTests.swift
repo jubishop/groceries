@@ -43,14 +43,19 @@ struct ValidationTests {
       clock(5),
       [
         .checked: .bool(true), .addedBy: .id(memberA), .addedAt: .integer(1_765_931_234_567),
-        .cartedBy: .id(memberB), .cartedAt: .integer(1_765_931_234_999), .deleted: .bool(false),
+        .cartedBy: .id(memberB), .cartedAt: .integer(1_765_931_234_999), .cartedIn: .id(store),
+        .deleted: .bool(false),
       ]
     ),
+    record(.entry, milk, clock(5), [.cartedIn: .null]),
     record(
       .purchase,
       purchase,
       .zero(member: memberA),
-      [.itemID: .id(milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765)]
+      [
+        .itemID: .id(milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
+        .boughtIn: .id(store),
+      ]
     ),
   ]
 
@@ -149,6 +154,15 @@ struct ValidationTests {
     #expect(Self.reason(carted) == .invalidValue)
   }
 
+  // An entry's store may be none, while a purchase without one leaves it out.
+  @Test(arguments: [JSONValue.string("Costco"), .integer(1), .null])
+  func refusesAStoreThatIsNotAnID(_ value: JSONValue) {
+    let carted = Self.wire("entry", Self.milk.uuidString, ["cartedIn": value])
+    #expect(Self.reason(carted) == (value == .null ? nil : .invalidValue))
+    let bought = Self.wire("purchase", Self.purchase.uuidString, ["boughtIn": value])
+    #expect(Self.reason(bought) == .invalidValue)
+  }
+
   @Test(arguments: [JSONValue.string("37.5"), .bool(true), .array([])])
   func refusesACoordinateThatIsNotANumber(_ value: JSONValue) {
     let wire = Self.wire("store", Self.store.uuidString, ["latitude": value])
@@ -231,6 +245,26 @@ struct ValidationTests {
     #expect(Self.reason(moved, against: current) == .immutableChanged)
     let again = record(.purchase, Self.purchase, .zero(member: memberB), fields)
     #expect(Self.reason(again, against: current) == nil)
+  }
+
+  // A copy of a purchase that names its store adds it to one that doesn't, as an older build's, but
+  // never changes it.
+  @Test func addsAStoreToAPurchaseWithoutOne() {
+    let zero = SyncClock.zero(member: memberA)
+    let fields: [FieldName: FieldValue] = [
+      .itemID: .id(Self.milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
+    ]
+    let without = record(.purchase, Self.purchase, zero, fields)
+    let with = record(
+      .purchase,
+      Self.purchase,
+      zero,
+      fields.merging([.boughtIn: .id(Self.store)]) { $1 }
+    )
+    #expect(Self.reason(with, against: without) == nil)
+    #expect(Self.reason(without, against: with) == nil)
+    let elsewhere = record(.purchase, Self.purchase, zero, [.boughtIn: .id(Self.otherStore)])
+    #expect(Self.reason(elsewhere, against: with) == .immutableChanged)
   }
 
   @Test func refusesAnItemWhoseIDDoesNotDeriveFromItsName() {

@@ -1,9 +1,6 @@
 import XCTest
 
 final class StoreFinderTests: XCTestCase {
-  // Where the made-up Valley Grocers is.
-  private static let valleyGrocers = "40.01,-100"
-
   override func setUp() {
     continueAfterFailure = false
   }
@@ -12,26 +9,11 @@ final class StoreFinderTests: XCTestCase {
   // and once the phone has left, the list shows All.
   @MainActor
   func testTheListFollowsTheStoreThePhoneIsIn() throws {
-    let app = XCUIApplication.groceries(location: Self.valleyGrocers)
+    let app = XCUIApplication.groceries(location: XCUIApplication.valleyGrocers)
     app.enterName("Alex")
     app.addItem("Salt")
     XCTAssertTrue(app.entry("Salt").waitForExistence(timeout: 10))
-    app.openStores()
-    app.buttons["Add Store"].tap()
-    XCTAssertTrue(app.navigationBars["New Store"].waitForExistence(timeout: 10))
-    app.buttons["Choose Address"].tap()
-    let search = app.textFields["Search"]
-    XCTAssertTrue(search.waitForExistence(timeout: 10))
-    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
-    search.typeText("valley\n")
-    let place = app.buttons["Valley Grocers"]
-    XCTAssertTrue(place.waitForExistence(timeout: 10))
-    place.tap()
-    XCTAssertTrue(app.navigationBars["New Store"].waitForExistence(timeout: 10))
-    app.navigationBars.buttons["Add"].tap()
-    XCTAssertTrue(app.storeRow("Valley Grocers").waitForExistence(timeout: 10))
-    app.goBack()
-    XCTAssertTrue(app.navigationBars["Groceries"].waitForExistence(timeout: 10))
+    app.addValleyGrocers()
 
     app.buttons["Settings"].tap()
     let finding = app.switches["Show the Store I'm In"]
@@ -46,7 +28,7 @@ final class StoreFinderTests: XCTestCase {
     app.pickView("All")
 
     app.terminate()
-    let again = XCUIApplication.groceries(fresh: false, location: Self.valleyGrocers)
+    let again = XCUIApplication.groceries(fresh: false, location: XCUIApplication.valleyGrocers)
     XCTAssertTrue(again.navigationBars["Groceries"].waitForExistence(timeout: 10))
     XCTAssertFalse(again.navigationBars["Valley Grocers"].waitForExistence(timeout: 3))
     again.pickView("Valley Grocers")

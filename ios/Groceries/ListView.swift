@@ -8,6 +8,7 @@ struct ListView: View {
   @State private var model: ListModel
   @State private var cartExpanded = false
   @FocusState private var adding: Bool
+  @Environment(\.scenePhase) private var scenePhase
   // Shows a screen above the list.
   private let open: (Destination) -> Void
 
@@ -45,6 +46,9 @@ struct ListView: View {
       }
       .failureAlert($model.failure)
       .onAppear { model.start() }
+      .onChange(of: scenePhase) { last, _ in
+        if last == .background { model.reopen() }
+      }
   }
 
   @ViewBuilder private var content: some View {

@@ -123,7 +123,11 @@ found.
 The `itemImages` migration adds the item's `art`, and `photo`, a table of the
 JPEGs the phone holds, by address, with whether each has reached the server.
 It also gives an outbox row the photo it waits for, and has the phone
-reconcile once, as a [new field](sync-design.md#schema-changes) needs.
+reconcile once, as a [new field](sync-design.md#schema-changes) needs. The
+`storeRoutes` migration adds the store an entry was moved into the cart in and
+the one a purchase was made in, and has the phone reconcile once too. It also
+adds `viewOrder`, the order each store's view last showed its entries in, which
+never syncs.
 
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,
@@ -241,6 +245,64 @@ nil while the phone is in none, the switch is off, or the app doesn't know.
 To check it with the real Core Location, run Dev without
 `GROCERIES_SAMPLE_PLACES` and move the Simulator with
 `xcrun simctl location "$udid" set <latitude>,<longitude>`.
+
+## The route through a store
+
+A store's view follows the order the household usually picks items up there, as
+the [product brief](product-brief.md#the-route-through-each-store--2026-12-21)
+decided.
+
+- **Recording the store:** a tap that moves an entry into the cart records
+  `StoreFinder`'s `store`, whichever view the list shows, and Clear cart copies
+  it to the purchase. People often open the app, tap an item, and put the phone
+  away before the app has found it. So a tap made while the app doesn't know
+  where the phone is waits for the next look that finds it, even if the app left
+  the screen meanwhile. Someone can also tap at home or in the car and then
+  arrive, so the tap takes the store found only when it must have been made
+  there:
+  - The last look before the tap found the phone in that store too, and the two
+    looks are at most 5 minutes apart.
+  - Or the tap was so soon before the look that nobody driving 35 miles an hour
+    could have come from outside the store's region since. That is at most 10
+    seconds, and less the nearer the phone is to the region's edge or the
+    rougher its location, which can be up to 100 meters off.
+
+  Any other such tap names no store. Once the app has found the phone, a tap
+  records what the last look found, up to half a minute old, or longer while
+  looks fail, so one just after leaving a store can still name it.
+- **Trips:** GroceriesKit's `StoreRoute` learns from the purchases that name the
+  store. A trip is one member's purchases there without a pause of more than 4
+  hours, and those that follow each other within 2 seconds are one place in it.
+  A trip counts 4 percent less for each trip, by either member, that began
+  after it ended. Forgotten items' purchases still mark trips and places, and a
+  renamed item keeps the ones its [history](sync-design.md#purchases) holds.
+- **The order of two items:** at least 60 percent of the trips that picked up
+  both at different places, by how much they count, have to agree. The route
+  takes pairs from the surest to the least sure, by how much more counts for
+  them than against them, and leaves out each that contradicts the surer ones.
+  Equally sure pairs that contradict each other in a circle are all left out.
+  Two items never bought on one trip can still get an order through others
+  between them.
+- **Showing it:** `ListModel` sorts the entries along the route, and keeps the
+  ones it leaves open in the order they were added. It sorts them as the view
+  opens with nothing in the cart, which returning to the app counts as, and
+  after Clear cart. Otherwise the entries hold still: `viewOrder` keeps the
+  order the view last showed, those in the cart included, through a launch too.
+  Moving an entry into the cart or back moves no other. Nor does a new one,
+  which goes before the first entry that the route puts after it, or else after
+  all that have been picked up there. Sorting them anew at each change could
+  move two entries the route leaves open past each other, since a third decides
+  which comes first.
+
+On 2026-12-22, a simulation of trips through a store of 120 items chose this
+way of settling contradictions. Its trips were by one member, by two sharing
+the taps, and by two splitting up, some with late or random taps. Of two items
+picked up there before, the list had the right one first 90 percent of the time
+after 8 trips and 96 percent after 25, or 93 percent when the last of the 25
+went in a random order. Leaving every item whose order was part of a
+contradiction in the order it was added gave 85, 85, and 65 percent instead. In
+a release build on a Mac, learning a route from 400 trips for 300 items took 11
+ms.
 
 ## Item images
 

@@ -40,4 +40,12 @@ extension SyncRecord {
   }
 
   var deleted: Bool { bool(.deleted) }
+
+  // The store an entry was moved into the cart in, or nil when that isn't known. It counts only with
+  // the clock of the move `cartedAt` tells of: a later move that knew no store, as an older build's,
+  // leaves an earlier one's store behind.
+  var cartedIn: UUID? {
+    guard let store = fields[.cartedIn], store.clock == fields[.cartedAt]?.clock else { return nil }
+    return id(.cartedIn)
+  }
 }

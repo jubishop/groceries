@@ -59,7 +59,7 @@ public final class ListModel {
   // Shows new contents. A notice goes once it stops being true, as when the person marks an item the
   // view left out with the store, or removes one already on the list.
   private func update(_ contents: ListContents) {
-    state = .shown(contents)
+    show(contents, opening: contents.store?.id != store?.id)
     switch notice {
     case .alreadyOnList(let name):
       let id = RecordID.item(name: name)
@@ -69,6 +69,31 @@ public final class ListModel {
     case nil:
       break
     }
+  }
+
+  // Takes the app coming back to the screen as opening the view the list shows.
+  public func reopen() {
+    guard case .shown(let contents) = state else { return }
+    show(contents, opening: true)
+  }
+
+  // Shows contents, with the entries on the list along the route when they are a store's view. They
+  // stay as they are during a trip, whatever is tapped or synced, and take the route up again as the
+  // view opens with nothing in the cart, or after Clear cart.
+  private func show(_ contents: ListContents, opening: Bool) {
+    var contents = contents
+    if let store = contents.store?.id {
+      do {
+        contents.onList = try household.arranged(
+          contents,
+          in: store,
+          afresh: opening && contents.inCart.isEmpty
+        )
+      } catch {
+        failure = error.localizedDescription
+      }
+    }
+    state = .shown(contents)
   }
 
   // The store whose view the list shows, or nil for All.
@@ -136,7 +161,13 @@ public final class ListModel {
   }
 
   public func setInCart(_ entry: Entry, _ inCart: Bool) {
-    perform { try household.setInCart(entry.id, inCart) }
+    perform {
+      if inCart {
+        try storeFinder.moveToCart(entry.id)
+      } else {
+        try household.setInCart(entry.id, false)
+      }
+    }
   }
 
   // Takes an entry off the list or out of the cart without recording a purchase.
