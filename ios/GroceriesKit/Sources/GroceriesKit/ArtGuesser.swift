@@ -5,9 +5,10 @@ import os
 
 // Gives every item without art the drawing the model picks for its name, or the grocery bag when no
 // drawing is a confident match: an item just added here, one from a phone whose model couldn't pick,
-// and those added before items had art. It runs only while the app is active and the model is
-// available, one item at a time, the latest added first. Until an item has art, it shows the
-// grocery bag.
+// and those added before items had art. It runs only while the app is active, one item at a time, the
+// latest added first. While the model is unavailable, it picks only for the names the catalog lists
+// and leaves the rest without art, so a phone whose model can pick still does. Until an item has
+// art, it shows the grocery bag.
 @MainActor
 public final class ArtGuesser {
   private let household: Household
@@ -78,8 +79,11 @@ public final class ArtGuesser {
   }
 
   private func next(in items: [ItemWithoutArt]) -> ItemWithoutArt? {
-    guard active, picker.isAvailable else { return nil }
-    return items.first { !failed.contains($0.id) }
+    guard active else { return nil }
+    let modelAvailable = picker.isAvailable
+    return items.first { item in
+      !failed.contains(item.id) && (modelAvailable || picker.catalog.named(item.name) != nil)
+    }
   }
 
   private func pick(for item: ItemWithoutArt) async {
