@@ -63,9 +63,10 @@ The server posts its own reports, without a Sentry SDK, as the
   and `request_id` tags name the failure and the request, and its `failure`
   context holds a failed request's `method` and `route`, the error's type and
   `code`, and `folded`.
-- Sentry groups events by that type and value alone, so one issue can hold
-  several failures, such as every route's SQLite errors: tell them apart by
-  their `failure` contexts, fetching more events with `--events`.
+- Each kind of failure makes one Sentry issue: its events share an event name,
+  `method`, `route`, error type, and `code`. Issues of different kinds can have
+  the same title, such as two routes' SQLite errors: tell them apart by their
+  `failure` contexts.
 - Sentry gets the first failure of a kind at once, then at most one report
   an hour, whose `folded` counts the failures that hour folded into it, so
   Sentry's event counts understate how often a failure happened. A restart

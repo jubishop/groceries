@@ -70,6 +70,51 @@ struct ReportingTests {
     }
   }
 
+  // Sentry makes one issue of each fingerprint.
+  @Test func eachKindOfFailureHasItsOwnFingerprint() async throws {
+    let clock = ManualClock(now: Date(timeIntervalSince1970: 1_765_931_234))
+    let transport = RecordingTransport()
+    let sentry = try #require(SentryTarget(dsn: "https://public@sentry.example/42"))
+    let reporter = FailureReporter(sentry: sentry, transport: transport, clock: clock)
+
+    func fail(_ reporter: FailureReporter, route: String, status: Int, requestID: String) {
+      reporter.report(
+        "request failed",
+        fields: ["method": "GET", "route": route],
+        error: SentryTransportError.status(status),
+        requestID: requestID
+      )
+    }
+    func next() async throws -> (fingerprint: [String], folded: Int?) {
+      let event = try RecordingTransport.event(await transport.next())
+      let failure = (event["contexts"] as? [String: Any])?["failure"] as? [String: Any]
+      return (try #require(event["fingerprint"] as? [String]), failure?["folded"] as? Int)
+    }
+
+    fail(reporter, route: "/v1/changes", status: 500, requestID: "first")
+    let first = try await next()
+    fail(reporter, route: "/v1/photos/{address}", status: 500, requestID: "other-route")
+    let otherRoute = try await next()
+    fail(reporter, route: "/v1/changes", status: 503, requestID: "other-code")
+    let otherCode = try await next()
+    #expect(Set([first, otherRoute, otherCode].map(\.fingerprint)).count == 3)
+
+    // A repeat in the hour is folded into the report that ends it.
+    fail(reporter, route: "/v1/changes", status: 500, requestID: "repeat")
+    await clock.waitForSleepers(3)
+    clock.advance(by: .seconds(3_600))
+    let folded = try await next()
+    #expect(folded.folded == 1)
+    #expect(folded.fingerprint == first.fingerprint)
+
+    // A restarted server reports a repeat at once.
+    let restarted = FailureReporter(sentry: sentry, transport: transport, clock: clock)
+    fail(restarted, route: "/v1/changes", status: 500, requestID: "after-restart")
+    let repeated = try await next()
+    #expect(repeated.folded == nil)
+    #expect(repeated.fingerprint == first.fingerprint)
+  }
+
   @Test func clocksFarAheadAreReportedWithoutContent() async throws {
     let server = try TestServer()
     try await server.run { client in
