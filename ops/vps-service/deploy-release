@@ -41,6 +41,13 @@ PAGE_LIMIT = 4 * 1024 * 1024
 RETRY = 'Then ' + kit.RETRY + '.'
 
 
+class RefuseRedirects(urllib.request.HTTPRedirectHandler):
+    """Leaves a redirect unfollowed, so it is an error like any other answer but 2xx."""
+
+    def redirect_request(self, *_args):
+        return None
+
+
 class Deployment:
     def __init__(self, host, settings):
         self.host, self.settings = host, settings
@@ -49,7 +56,7 @@ class Deployment:
         self.rendered = host.units(settings)
         # The pages that a healthy release answers, the health path first, which needs no particular text.
         self.checks = [{'path': settings['healthPath']}, *settings.get('healthChecks', [])]
-        self.http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        self.http = urllib.request.build_opener(urllib.request.ProxyHandler({}), RefuseRedirects)
 
     def systemctl(self, *args, check=True):
         result = subprocess.run([str(self.host.path(kit.SYSTEMCTL)), *args], env=kit.ENVIRONMENT,
@@ -297,7 +304,7 @@ class Deployment:
         self.systemctl('restart', *self.units, check=False)
 
     def answers(self, check):
-        """Report whether the app answers a page with 2xx and the text that the check requires."""
+        """Report whether the app itself answers a page with 2xx and the text that the check requires."""
         try:
             with self.http.open(f'http://127.0.0.1:{self.settings["port"]}{check["path"]}', timeout=2) as response:
                 if not 200 <= response.status < 300:
