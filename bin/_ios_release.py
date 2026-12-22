@@ -21,6 +21,7 @@ import plistlib
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -46,6 +47,7 @@ DEFAULT_TIMEOUT_SECONDS = 2 * 60 * 60
 # How often a release polls App Store Connect while it waits. Tests shorten it.
 POLL_SECONDS = float(os.environ.get("IOS_APP_RELEASE_POLL_SECONDS", 30))
 FAILURES = (asc.Failure, _sentry.Failure)
+STOPS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 VERSION_SETTING = re.compile(r'(?m)^([ \t]*MARKETING_VERSION[ \t]*=[ \t]*)("?)([^";\s]*)("?)([ \t]*;?[ \t]*)$')
 VERSION = re.compile(r"(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){0,2}")
 STORE_VERSION = re.compile(r"(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*))?")
@@ -54,6 +56,11 @@ BUNDLE_ID = re.compile(r"[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 TAG_PREFIX = re.compile(r"[A-Za-z](?:[A-Za-z0-9._-]*[A-Za-z_-])?")
 TRAILER = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]*")
 SECRET_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# What Xcode doesn't take whole in a build setting: it expands $, trims whitespace or splits a list of flags at it, so
+# the log would show only parts of the value, and joins the next line after a final backslash.
+ALTERED = re.compile(r"[$\s]|\\$")
+# What xcodebuild's output can add to or drop from a build setting's value: shell quoting, and an xcconfig's $().
+QUOTING = rb"""(?:[\\'"]|\$\(\))*"""
 # App Store Connect rejects text with emoji, so notes drop pictographs and the characters that join or modify them.
 EMOJI = re.compile("[\u200d\u20e3\ufe0f\u2194-\u2199\u21a9\u21aa\u231a\u231b\u2328\u23cf\u23e9-\u23f3\u23f8-\u23fa"
                    "\u24c2\u25aa\u25ab\u25b6\u25c0\u25fb-\u25fe\u2600-\u27bf\u2934\u2935\u2b05-\u2b07\u2b1b\u2b1c"
@@ -469,13 +476,13 @@ def draft_notes(found, audience, name, base, end):
 # Archive, Sentry, and upload
 
 
-def secrets_xcconfig(found, folder):
-    """Write the build-time secrets as a gitignored xcconfig in the release's folder, or return None without any.
+def build_secrets(found):
+    """Return the build-time secrets by name, failing when their file is missing, malformed, or would reach Git.
 
-    The secrets file holds NAME=value lines, as a .env file does; it must be outside the repository or ignored by
-    Git, so a secret never reaches a commit. The xcconfig lives only for the archive, under .build/."""
+    The file holds NAME=value lines, as a .env file does; it must be outside the repository or ignored by Git, so a
+    secret never reaches a commit."""
     if not found.secrets:
-        return None
+        return {}
     source = Path(found.secrets).expanduser()
     source = source if source.is_absolute() else ROOT / source
     if not source.is_file():
@@ -485,7 +492,7 @@ def secrets_xcconfig(found, folder):
                    or git("check-ignore", "--quiet", "--", str(source), check=False).returncode):
         raise asc.Failure(f"The buildSecrets file, {source}, must be ignored by Git and untracked, so a secret never "
                           "reaches a commit.")
-    lines = []
+    secrets = {}
     for number, raw in enumerate(source.read_text().splitlines(), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -494,37 +501,75 @@ def secrets_xcconfig(found, folder):
         name, value = name.strip(), value.strip()
         if len(value) > 1 and value[0] == value[-1] and value[0] in "'\"":
             value = value[1:-1]
-        if not equals or not SECRET_NAME.fullmatch(name) or "$" in value:
-            raise asc.Failure(f"Line {number} of {source} must be NAME=value, with no $ in the value.")
-        # An xcconfig comment starts at //, which an empty substitution splits.
-        lines.append(f"{name} = {value.replace('//', '/$()/')}")
-    path = folder / "secrets.xcconfig"
+        if not equals or not SECRET_NAME.fullmatch(name) or ALTERED.search(value):
+            raise asc.Failure(f"Line {number} of {source} must be NAME=value, with no $, whitespace, or final "
+                              "backslash in the value.")
+        secrets[name] = value
+    return secrets
+
+
+def write_xcconfig(secrets, path):
+    """Write the build-time secrets as an xcconfig that only this user can read."""
+    # Xcode reads // as a comment's start and drops a final semicolon, so an empty substitution splits or follows them.
+    lines = [f"{name} = " + re.sub(r"/(?=/)|;$", r"\g<0>$()", value) for name, value in secrets.items()]
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(descriptor, "w") as stream:
         stream.write("\n".join(lines) + "\n")
-    return path
 
 
-def check_secrets(found):
-    """Fail before anything changes when the secrets file is missing or would reach Git."""
-    with tempfile.TemporaryDirectory(prefix="ios-app-secrets-") as folder:
-        secrets_xcconfig(found, Path(folder))
+def secret_filter(secrets):
+    """Return a function that replaces each secret's value, however quoted, in a line of a log with the secret's
+    name, such as <APP_KEY>."""
+    plain = {name: re.sub(rb"""[\\'"]""", b"", value.encode()) for name, value in secrets.items()}
+    # The longest first, since one value can start with another.
+    names = sorted((name for name in plain if plain[name]), key=lambda name: len(plain[name]), reverse=True)
+    if not names:
+        return lambda line: line
+    values = re.compile(b"|".join(b"(" + QUOTING.join(re.escape(bytes([byte])) for byte in plain[name]) + b")"
+                                  for name in names))
+    return lambda line: values.sub(lambda match: f"<{names[match.lastindex - 1]}>".encode(), line)
 
 
-def xcodebuild(label, log_path, arguments, env=None):
+@contextmanager
+def stops_held():
+    """Hold back a first stop until the block ends, so it doesn't cut short the removal of build secrets. After a first
+    stop, run ignores the rest."""
+    held = signal.pthread_sigmask(signal.SIG_BLOCK, STOPS)
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, held)
+
+
+def xcodebuild(label, log_path, arguments, secrets, env=None):
+    """Run xcodebuild with its output in a log that shows each secret's name in place of its value, since xcodebuild
+    prints every setting an -xcconfig file holds."""
     log(f"==> {label}; the log is {log_path}")
     # Found on this process's PATH, since the upload's PATH puts Apple's tools first.
     command = shutil.which("xcodebuild", path=app.environment().get("PATH")) or "xcodebuild"
+    without_secrets = secret_filter(secrets)
     try:
-        with open(log_path, "w") as stream:
-            status = subprocess.run([command, "-hideShellScriptEnvironment", *arguments], cwd=ROOT,
-                                    env=env or app.environment(), stdout=stream, stderr=subprocess.STDOUT).returncode
+        with open(log_path, "wb", buffering=0) as stream, subprocess.Popen(
+                [command, "-hideShellScriptEnvironment", *arguments], cwd=ROOT, env=env or app.environment(),
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
+            try:
+                for line in process.stdout:
+                    stream.write(without_secrets(line))
+            except BaseException:
+                # Interrupted rather than killed, xcodebuild first stops the compilers that write its derived data.
+                with stops_held():
+                    process.send_signal(signal.SIGINT)
+                    try:
+                        process.communicate(timeout=10)
+                    except subprocess.TimeoutExpired:
+                        process.kill()
+                raise
     except OSError as error:
         raise asc.Failure(f"{label} failed: {error}") from None
-    if status:
+    if process.returncode:
         errors = [line for line in Path(log_path).read_text(errors="replace").splitlines()
                   if re.search(r"error:|\*\* .+ FAILED \*\*", line)][-20:]
-        raise asc.Failure("\n".join([f"{label} failed with status {status}. See {log_path}.", *errors]))
+        raise asc.Failure("\n".join([f"{label} failed with status {process.returncode}. See {log_path}.", *errors]))
 
 
 def app_bundle(found, archive):
@@ -613,16 +658,21 @@ def archive_and_upload(found, credentials, tag, commit, notes):
     archive = folder / f"{found.binary}.xcarchive"
     signing = ["-allowProvisioningUpdates", "-authenticationKeyPath", str(credentials.key_path),
                "-authenticationKeyID", credentials.key_id, "-authenticationKeyIssuerID", credentials.issuer_id]
-    secrets = secrets_xcconfig(found, folder)
+    # Under .build/, which Git ignores.
+    derived, xcconfig, secrets = folder / "DerivedData", folder / "secrets.xcconfig", build_secrets(found)
     try:
+        if secrets:
+            write_xcconfig(secrets, xcconfig)
         xcodebuild("Archiving", folder / "archive.log", [
             "archive", "-project", found.project, "-scheme", found.scheme, "-configuration", "Release",
             "-destination", "generic/platform=iOS", "-archivePath", str(archive), "-derivedDataPath",
-            str(folder / "DerivedData"), "-skipMacroValidation", *signing,
-            *(["-xcconfig", str(secrets)] if secrets else []), f"CURRENT_PROJECT_VERSION={tag.build}"])
+            str(derived), "-skipMacroValidation", *signing, *(["-xcconfig", str(xcconfig)] if secrets else []),
+            f"CURRENT_PROJECT_VERSION={tag.build}"], secrets)
     finally:
-        if secrets:
-            secrets.unlink(missing_ok=True)
+        # The build system records every setting in its derived data, which nothing after the archive reads.
+        with stops_held():
+            xcconfig.unlink(missing_ok=True)
+            shutil.rmtree(derived, ignore_errors=True)
     problems = [] if git("rev-parse", "HEAD") == commit else [f"HEAD moved from {commit[:12]}"]
     changed = git("status", "--porcelain", "--untracked-files=all")
     problems += [f"these files changed:\n{changed}"] if changed else []
@@ -636,11 +686,10 @@ def archive_and_upload(found, credentials, tag, commit, notes):
     environment["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin:" + environment.get("PATH", "")
     xcodebuild("Uploading", folder / "upload.log", [
         "-exportArchive", "-archivePath", str(archive), "-exportOptionsPlist", str(export_options(folder, team)),
-        "-exportPath", str(folder / "export"), *signing], environment)
+        "-exportPath", str(folder / "export"), *signing], secrets, environment)
     with tempfile.NamedTemporaryFile("w", dir=upload_receipt().parent, delete=False) as stream:
         json.dump({"tag": tag.name, "commit": commit, "notes": notes}, stream)
     os.replace(stream.name, upload_receipt())
-    shutil.rmtree(folder / "DerivedData", ignore_errors=True)
     prune_releases(found)
 
 
@@ -737,7 +786,20 @@ def require_uploaded(tag):
 
 
 def run(main):
-    """Run a release command's main, reporting a failure in its message and exiting 1."""
+    """Run a release command's main, reporting a failure in its message and exiting 1. A SIGTERM or a closed terminal
+    stops it as Ctrl-C does, so the archive's secrets are removed either way. Only the first stop counts: a closed
+    terminal can send two at once, and a second KeyboardInterrupt would skip that removal."""
+    stopped = False
+
+    def stop(_number, _frame):
+        nonlocal stopped
+        if not stopped:
+            stopped = True
+            raise KeyboardInterrupt
+
+    for number in STOPS:
+        if signal.getsignal(number) != signal.SIG_IGN:  # As nohup sets SIGHUP.
+            signal.signal(number, stop)
     try:
         sys.exit(main())
     except KeyboardInterrupt:
