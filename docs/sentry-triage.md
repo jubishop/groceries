@@ -59,27 +59,37 @@ The server posts its own reports, without a Sentry SDK, as the
   an hour, whose `folded` counts the failures that hour folded into it, so
   Sentry's event counts understate how often a failure happened. A restart
   drops a pending count.
-- Every failure also prints one JSON line on standard error, which the
-  deployed service's journal keeps; find a report's line there by its
-  `request_id` tag's value, which the line holds as `requestId`. Read the
-  host only.
+- Every failure also prints one JSON line, which `knight` keeps for 30 days
+  under `journalctl --namespace=groceries`; find a report's line there by its
+  `request_id` tag's value, which the line holds as `requestId`.
 
 ## Feedback
 
-Sentry's AI spam detection is off for `groceries-ios` and
-`groceries-server`, so every piece of feedback reaches the intake and
-`bin/snfeedback`, which read unresolved items only. Detection archives
-feedback it judges spam on arrival, where neither would see it, so keep it
-off, as the [setup](../.agents/scripts/sentry-cli/README.md#setup) describes;
-the intake fails while either project has it on. Real spam gets a tracking
-issue, which triage closes.
+The app sends the message, up to three screenshots named
+`screenshot-<n>.jpg`, and breadcrumbs of the screens and taps before it,
+without their titles and labels. It attaches no logs, since it keeps no log
+file, so their absence is no defect.
+
+`search_related_errors.py --bundle` finds only the same member's errors from
+the minutes before the report. When sync could be involved, also search with
+`--query environment:production` and a `--period` that starts a day or more
+earlier, for what that misses:
+
+- A sync problem the app reported earlier in the same launch.
+- Another member's phone, which may have failed to send the change.
+- The server, whose reports and journal lines name no member. Read the journal
+  around the report too, since Sentry folds repeated failures, and match its
+  lines by time and route.
+
+Sentry's AI spam detection is off for both projects and must stay off, as the
+bundle's [setup](../.agents/scripts/sentry-cli/README.md#setup) explains, so
+triage closes the tracking issue that real spam gets.
 
 ## Privacy
 
 Beyond the skills' shared rules, keep out of GitHub and committed files:
 
-- Household members' names and contact details, and who added, bought, or
-  changed what.
+- Who added, bought, or changed what.
 - List content: item names, notes, photos, store names and addresses, and
   purchase history. Store addresses can locate the household.
 
