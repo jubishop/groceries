@@ -147,10 +147,10 @@ struct RouteViewTests {
 final class MovedLocation: PhoneLocation {
   private struct Unavailable: Error {}
 
-  private let place = Mutex<Coordinate?>(nil)
+  private let place = Mutex<PhoneFix?>(nil)
 
-  func move(to coordinate: Coordinate?) {
-    place.withLock { $0 = coordinate }
+  func move(to coordinate: Coordinate?, error: Double = 5) {
+    place.withLock { $0 = coordinate.map { PhoneFix(coordinate: $0, error: error) } }
   }
 
   func permission() async -> LocationPermission {
@@ -159,13 +159,11 @@ final class MovedLocation: PhoneLocation {
 
   func requestPermission() async -> LocationPermission { await permission() }
 
-  func coordinate() async throws -> Coordinate {
-    guard let coordinate = place.withLock({ $0 }) else { throw Unavailable() }
-    return coordinate
-  }
+  func coordinate() async throws -> Coordinate { try await preciseFix().coordinate }
 
   func preciseFix() async throws -> PhoneFix {
-    PhoneFix(coordinate: try await coordinate(), error: 5)
+    guard let fix = place.withLock({ $0 }) else { throw Unavailable() }
+    return fix
   }
 }
 

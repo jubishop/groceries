@@ -380,11 +380,12 @@ extension Household {
     }
   }
 
-  // How far inside a store's region the phone is, in meters, or less than 0 for outside it.
+  // How far inside a store's region the phone is at least, in meters, however far off the fix is, or
+  // less than 0 when it can be outside it.
   func depth(of fix: PhoneFix, in store: UUID) throws -> Double {
     guard let address = try read(Self.stores).first(where: { $0.id == store })?.address?.coordinate
     else { return -1 }
-    return StoreFinder.regionRadius - fix.coordinate.distance(to: address)
+    return StoreFinder.regionRadius - fix.coordinate.distance(to: address) - fix.error
   }
 
   // The nearest store whose region the phone is in, unless the person picked the view of another

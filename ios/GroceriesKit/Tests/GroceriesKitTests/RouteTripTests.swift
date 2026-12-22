@@ -154,6 +154,8 @@ struct RouteTripTests {
     case afterClearCart
     // The app took so long that they could have tapped on the way to the store.
     case slowly
+    // The location was so rough that they could have been outside the store's region at the tap.
+    case roughly
     // They tapped at home, put the phone away, and took it out again in the store.
     case afterDrivingThere
     // The app found the phone in the store before the tap too.
@@ -172,6 +174,7 @@ struct RouteTripTests {
       try await alex.showChanges()
       switch finding {
       case .atOnce, .afterClearCart, .slowly: alex.location.move(to: alex.market)
+      case .roughly: alex.location.move(to: alex.market, error: 65)
       case .again, .againMuchLater: try await alex.enter(alex.market)
       case .afterDrivingThere, .inNoStore: break
       }
@@ -181,7 +184,7 @@ struct RouteTripTests {
       let edits = try alex.household.outbox().pendingEdits
       #expect(alex.finder.whereabouts == .unknown)
       switch finding {
-      case .atOnce: alex.time.advance(by: 9)
+      case .atOnce, .roughly: alex.time.advance(by: 9)
       case .afterClearCart: try alex.household.clearCart([Self.milk])
       case .slowly: alex.time.advance(by: 11)
       case .afterDrivingThere, .again, .againMuchLater:

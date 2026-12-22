@@ -264,7 +264,8 @@ decided.
     looks are at most 5 minutes apart.
   - Or the tap was so soon before the look that nobody driving 35 miles an hour
     could have come from outside the store's region since. That is at most 10
-    seconds, and less the nearer the phone is to the region's edge.
+    seconds, and less the nearer the phone is to the region's edge or the
+    rougher its location, which can be up to 100 meters off.
 
   Any other such tap names no store. Once the app has found the phone, a tap
   records what the last look found, up to half a minute old, or longer while
