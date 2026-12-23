@@ -142,7 +142,7 @@ def run(label, command, log, minutes, environment=None, builds=None):
             timer = threading.Timer(seconds, check)
             timer.daemon = True
             timers.append(timer)
-            timer.start()
+            stops.start(timer)
 
         def listen():
             quiet = time.monotonic() - last_line

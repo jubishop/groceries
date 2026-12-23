@@ -417,7 +417,10 @@ Groceries-Deploy-Reason: documentation only
 ```
 
 Use them only for commits that change nothing the release or the kit holds.
-A manual run always deploys, and a pull request never does.
+Assess only your own commit or pull request, since the script reads every
+other commit. Trailers on a pull request's last commit must hold for all of
+it, since a squash merge may keep only that commit's. A manual run always
+deploys, and a pull request never does.
 
 A commit changes only Markdown when every file it touches ends in `.md`, as
 the check workflow's `paths-ignore: ['**.md']` matches them. A file renamed

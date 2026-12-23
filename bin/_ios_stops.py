@@ -34,6 +34,19 @@ def catch():
             signal.signal(number, stop)
 
 
+def start(thread):
+    """Start a thread that no stop reaches, as every thread of a command that calls catch() must be.
+
+    Python runs a signal's handler on the main thread, but the kernel may give the signal to any thread that doesn't
+    block it, as Linux can, and that doesn't wake a main thread that waits, such as for a step's output. A thread keeps
+    the signals blocked as it starts, and so would a process it starts, so have it start none."""
+    blocked = signal.pthread_sigmask(signal.SIG_BLOCK, SIGNALS)
+    try:
+        thread.start()
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, blocked)
+
+
 @contextmanager
 def held():
     """Hold back a first stop until the block ends, so the block runs whole."""
