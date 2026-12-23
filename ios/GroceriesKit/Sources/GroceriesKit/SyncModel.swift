@@ -59,15 +59,15 @@ public final class SyncModel {
   private enum Upcoming {
     // Something else, such as an edit, or the cycle that is running.
     case nothing
-    // A delay.
-    case delayed(Task<Void, Never>)
+    // A delay, this long from when it began.
+    case delayed(Task<Void, Never>, Duration)
     // A change, which the server holds a request to tell.
     case onChange(Task<Void, Never>)
 
     func cancel() {
       switch self {
       case .nothing: break
-      case .delayed(let task), .onChange(let task): task.cancel()
+      case .delayed(let task, _), .onChange(let task): task.cancel()
       }
     }
   }
@@ -246,6 +246,9 @@ public final class SyncModel {
     }
     guard summary.newest > seen else { return }
     newestEdit = summary.newest
+    // A cycle due as soon carries this write too. Were each write to start the delay over, steady ones,
+    // such as guesses at several items' art, would hold every cycle back until they ended.
+    if case .delayed(_, let delay) = upcoming, delay <= SyncSchedule.afterEdit { return }
     request(after: SyncSchedule.afterEdit)
   }
 
@@ -281,7 +284,8 @@ public final class SyncModel {
           return
         }
         await self?.runCycles()
-      }
+      },
+      delay
     )
   }
 

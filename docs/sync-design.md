@@ -603,7 +603,9 @@ builds this in the app's package:
   [Photos](#photos) describes instead.
 - **When:** on launch, on returning to the foreground, half a second after a
   local edit, when the network path becomes available, and while the app is
-  active, when the server says that something changed. On leaving the
+  active, when the server says that something changed. Writes made during an
+  edit's half second share its cycle rather than start the wait over, so steady
+  ones, such as guesses at several items' art, hold nothing back. On leaving the
   foreground the phone asks for background time to push its outbox, uploading
   the photos that its writes wait for. A cycle follows the last upload it
   tries, since one that ends during a cycle can ready its write after that

@@ -113,6 +113,29 @@ struct SyncModelTests {
     }
   }
 
+  // The first write takes the place of the wait on the server, or of a longer backoff. Those that follow
+  // before its cycle starts, such as guesses at several items' art, share that cycle rather than
+  // postpone it.
+  @Test(arguments: [SyncOutcome.synced, .failed])
+  func steadyWritesShareACycle(after outcome: SyncOutcome) async throws {
+    try await withFixture { fixture in
+      fixture.sync.answer(outcome)
+      await fixture.activate()
+      let sleeps = fixture.sleeper.requestedCount + 1
+      let milk = try fixture.household.added("Milk")
+      #expect(await fixture.sleeper.requests(sleeps).last == .milliseconds(500))
+      try fixture.household.guessArt("milk", for: milk)
+      try fixture.household.add("Eggs")
+      await until { fixture.model.pendingEdits == 3 }
+      // The same sleep is still the only one.
+      try #require(fixture.sleeper.requestedCount == sleeps)
+      try #require(fixture.sleeper.pendingCount == 1)
+      fixture.sleeper.wake()
+      await fixture.model.runsEnded(2)
+      #expect(fixture.sync.cycles == 2)
+    }
+  }
+
   // The request a server holds ends as the person leaves the app, whether or not an edit waits, and
   // another follows the cycle that runs on returning.
   @Test(arguments: [true, false]) func leavingTheAppDropsTheWait(background: Bool) async throws {
