@@ -627,7 +627,11 @@ builds this in the app's package:
   moved for 60 seconds, or after 10 minutes in all, so a photo that moves
   slowly but steadily finishes, even 1 MiB at 5 KB/s, while a stalled one soon
   gives way to the next. Without a network path the engine waits for one; after
-  a server error or timeout it backs off from 3 seconds, doubling to 60.
+  a server error or timeout it backs off from 3 seconds, doubling to 60. An edit
+  cuts that short, going half a second later, but a guess, which nobody made and
+  nobody waits for, goes with the cycle that ends the wait. Steady guesses would
+  otherwise keep retrying a failing server, and each failure doubles the wait
+  left once they end.
   Uploads and downloads back off the same way, each on its own count, so one
   that keeps failing leaves the cycles, and photos going the other way, at
   their usual pace.
@@ -741,9 +745,9 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - A restored server that lost a photo, which the phone holding it uploads
   again.
 - A 426 stopping sync until the build is updated.
-- Both phones open: one's edit reaching the other in under a second, a quiet
-  minute costing each at most 3 requests, and leaving the app ending its held
-  pull.
+- Both phones open: one's edit reaching the other in under a second, even while
+  the other guesses art, a quiet minute costing each at most 3 requests, and
+  leaving the app ending its held pull.
 - A [route](#order) both phones worked out alike, and one learned beside an
   older build that records no store, before and after that build is updated.
 

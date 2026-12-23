@@ -22,6 +22,30 @@ struct OpenPhoneTests {
     }
   }
 
+  // Guesses written less than half a second apart, as while the app picks art for several items, drop
+  // the request that would tell of the other phone's edit, but not the cycle that pulls it.
+  @Test func anEditArrivesWhileAPhoneGuessesArt() async throws {
+    try await withOpenPhones { ann, ben, clock in
+      let items = try ["Apples", "Bread"].map { try ann.phone.add($0) }
+      await clock.sleeping(for: .milliseconds(500), by: 1)
+      clock.advance(by: .milliseconds(500))
+      try await ben.phone.shows("Bread")
+      await clock.sleeping(for: .seconds(25), by: 2)
+
+      let start = clock.instant
+      try ben.phone.household.add("Milk")
+      for (item, art) in zip(items, ["apples", "bread"]) {
+        try ann.phone.household.guessArt(art, for: item)
+        await clock.sleeping(for: .milliseconds(500), by: 2)
+        // Ann's app sees the guess before time moves on.
+        for _ in 0..<1_000 { await Task.yield() }
+        clock.advance(by: .milliseconds(300))
+      }
+      try await ann.phone.shows("Milk")
+      #expect(clock.instant - start < .seconds(1))
+    }
+  }
+
   @Test func aQuietMinuteCostsEachPhoneThreeRequests() async throws {
     try await withOpenPhones { ann, ben, clock in
       // The minute starts with the request that the server holds for each.

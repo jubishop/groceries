@@ -12,16 +12,17 @@ enum Outbox {
     case unreadableRow(seq: Int64)
   }
 
-  // What the outbox holds: how many edits wait, how many photos its rows wait for, and its newest row,
-  // which a new edit raises.
+  // What the outbox holds: how many edits wait, how many photos its rows wait for, its newest row, which
+  // a new write raises, and the newest that a person's edit wrote.
   struct Summary: Equatable, Sendable {
     var pendingEdits: Int
     var waitingPhotos: Int
     var newest: Int64
+    var newestEdit: Int64
   }
 
   // Appends one edit's writes. Those that no person made, such as a guess at an item's art, are edit
-  // 0, which the app leaves out of the count.
+  // 0, which the app leaves out of the count and syncs with less urgency.
   static func append(
     _ writes: [SyncRecord],
     byPerson: Bool = true,
@@ -68,6 +69,7 @@ enum Outbox {
       db,
       sql: """
         SELECT COUNT(DISTINCT NULLIF(edit, 0)) AS edits, COALESCE(MAX(seq), 0) AS newest,
+          COALESCE(MAX(seq) FILTER (WHERE edit != 0), 0) AS newestEdit,
           COUNT(DISTINCT photo) FILTER (WHERE photo IN \(waitingPhotos)) AS photos
         FROM outbox
         """
@@ -75,7 +77,8 @@ enum Outbox {
     return Summary(
       pendingEdits: row?["edits"] ?? 0,
       waitingPhotos: row?["photos"] ?? 0,
-      newest: row?["newest"] ?? 0
+      newest: row?["newest"] ?? 0,
+      newestEdit: row?["newestEdit"] ?? 0
     )
   }
 

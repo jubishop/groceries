@@ -40,7 +40,8 @@ struct OutboxTests {
       #expect(batch.record(.item, milk) == (try household.record(.item, milk)))
       try household.database.writer.write { db in try Outbox.remove(rows, in: db) }
       #expect(
-        try household.outbox() == Outbox.Summary(pendingEdits: 0, waitingPhotos: 0, newest: 0)
+        try household.outbox()
+          == Outbox.Summary(pendingEdits: 0, waitingPhotos: 0, newest: 0, newestEdit: 0)
       )
     }
   }

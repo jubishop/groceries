@@ -46,10 +46,9 @@ public final class SyncModel {
   // How many times photos have been let off their backoff.
   @ObservationIgnored private var freshStarts = 0
   @ObservationIgnored private var running = false
-  // A cycle was asked for while one ran, so another follows it.
-  @ObservationIgnored private var rerun = false
-  // The newest outbox row seen, so a newer one means a local edit.
-  @ObservationIgnored private var newestEdit: Int64?
+  @ObservationIgnored private var rerun = Rerun.no
+  // The newest outbox row seen, so a newer one means a local write.
+  @ObservationIgnored private var newestWrite: Int64?
   // Runs of cycles that have ended, which tests wait on.
   @ObservationIgnored private var endedRuns = 0
   @ObservationIgnored private var runWaiters:
@@ -68,6 +67,23 @@ public final class SyncModel {
       switch self {
       case .nothing: break
       case .delayed(let task, _), .onChange(let task): task.cancel()
+      }
+    }
+  }
+
+  // Whether another cycle follows the one that is running, for what came up meanwhile.
+  private enum Rerun {
+    case no
+    // Once it syncs, for a write that no person made.
+    case onceSynced
+    // Whatever it comes to.
+    case always
+
+    func follows(_ outcome: SyncOutcome) -> Bool {
+      switch self {
+      case .no: false
+      case .onceSynced: outcome == .synced
+      case .always: true
       }
     }
   }
@@ -240,12 +256,22 @@ public final class SyncModel {
     pendingEdits = summary.pendingEdits
     waitingPhotos = summary.waitingPhotos
     // The first summary is the outbox as the app found it, which the launch sync pushes.
-    guard let seen = newestEdit else {
-      newestEdit = summary.newest
+    guard let seen = newestWrite else {
+      newestWrite = summary.newest
       return
     }
     guard summary.newest > seen else { return }
-    newestEdit = summary.newest
+    newestWrite = summary.newest
+    // Nobody waits for a write that no person made, such as a guess at an item's art, so it never hurries
+    // a server that can't be reached. The cycle that ends the backoff, or that a network path starts,
+    // carries it.
+    if summary.newestEdit <= seen {
+      if running {
+        if case .no = rerun { rerun = .onceSynced }
+        return
+      }
+      guard status == .current else { return }
+    }
     // A cycle due as soon carries this write too. Were each write to start the delay over, steady ones,
     // such as guesses at several items' art, would hold every cycle back until they ended.
     if case .delayed(_, let delay) = upcoming, delay <= SyncSchedule.afterEdit { return }
@@ -270,7 +296,7 @@ public final class SyncModel {
   private func request(after delay: Duration) {
     guard !schedule.stopped else { return }
     if running {
-      rerun = true
+      rerun = .always
       return
     }
     upcoming.cancel()
@@ -334,10 +360,10 @@ public final class SyncModel {
     upcoming = .nothing
     var outcome: SyncOutcome
     repeat {
-      rerun = false
+      rerun = .no
       outcome = await cycle()
       if outcome == .synced { startPhotos() }
-    } while rerun && !schedule.stopped
+    } while rerun.follows(outcome) && !schedule.stopped
     running = false
     switch schedule.next(after: outcome) {
     case .change?: requestOnChange()
