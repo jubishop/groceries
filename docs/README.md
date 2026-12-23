@@ -76,4 +76,5 @@ hand-written pages to bypass failed checks.
   `vps-service` bundle, which deploys the server to `knight`.
 - [Git remotes](git-remotes.md): the primary remote and fresh-clone setup.
 - [Running Groceries](running-groceries.md): the Apple Developer, App Store
-  Connect, TestFlight, and Sentry records Groceries runs on.
+  Connect, TestFlight, Sentry, and production server records Groceries runs
+  on.

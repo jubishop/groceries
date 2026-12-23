@@ -675,6 +675,7 @@ a restore that skipped the rotation, until new writes pass the old `head`.
 shared/        Swift package: the GroceriesSync library
 server/        Swift package: the GroceriesServer library and groceries-server executable
 ios/           Xcode project, thin app target, and the GroceriesKit package
+Packages/      Swift package: the AppTelemetry library, which starts Sentry
 harness/       Swift package of the two-phone tests
 ```
 
@@ -686,13 +687,16 @@ harness/       Swift package of the two-phone tests
   the environment and runs it, or `rotate-feed`. Its tests run on macOS and
   Linux.
 - **`ios/`:** [jubishop/groceries#6](https://github.com/jubishop/groceries/issues/6)
-  scaffolds it. `ios/GroceriesKit/Package.swift` depends on `../../shared` and
-  GRDB. Like Screenr's ScreenrKit, GroceriesKit builds for macOS as well as
-  iOS and its tests run with `swift test` on the Mac. Its sync engine takes
-  its database, HTTP transport, and time source as parameters and uses no
-  UIKit or SwiftUI.
+  scaffolded it. `ios/GroceriesKit/Package.swift` depends on `../../shared`,
+  `../../Packages/AppTelemetry`, GRDB, and Sentry. Like Screenr's ScreenrKit,
+  GroceriesKit builds for macOS as well as iOS and its tests run with
+  `swift test` on the Mac. Its sync engine takes its database, HTTP transport,
+  and time source as parameters and uses no UIKit or SwiftUI.
+- **`Packages/`:** [AppTelemetry](../Packages/AppTelemetry/README.md), which
+  Project Starter's `ios-app` bundle syncs here. It depends on Sentry and pins
+  its version.
 - **`harness/`:** depends on `../shared`, `../server`, `../ios/GroceriesKit`,
-  and Hummingbird for its testing library. It runs only on the Mac, with
+  GRDB, and Hummingbird for its testing library. It runs only on the Mac, with
   `swift test --package-path harness`.
 
 The harness has its own package so that neither product carries the other's

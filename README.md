@@ -2,13 +2,15 @@
 
 A native iPhone app for sharing one grocery list within a household. Each
 phone keeps a full copy and works offline, and edits sync through a small Swift
-server. It will ship only through TestFlight. See the
+server. It ships only through TestFlight. See the
 [product brief](docs/product-brief.md) and the
 [architecture](docs/architecture.md).
 
 The iPhone app is in `ios/`, as the [iPhone app guide](docs/ios-app.md)
 describes, the shared sync package that the app and server use is in
-`shared/`, and the sync server is in `server/`.
+`shared/`, and the sync server is in `server/`. The
+[two-phone tests](docs/sync-design.md#two-phone-harness), which sync the app's
+logic with the server, are in `harness/`.
 
 ## Development
 
