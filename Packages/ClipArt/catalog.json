@@ -162,7 +162,7 @@
       "name": "Cauliflower",
       "category": "produce",
       "expires": true,
-      "synonyms": ["cauliflower florets", "riced cauliflower"]
+      "synonyms": ["cauliflower florets", "riced cauliflower", "cauliflower rice"]
     },
     {
       "key": "celery",
@@ -288,7 +288,7 @@
       "name": "Garlic",
       "category": "produce",
       "expires": true,
-      "synonyms": ["garlic bulb", "garlic cloves", "head of garlic"]
+      "synonyms": ["garlic bulb", "garlic cloves", "head of garlic", "garlic puree", "garlic paste"]
     },
     {
       "key": "ginger",
@@ -372,7 +372,7 @@
       "name": "Lemons",
       "category": "produce",
       "expires": true,
-      "synonyms": ["lemon", "meyer lemons"]
+      "synonyms": ["lemon", "meyer lemons", "lemon juice"]
     },
     {
       "key": "lettuce",
@@ -386,7 +386,7 @@
       "name": "Limes",
       "category": "produce",
       "expires": true,
-      "synonyms": ["lime", "key limes"]
+      "synonyms": ["lime", "key limes", "lime juice"]
     },
     {
       "key": "lychees",
@@ -526,14 +526,14 @@
       "name": "Potatoes",
       "category": "produce",
       "expires": true,
-      "synonyms": ["potato", "russet potatoes", "yukon gold", "red potatoes", "baking potatoes"]
+      "synonyms": ["potato", "russet potatoes", "yukon gold", "red potatoes", "baking potatoes", "mashed potatoes", "potato wedges", "potato salad"]
     },
     {
       "key": "pumpkins",
       "name": "Pumpkins",
       "category": "produce",
       "expires": true,
-      "synonyms": ["pumpkin", "pie pumpkin"]
+      "synonyms": ["pumpkin", "pie pumpkin", "pumpkin puree", "canned pumpkin"]
     },
     {
       "key": "radishes",
@@ -582,7 +582,7 @@
       "name": "Salad mix",
       "category": "produce",
       "expires": true,
-      "synonyms": ["bagged salad", "spring mix", "mixed greens", "salad greens", "salad kit"]
+      "synonyms": ["bagged salad", "spring mix", "mixed greens", "salad greens", "salad kit", "caesar salad", "garden salad"]
     },
     {
       "key": "shallots",
@@ -652,7 +652,7 @@
       "name": "Tomatoes",
       "category": "produce",
       "expires": true,
-      "synonyms": ["tomato", "roma tomatoes", "vine tomatoes", "heirloom tomatoes", "beefsteak tomatoes"]
+      "synonyms": ["tomato", "roma tomatoes", "vine tomatoes", "heirloom tomatoes", "beefsteak tomatoes", "tomato juice"]
     },
     {
       "key": "turnips",
@@ -687,7 +687,7 @@
       "name": "Almond milk",
       "category": "dairy-and-eggs",
       "expires": true,
-      "synonyms": ["almond beverage", "nut milk"]
+      "synonyms": ["almond beverage", "nut milk", "cashew milk", "hemp milk", "macadamia milk"]
     },
     {
       "key": "blue-cheese",
@@ -750,7 +750,7 @@
       "name": "Cream cheese",
       "category": "dairy-and-eggs",
       "expires": true,
-      "synonyms": ["cream cheese spread", "neufchatel"]
+      "synonyms": ["cream cheese spread", "neufchatel", "cheese spread"]
     },
     {
       "key": "eggs",
@@ -765,6 +765,13 @@
       "category": "dairy-and-eggs",
       "expires": true,
       "synonyms": ["feta cheese", "feta crumbles"]
+    },
+    {
+      "key": "flavored-milk",
+      "name": "Flavored milk",
+      "category": "dairy-and-eggs",
+      "expires": true,
+      "synonyms": ["banana milk", "strawberry milk", "vanilla milk", "milkshake"]
     },
     {
       "key": "goat-cheese",
@@ -911,7 +918,7 @@
       "name": "Bread",
       "category": "bakery",
       "expires": true,
-      "synonyms": ["loaf", "loaf of bread", "sourdough", "rye bread", "artisan bread", "boule"]
+      "synonyms": ["loaf", "loaf of bread", "sourdough", "rye bread", "artisan bread", "boule", "cornbread"]
     },
     {
       "key": "breadsticks",
@@ -932,7 +939,7 @@
       "name": "Cake",
       "category": "bakery",
       "expires": true,
-      "synonyms": ["cakes", "birthday cake", "layer cake", "sheet cake"]
+      "synonyms": ["cakes", "birthday cake", "layer cake", "sheet cake", "swiss rolls", "shortcake", "strawberry shortcake"]
     },
     {
       "key": "cinnamon-rolls",
@@ -946,7 +953,14 @@
       "name": "Croissants",
       "category": "bakery",
       "expires": true,
-      "synonyms": ["croissant", "pastry", "pastries"]
+      "synonyms": ["croissant", "pastry", "pastries", "croissant toast"]
+    },
+    {
+      "key": "crostini",
+      "name": "Crostini",
+      "category": "bakery",
+      "expires": true,
+      "synonyms": ["bruschetta", "bread crisps", "sourdough crisps", "bagel chips", "melba toast", "toast rounds"]
     },
     {
       "key": "cupcakes",
@@ -981,7 +995,7 @@
       "name": "Hamburger buns",
       "category": "bakery",
       "expires": true,
-      "synonyms": ["hamburger bun", "burger buns", "buns", "brioche buns"]
+      "synonyms": ["hamburger bun", "burger buns", "buns", "brioche buns", "hamburger rolls"]
     },
     {
       "key": "hot-dog-buns",
@@ -1149,7 +1163,7 @@
       "name": "Lobster",
       "category": "meat-and-seafood",
       "expires": true,
-      "synonyms": ["lobsters", "lobster tails"]
+      "synonyms": ["lobsters", "lobster tails", "lobster rolls"]
     },
     {
       "key": "meatballs",
@@ -1171,6 +1185,20 @@
       "category": "meat-and-seafood",
       "expires": true,
       "synonyms": ["oyster"]
+    },
+    {
+      "key": "pastrami",
+      "name": "Pastrami",
+      "category": "meat-and-seafood",
+      "expires": true,
+      "synonyms": ["sliced pastrami", "pastrami slices", "deli beef", "corned beef", "sliced roast beef", "deli roast beef", "sliced beef"]
+    },
+    {
+      "key": "pate",
+      "name": "Pâté",
+      "category": "meat-and-seafood",
+      "expires": true,
+      "synonyms": ["pate", "liver pate", "liverwurst", "foie gras", "terrine", "rillettes"]
     },
     {
       "key": "pepperoni",
@@ -1219,7 +1247,7 @@
       "name": "Sausages",
       "category": "meat-and-seafood",
       "expires": true,
-      "synonyms": ["sausage", "bratwurst", "italian sausage", "breakfast sausage", "kielbasa", "chorizo"]
+      "synonyms": ["sausage", "bratwurst", "italian sausage", "breakfast sausage", "kielbasa", "chorizo", "black pudding"]
     },
     {
       "key": "scallops",
@@ -1233,7 +1261,7 @@
       "name": "Shrimp",
       "category": "meat-and-seafood",
       "expires": true,
-      "synonyms": ["prawns", "jumbo shrimp", "cooked shrimp"]
+      "synonyms": ["prawns", "jumbo shrimp", "cooked shrimp", "shrimp cocktail"]
     },
     {
       "key": "smoked-salmon",
@@ -1262,6 +1290,13 @@
       "category": "meat-and-seafood",
       "expires": true,
       "synonyms": ["whole turkey", "thanksgiving turkey", "turkey breast"]
+    },
+    {
+      "key": "almond-butter",
+      "name": "Almond butter",
+      "category": "pantry",
+      "expires": true,
+      "synonyms": ["nut butter", "cashew butter", "mixed nut butter", "seed butter", "sunflower butter"]
     },
     {
       "key": "applesauce",
@@ -1331,7 +1366,7 @@
       "name": "Canned fruit",
       "category": "pantry",
       "expires": true,
-      "synonyms": ["canned peaches", "fruit cocktail", "canned pineapple"]
+      "synonyms": ["canned peaches", "fruit cocktail", "canned pineapple", "fruit cups", "canned apricots"]
     },
     {
       "key": "canned-soup",
@@ -1373,7 +1408,7 @@
       "name": "Chocolate chips",
       "category": "pantry",
       "expires": true,
-      "synonyms": ["chocolate morsels", "baking chocolate", "semisweet chips"]
+      "synonyms": ["chocolate morsels", "baking chocolate", "semisweet chips", "butterscotch chips", "peanut butter chips"]
     },
     {
       "key": "cocoa-powder",
@@ -1411,6 +1446,13 @@
       "synonyms": ["pearl couscous"]
     },
     {
+      "key": "croutons",
+      "name": "Croutons",
+      "category": "pantry",
+      "expires": true,
+      "synonyms": ["crouton", "salad croutons", "bread cubes", "stuffing"]
+    },
+    {
       "key": "egg-noodles",
       "name": "Egg noodles",
       "category": "pantry",
@@ -1418,11 +1460,25 @@
       "synonyms": ["wide egg noodles"]
     },
     {
+      "key": "fava-beans",
+      "name": "Fava beans",
+      "category": "pantry",
+      "expires": true,
+      "synonyms": ["fava bean", "broad beans", "lima beans", "butter beans"]
+    },
+    {
       "key": "flour",
       "name": "Flour",
       "category": "pantry",
       "expires": true,
       "synonyms": ["all purpose flour", "bread flour", "whole wheat flour", "self rising flour", "almond flour"]
+    },
+    {
+      "key": "fruit-powder",
+      "name": "Fruit powder",
+      "category": "pantry",
+      "expires": true,
+      "synonyms": ["powdered fruit", "berry powder", "lemon powder", "strawberry powder", "kiwi powder", "acai powder"]
     },
     {
       "key": "granola",
@@ -1436,21 +1492,21 @@
       "name": "Hazelnut spread",
       "category": "pantry",
       "expires": true,
-      "synonyms": ["chocolate spread", "chocolate hazelnut spread"]
+      "synonyms": ["chocolate spread", "chocolate hazelnut spread", "cookie butter"]
     },
     {
       "key": "honey",
       "name": "Honey",
       "category": "pantry",
       "expires": true,
-      "synonyms": ["raw honey", "honey bear", "agave"]
+      "synonyms": ["raw honey", "honey bear", "agave", "hot honey"]
     },
     {
       "key": "jam",
       "name": "Jam",
       "category": "pantry",
       "expires": true,
-      "synonyms": ["jelly", "preserves", "marmalade", "strawberry jam", "grape jelly"]
+      "synonyms": ["jelly", "preserves", "marmalade", "strawberry jam", "grape jelly", "apple butter", "pumpkin butter"]
     },
     {
       "key": "lasagna-noodles",
@@ -1471,7 +1527,7 @@
       "name": "Macaroni and cheese",
       "category": "pantry",
       "expires": true,
-      "synonyms": ["mac and cheese", "mac n cheese", "boxed mac and cheese"]
+      "synonyms": ["mac and cheese", "mac n cheese", "boxed mac and cheese", "mac & cheese"]
     },
     {
       "key": "maple-syrup",
@@ -1520,7 +1576,21 @@
       "name": "Peanut butter",
       "category": "pantry",
       "expires": true,
-      "synonyms": ["pb", "almond butter", "nut butter", "crunchy peanut butter"]
+      "synonyms": ["pb", "crunchy peanut butter"]
+    },
+    {
+      "key": "peanut-butter-powder",
+      "name": "Peanut butter powder",
+      "category": "pantry",
+      "expires": true,
+      "synonyms": ["powdered peanut butter", "pb powder", "peanut powder", "peanut flour"]
+    },
+    {
+      "key": "pistachio-spread",
+      "name": "Pistachio spread",
+      "category": "pantry",
+      "expires": true,
+      "synonyms": ["pistachio butter", "pistachio cream", "pistachio paste"]
     },
     {
       "key": "protein-powder",
@@ -1570,6 +1640,20 @@
       "category": "pantry",
       "expires": true,
       "synonyms": ["white sugar", "granulated sugar", "cane sugar", "powdered sugar"]
+    },
+    {
+      "key": "supplement-powder",
+      "name": "Supplement powder",
+      "category": "pantry",
+      "expires": true,
+      "synonyms": ["creatine", "creatine powder", "collagen powder", "pre workout", "electrolyte powder", "greens powder"]
+    },
+    {
+      "key": "tinned-fish",
+      "name": "Tinned fish",
+      "category": "pantry",
+      "expires": true,
+      "synonyms": ["canned fish", "sardines", "canned salmon", "salmon cans", "anchovies", "mackerel", "canned seafood"]
     },
     {
       "key": "toaster-pastries",
@@ -1649,6 +1733,20 @@
       "synonyms": ["curry", "turmeric", "garam masala"]
     },
     {
+      "key": "dip",
+      "name": "Dip",
+      "category": "condiments-and-spices",
+      "expires": true,
+      "synonyms": ["bean dip", "nut dip", "onion dip", "spinach dip", "cheese dip", "queso", "veggie dip", "tzatziki", "ranch dip"]
+    },
+    {
+      "key": "fish-dip",
+      "name": "Fish dip",
+      "category": "condiments-and-spices",
+      "expires": true,
+      "synonyms": ["salmon dip", "smoked fish dip", "tuna dip", "crab dip", "salmon spread", "tuna salad"]
+    },
+    {
       "key": "garlic-powder",
       "name": "Garlic powder",
       "category": "condiments-and-spices",
@@ -1667,7 +1765,7 @@
       "name": "Hot sauce",
       "category": "condiments-and-spices",
       "expires": true,
-      "synonyms": ["sriracha", "chili sauce", "pepper sauce"]
+      "synonyms": ["sriracha", "chili sauce", "pepper sauce", "buffalo sauce", "wing sauce"]
     },
     {
       "key": "hummus",
@@ -1691,11 +1789,25 @@
       "synonyms": ["mayo", "aioli"]
     },
     {
+      "key": "miso",
+      "name": "Miso",
+      "category": "condiments-and-spices",
+      "expires": true,
+      "synonyms": ["miso paste", "white miso", "red miso", "miso soup", "soybean paste"]
+    },
+    {
       "key": "mustard",
       "name": "Mustard",
       "category": "condiments-and-spices",
       "expires": true,
       "synonyms": ["yellow mustard", "dijon mustard", "dijon", "honey mustard", "whole grain mustard"]
+    },
+    {
+      "key": "olive-salad",
+      "name": "Olive salad",
+      "category": "condiments-and-spices",
+      "expires": true,
+      "synonyms": ["muffuletta salad", "muffuletta mix", "giardiniera", "olive mix", "antipasto salad"]
     },
     {
       "key": "olives",
@@ -1716,7 +1828,7 @@
       "name": "Paprika",
       "category": "condiments-and-spices",
       "expires": true,
-      "synonyms": ["smoked paprika", "chili powder", "cayenne"]
+      "synonyms": ["smoked paprika", "chili powder", "cayenne", "cayenne pepper", "crushed red pepper", "red pepper flakes"]
     },
     {
       "key": "pesto",
@@ -1751,7 +1863,7 @@
       "name": "Salsa",
       "category": "condiments-and-spices",
       "expires": true,
-      "synonyms": ["pico de gallo", "salsa verde", "chunky salsa"]
+      "synonyms": ["pico de gallo", "salsa verde", "chunky salsa", "fruit salsa", "bean salsa", "cowboy caviar"]
     },
     {
       "key": "salt",
@@ -1782,6 +1894,13 @@
       "synonyms": ["seasoning mix", "fajita seasoning", "seasoning packet"]
     },
     {
+      "key": "tapenade",
+      "name": "Tapenade",
+      "category": "condiments-and-spices",
+      "expires": true,
+      "synonyms": ["olive tapenade", "olive spread", "olive paste"]
+    },
+    {
       "key": "almonds",
       "name": "Almonds",
       "category": "snacks-and-sweets",
@@ -1793,14 +1912,14 @@
       "name": "Beef jerky",
       "category": "snacks-and-sweets",
       "expires": true,
-      "synonyms": ["jerky", "meat sticks"]
+      "synonyms": ["jerky", "turkey jerky", "biltong", "dried meat"]
     },
     {
       "key": "candy",
       "name": "Candy",
       "category": "snacks-and-sweets",
       "expires": true,
-      "synonyms": ["candies", "sweets", "hard candy", "toffee"]
+      "synonyms": ["candies", "sweets", "hard candy", "toffee", "jelly beans", "peanut butter cups", "candy cups", "candy canes"]
     },
     {
       "key": "cashews",
@@ -1828,21 +1947,63 @@
       "name": "Cookies",
       "category": "snacks-and-sweets",
       "expires": true,
-      "synonyms": ["cookie", "chocolate chip cookies", "biscuits"]
+      "synonyms": ["cookie", "chocolate chip cookies", "biscuits", "snickerdoodles", "shortbread"]
     },
     {
       "key": "crackers",
       "name": "Crackers",
       "category": "snacks-and-sweets",
       "expires": true,
-      "synonyms": ["cracker", "saltines", "water crackers", "cheese crackers"]
+      "synonyms": ["cracker", "saltines", "water crackers", "cheese crackers", "peanut butter crackers"]
+    },
+    {
+      "key": "crispbread",
+      "name": "Crispbread",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["crisp bread", "rye crisps", "knackebrod", "knekkebrod", "flatbread crackers", "matzo"]
+    },
+    {
+      "key": "dried-berries",
+      "name": "Dried berries",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["dried cranberries", "goji berries", "dried blueberries", "dried cherries", "golden berries"]
+    },
+    {
+      "key": "dried-fruit",
+      "name": "Dried fruit",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["dried pineapple", "dried mango", "dried apricots", "dried papaya", "banana chips", "dried apples", "apple chips", "coconut chips"]
+    },
+    {
+      "key": "energy-bites",
+      "name": "Energy bites",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["energy balls", "protein bites", "protein balls", "date balls", "oat bites", "nut bites"]
+    },
+    {
+      "key": "fish-jerky",
+      "name": "Fish jerky",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["salmon jerky", "tuna jerky", "dried fish"]
+    },
+    {
+      "key": "freeze-dried-fruit",
+      "name": "Freeze-dried fruit",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["freeze dried strawberries", "freeze dried berries", "freeze dried blueberries", "fruit crisps", "fruit chips"]
     },
     {
       "key": "fruit-snacks",
       "name": "Fruit snacks",
       "category": "snacks-and-sweets",
       "expires": true,
-      "synonyms": ["fruit gummies", "fruit leather", "fruit roll ups"]
+      "synonyms": ["fruit gummies", "fruit leather", "fruit roll ups", "fruit bars"]
     },
     {
       "key": "graham-crackers",
@@ -1856,7 +2017,7 @@
       "name": "Granola bars",
       "category": "snacks-and-sweets",
       "expires": true,
-      "synonyms": ["granola bar", "protein bars", "cereal bars", "energy bars", "snack bars"]
+      "synonyms": ["granola bar", "protein bars", "cereal bars", "energy bars", "snack bars", "bars", "nut bars", "seed bars", "fig bars", "hemp bars", "oat bars", "goji bars"]
     },
     {
       "key": "gum",
@@ -1885,6 +2046,13 @@
       "category": "snacks-and-sweets",
       "expires": true,
       "synonyms": ["marshmallow", "mini marshmallows"]
+    },
+    {
+      "key": "meat-sticks",
+      "name": "Meat sticks",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["meat stick", "beef sticks", "turkey sticks", "snack sticks", "sausage sticks"]
     },
     {
       "key": "mints",
@@ -1922,6 +2090,13 @@
       "synonyms": ["microwave popcorn", "popcorn kernels"]
     },
     {
+      "key": "pork-rinds",
+      "name": "Pork rinds",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["pork skins", "chicharrones", "pork cracklings", "pork scratchings"]
+    },
+    {
       "key": "potato-chips",
       "name": "Potato chips",
       "category": "snacks-and-sweets",
@@ -1947,7 +2122,7 @@
       "name": "Raisins",
       "category": "snacks-and-sweets",
       "expires": true,
-      "synonyms": ["raisin", "dried fruit", "dried cranberries", "prunes"]
+      "synonyms": ["raisin", "prunes"]
     },
     {
       "key": "rice-cakes",
@@ -1957,11 +2132,25 @@
       "synonyms": ["rice cake", "rice crackers"]
     },
     {
+      "key": "roasted-corn",
+      "name": "Roasted corn",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["crunchy corn", "toasted corn", "corn snack"]
+    },
+    {
       "key": "seaweed-snacks",
       "name": "Seaweed snacks",
       "category": "snacks-and-sweets",
       "expires": true,
       "synonyms": ["seaweed", "nori", "roasted seaweed"]
+    },
+    {
+      "key": "seeded-crackers",
+      "name": "Seeded crackers",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["seed crackers", "multigrain crackers", "fruit and nut crackers", "fruit and nut crisps", "nut crackers"]
     },
     {
       "key": "sunflower-seeds",
@@ -1983,6 +2172,13 @@
       "category": "snacks-and-sweets",
       "expires": true,
       "synonyms": ["gorp", "snack mix"]
+    },
+    {
+      "key": "veggie-chips",
+      "name": "Veggie chips",
+      "category": "snacks-and-sweets",
+      "expires": true,
+      "synonyms": ["vegetable crisps", "veggie straws", "veggie sticks", "sweet potato chips", "beet chips", "kale chips", "pea crisps"]
     },
     {
       "key": "walnuts",
@@ -2024,7 +2220,7 @@
       "name": "Frozen berries",
       "category": "frozen",
       "expires": true,
-      "synonyms": ["frozen fruit", "frozen strawberries", "frozen blueberries", "smoothie fruit"]
+      "synonyms": ["frozen fruit", "frozen strawberries", "frozen blueberries", "smoothie fruit", "frozen cherries", "mixed berries"]
     },
     {
       "key": "frozen-burritos",
@@ -2045,7 +2241,7 @@
       "name": "Frozen dumplings",
       "category": "frozen",
       "expires": true,
-      "synonyms": ["dumplings", "potstickers", "gyoza", "pierogi", "egg rolls"]
+      "synonyms": ["dumplings", "potstickers", "gyoza", "pierogi", "egg rolls", "spring rolls", "bao buns", "steamed buns"]
     },
     {
       "key": "frozen-peas",
@@ -2059,7 +2255,7 @@
       "name": "Frozen pizza",
       "category": "frozen",
       "expires": true,
-      "synonyms": ["pizza", "pizzas"]
+      "synonyms": ["pizza", "pizzas", "pizza rolls"]
     },
     {
       "key": "frozen-vegetables",
@@ -2094,7 +2290,7 @@
       "name": "Ice cream",
       "category": "frozen",
       "expires": true,
-      "synonyms": ["ice cream cones", "gelato", "frozen yogurt", "vanilla ice cream", "strawberry ice cream", "sorbet"]
+      "synonyms": ["ice cream cones", "gelato", "frozen yogurt", "vanilla ice cream", "strawberry ice cream", "sorbet", "pistachio ice cream"]
     },
     {
       "key": "ice-cream-sandwiches",
@@ -2108,7 +2304,7 @@
       "name": "Ice pops",
       "category": "frozen",
       "expires": true,
-      "synonyms": ["popsicles", "popsicle", "ice lollies", "freezer pops"]
+      "synonyms": ["popsicles", "popsicle", "ice lollies", "freezer pops", "frozen fruit bars"]
     },
     {
       "key": "pot-pie",
@@ -2116,6 +2312,20 @@
       "category": "frozen",
       "expires": true,
       "synonyms": ["chicken pot pie", "pot pies"]
+    },
+    {
+      "key": "potato-pancakes",
+      "name": "Potato pancakes",
+      "category": "frozen",
+      "expires": true,
+      "synonyms": ["latkes", "potato latkes", "hash brown patties", "potato cakes", "rosti"]
+    },
+    {
+      "key": "smoothie-packs",
+      "name": "Smoothie packs",
+      "category": "frozen",
+      "expires": true,
+      "synonyms": ["smoothie pack", "smoothie kit", "smoothie mix", "smoothie cubes", "acai packs"]
     },
     {
       "key": "tater-tots",
@@ -2206,7 +2416,7 @@
       "name": "Iced tea",
       "category": "drinks",
       "expires": true,
-      "synonyms": ["sweet tea", "bottled tea", "ice tea"]
+      "synonyms": ["sweet tea", "bottled tea", "ice tea", "iced green tea"]
     },
     {
       "key": "juice-boxes",
@@ -2234,7 +2444,7 @@
       "name": "Liquor",
       "category": "drinks",
       "expires": true,
-      "synonyms": ["spirits", "vodka", "whiskey", "whisky", "rum", "tequila", "gin", "bourbon", "alcohol"]
+      "synonyms": ["spirits", "vodka", "whiskey", "whisky", "rum", "tequila", "gin", "bourbon", "alcohol", "irish cream"]
     },
     {
       "key": "orange-juice",
@@ -2269,14 +2479,14 @@
       "name": "Soda",
       "category": "drinks",
       "expires": true,
-      "synonyms": ["pop", "soft drink", "cola", "root beer", "ginger ale", "soda cans"]
+      "synonyms": ["pop", "soft drink", "cola", "root beer", "ginger ale", "soda cans", "ginger beer"]
     },
     {
       "key": "sparkling-water",
       "name": "Sparkling water",
       "category": "drinks",
       "expires": true,
-      "synonyms": ["seltzer", "club soda", "mineral water", "tonic water", "carbonated water"]
+      "synonyms": ["seltzer", "club soda", "mineral water", "tonic water", "carbonated water", "seltzer water"]
     },
     {
       "key": "sports-drinks",
@@ -2584,7 +2794,7 @@
       "name": "Feminine care",
       "category": "personal-care",
       "expires": false,
-      "synonyms": ["tampons", "pads", "sanitary pads", "panty liners", "period products"]
+      "synonyms": ["tampons", "pads", "sanitary pads", "panty liners", "period products", "menstrual cups"]
     },
     {
       "key": "hairbrushes",
@@ -2619,7 +2829,7 @@
       "name": "Lotion",
       "category": "personal-care",
       "expires": false,
-      "synonyms": ["body lotion", "moisturizer", "hand cream"]
+      "synonyms": ["body lotion", "moisturizer", "hand cream", "body butter", "eye cream", "face cream", "micellar water"]
     },
     {
       "key": "makeup",
@@ -2703,7 +2913,7 @@
       "name": "Vitamins",
       "category": "personal-care",
       "expires": true,
-      "synonyms": ["multivitamin", "supplements", "vitamin c", "vitamin d", "fish oil"]
+      "synonyms": ["multivitamin", "supplements", "vitamin c", "vitamin d", "fish oil", "vitamin gummies"]
     },
     {
       "key": "baby-bottles",
@@ -2752,14 +2962,14 @@
       "name": "Bird seed",
       "category": "pets",
       "expires": true,
-      "synonyms": ["birdseed", "bird food"]
+      "synonyms": ["birdseed", "bird food", "suet", "suet cakes"]
     },
     {
       "key": "cat-food",
       "name": "Cat food",
       "category": "pets",
       "expires": true,
-      "synonyms": ["cat kibble", "wet cat food", "cat food cans"]
+      "synonyms": ["cat kibble", "wet cat food", "cat food cans", "cat treats"]
     },
     {
       "key": "cat-litter",

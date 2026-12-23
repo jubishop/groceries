@@ -1,7 +1,8 @@
 import ClipArt
 
 // A made-up model for UI tests of Groceries Dev, which need no Apple Intelligence: it knows one
-// brand, and finds no drawing for anything the catalog doesn't list.
+// brand, agrees that an item is what its name ends in, and finds no drawing for anything else the
+// catalog doesn't list.
 struct SampleArtModel: ArtModel {
   static let brand = "Sample Cola"
 

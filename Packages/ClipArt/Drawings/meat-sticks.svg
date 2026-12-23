@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="meat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D0745A"/>
+      <stop offset="1" stop-color="#8A3426"/>
+    </linearGradient>
+    <linearGradient id="wrap" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+    <g id="stick">
+      <rect x="-104" y="-16" width="208" height="32" rx="15" fill="url(#meat)" stroke="#521A12" stroke-width="5"/>
+      <path d="M-80 4 L -76 6 M-52 -2 L -48 -1 M-24 6 L -20 5 M6 0 L 10 2 M34 6 L 38 4 M62 -1 L 66 1 M82 6 L 85 5" stroke="#521A12" stroke-width="4.5" stroke-linecap="round" opacity="0.5"/>
+      <path d="M-86 -7 L -34 -7" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+    </g>
+  </defs>
+  <g transform="translate(0 -1)">
+    <use href="#stick" transform="translate(120 74) rotate(-24)"/>
+    <use href="#stick" transform="translate(132 178) rotate(-24)"/>
+    <g transform="translate(127 127) rotate(-24)">
+      <use href="#stick"/>
+      <path d="M-20 -25 L -8 -15 L -20 -5 L -8 5 L -20 15 L -10 25 L 92 25 L 92 -25 Z" fill="url(#wrap)" stroke="#94680A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M92 -28 L 108 -22 L 103 -14 L 110 -7 L 103 0 L 110 7 L 103 14 L 108 22 L 92 28 Z" fill="#F7CB45" stroke="#94680A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M8 4 C 24 -10 40 18 56 4 C 64 -3 70 -2 76 2" fill="none" stroke="#C9302C" stroke-width="8" stroke-linecap="round"/>
+      <path d="M4 -15 L 60 -15" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+    </g>
+  </g>
+</svg>

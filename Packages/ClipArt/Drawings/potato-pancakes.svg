@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="fried" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F7CB74"/>
+      <stop offset="1" stop-color="#CC8430"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0" stop-color="#D98F3A"/>
+      <stop offset="1" stop-color="#A25E1C"/>
+    </linearGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DCE2E8"/>
+    </linearGradient>
+    <g id="cake">
+      <path d="M-100 4 C -104 -8 -92 -16 -84 -22 C -76 -32 -58 -34 -46 -38 C -30 -46 -14 -42 2 -44 C 18 -46 34 -42 48 -38 C 62 -36 76 -30 84 -22 C 96 -16 104 -6 100 6 L 100 20 C 98 32 86 36 78 42 C 66 52 48 52 34 56 C 18 62 0 58 -14 60 C -32 60 -48 54 -62 50 C -78 46 -88 38 -94 30 C -102 24 -100 14 -100 4 Z" fill="url(#edge)" stroke="#6E3E10" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-90 22 L -82 30 M-64 40 L -52 43 M-26 50 L -14 48 M14 50 L 26 51 M50 42 L 62 41 M82 26 L 90 20" stroke="#6E3E10" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+    </g>
+  </defs>
+  <g transform="translate(1 -8)">
+    <use href="#cake" transform="translate(130 170) rotate(3)"/>
+    <use href="#cake" transform="translate(125 135) rotate(-3)"/>
+    <use href="#cake" transform="translate(129 100)"/>
+    <g transform="translate(129 97)">
+      <path d="M-97 4 C -100 -8 -90 -14 -82 -20 C -74 -30 -58 -32 -46 -36 C -30 -44 -14 -40 2 -42 C 18 -44 34 -40 48 -36 C 62 -34 74 -28 82 -20 C 94 -14 100 -4 97 6 C 92 16 84 22 76 28 C 64 38 48 38 34 42 C 18 48 0 44 -14 46 C -32 46 -48 40 -62 36 C -76 32 -96 18 -97 4 Z" fill="url(#fried)"/>
+      <path d="M-76 -2 C -66 -12 -58 -6 -50 -14 M-70 14 C -58 6 -50 14 -40 8 M-34 30 C -24 22 -12 30 -2 24 M18 32 C 30 24 38 30 48 22 M60 14 C 70 6 74 8 82 0 M54 -16 C 62 -22 68 -14 76 -12 M-34 -26 C -28 -32 -20 -26 -12 -32 M44 4 C 50 -2 56 0 62 -4 M-58 24 C -52 20 -48 24 -42 22" fill="none" stroke="#8E5216" stroke-width="4.5" stroke-linecap="round" opacity="0.6"/>
+      <path d="M-74 -16 C -66 -23 -58 -26 -48 -28" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+      <path d="M-34 4 C -42 -8 -30 -20 -18 -20 C -16 -36 -2 -44 6 -54 C 12 -44 10 -36 18 -30 C 28 -28 32 -20 30 -14 C 42 -12 44 4 32 9 C 14 17 -20 16 -34 4 Z" fill="url(#cream)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-18 -4 C -6 2 12 0 22 -8" fill="none" stroke="#8E9AA6" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+      <g stroke-linecap="round">
+        <path d="M-10 -20 L 0 -26 M8 -14 L 18 -18 M-20 4 L -10 2 M12 -34 L 8 -40" stroke="#2E6F2C" stroke-width="9"/>
+        <path d="M-10 -20 L 0 -26 M8 -14 L 18 -18 M-20 4 L -10 2 M12 -34 L 8 -40" stroke="#8FD16A" stroke-width="4"/>
+      </g>
+    </g>
+  </g>
+</svg>

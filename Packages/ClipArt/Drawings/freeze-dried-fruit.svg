@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pouch" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D3DAE1"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFC4D8"/>
+      <stop offset="1" stop-color="#EE7FA6"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#F98A84"/>
+      <stop offset="1" stop-color="#D0384A"/>
+    </linearGradient>
+    <clipPath id="front"><path d="M46 44 L 178 44 L 186 218 C 186 226 180 230 172 230 L 52 230 C 44 230 38 226 38 218 Z"/></clipPath>
+    <g id="slice">
+      <path d="M0 -38 C 10 -44 30 -38 36 -22 C 40 -4 24 24 4 38 C 2 40 -2 40 -4 38 C -24 24 -40 -4 -36 -22 C -30 -38 -10 -44 0 -38 Z" fill="url(#skin)" stroke="#8E1E30" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M0 -26 C 8 -31 20 -26 23 -16 C 25 -4 14 14 2 23 C 1 24 -1 24 -2 23 C -14 14 -25 -4 -23 -16 C -20 -26 -8 -31 0 -26 Z" fill="#FFD9DA"/>
+      <path d="M0 -14 C 6 -16 11 -12 10 -6 C 8 2 4 8 0 12 C -4 8 -8 2 -10 -6 C -11 -12 -6 -16 0 -14 Z" fill="#FFFFFF" stroke="#E8808C" stroke-width="3" stroke-linejoin="round"/>
+    </g>
+  </defs>
+  <g transform="translate(-6 1)">
+    <path d="M46 44 L 178 44 L 186 218 C 186 226 180 230 172 230 L 52 230 C 44 230 38 226 38 218 Z" fill="url(#pouch)"/>
+    <g clip-path="url(#front)">
+      <path d="M30 92 C 70 78 118 108 194 88 L 194 194 C 140 210 84 180 30 198 Z" fill="url(#band)"/>
+      <path d="M30 92 C 70 78 118 108 194 88 M194 194 C 140 210 84 180 30 198" fill="none" stroke="#B0466F" stroke-width="4"/>
+      <path d="M162 40 C 172 100 172 170 160 234 L 194 234 L 194 40 Z" fill="#6E3A5A" opacity="0.18"/>
+    </g>
+    <path d="M46 44 L 178 44 L 186 218 C 186 226 180 230 172 230 L 52 230 C 44 230 38 226 38 218 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M44 24 L 180 24 L 180 56 L 44 56 Z" fill="#EEF1F4" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M54 44 L 170 44" stroke="#8E9AA6" stroke-width="3.5" stroke-dasharray="7 6"/>
+    <use href="#slice" transform="translate(106 144) rotate(10)"/>
+    <path d="M58 70 L 56 82" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+    <path d="M53 106 L 50 150" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.6"/>
+    <use href="#slice" transform="translate(196 156) rotate(24) scale(0.86)"/>
+    <use href="#slice" transform="translate(166 198) rotate(-20) scale(0.86)"/>
+  </g>
+</svg>
