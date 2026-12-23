@@ -22,13 +22,6 @@ reports to the `groceries-ios` and `groceries-server` projects that
   `bin/testflight` tags `ios-v<version>b<build>`. Debug builds and the
   Simulator never report.
 
-Where the closeout would use `--commit` or `--next`, close a
-`groceries-server` issue with `close_sentry_issue.py`'s `--resolve` instead,
-once any fix is deployed, so its next failure reopens it. Sentry can't reopen
-an issue resolved in a commit until a release lists that commit, and only the
-app's releases list any; `--next` ignores failures from the newest release
-Sentry knows, which can be the one running.
-
 ## App reports
 
 The app reports through
@@ -95,8 +88,7 @@ earlier, for what that misses:
   lines by time and route.
 
 Sentry's AI spam detection is off for both projects and must stay off, as the
-bundle's [setup](../.agents/scripts/sentry-cli/README.md#setup) explains, so
-triage closes the tracking issue that real spam gets.
+bundle's [setup](../.agents/scripts/sentry-cli/README.md#setup) explains.
 
 ## Privacy
 
