@@ -42,7 +42,8 @@ public struct SentryReporter: SyncReporter {
         version: configuration.version,
         build: String(configuration.build),
         gitCommit: configuration.gitCommit,
-        environment: environment
+        environment: environment,
+        crashText: .drop
       ),
       hooks: TelemetryHooks(
         processBreadcrumb: scrub,

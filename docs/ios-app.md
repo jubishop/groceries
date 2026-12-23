@@ -343,7 +343,11 @@ build in the Simulator, never starts Sentry.
   problem sync meets, once a launch.
 - **What it leaves out:** anyone's name, anything on the list, and the phone's
   location. The user is the member's opaque ID. A failed launch goes by its
-  error's domain and code, since its description could quote the database.
+  error's domain and code, since its description could quote the database. A
+  crash keeps its type, signal, and stacks and loses its reason and
+  [other text](../Packages/AppTelemetry/README.md#decisions), which can name what
+  is on screen. Sentry drops the city, region, and country it derives from the
+  phone's connection.
   Breadcrumbs of screens and taps lose their titles and labels, which name
   items and stores. The app's own requests leave no breadcrumbs, since an open
   app always has one under way, and they would crowd out the rest.

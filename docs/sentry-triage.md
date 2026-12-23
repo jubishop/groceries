@@ -40,6 +40,9 @@ of where the error arose:
 | `SyncUnreadable` | The path whose response the app couldn't read |
 | `SyncFailure` | The type of an error on the phone itself, such as its database's |
 
+A crash comes with no reason, by design, since the reason could name something
+on the list. Work from its type, signal, stacks, and breadcrumbs.
+
 The app reports each sync problem once a launch, so Sentry's event counts
 understate how often it happened. The user is the member's ID, which the
 server's `member` records and `Groceries-Member` header use too. A sync that
