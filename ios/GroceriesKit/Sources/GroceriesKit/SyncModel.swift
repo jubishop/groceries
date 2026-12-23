@@ -41,7 +41,8 @@ public final class SyncModel {
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
   @ObservationIgnored private var paths: Task<Void, Never>?
   @ObservationIgnored private var upcoming = Upcoming.nothing
-  @ObservationIgnored private var background: Task<Void, Never>?
+  // The push as the app last went to the background, which tests wait on.
+  @ObservationIgnored private(set) var background: Task<Void, Never>?
   @ObservationIgnored private var photos: [PhotoDirection: Photos] = [:]
   // How many times photos have been let off their backoff.
   @ObservationIgnored private var freshStarts = 0
@@ -49,10 +50,8 @@ public final class SyncModel {
   @ObservationIgnored private var rerun = Rerun.no
   // The newest outbox row seen, so a newer one means a local write.
   @ObservationIgnored private var newestWrite: Int64?
-  // Runs of cycles that have ended, which tests wait on.
-  @ObservationIgnored private var endedRuns = 0
-  @ObservationIgnored private var runWaiters:
-    [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+  // Runs of cycles that have ended and scheduled what follows, which tests wait on.
+  private(set) var endedRuns = 0
 
   // What the next cycle waits for.
   private enum Upcoming {
@@ -241,17 +240,6 @@ public final class SyncModel {
     return outcome
   }
 
-  // Waits for the background push, for tests.
-  func backgroundPush() async {
-    await background?.value
-  }
-
-  // Returns once `count` runs of cycles have ended and scheduled what follows, for tests.
-  func runsEnded(_ count: Int) async {
-    guard endedRuns < count else { return }
-    await withCheckedContinuation { runWaiters.append((count, $0)) }
-  }
-
   private func outboxChanged(_ summary: Outbox.Summary) {
     pendingEdits = summary.pendingEdits
     waitingPhotos = summary.waitingPhotos
@@ -371,9 +359,6 @@ public final class SyncModel {
     case nil: break
     }
     endedRuns += 1
-    let ready = runWaiters.filter { $0.count <= endedRuns }
-    runWaiters.removeAll { $0.count <= endedRuns }
-    for waiter in ready { waiter.continuation.resume() }
   }
 
   private func startPhotos() {

@@ -6,6 +6,7 @@ import Testing
 @testable import GroceriesKit
 
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct SyncModelTests {
   // The model, on a named household, with the sleeps, sync, waits on the server, photos, network, and
   // background time the test controls.

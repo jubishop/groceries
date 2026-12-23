@@ -6,6 +6,7 @@ import HummingbirdTesting
 import NIOCore
 import Testing
 
+@Suite(.timeLimit(.minutes(1)))
 struct PhotoTests {
   @Test func uploadedPhotosDownloadAndCanBeNamed() async throws {
     try await withServer { client in

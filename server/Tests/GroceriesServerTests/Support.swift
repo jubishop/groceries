@@ -255,11 +255,11 @@ final class ManualClock: ServerClock {
     try await withTaskCancellationHandler {
       try await withCheckedThrowingContinuation {
         (continuation: CheckedContinuation<Void, any Error>) in
-        guard !Task.isCancelled else {
+        guard let ready = add(id, sleeping: duration, continuation) else {
           continuation.resume(throwing: CancellationError())
           return
         }
-        for waiter in add(id, sleeping: duration, continuation) { waiter.resume() }
+        for waiter in ready { waiter.resume() }
       }
     } onCancel: {
       let sleeper = state.withLock { $0.sleepers.removeValue(forKey: id) }
@@ -267,13 +267,15 @@ final class ManualClock: ServerClock {
     }
   }
 
-  // Adds a sleeper, returning the waits for sleepers it satisfies.
+  // Adds a sleeper, returning the waits for sleepers it satisfies, or nil when its task was cancelled
+  // first, as `onCancel` then found nothing to end.
   private func add(
     _ id: UUID,
     sleeping duration: Duration,
     _ continuation: CheckedContinuation<Void, any Error>
-  ) -> [CheckedContinuation<Void, Never>] {
-    state.withLock { (state: inout State) -> [CheckedContinuation<Void, Never>] in
+  ) -> [CheckedContinuation<Void, Never>]? {
+    state.withLock { (state: inout State) -> [CheckedContinuation<Void, Never>]? in
+      guard !Task.isCancelled else { return nil }
       let deadline = state.now.addingTimeInterval(Double(duration.components.seconds))
       state.sleepers[id] = Sleeper(deadline: deadline, continuation: continuation)
       let count = state.sleepers.count
@@ -319,27 +321,23 @@ final class ManualClock: ServerClock {
 // Keeps every envelope the reporter sends, for the test to read in order.
 actor RecordingTransport: SentryTransport {
   private(set) var received: [Data] = []
-  private var read = 0
-  private var waiting: CheckedContinuation<Data, Never>?
+  private let unread: AsyncStream<Data>
+  private let arrival: AsyncStream<Data>.Continuation
+
+  init() {
+    (unread, arrival) = AsyncStream.makeStream(of: Data.self)
+  }
 
   func send(_ envelope: Data, to target: SentryTarget) async throws {
-    if let waiting {
-      self.waiting = nil
-      read += 1
-      received.append(envelope)
-      waiting.resume(returning: envelope)
-    } else {
-      received.append(envelope)
-    }
+    received.append(envelope)
+    arrival.yield(envelope)
   }
 
   // The next envelope the test hasn't read, once it is sent.
-  func next() async -> Data {
-    if read < received.count {
-      read += 1
-      return received[read - 1]
-    }
-    return await withCheckedContinuation { waiting = $0 }
+  func next() async throws -> Data {
+    for await envelope in unread { return envelope }
+    // Only the test's time limit ends the stream.
+    throw CancellationError()
   }
 
   // The event an envelope carries.

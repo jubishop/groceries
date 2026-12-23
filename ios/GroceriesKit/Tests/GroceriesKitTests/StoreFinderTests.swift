@@ -111,16 +111,6 @@ private final class Waits {
   func end(_ duration: Duration) {
     for wait in underWay.values where wait.duration == duration { wait.end.finish() }
   }
-
-  // Returns once the work has ended, or the test's time limit is over.
-  func end(of work: Task<Void, Never>) async {
-    let (ended, end) = AsyncStream.makeStream(of: Void.self)
-    Task {
-      await work.value
-      end.finish()
-    }
-    for await _ in ended {}
-  }
 }
 
 @MainActor
@@ -648,7 +638,7 @@ struct StoreFinderTests {
       finder = nil
       // A look under way holds it until the phone answers or time runs out.
       if case .searching = place { waits.end(StoreFinder.timeLimit) }
-      await waits.end(of: work)
+      await end(of: work)
       #expect(kept == nil)
       #expect(waits.durations.isEmpty)
       #expect(phone.looks == 1)
@@ -666,7 +656,7 @@ struct StoreFinderTests {
       let work = try #require(town.finder.work)
       await until { town.waits.durations == [place.wait] }
       town.finder.close()
-      await town.waits.end(of: work)
+      await end(of: work)
       #expect(town.waits.durations.isEmpty)
       try town.pick(nil)
       #expect(town.finder.work == nil)

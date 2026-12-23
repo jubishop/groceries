@@ -6,6 +6,7 @@ import Testing
 
 // URLSession's own timers, against a server on this machine that moves bytes slowly. The limits are the
 // app's scaled down, with room for a busy Mac to pause for a second or two.
+@Suite(.timeLimit(.minutes(1)))
 struct URLSessionTransportTests {
   // How long a photo's request can go without progress. The photo takes longer.
   private let stallLimit: TimeInterval = 6

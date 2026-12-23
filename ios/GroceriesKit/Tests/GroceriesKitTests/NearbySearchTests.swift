@@ -181,7 +181,7 @@ struct NearbySearchTests {
     picker.search()
     await until { !picker.shown.isEmpty }
     gate.open()
-    await picker.task?.value
+    await end(of: picker.task)
     #expect(picker.shown.map(\.place.address.text) == [11, 8, 14, 1, 3].map(street))
   }
 
@@ -297,7 +297,7 @@ struct NearbySearchTests {
     )
     #expect(picker.isSearching)
     answer.open()
-    await picker.task?.value
+    await end(of: picker.task)
     #expect(picker.shown.map(\.place.address.text) == [0.5, 1, 5, 6].map(street))
     #expect(picker.shown.allSatisfy { $0.distance != nil })
     #expect(!picker.isSearching)
@@ -319,7 +319,7 @@ struct NearbySearchTests {
       let picker = model("market", maps, location, stores: [home])
       await picker.askForLocation()
       picker.search()
-      await picker.task?.value
+      await end(of: picker.task)
       #expect(picker.shown == [1, 2, 9].map { FoundPlace(place: place("Market", north: $0)) })
     }
     #expect(location.questions == 1)
@@ -335,7 +335,7 @@ struct NearbySearchTests {
     #expect(location.questions == 1)
     picker.query = "market"
     picker.search()
-    await picker.task?.value
+    await end(of: picker.task)
     #expect(location.questions == 1)
     #expect(picker.state == .found([], searching: false))
     #expect(maps.searches.contains(.init(query: "market", center: home)))
@@ -350,7 +350,7 @@ struct NearbySearchTests {
     let location = FakeLocation(.allowed, fix: fix)
     let picker = model("market", maps, location, stores: [home], timeLimit: .milliseconds(20))
     picker.search()
-    await picker.task?.value
+    await end(of: picker.task)
     #expect(picker.shown == [1, 9].map { FoundPlace(place: place("Market", north: $0)) })
     #expect(Set(maps.searches.map(\.center)) == [nil, home])
   }
@@ -389,7 +389,7 @@ struct NearbySearchTests {
       )
       form.name = "Grocer"
       form.chooseAddress()
-      await form.addressSearch?.task?.value
+      await end(of: form.addressSearch?.task)
       #expect(Set(maps.searches.map(\.center)) == [nil, north(2)])
     }
   }
@@ -410,7 +410,7 @@ struct NearbySearchTests {
     #expect(picker.shown.map(\.place) == [place("Market", north: slowArea ? 2 : 1)])
     #expect(picker.isSearching)
     gate.open()
-    await picker.task?.value
+    await end(of: picker.task)
     #expect(picker.shown.map(\.place) == [1, 2].map { place("Market", north: $0) })
     #expect(!picker.isSearching)
   }
@@ -443,7 +443,8 @@ struct NearbySearchTests {
   @Test func aNewSearchReplacesTheOneUnderWay() async {
     let gate = Gate()
     let maps = ScriptedPlaceSearch { search in
-      if search.query == "market" { await gate.pass() }
+      // Apple Maps can still answer a search that was dropped, so nothing cancels this wait.
+      if search.query == "market" { await Task { await gate.pass() }.value }
       return [place(search.query, north: 1)]
     }
     let picker = model("market", maps, FakeLocation(.declined))
@@ -451,9 +452,9 @@ struct NearbySearchTests {
     let first = picker.task
     picker.query = "bakery"
     picker.search()
-    await picker.task?.value
+    await end(of: picker.task)
     gate.open()
-    await first?.value
+    await end(of: first)
     #expect(picker.shown.map(\.place.name) == ["bakery"])
   }
 
@@ -480,7 +481,7 @@ struct NearbySearchTests {
   ) async -> PlaceSearchModel {
     let picker = model(query, maps, location)
     picker.search()
-    await picker.task?.value
+    await end(of: picker.task)
     return picker
   }
 }
