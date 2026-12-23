@@ -32,6 +32,9 @@ BUILD = "echo 'Building for debugging...'\necho 'Build complete!'\n"
 HANG = "echo 'Building for debugging...'\nexec sleep 600\n"
 # Ends at once, but leaves a process running in its group that holds its output open for a minute.
 LEAVE_A_PROCESS = 'echo $$ > "$0.pid"\nsleep 60 &\n' + BUILD
+CLOSE_OUTPUT = BUILD + "exec sleep 600 >/dev/null 2>&1\n"
+# Prints empty lines faster than the check reads them.
+NEVER_QUIET = "exec /usr/bin/yes ''\n"
 # Says that it runs, then takes a second to end once it is stopped.
 SLOW_TO_STOP = """\
 trap ': > "$0.stopping"; sleep 1; exit 1' TERM
@@ -59,8 +62,9 @@ if [ ! -e "$2/program" ]; then
 fi
 echo 'Build complete!'
 """
-# Python loads this as it starts, and each thread but the main one runs first() before its own work. It appends a line to
-# the file THREADS names: the thread's name, then a tab and the name of each stop signal that could reach the thread.
+# Python loads this as it starts and makes the file THREADS names. Each thread but the main one runs first() before its
+# own work, which appends a line there: the thread's name, then a tab and the name of each stop signal that could reach
+# it.
 THREAD_HOOK = """
 import os, signal, sys, threading
 
@@ -72,6 +76,7 @@ def first(_frame, _event, _argument):
         print(threading.current_thread().name, *sorted(sent.name for sent in reaching), sep="\\t", file=stream)
 
 
+open(os.environ["THREADS"], "a").close()
 threading.setprofile(first)
 """
 # Python loads this as it starts. Once the check has started its server build, which alone gets a --scratch-path, it
@@ -221,15 +226,15 @@ class ApplicationCheckTests(unittest.TestCase):
 
     def test_a_stop_reaches_only_the_main_thread(self):
         # Linux may give a stop to any thread that doesn't block it, which doesn't wake the main thread, where Python
-        # handles it, from its wait for a step's output.
+        # handles it, from its wait for a step's output. The check starts no thread now; one it gains must block them.
         hooks, threads = self.tools / "hooks", self.tools / "threads"
         hooks.mkdir()
         (hooks / "sitecustomize.py").write_text(THREAD_HOOK)
-        # The wait for a build slot starts the build's time limit, and so its thread, a second time.
+        # The wait for a build slot starts the build's time limit a second time.
         status, output = self.check(WAITING + TOOK_SLOT + BUILD,
                                     environment={"PYTHONPATH": str(hooks), "THREADS": str(threads)})
         self.assertEqual(status, 0, output)
-        # Reading the file fails if the hook recorded no thread at all.
+        # Reading the file fails if Python never loaded the hook.
         reachable = [line for line in threads.read_text().splitlines() if "\t" in line]
         self.assertEqual(reachable, [], "Start these threads with _ios_stops.start()")
 
@@ -263,6 +268,19 @@ class ApplicationCheckTests(unittest.TestCase):
         status, output = self.check(HANG)
         self.assertEqual(status, 1, output)
         self.assertIn("without finishing", output)
+        self.assertNotIn("iPhone checks ran", output)
+
+    def test_a_build_that_never_stops_printing_is_stopped(self):
+        status, output = self.check(NEVER_QUIET)
+        self.assertEqual(status, 1, output)
+        self.assertIn("without finishing", output)
+        self.assertNotIn("iPhone checks ran", output)
+
+    def test_a_build_that_hangs_after_closing_its_output_is_stopped(self):
+        status, output = self.check(CLOSE_OUTPUT)
+        self.assertEqual(status, 1, output)
+        self.assertIn("without finishing", output)
+        self.assertIn("Build complete!", output)
         self.assertNotIn("iPhone checks ran", output)
 
     def test_a_finished_build_whose_output_stays_open_fails_at_its_limit(self):
