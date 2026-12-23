@@ -108,8 +108,7 @@ class ApplicationCheckTests(unittest.TestCase):
         self.tools = base / "tools"
         for folder in (self.checkout / "bin", self.checkout / "tests", self.tools):
             folder.mkdir(parents=True)
-        for name in ("check-application", "_ios_app.py", "_ios_step.py", "_ios_stops.py", "_checks.py",
-                     "_knowledge.py"):
+        for name in ("check-application", "_ios_app.py", "_ios_step.py", "_checks.py", "_knowledge.py"):
             shutil.copy2(SOURCE / "bin" / name, self.checkout / "bin")
         for name in ("check-clip-art", "smoke-server"):
             (self.checkout / "bin" / name).write_text("")
