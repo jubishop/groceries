@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="crust" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+    <linearGradient id="crumb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF1CC"/>
+      <stop offset="1" stop-color="#EDC079"/>
+    </linearGradient>
+    <linearGradient id="tomato" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F88474"/>
+      <stop offset="1" stop-color="#D03A32"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <g id="dice">
+      <path d="M-13 -9 L 8 -13 L 14 7 L -8 12 Z" fill="url(#tomato)" stroke="#9E2420" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-6 -4 L 1 -5" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity="0.6"/>
+    </g>
+    <path id="garlic" d="M-7 -5 L 6 -6 L 7 5 L -6 6 Z" fill="#FFFFFF" stroke="#A89A7A" stroke-width="3" stroke-linejoin="round"/>
+    <g id="toast">
+      <ellipse cx="0" cy="14" rx="84" ry="42" fill="url(#crust)" stroke="#7A4520" stroke-width="5"/>
+      <ellipse cx="0" cy="0" rx="84" ry="42" fill="url(#crust)" stroke="#7A4520" stroke-width="5"/>
+      <ellipse cx="0" cy="0" rx="73" ry="33" fill="url(#crumb)"/>
+      <path d="M-62 -4 C -60 -10 -56 -15 -50 -18" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.75"/>
+      <use href="#dice" transform="translate(-32 -10) rotate(-8)"/>
+      <use href="#dice" transform="translate(-4 -20) rotate(20)"/>
+      <use href="#dice" transform="translate(28 -18) rotate(-14)"/>
+      <use href="#garlic" transform="translate(50 -2) rotate(12)"/>
+      <use href="#dice" transform="translate(-20 11) rotate(12)"/>
+      <use href="#dice" transform="translate(36 10) rotate(24)"/>
+      <use href="#garlic" transform="translate(-46 6) rotate(-20)"/>
+      <use href="#garlic" transform="translate(14 20)"/>
+      <use href="#dice" transform="translate(9 -2) rotate(-6)"/>
+      <path d="M-4 -16 C -22 -24 -30 -38 -28 -54 C -8 -50 4 -36 -4 -16 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-2 -14 C 2 -32 16 -44 34 -44 C 34 -26 20 -12 -2 -14 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-10 -26 L -18 -40 M8 -22 L 22 -34" stroke="#3B7A2A" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </defs>
+  <g transform="translate(-1 2)">
+    <use href="#toast" transform="translate(112 78) rotate(-10)"/>
+    <use href="#toast" transform="translate(144 172) rotate(-10)"/>
+  </g>
+</svg>

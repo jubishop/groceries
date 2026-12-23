@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pineapple" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFEB8A"/>
+      <stop offset="1" stop-color="#E9AE24"/>
+    </linearGradient>
+    <linearGradient id="mango" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFB850"/>
+      <stop offset="1" stop-color="#E06A12"/>
+    </linearGradient>
+    <radialGradient id="apricot" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFB47A"/>
+      <stop offset="1" stop-color="#D4601E"/>
+    </radialGradient>
+    <g id="ring">
+      <path fill-rule="evenodd" d="M0 -74 C 12 -80 20 -68 32 -68 C 46 -68 50 -54 58 -46 C 70 -38 66 -24 72 -14 C 80 -2 70 8 70 20 C 70 34 58 40 50 50 C 42 62 30 60 18 66 C 6 74 -4 66 -16 66 C -30 68 -38 58 -48 50 C -60 42 -60 30 -67 18 C -76 8 -70 -4 -70 -16 C -72 -30 -62 -38 -54 -48 C -46 -60 -34 -60 -22 -66 C -14 -72 -8 -70 0 -74 Z M0 -22 C -14 -22 -22 -12 -21 0 C -21 13 -12 21 1 21 C 14 21 22 12 21 -1 C 21 -13 12 -22 0 -22 Z" fill="url(#pineapple)" stroke="#9A6A0A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M0 -34 L 1 -56 M24 -26 L 40 -44 M34 -2 L 56 -6 M28 20 L 44 34 M2 34 L 4 54 M-24 24 L -36 40 M-34 2 L -56 6 M-26 -22 L -42 -36" stroke="#9A6A0A" stroke-width="4" stroke-linecap="round" opacity="0.5"/>
+      <path d="M-56 -22 C -52 -34 -44 -42 -34 -48" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.7"/>
+    </g>
+    <g id="strip">
+      <path d="M-68 8 C -72 -6 -58 -18 -40 -16 C -22 -24 0 -22 18 -18 C 38 -20 58 -16 68 -4 C 70 6 58 12 46 12 C 28 20 8 16 -10 18 C -30 24 -58 22 -68 8 Z" fill="url(#mango)" stroke="#94420A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-46 6 C -28 -2 -8 6 10 0 C 26 -4 40 0 52 -2" fill="none" stroke="#94420A" stroke-width="3.5" stroke-linecap="round" opacity="0.5"/>
+      <path d="M-52 -4 C -46 -9 -38 -9 -30 -10" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.65"/>
+    </g>
+  </defs>
+  <g transform="translate(-2.5 7)">
+    <use href="#ring" transform="translate(112 98)"/>
+    <use href="#strip" transform="translate(166 140) rotate(-32)"/>
+    <use href="#strip" transform="translate(166 182) rotate(-20)"/>
+    <g transform="translate(78 184)">
+      <path d="M-46 4 C -50 -18 -30 -36 -6 -34 C 20 -40 46 -22 46 0 C 48 22 28 38 4 35 C -20 40 -44 26 -46 4 Z" fill="url(#apricot)" stroke="#8E3C0C" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-24 8 C -12 -4 -2 12 8 2 C 16 -6 24 0 30 4 M-8 20 C 2 14 10 22 20 16" fill="none" stroke="#8E3C0C" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/>
+      <path d="M-32 -8 C -28 -18 -20 -22 -10 -24" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </g>
+</svg>

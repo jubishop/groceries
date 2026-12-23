@@ -47,6 +47,43 @@ public struct OnDeviceArtModel: ArtModel {
     }
   }
 
+  @Generable
+  struct Kind {
+    @Guide(
+      description: "Whether the item is that product, a flavor or variety of it, or a kind of it"
+    )
+    var isKind: Bool
+  }
+
+  public func isKind(
+    _ name: String,
+    of term: String,
+    shownBy drawing: ClipArtCatalog.Drawing
+  ) async throws -> Bool {
+    let session = LanguageModelSession(
+      model: model,
+      instructions: """
+        You check shopping lists. Say whether an item is a kind of the product named. Flavors and \
+        varieties of a food are kinds of it: lemon yogurt is a kind of yogurt. A different product \
+        whose name ends the same isn't: a cupcake pan isn't a pan of cupcakes, and a hot plate isn't \
+        a dinner plate. Nor is a different food: jalapeno peppers aren't the black pepper in a \
+        shaker, and lemon juice isn't orange juice.
+        """
+    )
+    // The drawing's own name tells apart what a one-word synonym leaves open, such as cups.
+    let shown = drawing.name.lowercased()
+    let isClear = term == shown || term.contains(" ")
+    let product = isClear ? "\"\(term)\"" : "\"\(term)\", as in \"\(shown)\""
+    return try await Self.answer {
+      try await session.respond(
+        to: "Is \"\(name)\" a kind of \(product)?",
+        generating: Kind.self,
+        options: options
+      )
+      .content.isKind
+    } ?? false
+  }
+
   public func choice(
     for name: String,
     product: String?,
@@ -84,7 +121,9 @@ public struct OnDeviceArtModel: ArtModel {
 
   // Runs a request, returning nil when the model declines this item, as it would every time. Any
   // other failure, such as a busy or missing model, can pass, so it reaches the caller.
-  private static func answer(_ request: () async throws -> String) async throws -> String? {
+  private static func answer<Answer>(
+    _ request: () async throws -> Answer
+  ) async throws -> Answer? {
     do {
       return try await request()
     } catch let error as LanguageModelError {

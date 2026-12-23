@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tub" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="paste" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E2A35C"/>
+      <stop offset="1" stop-color="#A8622A"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F0CC94"/>
+      <stop offset="1" stop-color="#C08E50"/>
+    </linearGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <radialGradient id="bean" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#FFF3CC"/>
+      <stop offset="1" stop-color="#E6C476"/>
+    </radialGradient>
+    <clipPath id="side"><path d="M34 118 L 48 212 C 60 234 184 234 196 212 L 210 118 Z"/></clipPath>
+  </defs>
+  <g transform="translate(6 -4)">
+    <path d="M34 118 L 48 212 C 60 234 184 234 196 212 L 210 118 Z" fill="url(#tub)"/>
+    <g clip-path="url(#side)">
+      <path d="M20 150 C 60 170 184 170 224 150 L 224 208 C 184 228 60 228 20 208 Z" fill="url(#band)"/>
+      <path d="M20 150 C 60 170 184 170 224 150 M20 208 C 60 228 184 228 224 208" fill="none" stroke="#9E2420" stroke-width="4"/>
+      <path d="M170 130 L 222 120 L 206 240 L 150 240 Z" fill="#5E2420" opacity="0.2"/>
+    </g>
+    <path d="M34 118 L 48 212 C 60 234 184 234 196 212 L 210 118 Z" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="122" cy="118" rx="88" ry="28" fill="#EEF1F4" stroke="#8E9AA6" stroke-width="5"/>
+    <path d="M46 120 C 50 100 70 92 88 98 C 96 80 122 76 136 88 C 156 82 176 92 180 104 C 194 104 200 112 198 120 C 188 138 156 142 122 142 C 88 142 54 138 46 120 Z" fill="url(#paste)" stroke="#70401A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M70 118 C 84 108 104 110 112 118 C 122 128 144 126 154 116 M96 104 C 104 98 114 96 124 98" fill="none" stroke="#70401A" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/>
+    <path d="M62 110 C 67 105 73 103 80 104" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+    <path d="M150 112 L 192 36 C 198 26 216 34 212 46 L 178 118 C 172 126 146 124 150 112 Z" fill="url(#wood)" stroke="#7A5228" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M176 82 L 198 42" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.5"/>
+    <path d="M136 118 C 142 106 160 104 170 108 C 182 104 194 112 190 122 C 178 132 148 132 136 118 Z" fill="url(#paste)" stroke="#70401A" stroke-width="4" stroke-linejoin="round"/>
+    <g stroke="#8A5A1C" stroke-width="4">
+      <ellipse cx="100" cy="190" rx="17" ry="13" fill="url(#bean)" transform="rotate(-24 100 190)"/>
+      <ellipse cx="136" cy="184" rx="17" ry="13" fill="url(#bean)" transform="rotate(20 136 184)"/>
+      <ellipse cx="122" cy="204" rx="17" ry="13" fill="url(#bean)" transform="rotate(-4 122 204)"/>
+    </g>
+    <path d="M52 140 L 53 146" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+    <path d="M56 172 L 62 200" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.45"/>
+  </g>
+</svg>

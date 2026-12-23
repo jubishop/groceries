@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="pod" x1="0" y1="0" x2="0.5" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <linearGradient id="lining" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6FBE8"/>
+      <stop offset="1" stop-color="#CFE3AE"/>
+    </linearGradient>
+    <radialGradient id="bean" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#D3EC9A"/>
+      <stop offset="1" stop-color="#8ABB4A"/>
+    </radialGradient>
+    <g id="fava">
+      <path d="M-24 -2 C -26 -20 -8 -26 6 -22 C 22 -18 30 -4 25 9 C 20 22 4 26 -8 20 C -18 16 -23 8 -24 -2 Z" fill="url(#bean)" stroke="#55802A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M17 -13 C 22 -8 24 -2 23 4" fill="none" stroke="#2F4A16" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-15 -4 C -14 -11 -8 -14 -2 -14" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.65"/>
+    </g>
+  </defs>
+  <g transform="translate(10 -7)">
+    <g transform="translate(122 92) rotate(-20)">
+      <path d="M-102 0 L -114 -6" stroke="#3B7A2A" stroke-width="8" stroke-linecap="round"/>
+      <path d="M-102 0 C -96 -24 -74 -34 -48 -32 C -20 -36 14 -36 44 -32 C 72 -34 94 -22 106 -4 C 98 20 74 32 46 30 C 16 36 -16 34 -46 32 C -76 34 -98 22 -102 0 Z" fill="url(#pod)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-80 0 C -74 -16 -58 -20 -42 -19 C -14 -22 14 -22 42 -19 C 62 -20 76 -14 84 -3 C 76 13 60 18 42 17 C 14 21 -14 20 -42 18 C -60 19 -76 14 -80 0 Z" fill="url(#lining)" stroke="#3B7A2A" stroke-width="4" stroke-linejoin="round"/>
+      <use href="#fava" transform="translate(-48 0) scale(0.86)"/>
+      <use href="#fava" transform="translate(1 0) scale(0.86)"/>
+      <use href="#fava" transform="translate(50 0) scale(0.86)"/>
+      <path d="M-84 -16 C -78 -23 -68 -26 -58 -26" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+    </g>
+    <use href="#fava" transform="translate(82 184) rotate(-10) scale(1.25)"/>
+    <use href="#fava" transform="translate(194 160) rotate(26) scale(1.25)"/>
+    <use href="#fava" transform="translate(142 202) rotate(8) scale(1.25)"/>
+  </g>
+</svg>

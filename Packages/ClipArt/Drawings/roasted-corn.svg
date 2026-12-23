@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="kernel" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FFE07A"/>
+      <stop offset="1" stop-color="#E09A20"/>
+    </linearGradient>
+    <linearGradient id="toasty" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#FBC860"/>
+      <stop offset="1" stop-color="#C87A1C"/>
+    </linearGradient>
+    <linearGradient id="bowl" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <path id="shape" d="M0 26 C -8 24 -13 14 -19 2 C -27 -12 -22 -25 -10 -23 C -5 -29 6 -29 10 -23 C 22 -25 27 -12 19 2 C 13 14 8 24 0 26 Z"/>
+    <g id="k">
+      <use href="#shape" fill="url(#kernel)" stroke="#9A640C" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M-6 21 C -4 12 4 12 6 21" fill="#FFF6DA" stroke="#9A640C" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-14 -6 C -15 -12 -12 -15 -8 -15" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.7"/>
+    </g>
+    <g id="t">
+      <use href="#shape" fill="url(#toasty)" stroke="#8A540A" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M-6 21 C -4 12 4 12 6 21" fill="#FFEFC4" stroke="#8A540A" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M8 -10 L 9 -9 M12 0 L 12 1 M2 -2 L 3 -1" stroke="#8A540A" stroke-width="5" stroke-linecap="round" opacity="0.55"/>
+      <path d="M-14 -6 C -15 -12 -12 -15 -8 -15" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </defs>
+  <g transform="translate(0 4)">
+    <ellipse cx="128" cy="128" rx="100" ry="24" fill="#A3282A" stroke="#7E1A18" stroke-width="5"/>
+    <use href="#k" transform="translate(98 66) rotate(-24)"/>
+    <use href="#t" transform="translate(138 50) rotate(14)"/>
+    <use href="#k" transform="translate(172 76) rotate(48)"/>
+    <use href="#t" transform="translate(66 98) rotate(-50)"/>
+    <use href="#k" transform="translate(124 92) rotate(8)"/>
+    <use href="#t" transform="translate(94 116) rotate(24)"/>
+    <use href="#k" transform="translate(152 112) rotate(-30)"/>
+    <use href="#t" transform="translate(190 112) rotate(20)"/>
+    <use href="#k" transform="translate(58 126) rotate(-12)"/>
+    <use href="#k" transform="translate(124 132) rotate(60)"/>
+    <use href="#k" transform="translate(178 134) rotate(-8)"/>
+    <path d="M28 128 A 100 24 0 0 0 228 128 C 226 188 182 220 128 220 C 74 220 30 188 28 128 Z" fill="url(#bowl)" stroke="#7E1A18" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M206 158 C 196 190 168 210 138 217 C 184 214 216 188 223 146 Z" fill="#7E1A18" opacity="0.28"/>
+    <path d="M46 158 C 52 176 62 188 76 198" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity="0.5"/>
+    <use href="#k" transform="translate(196 206) rotate(-70)"/>
+  </g>
+</svg>

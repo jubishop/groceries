@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#D9A07C"/>
+      <stop offset="1" stop-color="#A9694A"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6CDB6"/>
+      <stop offset="1" stop-color="#D3927A"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <linearGradient id="gherkin" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#B5D66C"/>
+      <stop offset="1" stop-color="#6C9A2E"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0 4)">
+    <ellipse cx="128" cy="172" rx="106" ry="42" fill="#C3CBD3" stroke="#8E9AA6" stroke-width="5"/>
+    <ellipse cx="128" cy="164" rx="106" ry="42" fill="url(#plate)" stroke="#8E9AA6" stroke-width="5"/>
+    <path d="M112 84 L 176 46 C 190 40 204 44 208 56 L 214 116 C 214 124 210 128 204 132 L 146 166 Z" fill="url(#top)" stroke="#6E3A26" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M54 104 C 54 90 64 82 78 82 L 122 82 C 136 82 146 90 146 104 L 146 158 C 146 164 142 168 136 168 L 64 168 C 58 168 54 164 54 158 Z" fill="url(#face)" stroke="#6E3A26" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M64 106 C 64 97 70 92 79 92 L 121 92 C 130 92 136 97 136 106 L 136 158 L 64 158 Z" fill="none" stroke="#FFF1E4" stroke-width="5" stroke-linejoin="round" opacity="0.85"/>
+    <g stroke-width="3" stroke-linejoin="round">
+      <ellipse cx="86" cy="112" rx="7" ry="5" fill="#B9DB74" stroke="#5E8A2A"/>
+      <ellipse cx="114" cy="126" rx="7" ry="5" fill="#B9DB74" stroke="#5E8A2A" transform="rotate(24 114 126)"/>
+      <ellipse cx="86" cy="142" rx="7" ry="5" fill="#B9DB74" stroke="#5E8A2A" transform="rotate(-20 86 142)"/>
+      <circle cx="112" cy="106" r="4.5" fill="#FFF1E4" stroke="#B5745A"/>
+      <circle cx="98" cy="128" r="4.5" fill="#FFF1E4" stroke="#B5745A"/>
+      <circle cx="116" cy="146" r="4.5" fill="#FFF1E4" stroke="#B5745A"/>
+      <circle cx="76" cy="127" r="4.5" fill="#FFF1E4" stroke="#B5745A"/>
+    </g>
+    <path d="M110 76 L 158 50" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.5"/>
+    <path d="M150 76 C 146 58 154 42 168 32 C 176 48 172 66 150 76 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M154 78 C 162 64 178 58 194 62 C 190 78 174 86 154 78 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5" stroke-linejoin="round"/>
+    <g transform="translate(180 172) rotate(-20)">
+      <path d="M-34 2 C -36 -8 -26 -14 -14 -13 C 4 -16 22 -12 32 -2 C 34 6 24 13 10 13 C -8 16 -28 14 -34 2 Z" fill="url(#gherkin)" stroke="#45651A" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M-16 -3 L -14 -3 M0 4 L 2 4 M14 -3 L 16 -3" stroke="#45651A" stroke-width="5" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </g>
+</svg>

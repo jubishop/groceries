@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="ball" cx="0.38" cy="0.3" r="0.75">
+      <stop offset="0" stop-color="#E9BC84"/>
+      <stop offset="1" stop-color="#A8683A"/>
+    </radialGradient>
+    <g id="oat">
+      <ellipse rx="10" ry="6" fill="#FFF0CC" stroke="#A07038" stroke-width="3"/>
+      <path d="M-5 0 L 5 0" stroke="#A07038" stroke-width="3" stroke-linecap="round" opacity="0.6"/>
+    </g>
+    <path id="chip" d="M-8 5 C -8 -1 -3 -4 0 -9 C 3 -4 8 -1 8 5 C 5 9 -5 9 -8 5 Z" fill="#6A3E24" stroke="#3E2214" stroke-width="3" stroke-linejoin="round"/>
+    <g id="bite">
+      <path d="M0 -47 C 14 -49 26 -43 34 -34 C 44 -26 49 -12 47 2 C 48 16 40 30 30 38 C 20 47 6 50 -6 47 C -20 48 -33 40 -40 28 C -48 16 -50 2 -45 -12 C -42 -26 -32 -38 -20 -42 C -14 -46 -6 -48 0 -47 Z" fill="url(#ball)" stroke="#6E4120" stroke-width="5" stroke-linejoin="round"/>
+      <use href="#oat" transform="translate(-4 -28) rotate(-16)"/>
+      <use href="#oat" transform="translate(26 -8) rotate(48)"/>
+      <use href="#oat" transform="translate(-28 12) rotate(70)"/>
+      <use href="#oat" transform="translate(8 32) rotate(8)"/>
+      <use href="#chip" transform="translate(18 -28) rotate(20)"/>
+      <use href="#chip" transform="translate(-2 2) rotate(-14)"/>
+      <use href="#chip" transform="translate(28 18) rotate(30)"/>
+      <use href="#chip" transform="translate(-16 28) rotate(-30)"/>
+      <circle cx="10" cy="-9" r="3" fill="#6E4120" opacity="0.5"/>
+      <circle cx="12" cy="14" r="3" fill="#6E4120" opacity="0.5"/>
+      <circle cx="-22" cy="-6" r="3" fill="#6E4120" opacity="0.5"/>
+      <path d="M-34 -12 C -32 -20 -28 -26 -22 -30" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+    </g>
+  </defs>
+  <g transform="translate(-0.5 3)">
+    <use href="#bite" transform="translate(128 78) rotate(10) scale(1.08)"/>
+    <use href="#bite" transform="translate(76 168) rotate(-18) scale(1.08)"/>
+    <use href="#bite" transform="translate(180 170) rotate(34) scale(1.08)"/>
+  </g>
+</svg>
