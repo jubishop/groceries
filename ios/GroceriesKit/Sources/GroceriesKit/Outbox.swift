@@ -12,16 +12,17 @@ enum Outbox {
     case unreadableRow(seq: Int64)
   }
 
-  // What the outbox holds: how many edits wait, how many photos its rows wait for, and its newest row,
-  // which a new edit raises.
+  // What the outbox holds: how many edits wait, how many photos its rows wait for, its newest row, which
+  // a new write raises, and the newest that a person's edit wrote.
   struct Summary: Equatable, Sendable {
     var pendingEdits: Int
     var waitingPhotos: Int
     var newest: Int64
+    var newestEdit: Int64
   }
 
   // Appends one edit's writes. Those that no person made, such as a guess at an item's art, are edit
-  // 0, which the app leaves out of the count.
+  // 0, which the app leaves out of the count and syncs with less urgency.
   static func append(
     _ writes: [SyncRecord],
     byPerson: Bool = true,
@@ -68,6 +69,7 @@ enum Outbox {
       db,
       sql: """
         SELECT COUNT(DISTINCT NULLIF(edit, 0)) AS edits, COALESCE(MAX(seq), 0) AS newest,
+          COALESCE(MAX(seq) FILTER (WHERE edit != 0), 0) AS newestEdit,
           COUNT(DISTINCT photo) FILTER (WHERE photo IN \(waitingPhotos)) AS photos
         FROM outbox
         """
@@ -75,20 +77,31 @@ enum Outbox {
     return Summary(
       pendingEdits: row?["edits"] ?? 0,
       waitingPhotos: row?["photos"] ?? 0,
-      newest: row?["newest"] ?? 0
+      newest: row?["newest"] ?? 0,
+      newestEdit: row?["newestEdit"] ?? 0
     )
   }
 
-  // The oldest writes that wait for no photo and fit in one push, with the rows they come from, or nil
-  // when there are none.
-  static func nextBatch(_ db: Database, cursor: String?) throws -> (PushBatch, rows: [Int64])? {
+  // The newest row, or 0 when there are none.
+  static func newest(_ db: Database) throws -> Int64 {
+    try Int64.fetchOne(db, sql: "SELECT MAX(seq) FROM outbox") ?? 0
+  }
+
+  // The oldest writes, through the row `newest`, that wait for no photo and fit in one push, with the
+  // rows they come from, or nil when there are none.
+  static func nextBatch(
+    _ db: Database,
+    through newest: Int64,
+    cursor: String?
+  ) throws -> (PushBatch, rows: [Int64])? {
     let ready = try Row.fetchCursor(
       db,
       sql: """
         SELECT seq, record FROM outbox
-        WHERE photo IS NULL OR photo NOT IN \(waitingPhotos)
+        WHERE seq <= ? AND (photo IS NULL OR photo NOT IN \(waitingPhotos))
         ORDER BY seq
-        """
+        """,
+      arguments: [newest]
     )
     var batch = try PushBatch(cursor: cursor)
     var rows: [Int64] = []

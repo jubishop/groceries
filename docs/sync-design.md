@@ -586,7 +586,8 @@ builds this in the app's package:
   while reconciling, then pushes the outbox oldest first in batches, merging
   rows for the same record into one. Once a push succeeds, it deletes exactly
   the rows the push carried, since a photo that uploads meanwhile readies older
-  rows that the push left out. Then it pulls pages until `more` is false,
+  rows that the push left out. Writes made meanwhile go in the next cycle, so
+  steady ones can't put off the pull. Then it pulls pages until `more` is false,
   merging each page with the cursor and `latest` in one transaction, and
   deletes the photos no item names. Its outcome comes from records alone.
 - **Photo transfers:** uploads and downloads each move in a task of their own,
@@ -603,7 +604,9 @@ builds this in the app's package:
   [Photos](#photos) describes instead.
 - **When:** on launch, on returning to the foreground, half a second after a
   local edit, when the network path becomes available, and while the app is
-  active, when the server says that something changed. On leaving the
+  active, when the server says that something changed. Writes made during an
+  edit's half second share its cycle rather than start the wait over, so steady
+  ones, such as guesses at several items' art, hold nothing back. On leaving the
   foreground the phone asks for background time to push its outbox, uploading
   the photos that its writes wait for. A cycle follows the last upload it
   tries, since one that ends during a cycle can ready its write after that
@@ -625,7 +628,11 @@ builds this in the app's package:
   moved for 60 seconds, or after 10 minutes in all, so a photo that moves
   slowly but steadily finishes, even 1 MiB at 5 KB/s, while a stalled one soon
   gives way to the next. Without a network path the engine waits for one; after
-  a server error or timeout it backs off from 3 seconds, doubling to 60.
+  a server error or timeout it backs off from 3 seconds, doubling to 60. An edit
+  cuts that short, going half a second later, but a guess, which nobody made and
+  nobody waits for, goes with the cycle that ends the wait. Steady guesses would
+  otherwise keep retrying a failing server, and each failure doubles the wait
+  left once they end.
   Uploads and downloads back off the same way, each on its own count, so one
   that keeps failing leaves the cycles, and photos going the other way, at
   their usual pace.
@@ -739,9 +746,9 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - A restored server that lost a photo, which the phone holding it uploads
   again.
 - A 426 stopping sync until the build is updated.
-- Both phones open: one's edit reaching the other in under a second, a quiet
-  minute costing each at most 3 requests, and leaving the app ending its held
-  pull.
+- Both phones open: one's edit reaching the other in under a second, even while
+  the other guesses art, a quiet minute costing each at most 3 requests, and
+  leaving the app ending its held pull.
 - A [route](#order) both phones worked out alike, and one learned beside an
   older build that records no store, before and after that build is updated.
 

@@ -68,7 +68,9 @@ struct ArtGuesserTests {
       let art = try #require(try household.record(.item, id)?.fields[.art])
       #expect(art.clock == .zero(member: try household.member()))
       #expect(try household.outbox().pendingEdits == edits)
-      let sent = try #require(try household.read { db in try Outbox.nextBatch(db, cursor: nil) })
+      let sent = try #require(
+        try household.read { db in try Outbox.nextBatch(db, through: .max, cursor: nil) }
+      )
       #expect(sent.0.record(.item, id)?.string(.art) == "soda")
     }
   }

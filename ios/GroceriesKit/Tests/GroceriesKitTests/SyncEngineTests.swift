@@ -31,7 +31,7 @@ struct OutboxTests {
       time.advance(by: 1)
       _ = try household.editItem(milk, name: "Milk", note: "Whole")
       let (batch, rows) = try #require(
-        try household.read { db in try Outbox.nextBatch(db, cursor: "feed:3") }
+        try household.read { db in try Outbox.nextBatch(db, through: .max, cursor: "feed:3") }
       )
       #expect(batch.request.cursor == "feed:3")
       // The member, the item, and its entry.
@@ -40,7 +40,8 @@ struct OutboxTests {
       #expect(batch.record(.item, milk) == (try household.record(.item, milk)))
       try household.database.writer.write { db in try Outbox.remove(rows, in: db) }
       #expect(
-        try household.outbox() == Outbox.Summary(pendingEdits: 0, waitingPhotos: 0, newest: 0)
+        try household.outbox()
+          == Outbox.Summary(pendingEdits: 0, waitingPhotos: 0, newest: 0, newestEdit: 0)
       )
     }
   }
@@ -91,7 +92,7 @@ struct OutboxTests {
 
 extension Household {
   fileprivate func batch() throws -> (PushBatch, rows: [Int64])? {
-    try read { db in try Outbox.nextBatch(db, cursor: nil) }
+    try read { db in try Outbox.nextBatch(db, through: .max, cursor: nil) }
   }
 }
 
@@ -143,6 +144,32 @@ struct SyncEngineTests {
       #expect(await engine.sync() == .synced)
       #expect(transport.calls.suffix(1) == ["GET /v1/changes"])
       #expect(reporter.reported.isEmpty)
+    }
+  }
+
+  // Were each push to take the writes made during the one before, steady ones, such as guesses at several
+  // items' art while the link is slow, would keep the cycle from pulling the other phone's changes.
+  @Test func writesMadeDuringAPushWaitForTheNextCycle() async throws {
+    let transport = ScriptedTransport()
+    try await withEngine(transport: transport) { household, engine, _ throws in
+      let milk = try household.added("Milk")
+      #expect(await engine.sync() == .synced)
+      let guesses = Refusals(count: 3)
+      transport.answer { request in
+        if request.httpMethod == "POST", guesses.take() {
+          try household.edit(byPerson: false) { edit in
+            edit.write(.item, milk, [.note: .string(UUID().uuidString)])
+          }
+        }
+        return try ScriptedTransport.accepting(request)
+      }
+      try household.add("Eggs")
+      let cycle = ["POST /v1/records", "GET /v1/changes"]
+      for _ in 0..<4 {
+        #expect(await engine.sync() == .synced)
+        #expect(transport.calls.suffix(3) == ["GET /v1/changes"] + cycle)
+      }
+      #expect(try household.outbox().newest == 0)
     }
   }
 

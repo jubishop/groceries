@@ -289,6 +289,7 @@ final class FakeSync: Sendable {
   private struct State {
     var outcome = SyncOutcome.synced
     var cycles = 0
+    var slow: Gate?
   }
 
   private let state = Mutex(State())
@@ -299,11 +300,18 @@ final class FakeSync: Sendable {
     state.withLock { $0.outcome = outcome }
   }
 
+  // Holds the cycles at the gate, as a slow server would.
+  func hold(at gate: Gate) {
+    state.withLock { $0.slow = gate }
+  }
+
   func sync() async -> SyncOutcome {
-    state.withLock { state in
+    let (outcome, slow) = state.withLock { state in
       state.cycles += 1
-      return state.outcome
+      return (state.outcome, state.slow)
     }
+    if let slow { await slow.pass() }
+    return outcome
   }
 }
 

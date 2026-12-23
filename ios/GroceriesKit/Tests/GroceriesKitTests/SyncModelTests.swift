@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import GroceriesSync
 import Testing
 
@@ -20,16 +21,16 @@ struct SyncModelTests {
     let network = FakeNetwork()
     let activity = RecordingActivity()
 
-    // `photo` is one that the household's only item waits to upload.
-    init(directory: URL, photo: PreparedPhoto?) throws {
+    // With `milk`, the household has that item, which waits to upload `photo`, if any.
+    init(directory: URL, milk: Bool, photo: PreparedPhoto?) throws {
       household = Household(
         database: try AppDatabase(directory: directory),
         time: FakeTime().source
       )
       try household.setName("Alex")
-      if let photo {
-        let milk = try household.added("Milk")
-        _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      if milk {
+        let id = try household.added("Milk")
+        if let photo { _ = try household.editItem(id, image: ImageEdit(photo: .set(photo))) }
       }
       let (sync, server, photos) = (sync, server, photos)
       model = SyncModel(
@@ -67,14 +68,25 @@ struct SyncModelTests {
       network.set(available: true)
       #expect(await sleeper.requests(3) == [.zero, .zero, .zero])
     }
+
+    // Guesses Milk's art, and returns once the model has seen that. A guess changes nothing the model
+    // shows, so the household's edits then leave the outbox, as after a push, which does.
+    func guessArt() async throws {
+      try household.guessArt("milk", for: RecordID.item(name: "Milk"))
+      try await household.database.writer.write { db in
+        try db.execute(sql: "DELETE FROM outbox WHERE edit != 0")
+      }
+      await until { model.pendingEdits == 0 }
+    }
   }
 
   private func withFixture(
+    milk: Bool = false,
     photo: PreparedPhoto? = nil,
     _ body: (Fixture) async throws -> Void
   ) async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let fixture = try Fixture(directory: directory, photo: photo)
+      let fixture = try Fixture(directory: directory, milk: milk || photo != nil, photo: photo)
       defer { fixture.model.stop() }
       try await body(fixture)
     }
@@ -110,6 +122,91 @@ struct SyncModelTests {
       fixture.sleeper.wake()
       await fixture.server.began(2)
       #expect(fixture.sync.cycles == 2)
+    }
+  }
+
+  // The first write takes the place of the wait on the server, or of a longer backoff. Those that follow
+  // before its cycle starts, such as guesses at several items' art, share that cycle rather than
+  // postpone it.
+  @Test(arguments: [SyncOutcome.synced, .failed])
+  func steadyWritesShareACycle(after outcome: SyncOutcome) async throws {
+    try await withFixture { fixture in
+      fixture.sync.answer(outcome)
+      await fixture.activate()
+      let sleeps = fixture.sleeper.requestedCount + 1
+      let milk = try fixture.household.added("Milk")
+      #expect(await fixture.sleeper.requests(sleeps).last == .milliseconds(500))
+      try fixture.household.guessArt("milk", for: milk)
+      try fixture.household.add("Eggs")
+      await until { fixture.model.pendingEdits == 3 }
+      // The same sleep is still the only one.
+      try #require(fixture.sleeper.requestedCount == sleeps)
+      try #require(fixture.sleeper.pendingCount == 1)
+      fixture.sleeper.wake()
+      await fixture.model.runsEnded(2)
+      #expect(fixture.sync.cycles == 2)
+    }
+  }
+
+  // Nobody waits for a guess, so it syncs as soon as an edit would, but never hurries a server that
+  // can't be reached.
+  @Test(arguments: [SyncOutcome.synced, .failed, .offline])
+  func aGuessWaitsOutABackoff(after outcome: SyncOutcome) async throws {
+    try await withFixture(milk: true) { fixture in
+      fixture.sync.answer(outcome)
+      await fixture.activate()
+      let sleeps = fixture.sleeper.requestedCount
+      try await fixture.guessArt()
+      if outcome == .synced {
+        #expect(await fixture.sleeper.requests(sleeps + 1).last == .milliseconds(500))
+      } else {
+        #expect(await fixture.sleeper.requests(sleeps) == [.zero, .seconds(3)])
+        try #require(fixture.sleeper.requestedCount == sleeps)
+      }
+      // The guess goes with the cycle that comes next.
+      #expect(fixture.sleeper.pendingCount == 1)
+      fixture.sleeper.wake()
+      await fixture.model.runsEnded(2)
+      #expect(fixture.sync.cycles == 2)
+    }
+  }
+
+  @Test func aGuessWaitsForANetworkPath() async throws {
+    try await withFixture(milk: true) { fixture in
+      await fixture.activate()
+      fixture.sync.answer(.offline)
+      fixture.network.set(available: false)
+      _ = await fixture.sleeper.requests(2)
+      fixture.sleeper.wake()
+      await fixture.model.runsEnded(2)
+      try await fixture.guessArt()
+      try #require(fixture.sleeper.requestedCount == 2)
+      fixture.network.set(available: true)
+      #expect(await fixture.sleeper.requests(3).last == .zero)
+    }
+  }
+
+  // The running cycle may have pushed already, so another carries the write: at once, but for a guess
+  // after a failure, which the backoff's cycle carries.
+  @Test(arguments: [SyncOutcome.synced, .failed], [true, false])
+  func aWriteDuringACycleIsFollowedByAnother(outcome: SyncOutcome, guess: Bool) async throws {
+    try await withFixture(milk: true) { fixture in
+      let gate = Gate()
+      fixture.sync.answer(outcome)
+      fixture.sync.hold(at: gate)
+      fixture.model.setActive(true)
+      _ = await fixture.sleeper.requests(1)
+      fixture.sleeper.wake()
+      await gate.arrival()
+      if guess {
+        try await fixture.guessArt()
+      } else {
+        try fixture.household.add("Eggs")
+        await until { fixture.model.pendingEdits == 3 }
+      }
+      gate.open()
+      await fixture.model.runsEnded(1)
+      #expect(fixture.sync.cycles == (guess && outcome == .failed ? 1 : 2))
     }
   }
 
