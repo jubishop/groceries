@@ -1,4 +1,5 @@
 import AVFoundation
+import ClipArt
 import GroceriesKit
 import PhotosUI
 import SwiftUI

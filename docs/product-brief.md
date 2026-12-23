@@ -194,18 +194,20 @@ by how often they were bought, then by name (agent), so staples come first.
 ### An image for every item — 2026-12-16
 
 **Decision:** The list, Remembered items, and an item's details show its photo
-when it has one, and clip art otherwise, from the app's own [set](clip-art.md)
-rather than emoji. When an item is first added, Apple's on-device model picks
-the drawing that best matches its name. Without a confident match, the item
-shows a grocery bag, as it does without Apple Intelligence unless its name is
-exactly a drawing's name or synonym, such as "Milk" (agent). Its details
-suggest the model's top few picks and offer the whole set to search. An item
-has at most one photo, from the camera or the photo library, which goes
+when it has one, and clip art otherwise, from a [set](clip-art/README.md) of
+drawings rather than emoji. When an item is first added, Apple's on-device
+model picks the drawing that best matches its name. Without a confident match,
+the item shows a grocery bag, as it does without Apple Intelligence unless its
+name is exactly a drawing's name or synonym, such as "Milk" (agent). Its
+details suggest the model's top few picks and offer the whole set to search. An
+item has at most one photo, from the camera or the photo library, which goes
 through a square crop that opens centered, so Done takes it as it is. Removing
-the photo shows the clip art again.
+the photo shows the clip art again. Pantry Dates shares the set, by the owner's
+decision of 2026-12-22.
 
 **Why:** The owner wants every item to have an image, and emoji cover too few
-foods. All art comes from one set so it shares one style (agent). Web image
+foods. All art comes from one set so it shares one style (agent), and sharing
+it makes the same food look the same in both apps. Web image
 search is shelved, as
 [jubishop/groceries#27](https://github.com/jubishop/groceries/issues/27)
 records.

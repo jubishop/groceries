@@ -24,7 +24,6 @@ Simulator runtime, which `xcodebuild -downloadPlatform iOS` installs.
 | `ios/GroceriesKit/` | A local Swift package of the app's logic: `Sources/GroceriesKit` and `Tests/GroceriesKitTests`. |
 | `ios/Groceries.xctestplan` | The scheme's test plan, which the checks run. |
 | `ios/Icons/` | The script that draws the [app icons](#app-icons). |
-| `ios/ClipArt/` | The items' [clip art](clip-art.md): its catalog, its drawings, and the scripts that build them into the app and render a contact sheet. |
 | `ios/build/` | Build output. Git ignores it. |
 
 `Groceries/`, `GroceriesAppTests/`, and `GroceriesUITests/` are synchronized
@@ -34,8 +33,10 @@ GroceriesKit, the hosted tests, and the UI tests. GroceriesKit builds for macOS
 as well as iOS, so `swift test` runs its tests on the Mac and a two-phone test
 harness can run it beside the server. The shared sync package sits at the
 repository root in `shared/`, and GroceriesKit depends on it as `../../shared`.
-It depends on [AppTelemetry](../Packages/AppTelemetry/README.md), the `ios-app`
-bundle's Sentry package, the same way.
+It depends on two packages that Project Starter's bundles sync the same way:
+[AppTelemetry](../Packages/AppTelemetry/README.md), for Sentry, and
+[ClipArt](clip-art/README.md), the items' drawings, which the app target also
+uses and its Bundle Clip Art build phase puts in the app.
 
 ## Variants
 
@@ -307,30 +308,21 @@ ms.
 ## Item images
 
 An item shows its photo when the phone holds one, and otherwise its
-[clip art](clip-art.md), as the
+[clip art](clip-art/README.md), as the
 [product brief](product-brief.md#an-image-for-every-item--2026-12-16) decided.
 `ItemImages` gives every image on screen the catalog and the photos, decoded
 at the size they show.
 
 - **Automatic art:** `ArtGuesser` picks a drawing for each live item without
   one, while the app is active, and writes it as a
-  [guess](sync-design.md#item-identity). `ArtPicker` decides which: a drawing
-  whose name or synonym is the item's name; else the one the model's plain
-  name for the product matches, such as diapers for a brand of them; else the
-  model's choice among the 10 whose words come closest, or none. The catalog
-  with its synonyms is about 5,200 tokens of the on-device model's 8,192, and
-  given even its names alone the model chose poorly, so it never sees the
-  whole set. While the model is unavailable, `ArtGuesser` picks only for the
+  [guess](sync-design.md#item-identity). The ClipArt package's `ArtPicker`
+  decides which, as [how matching works](clip-art/README.md#how-matching-works)
+  describes. While the model is unavailable, `ArtGuesser` picks only for the
   names the catalog lists and leaves other items without art, which show the
-  grocery bag, so a phone whose model can pick still does.
-- **The model:** `OnDeviceArtModel` asks Apple's Foundation Models behind the
-  `ArtModel` protocol, so item names stay on the phone. Tests use a fake,
-  which leaves its real answers untested. On 2026-12-21, on macOS 27.0.1, it
-  gave 118 of 144 made-up entries, many of them brands, the right drawing or,
-  where none fits, the grocery bag; 12 got the bag instead of a drawing and 14
-  a wrong one, in 0.4 seconds each. A Simulator uses the Mac's model, which
-  under iOS 27.0 was ready only some minutes after a new one first booted;
-  until then Dev shows the grocery bag for names the catalog doesn't list.
+  grocery bag, so a phone whose model can pick still does. A new Simulator's
+  model can take some minutes to be ready, so Dev does the same until then.
+- **Tests:** package tests use a fake model and UI tests `SampleArtModel`, so
+  the on-device model's real answers go untested.
 - **Choosing an image:** an item's details and the form for adding one share
   `ItemImageModel`, whose menu opens the Clip Art screen, the camera, or the
   library, and removes a photo. A new photo goes through the crop screen,

@@ -1,4 +1,4 @@
-import GroceriesKit
+import ClipArt
 import Testing
 import UIKit
 

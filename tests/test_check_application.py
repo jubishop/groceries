@@ -110,8 +110,7 @@ class ApplicationCheckTests(unittest.TestCase):
             folder.mkdir(parents=True)
         for name in ("check-application", "_ios_app.py", "_ios_step.py", "_checks.py", "_knowledge.py"):
             shutil.copy2(SOURCE / "bin" / name, self.checkout / "bin")
-        for name in ("check-clip-art", "smoke-server"):
-            (self.checkout / "bin" / name).write_text("")
+        (self.checkout / "bin/smoke-server").write_text("")
         self.script(self.checkout / "bin/check-ios", "echo 'iPhone checks ran'\n")
         (self.checkout / "tests/test_nothing.py").write_text(
             "import unittest\n\n\nclass Nothing(unittest.TestCase):\n    def test_nothing(self):\n        pass\n")

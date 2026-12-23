@@ -28,8 +28,8 @@ it before running `direnv allow`; search does not need it.
 Follow the [check schedule](foundation/engineering-policy.md#checks).
 `bin/check --full` runs the foundation checks, then `bin/check-application`,
 which needs Swift and fails on any warning, from the compiler, linker, or
-tools. It starts with the tests of the repository's own scripts, in `tests/`,
-and the [clip art](#clip-art) set. On a Mac with Xcode, it then:
+tools. It starts with the tests of the repository's own scripts, in `tests/`.
+On a Mac with Xcode, it then:
 
 1. Builds `groceries-server` natively and serves the API from it with
    `bin/smoke-server`, as CI's `release` job does from the
@@ -69,13 +69,13 @@ Swift part of Groceries under the settings in `.project-starter.json`:
    and deletes afterward. The [UI tests](ios-app.md#parallel-ui-tests) run on
    two or three clones of that Simulator at once.
 
-A pass is recorded for the committed files under those four folders, except
-Markdown, and for the `.swift-format` and AppTelemetry code that Project
-Starter syncs, and lasts seven days. `bin/check-ios --reuse` skips a check that
-has passed, and `bin/pre-push-application` refuses a push from a Mac that
-changes those files without a recorded pass, so run `bin/check --full` or
-`bin/check-ios` first. Evidence from the last three runs is in
-`.build/xcode/check/`.
+A pass is recorded for the committed files under those four folders and
+`Packages/ClipArt`, except Markdown, and for the `.swift-format` and
+AppTelemetry code that Project Starter syncs, and lasts seven days.
+`bin/check-ios --reuse` skips a check that has passed, and
+`bin/pre-push-application` refuses a push from a Mac that changes those files
+without a recorded pass, so run `bin/check --full` or `bin/check-ios` first.
+Evidence from the last three runs is in `.build/xcode/check/`.
 
 At most two such checks run on the primary Mac at once, across every repository
 that uses the bundle; another waits. The Git config value `groceries.testHost`
@@ -83,15 +83,6 @@ names a second Mac to run them on; set it once in a clone, with
 `git config groceries.testHost mac-mini`, and every worktree shares it. That
 Mac has lanes that every app's checks share, and Groceries can run a check in
 each free one at once, since each lane has a checkout of its own.
-
-## Clip art
-
-`bin/check-clip-art` checks the [clip art](clip-art.md) set in
-`ios/ClipArt/`: that its catalog is well formed and ordered, that each item
-has exactly one drawing, and that each drawing is an SVG on the square canvas
-using only the features CoreSVG draws. It needs only Python 3. On a Mac,
-`swift ios/ClipArt/contact-sheet.swift` renders the set for review, as the
-[contact sheet](clip-art.md#contact-sheet) describes.
 
 ## Shared sync package
 

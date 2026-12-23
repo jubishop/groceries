@@ -1,12 +1,14 @@
 import Foundation
 
-// The app's own clip art, as catalog.json describes it: every drawing, grouped by category in the
-// order the catalog lists them, and the drawing that shows when nothing else fits.
+// The clip art set, as catalog.json describes it: every drawing, grouped by category in the order the
+// catalog lists them, and the drawing that shows when nothing else fits.
 public struct ClipArtCatalog: Equatable, Sendable {
   public struct Drawing: Identifiable, Hashable, Sendable {
-    // What an item's `art` holds.
+    // What an app stores for an item, which never changes once a build ships it.
     public let key: String
     public let name: String
+    // Whether it shows something with an expiration date, such as any food.
+    public let expires: Bool
     // Search terms beyond the name.
     public let synonyms: [String]
 
@@ -27,10 +29,11 @@ public struct ClipArtCatalog: Equatable, Sendable {
   }
 
   public let categories: [Category]
-  // The grocery bag, for an item whose art is unset or is a drawing this build lacks.
+  // The grocery bag, for an item without a drawing or with one this build lacks.
   public let fallback: Drawing
+  // Every drawing in the set by its key, whatever the categories leave out.
   private let drawings: [String: Drawing]
-  // Each drawing but the fallback, with the words of its name and of each synonym.
+  // Each drawing in the categories but the fallback, with the words of its name and of each synonym.
   private let terms: [Terms]
   // Those drawings by each name and synonym, its words run together. A name outranks a synonym, and
   // otherwise the first in the catalog wins.
@@ -45,11 +48,16 @@ public struct ClipArtCatalog: Equatable, Sendable {
     var grouped: [String: [Drawing]] = [:]
     var drawings: [String: Drawing] = [:]
     for item in file.items {
-      let drawing = Drawing(key: item.key, name: item.name, synonyms: item.synonyms)
+      let drawing = Drawing(
+        key: item.key,
+        name: item.name,
+        expires: item.expires,
+        synonyms: item.synonyms
+      )
       grouped[item.category, default: []].append(drawing)
       drawings[item.key] = drawing
     }
-    categories = file.categories.map { category in
+    let categories = file.categories.map { category in
       Category(
         key: category.key,
         name: category.name,
@@ -60,6 +68,11 @@ public struct ClipArtCatalog: Equatable, Sendable {
     guard let fallback = drawings[file.fallback] else {
       throw Failure.missingFallback(file.fallback)
     }
+    self.init(categories: categories, fallback: fallback, drawings: drawings)
+  }
+
+  private init(categories: [Category], fallback: Drawing, drawings: [String: Drawing]) {
+    self.categories = categories
     self.fallback = fallback
     self.drawings = drawings
     terms = categories.flatMap(\.drawings).filter { $0 != fallback }.map(Terms.init)
@@ -68,7 +81,19 @@ public struct ClipArtCatalog: Equatable, Sendable {
     listed = Dictionary(names + synonyms) { first, _ in first }
   }
 
-  // The drawing an item's `art` names.
+  // The set limited to what expires, for an app that tracks expiration dates: its categories, its
+  // searches, and the drawings an ArtPicker picks from it hold nothing else. It still finds every
+  // drawing by key, so an item keeps the one it has, and still falls back to the grocery bag.
+  public var expiring: ClipArtCatalog {
+    let kept = categories.compactMap { category -> Category? in
+      let drawings = category.drawings.filter(\.expires)
+      guard !drawings.isEmpty else { return nil }
+      return Category(key: category.key, name: category.name, drawings: drawings)
+    }
+    return ClipArtCatalog(categories: kept, fallback: fallback, drawings: drawings)
+  }
+
+  // The drawing with the key an item stores.
   public func drawing(_ key: String) -> Drawing { drawings[key] ?? fallback }
 
   // The categories with the drawings a search finds: those with each typed word at the start of a
@@ -88,7 +113,7 @@ public struct ClipArtCatalog: Equatable, Sendable {
   }
 
   // The drawing whose name or synonym is this text, regardless of case, accents, spacing, and plurals.
-  func named(_ text: String) -> Drawing? {
+  public func named(_ text: String) -> Drawing? {
     let words = Self.singularWords(text)
     guard !words.isEmpty else { return nil }
     return listed[words.joined()]
@@ -149,7 +174,7 @@ public struct ClipArtCatalog: Equatable, Sendable {
     }
   }
 
-  // catalog.json's form, which bin/check-clip-art checks.
+  // catalog.json's form, which Project Starter checks.
   private struct File: Decodable {
     struct Category: Decodable {
       let key: String
@@ -160,6 +185,7 @@ public struct ClipArtCatalog: Equatable, Sendable {
       let key: String
       let name: String
       let category: String
+      let expires: Bool
       let synonyms: [String]
     }
 

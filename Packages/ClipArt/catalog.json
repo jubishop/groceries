@@ -21,2394 +21,2793 @@
       "key": "apples",
       "name": "Apples",
       "category": "produce",
+      "expires": true,
       "synonyms": ["apple", "gala", "fuji", "honeycrisp", "granny smith", "pink lady", "red delicious"]
     },
     {
       "key": "apricots",
       "name": "Apricots",
       "category": "produce",
+      "expires": true,
       "synonyms": ["apricot"]
     },
     {
       "key": "artichokes",
       "name": "Artichokes",
       "category": "produce",
+      "expires": true,
       "synonyms": ["artichoke", "artichoke hearts"]
     },
     {
       "key": "arugula",
       "name": "Arugula",
       "category": "produce",
+      "expires": true,
       "synonyms": ["rocket", "baby arugula"]
     },
     {
       "key": "asparagus",
       "name": "Asparagus",
       "category": "produce",
+      "expires": true,
       "synonyms": ["asparagus spears"]
     },
     {
       "key": "avocados",
       "name": "Avocados",
       "category": "produce",
+      "expires": true,
       "synonyms": ["avocado", "hass avocado"]
     },
     {
       "key": "bananas",
       "name": "Bananas",
       "category": "produce",
+      "expires": true,
       "synonyms": ["banana", "banana bunch"]
     },
     {
       "key": "basil",
       "name": "Basil",
       "category": "produce",
+      "expires": true,
       "synonyms": ["fresh basil", "sweet basil", "thai basil"]
     },
     {
       "key": "bean-sprouts",
       "name": "Bean sprouts",
       "category": "produce",
+      "expires": true,
       "synonyms": ["mung bean sprouts", "sprouts"]
     },
     {
       "key": "beets",
       "name": "Beets",
       "category": "produce",
+      "expires": true,
       "synonyms": ["beet", "beetroot", "golden beets"]
     },
     {
       "key": "bell-peppers",
       "name": "Bell peppers",
       "category": "produce",
+      "expires": true,
       "synonyms": ["bell pepper", "red pepper", "green pepper", "yellow pepper", "sweet pepper", "capsicum"]
     },
     {
       "key": "blackberries",
       "name": "Blackberries",
       "category": "produce",
+      "expires": true,
       "synonyms": ["blackberry"]
     },
     {
       "key": "blueberries",
       "name": "Blueberries",
       "category": "produce",
+      "expires": true,
       "synonyms": ["blueberry"]
     },
     {
       "key": "bok-choy",
       "name": "Bok choy",
       "category": "produce",
+      "expires": true,
       "synonyms": ["baby bok choy", "pak choi", "chinese cabbage"]
     },
     {
       "key": "broccoli",
       "name": "Broccoli",
       "category": "produce",
+      "expires": true,
       "synonyms": ["broccoli crowns", "broccoli florets", "broccolini"]
     },
     {
       "key": "brussels-sprouts",
       "name": "Brussels sprouts",
       "category": "produce",
+      "expires": true,
       "synonyms": ["brussels sprout"]
     },
     {
       "key": "butternut-squash",
       "name": "Butternut squash",
       "category": "produce",
+      "expires": true,
       "synonyms": ["squash", "winter squash", "acorn squash"]
     },
     {
       "key": "cabbage",
       "name": "Cabbage",
       "category": "produce",
+      "expires": true,
       "synonyms": ["green cabbage", "red cabbage", "savoy cabbage"]
     },
     {
       "key": "cantaloupe",
       "name": "Cantaloupe",
       "category": "produce",
+      "expires": true,
       "synonyms": ["melon", "muskmelon", "rockmelon"]
     },
     {
       "key": "carrots",
       "name": "Carrots",
       "category": "produce",
+      "expires": true,
       "synonyms": ["carrot", "baby carrots", "carrot sticks"]
     },
     {
       "key": "cauliflower",
       "name": "Cauliflower",
       "category": "produce",
+      "expires": true,
       "synonyms": ["cauliflower florets", "riced cauliflower"]
     },
     {
       "key": "celery",
       "name": "Celery",
       "category": "produce",
+      "expires": true,
       "synonyms": ["celery stalks", "celery hearts"]
     },
     {
       "key": "cherries",
       "name": "Cherries",
       "category": "produce",
+      "expires": true,
       "synonyms": ["cherry", "bing cherries", "rainier cherries"]
     },
     {
       "key": "cherry-tomatoes",
       "name": "Cherry tomatoes",
       "category": "produce",
+      "expires": true,
       "synonyms": ["cherry tomato", "grape tomatoes"]
     },
     {
       "key": "chili-peppers",
       "name": "Chili peppers",
       "category": "produce",
+      "expires": true,
       "synonyms": ["chili pepper", "chile", "chilies", "red chili", "thai chili", "hot peppers", "habanero", "serrano"]
     },
     {
       "key": "chives",
       "name": "Chives",
       "category": "produce",
+      "expires": true,
       "synonyms": ["fresh chives"]
     },
     {
       "key": "cilantro",
       "name": "Cilantro",
       "category": "produce",
+      "expires": true,
       "synonyms": ["coriander", "fresh cilantro"]
     },
     {
       "key": "clementines",
       "name": "Clementines",
       "category": "produce",
+      "expires": true,
       "synonyms": ["clementine", "mandarin", "mandarins", "tangerine", "tangerines", "satsuma"]
     },
     {
       "key": "coconuts",
       "name": "Coconuts",
       "category": "produce",
+      "expires": true,
       "synonyms": ["coconut", "young coconut"]
     },
     {
       "key": "corn",
       "name": "Corn",
       "category": "produce",
+      "expires": true,
       "synonyms": ["corn on the cob", "sweet corn", "ears of corn"]
     },
     {
       "key": "cranberries",
       "name": "Cranberries",
       "category": "produce",
+      "expires": true,
       "synonyms": ["cranberry", "fresh cranberries"]
     },
     {
       "key": "cucumbers",
       "name": "Cucumbers",
       "category": "produce",
+      "expires": true,
       "synonyms": ["cucumber", "english cucumber", "persian cucumbers"]
     },
     {
       "key": "dates",
       "name": "Dates",
       "category": "produce",
+      "expires": true,
       "synonyms": ["date", "medjool dates"]
     },
     {
       "key": "dill",
       "name": "Dill",
       "category": "produce",
+      "expires": true,
       "synonyms": ["fresh dill"]
     },
     {
       "key": "dragon-fruit",
       "name": "Dragon fruit",
       "category": "produce",
+      "expires": true,
       "synonyms": ["pitaya", "pitahaya"]
     },
     {
       "key": "eggplant",
       "name": "Eggplant",
       "category": "produce",
+      "expires": true,
       "synonyms": ["aubergine", "eggplants", "japanese eggplant"]
     },
     {
       "key": "fennel",
       "name": "Fennel",
       "category": "produce",
+      "expires": true,
       "synonyms": ["fennel bulb"]
     },
     {
       "key": "figs",
       "name": "Figs",
       "category": "produce",
+      "expires": true,
       "synonyms": ["fig", "fresh figs"]
     },
     {
       "key": "garlic",
       "name": "Garlic",
       "category": "produce",
+      "expires": true,
       "synonyms": ["garlic bulb", "garlic cloves", "head of garlic"]
     },
     {
       "key": "ginger",
       "name": "Ginger",
       "category": "produce",
+      "expires": true,
       "synonyms": ["ginger root", "fresh ginger"]
     },
     {
       "key": "grapefruit",
       "name": "Grapefruit",
       "category": "produce",
+      "expires": true,
       "synonyms": ["grapefruits", "pink grapefruit", "ruby red grapefruit"]
     },
     {
       "key": "grapes",
       "name": "Grapes",
       "category": "produce",
+      "expires": true,
       "synonyms": ["grape", "red grapes", "green grapes", "seedless grapes"]
     },
     {
       "key": "green-beans",
       "name": "Green beans",
       "category": "produce",
+      "expires": true,
       "synonyms": ["string beans", "haricots verts", "snap beans"]
     },
     {
       "key": "green-onions",
       "name": "Green onions",
       "category": "produce",
+      "expires": true,
       "synonyms": ["green onion", "scallions", "spring onions"]
     },
     {
       "key": "guavas",
       "name": "Guavas",
       "category": "produce",
+      "expires": true,
       "synonyms": ["guava"]
     },
     {
       "key": "honeydew",
       "name": "Honeydew",
       "category": "produce",
+      "expires": true,
       "synonyms": ["honeydew melon"]
     },
     {
       "key": "jalapenos",
       "name": "Jalapeños",
       "category": "produce",
+      "expires": true,
       "synonyms": ["jalapeno", "jalapenos", "jalapeño"]
     },
     {
       "key": "kale",
       "name": "Kale",
       "category": "produce",
+      "expires": true,
       "synonyms": ["curly kale", "lacinato kale", "tuscan kale"]
     },
     {
       "key": "kiwis",
       "name": "Kiwis",
       "category": "produce",
+      "expires": true,
       "synonyms": ["kiwi", "kiwifruit", "kiwi fruit"]
     },
     {
       "key": "leeks",
       "name": "Leeks",
       "category": "produce",
+      "expires": true,
       "synonyms": ["leek"]
     },
     {
       "key": "lemons",
       "name": "Lemons",
       "category": "produce",
+      "expires": true,
       "synonyms": ["lemon", "meyer lemons"]
     },
     {
       "key": "lettuce",
       "name": "Lettuce",
       "category": "produce",
+      "expires": true,
       "synonyms": ["romaine", "iceberg lettuce", "butter lettuce", "head of lettuce", "romaine hearts"]
     },
     {
       "key": "limes",
       "name": "Limes",
       "category": "produce",
+      "expires": true,
       "synonyms": ["lime", "key limes"]
     },
     {
       "key": "lychees",
       "name": "Lychees",
       "category": "produce",
+      "expires": true,
       "synonyms": ["lychee", "litchi"]
     },
     {
       "key": "mangoes",
       "name": "Mangoes",
       "category": "produce",
+      "expires": true,
       "synonyms": ["mango", "mangos"]
     },
     {
       "key": "mint",
       "name": "Mint",
       "category": "produce",
+      "expires": true,
       "synonyms": ["fresh mint", "spearmint"]
     },
     {
       "key": "mushrooms",
       "name": "Mushrooms",
       "category": "produce",
+      "expires": true,
       "synonyms": ["mushroom", "button mushrooms", "cremini", "portobello", "shiitake"]
     },
     {
       "key": "nectarines",
       "name": "Nectarines",
       "category": "produce",
+      "expires": true,
       "synonyms": ["nectarine"]
     },
     {
       "key": "okra",
       "name": "Okra",
       "category": "produce",
+      "expires": true,
       "synonyms": ["okra pods"]
     },
     {
       "key": "onions",
       "name": "Onions",
       "category": "produce",
+      "expires": true,
       "synonyms": ["onion", "yellow onion", "white onion", "sweet onion"]
     },
     {
       "key": "oranges",
       "name": "Oranges",
       "category": "produce",
+      "expires": true,
       "synonyms": ["orange", "navel oranges", "blood oranges", "cara cara"]
     },
     {
       "key": "papayas",
       "name": "Papayas",
       "category": "produce",
+      "expires": true,
       "synonyms": ["papaya"]
     },
     {
       "key": "parsley",
       "name": "Parsley",
       "category": "produce",
+      "expires": true,
       "synonyms": ["flat leaf parsley", "italian parsley", "curly parsley"]
     },
     {
       "key": "parsnips",
       "name": "Parsnips",
       "category": "produce",
+      "expires": true,
       "synonyms": ["parsnip"]
     },
     {
       "key": "passion-fruit",
       "name": "Passion fruit",
       "category": "produce",
+      "expires": true,
       "synonyms": ["passionfruit", "maracuya"]
     },
     {
       "key": "peaches",
       "name": "Peaches",
       "category": "produce",
+      "expires": true,
       "synonyms": ["peach", "white peaches"]
     },
     {
       "key": "pears",
       "name": "Pears",
       "category": "produce",
+      "expires": true,
       "synonyms": ["pear", "bartlett", "bosc", "anjou"]
     },
     {
       "key": "persimmons",
       "name": "Persimmons",
       "category": "produce",
+      "expires": true,
       "synonyms": ["persimmon", "fuyu", "hachiya"]
     },
     {
       "key": "pineapple",
       "name": "Pineapple",
       "category": "produce",
+      "expires": true,
       "synonyms": ["pineapples"]
     },
     {
       "key": "plantains",
       "name": "Plantains",
       "category": "produce",
+      "expires": true,
       "synonyms": ["plantain", "green plantains"]
     },
     {
       "key": "plums",
       "name": "Plums",
       "category": "produce",
+      "expires": true,
       "synonyms": ["plum", "pluots"]
     },
     {
       "key": "pomegranates",
       "name": "Pomegranates",
       "category": "produce",
+      "expires": true,
       "synonyms": ["pomegranate", "pomegranate seeds", "pomegranate arils"]
     },
     {
       "key": "potatoes",
       "name": "Potatoes",
       "category": "produce",
+      "expires": true,
       "synonyms": ["potato", "russet potatoes", "yukon gold", "red potatoes", "baking potatoes"]
     },
     {
       "key": "pumpkins",
       "name": "Pumpkins",
       "category": "produce",
+      "expires": true,
       "synonyms": ["pumpkin", "pie pumpkin"]
     },
     {
       "key": "radishes",
       "name": "Radishes",
       "category": "produce",
+      "expires": true,
       "synonyms": ["radish", "daikon"]
     },
     {
       "key": "raspberries",
       "name": "Raspberries",
       "category": "produce",
+      "expires": true,
       "synonyms": ["raspberry"]
     },
     {
       "key": "red-onions",
       "name": "Red onions",
       "category": "produce",
+      "expires": true,
       "synonyms": ["red onion", "purple onion"]
     },
     {
       "key": "rhubarb",
       "name": "Rhubarb",
       "category": "produce",
+      "expires": true,
       "synonyms": ["rhubarb stalks"]
     },
     {
       "key": "rosemary",
       "name": "Rosemary",
       "category": "produce",
+      "expires": true,
       "synonyms": ["fresh rosemary"]
     },
     {
       "key": "sage",
       "name": "Sage",
       "category": "produce",
+      "expires": true,
       "synonyms": ["fresh sage"]
     },
     {
       "key": "salad-mix",
       "name": "Salad mix",
       "category": "produce",
+      "expires": true,
       "synonyms": ["bagged salad", "spring mix", "mixed greens", "salad greens", "salad kit"]
     },
     {
       "key": "shallots",
       "name": "Shallots",
       "category": "produce",
+      "expires": true,
       "synonyms": ["shallot"]
     },
     {
       "key": "snap-peas",
       "name": "Snap peas",
       "category": "produce",
+      "expires": true,
       "synonyms": ["sugar snap peas", "snow peas", "pea pods"]
     },
     {
       "key": "spinach",
       "name": "Spinach",
       "category": "produce",
+      "expires": true,
       "synonyms": ["baby spinach"]
     },
     {
       "key": "star-fruit",
       "name": "Star fruit",
       "category": "produce",
+      "expires": true,
       "synonyms": ["carambola", "starfruit"]
     },
     {
       "key": "strawberries",
       "name": "Strawberries",
       "category": "produce",
+      "expires": true,
       "synonyms": ["strawberry"]
     },
     {
       "key": "sweet-potatoes",
       "name": "Sweet potatoes",
       "category": "produce",
+      "expires": true,
       "synonyms": ["sweet potato", "yams", "yam"]
     },
     {
       "key": "swiss-chard",
       "name": "Swiss chard",
       "category": "produce",
+      "expires": true,
       "synonyms": ["chard", "rainbow chard"]
     },
     {
       "key": "thyme",
       "name": "Thyme",
       "category": "produce",
+      "expires": true,
       "synonyms": ["fresh thyme"]
     },
     {
       "key": "tofu",
       "name": "Tofu",
       "category": "produce",
+      "expires": true,
       "synonyms": ["firm tofu", "silken tofu", "bean curd", "tempeh"]
     },
     {
       "key": "tomatoes",
       "name": "Tomatoes",
       "category": "produce",
+      "expires": true,
       "synonyms": ["tomato", "roma tomatoes", "vine tomatoes", "heirloom tomatoes", "beefsteak tomatoes"]
     },
     {
       "key": "turnips",
       "name": "Turnips",
       "category": "produce",
+      "expires": true,
       "synonyms": ["turnip", "rutabaga"]
     },
     {
       "key": "watermelon",
       "name": "Watermelon",
       "category": "produce",
+      "expires": true,
       "synonyms": ["watermelons", "seedless watermelon"]
     },
     {
       "key": "yellow-squash",
       "name": "Yellow squash",
       "category": "produce",
+      "expires": true,
       "synonyms": ["summer squash", "crookneck squash"]
     },
     {
       "key": "zucchini",
       "name": "Zucchini",
       "category": "produce",
+      "expires": true,
       "synonyms": ["zucchinis", "courgette", "courgettes"]
     },
     {
       "key": "almond-milk",
       "name": "Almond milk",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["almond beverage", "nut milk"]
     },
     {
       "key": "blue-cheese",
       "name": "Blue cheese",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["gorgonzola", "roquefort", "stilton", "blue cheese crumbles"]
     },
     {
       "key": "brie",
       "name": "Brie",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["camembert", "brie cheese", "soft cheese"]
     },
     {
       "key": "butter",
       "name": "Butter",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["salted butter", "unsalted butter", "butter sticks"]
     },
     {
       "key": "buttermilk",
       "name": "Buttermilk",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["cultured buttermilk"]
     },
     {
       "key": "cheese",
       "name": "Cheese",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["cheddar", "swiss cheese", "gouda", "jack cheese", "cheese block", "monterey jack"]
     },
     {
       "key": "chocolate-milk",
       "name": "Chocolate milk",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["chocolate milk carton"]
     },
     {
       "key": "coffee-creamer",
       "name": "Coffee creamer",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["creamer", "non dairy creamer", "flavored creamer"]
     },
     {
       "key": "cottage-cheese",
       "name": "Cottage cheese",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["small curd cottage cheese"]
     },
     {
       "key": "cream-cheese",
       "name": "Cream cheese",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["cream cheese spread", "neufchatel"]
     },
     {
       "key": "eggs",
       "name": "Eggs",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["egg", "dozen eggs", "egg carton", "free range eggs", "brown eggs"]
     },
     {
       "key": "feta",
       "name": "Feta",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["feta cheese", "feta crumbles"]
     },
     {
       "key": "goat-cheese",
       "name": "Goat cheese",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["chevre", "goat cheese log"]
     },
     {
       "key": "greek-yogurt",
       "name": "Greek yogurt",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["strained yogurt", "skyr", "plain greek yogurt"]
     },
     {
       "key": "half-and-half",
       "name": "Half and half",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["half & half", "half-and-half"]
     },
     {
       "key": "heavy-cream",
       "name": "Heavy cream",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["whipping cream", "heavy whipping cream", "cream", "double cream"]
     },
     {
       "key": "kefir",
       "name": "Kefir",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["drinkable yogurt", "kefir milk"]
     },
     {
       "key": "margarine",
       "name": "Margarine",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["butter spread", "vegan butter", "plant butter"]
     },
     {
       "key": "milk",
       "name": "Milk",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["whole milk", "2% milk", "skim milk", "low fat milk", "milk carton", "gallon of milk"]
     },
     {
       "key": "mozzarella",
       "name": "Mozzarella",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["fresh mozzarella", "mozzarella ball", "burrata", "bocconcini"]
     },
     {
       "key": "oat-milk",
       "name": "Oat milk",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["oat beverage", "oatmilk"]
     },
     {
       "key": "parmesan",
       "name": "Parmesan",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["parmigiano reggiano", "parmesan cheese", "grated parmesan", "pecorino"]
     },
     {
       "key": "ricotta",
       "name": "Ricotta",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["ricotta cheese"]
     },
     {
       "key": "shredded-cheese",
       "name": "Shredded cheese",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["grated cheese", "shredded cheddar", "shredded mozzarella", "mexican blend"]
     },
     {
       "key": "sliced-cheese",
       "name": "Sliced cheese",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["cheese slices", "american cheese", "cheese singles", "provolone slices"]
     },
     {
       "key": "sour-cream",
       "name": "Sour cream",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["soured cream", "creme fraiche"]
     },
     {
       "key": "soy-milk",
       "name": "Soy milk",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["soymilk", "soya milk"]
     },
     {
       "key": "string-cheese",
       "name": "String cheese",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["cheese sticks", "snack cheese"]
     },
     {
       "key": "whipped-cream",
       "name": "Whipped cream",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["whipped topping", "spray cream"]
     },
     {
       "key": "yogurt",
       "name": "Yogurt",
       "category": "dairy-and-eggs",
+      "expires": true,
       "synonyms": ["yoghurt", "yogurt cups", "vanilla yogurt", "strawberry yogurt"]
     },
     {
       "key": "bagels",
       "name": "Bagels",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["bagel", "everything bagels", "plain bagels"]
     },
     {
       "key": "baguettes",
       "name": "Baguettes",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["baguette", "french bread", "french loaf"]
     },
     {
       "key": "bread",
       "name": "Bread",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["loaf", "loaf of bread", "sourdough", "rye bread", "artisan bread", "boule"]
     },
     {
       "key": "breadsticks",
       "name": "Breadsticks",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["breadstick", "grissini"]
     },
     {
       "key": "brownies",
       "name": "Brownies",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["brownie", "fudge brownies"]
     },
     {
       "key": "cake",
       "name": "Cake",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["cakes", "birthday cake", "layer cake", "sheet cake"]
     },
     {
       "key": "cinnamon-rolls",
       "name": "Cinnamon rolls",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["cinnamon roll", "cinnamon buns", "sticky buns"]
     },
     {
       "key": "croissants",
       "name": "Croissants",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["croissant", "pastry", "pastries"]
     },
     {
       "key": "cupcakes",
       "name": "Cupcakes",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["cupcake"]
     },
     {
       "key": "dinner-rolls",
       "name": "Dinner rolls",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["dinner roll", "rolls", "bread rolls", "kaiser rolls"]
     },
     {
       "key": "donuts",
       "name": "Donuts",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["donut", "doughnuts", "doughnut"]
     },
     {
       "key": "english-muffins",
       "name": "English muffins",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["english muffin"]
     },
     {
       "key": "hamburger-buns",
       "name": "Hamburger buns",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["hamburger bun", "burger buns", "buns", "brioche buns"]
     },
     {
       "key": "hot-dog-buns",
       "name": "Hot dog buns",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["hot dog bun", "hoagie rolls", "sub rolls"]
     },
     {
       "key": "muffins",
       "name": "Muffins",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["muffin", "blueberry muffins"]
     },
     {
       "key": "naan",
       "name": "Naan",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["naan bread", "flatbread"]
     },
     {
       "key": "pie",
       "name": "Pie",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["pies", "apple pie", "pumpkin pie", "cherry pie"]
     },
     {
       "key": "pita",
       "name": "Pita",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["pita bread", "pitas", "pocket bread"]
     },
     {
       "key": "pizza-dough",
       "name": "Pizza dough",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["pizza crust", "dough"]
     },
     {
       "key": "sandwich-bread",
       "name": "Sandwich bread",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["white bread", "wheat bread", "whole wheat bread", "sliced bread", "toast"]
     },
     {
       "key": "scones",
       "name": "Scones",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["scone"]
     },
     {
       "key": "tortillas",
       "name": "Tortillas",
       "category": "bakery",
+      "expires": true,
       "synonyms": ["tortilla", "flour tortillas", "corn tortillas", "wraps"]
     },
     {
       "key": "bacon",
       "name": "Bacon",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["bacon strips", "turkey bacon", "pancetta"]
     },
     {
       "key": "beef-roast",
       "name": "Beef roast",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["roast beef", "pot roast", "chuck roast", "brisket", "prime rib"]
     },
     {
       "key": "chicken",
       "name": "Chicken",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["chicken legs", "drumsticks", "chicken drumsticks", "chicken thighs"]
     },
     {
       "key": "chicken-breast",
       "name": "Chicken breast",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["chicken breasts", "boneless chicken", "chicken cutlets", "chicken tenders"]
     },
     {
       "key": "chicken-wings",
       "name": "Chicken wings",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["chicken wing", "wings"]
     },
     {
       "key": "clams",
       "name": "Clams",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["clam", "littlenecks", "steamers"]
     },
     {
       "key": "crab",
       "name": "Crab",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["crabs", "crab legs", "crab meat", "king crab"]
     },
     {
       "key": "deli-turkey",
       "name": "Deli turkey",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["sliced turkey", "lunch meat", "cold cuts", "deli meat"]
     },
     {
       "key": "fish",
       "name": "Fish",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["white fish", "fish fillets", "cod", "tilapia", "halibut", "sea bass", "whole fish"]
     },
     {
       "key": "ground-beef",
       "name": "Ground beef",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["hamburger meat", "minced beef", "beef mince", "ground chuck", "burger patties"]
     },
     {
       "key": "ground-turkey",
       "name": "Ground turkey",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["turkey mince", "ground chicken"]
     },
     {
       "key": "ham",
       "name": "Ham",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["spiral ham", "ham steak", "deli ham", "sliced ham"]
     },
     {
       "key": "hot-dogs",
       "name": "Hot dogs",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["hot dog", "franks", "frankfurters", "wieners"]
     },
     {
       "key": "lamb",
       "name": "Lamb",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["lamb chops", "leg of lamb", "rack of lamb"]
     },
     {
       "key": "lobster",
       "name": "Lobster",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["lobsters", "lobster tails"]
     },
     {
       "key": "meatballs",
       "name": "Meatballs",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["meatball"]
     },
     {
       "key": "mussels",
       "name": "Mussels",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["mussel"]
     },
     {
       "key": "oysters",
       "name": "Oysters",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["oyster"]
     },
     {
       "key": "pepperoni",
       "name": "Pepperoni",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["sliced pepperoni"]
     },
     {
       "key": "pork-chops",
       "name": "Pork chops",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["pork chop", "pork loin", "pork tenderloin"]
     },
     {
       "key": "ribs",
       "name": "Ribs",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["baby back ribs", "spare ribs", "short ribs", "pork ribs"]
     },
     {
       "key": "rotisserie-chicken",
       "name": "Rotisserie chicken",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["whole chicken", "roast chicken", "roasted chicken"]
     },
     {
       "key": "salami",
       "name": "Salami",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["sliced salami", "soppressata", "charcuterie"]
     },
     {
       "key": "salmon",
       "name": "Salmon",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["salmon fillet", "salmon fillets"]
     },
     {
       "key": "sausages",
       "name": "Sausages",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["sausage", "bratwurst", "italian sausage", "breakfast sausage", "kielbasa", "chorizo"]
     },
     {
       "key": "scallops",
       "name": "Scallops",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["scallop", "sea scallops", "bay scallops"]
     },
     {
       "key": "shrimp",
       "name": "Shrimp",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["prawns", "jumbo shrimp", "cooked shrimp"]
     },
     {
       "key": "smoked-salmon",
       "name": "Smoked salmon",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["lox", "nova"]
     },
     {
       "key": "steak",
       "name": "Steak",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["steaks", "beef", "ribeye", "sirloin", "strip steak", "filet mignon", "t-bone"]
     },
     {
       "key": "sushi",
       "name": "Sushi",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["sushi rolls", "california roll", "sashimi"]
     },
     {
       "key": "turkey",
       "name": "Turkey",
       "category": "meat-and-seafood",
+      "expires": true,
       "synonyms": ["whole turkey", "thanksgiving turkey", "turkey breast"]
     },
     {
       "key": "applesauce",
       "name": "Applesauce",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["apple sauce", "applesauce cups"]
     },
     {
       "key": "baking-powder",
       "name": "Baking powder",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["double acting baking powder"]
     },
     {
       "key": "baking-soda",
       "name": "Baking soda",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["bicarbonate of soda", "bicarb"]
     },
     {
       "key": "black-beans",
       "name": "Black beans",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["canned beans", "beans", "kidney beans", "pinto beans", "refried beans", "baked beans"]
     },
     {
       "key": "bread-crumbs",
       "name": "Bread crumbs",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["breadcrumbs", "panko"]
     },
     {
       "key": "broth",
       "name": "Broth",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["chicken broth", "beef broth", "vegetable broth", "stock", "bouillon"]
     },
     {
       "key": "brown-sugar",
       "name": "Brown sugar",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["light brown sugar", "dark brown sugar"]
     },
     {
       "key": "cake-mix",
       "name": "Cake mix",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["brownie mix", "baking mix", "cupcake mix"]
     },
     {
       "key": "canned-corn",
       "name": "Canned corn",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["corn can", "creamed corn", "canned vegetables"]
     },
     {
       "key": "canned-fruit",
       "name": "Canned fruit",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["canned peaches", "fruit cocktail", "canned pineapple"]
     },
     {
       "key": "canned-soup",
       "name": "Canned soup",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["soup", "tomato soup", "chicken noodle soup", "can of soup"]
     },
     {
       "key": "canned-tomatoes",
       "name": "Canned tomatoes",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["canned tomato", "can of tomatoes", "diced tomatoes", "crushed tomatoes", "whole peeled tomatoes", "tomato sauce"]
     },
     {
       "key": "canned-tuna",
       "name": "Canned tuna",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["tuna", "tuna can", "chunk light tuna", "albacore"]
     },
     {
       "key": "cereal",
       "name": "Cereal",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["breakfast cereal", "corn flakes", "bran flakes"]
     },
     {
       "key": "chickpeas",
       "name": "Chickpeas",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["garbanzo beans", "canned chickpeas"]
     },
     {
       "key": "chocolate-chips",
       "name": "Chocolate chips",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["chocolate morsels", "baking chocolate", "semisweet chips"]
     },
     {
       "key": "cocoa-powder",
       "name": "Cocoa powder",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["cocoa", "unsweetened cocoa", "cacao powder"]
     },
     {
       "key": "coconut-milk",
       "name": "Coconut milk",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["canned coconut milk", "coconut cream"]
     },
     {
       "key": "cooking-spray",
       "name": "Cooking spray",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["nonstick spray", "baking spray", "oil spray"]
     },
     {
       "key": "cornstarch",
       "name": "Cornstarch",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["corn starch", "cornflour"]
     },
     {
       "key": "couscous",
       "name": "Couscous",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["pearl couscous"]
     },
     {
       "key": "egg-noodles",
       "name": "Egg noodles",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["wide egg noodles"]
     },
     {
       "key": "flour",
       "name": "Flour",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["all purpose flour", "bread flour", "whole wheat flour", "self rising flour", "almond flour"]
     },
     {
       "key": "granola",
       "name": "Granola",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["muesli"]
     },
     {
       "key": "hazelnut-spread",
       "name": "Hazelnut spread",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["chocolate spread", "chocolate hazelnut spread"]
     },
     {
       "key": "honey",
       "name": "Honey",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["raw honey", "honey bear", "agave"]
     },
     {
       "key": "jam",
       "name": "Jam",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["jelly", "preserves", "marmalade", "strawberry jam", "grape jelly"]
     },
     {
       "key": "lasagna-noodles",
       "name": "Lasagna noodles",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["lasagna", "lasagne", "lasagna sheets"]
     },
     {
       "key": "lentils",
       "name": "Lentils",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["red lentils", "green lentils", "dried lentils", "split peas"]
     },
     {
       "key": "macaroni-and-cheese",
       "name": "Macaroni and cheese",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["mac and cheese", "mac n cheese", "boxed mac and cheese"]
     },
     {
       "key": "maple-syrup",
       "name": "Maple syrup",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["syrup", "pancake syrup"]
     },
     {
       "key": "oats",
       "name": "Oats",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["oatmeal", "rolled oats", "steel cut oats", "instant oatmeal", "porridge"]
     },
     {
       "key": "olive-oil",
       "name": "Olive oil",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["extra virgin olive oil", "evoo"]
     },
     {
       "key": "pancake-mix",
       "name": "Pancake mix",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["waffle mix", "pancake and waffle mix"]
     },
     {
       "key": "pasta",
       "name": "Pasta",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["penne", "farfalle", "bow ties", "macaroni", "rigatoni", "fusilli", "rotini", "noodles"]
     },
     {
       "key": "pasta-sauce",
       "name": "Pasta sauce",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["marinara", "marinara sauce", "spaghetti sauce", "alfredo sauce", "jarred sauce"]
     },
     {
       "key": "peanut-butter",
       "name": "Peanut butter",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["pb", "almond butter", "nut butter", "crunchy peanut butter"]
     },
     {
       "key": "protein-powder",
       "name": "Protein powder",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["whey protein", "protein"]
     },
     {
       "key": "quinoa",
       "name": "Quinoa",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["red quinoa"]
     },
     {
       "key": "ramen",
       "name": "Ramen",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["instant noodles", "cup noodles", "ramen noodles"]
     },
     {
       "key": "rice",
       "name": "Rice",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["white rice", "brown rice", "jasmine rice", "basmati rice", "long grain rice"]
     },
     {
       "key": "spaghetti",
       "name": "Spaghetti",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["linguine", "angel hair", "spaghetti noodles"]
     },
     {
       "key": "sprinkles",
       "name": "Sprinkles",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["jimmies", "nonpareils", "cake decorations"]
     },
     {
       "key": "sugar",
       "name": "Sugar",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["white sugar", "granulated sugar", "cane sugar", "powdered sugar"]
     },
     {
       "key": "toaster-pastries",
       "name": "Toaster pastries",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["toaster pastry", "pop tarts", "toaster tarts"]
     },
     {
       "key": "tomato-paste",
       "name": "Tomato paste",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["tomato puree"]
     },
     {
       "key": "vanilla-extract",
       "name": "Vanilla extract",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["vanilla", "vanilla bean"]
     },
     {
       "key": "vegetable-oil",
       "name": "Vegetable oil",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["canola oil", "cooking oil", "sunflower oil", "corn oil"]
     },
     {
       "key": "vinegar",
       "name": "Vinegar",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["white vinegar", "apple cider vinegar", "balsamic vinegar", "red wine vinegar", "rice vinegar"]
     },
     {
       "key": "yeast",
       "name": "Yeast",
       "category": "pantry",
+      "expires": true,
       "synonyms": ["active dry yeast", "instant yeast"]
     },
     {
       "key": "barbecue-sauce",
       "name": "Barbecue sauce",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["bbq sauce"]
     },
     {
       "key": "bay-leaves",
       "name": "Bay leaves",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["bay leaf"]
     },
     {
       "key": "black-pepper",
       "name": "Black pepper",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["pepper", "peppercorns", "ground pepper"]
     },
     {
       "key": "cinnamon",
       "name": "Cinnamon",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["cinnamon sticks", "ground cinnamon"]
     },
     {
       "key": "curry-powder",
       "name": "Curry powder",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["curry", "turmeric", "garam masala"]
     },
     {
       "key": "garlic-powder",
       "name": "Garlic powder",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["granulated garlic", "onion powder", "garlic salt"]
     },
     {
       "key": "guacamole",
       "name": "Guacamole",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["guac", "avocado dip"]
     },
     {
       "key": "hot-sauce",
       "name": "Hot sauce",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["sriracha", "chili sauce", "pepper sauce"]
     },
     {
       "key": "hummus",
       "name": "Hummus",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["houmous", "chickpea dip"]
     },
     {
       "key": "ketchup",
       "name": "Ketchup",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["catsup", "tomato ketchup"]
     },
     {
       "key": "mayonnaise",
       "name": "Mayonnaise",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["mayo", "aioli"]
     },
     {
       "key": "mustard",
       "name": "Mustard",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["yellow mustard", "dijon mustard", "dijon", "honey mustard", "whole grain mustard"]
     },
     {
       "key": "olives",
       "name": "Olives",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["olive", "kalamata olives", "green olives", "black olives"]
     },
     {
       "key": "oregano",
       "name": "Oregano",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["dried oregano", "italian seasoning", "dried herbs"]
     },
     {
       "key": "paprika",
       "name": "Paprika",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["smoked paprika", "chili powder", "cayenne"]
     },
     {
       "key": "pesto",
       "name": "Pesto",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["basil pesto", "pesto sauce"]
     },
     {
       "key": "pickles",
       "name": "Pickles",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["pickle", "dill pickles", "gherkins", "pickle spears"]
     },
     {
       "key": "relish",
       "name": "Relish",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["sweet relish", "pickle relish"]
     },
     {
       "key": "salad-dressing",
       "name": "Salad dressing",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["dressing", "ranch", "italian dressing", "vinaigrette", "caesar dressing"]
     },
     {
       "key": "salsa",
       "name": "Salsa",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["pico de gallo", "salsa verde", "chunky salsa"]
     },
     {
       "key": "salt",
       "name": "Salt",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["sea salt", "kosher salt", "table salt"]
     },
     {
       "key": "soy-sauce",
       "name": "Soy sauce",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["tamari", "shoyu", "teriyaki sauce"]
     },
     {
       "key": "spices",
       "name": "Spices",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["spice", "seasoning", "spice jar", "cumin", "nutmeg"]
     },
     {
       "key": "taco-seasoning",
       "name": "Taco seasoning",
       "category": "condiments-and-spices",
+      "expires": true,
       "synonyms": ["seasoning mix", "fajita seasoning", "seasoning packet"]
     },
     {
       "key": "almonds",
       "name": "Almonds",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["almond", "roasted almonds"]
     },
     {
       "key": "beef-jerky",
       "name": "Beef jerky",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["jerky", "meat sticks"]
     },
     {
       "key": "candy",
       "name": "Candy",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["candies", "sweets", "hard candy", "toffee"]
     },
     {
       "key": "cashews",
       "name": "Cashews",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["cashew"]
     },
     {
       "key": "cheese-puffs",
       "name": "Cheese puffs",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["cheese curls", "cheese snacks"]
     },
     {
       "key": "chocolate",
       "name": "Chocolate",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["chocolate bar", "dark chocolate", "milk chocolate", "candy bar"]
     },
     {
       "key": "cookies",
       "name": "Cookies",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["cookie", "chocolate chip cookies", "biscuits"]
     },
     {
       "key": "crackers",
       "name": "Crackers",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["cracker", "saltines", "water crackers", "cheese crackers"]
     },
     {
       "key": "fruit-snacks",
       "name": "Fruit snacks",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["fruit gummies", "fruit leather", "fruit roll ups"]
     },
     {
       "key": "graham-crackers",
       "name": "Graham crackers",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["graham cracker"]
     },
     {
       "key": "granola-bars",
       "name": "Granola bars",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["granola bar", "protein bars", "cereal bars", "energy bars", "snack bars"]
     },
     {
       "key": "gum",
       "name": "Gum",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["chewing gum", "bubble gum"]
     },
     {
       "key": "gummy-candy",
       "name": "Gummy candy",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["gummies", "gummy bears", "gummy worms", "sour candy"]
     },
     {
       "key": "lollipops",
       "name": "Lollipops",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["lollipop", "suckers", "lollies"]
     },
     {
       "key": "marshmallows",
       "name": "Marshmallows",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["marshmallow", "mini marshmallows"]
     },
     {
       "key": "mints",
       "name": "Mints",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["breath mints", "peppermints"]
     },
     {
       "key": "mixed-nuts",
       "name": "Mixed nuts",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["nuts", "deluxe nuts", "pecans"]
     },
     {
       "key": "peanuts",
       "name": "Peanuts",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["peanut", "roasted peanuts"]
     },
     {
       "key": "pistachios",
       "name": "Pistachios",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["pistachio"]
     },
     {
       "key": "popcorn",
       "name": "Popcorn",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["microwave popcorn", "popcorn kernels"]
     },
     {
       "key": "potato-chips",
       "name": "Potato chips",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["chips", "crisps", "kettle chips"]
     },
     {
       "key": "pretzels",
       "name": "Pretzels",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["pretzel", "pretzel twists", "soft pretzels"]
     },
     {
       "key": "pudding",
       "name": "Pudding",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["pudding cups", "jello", "gelatin", "custard"]
     },
     {
       "key": "raisins",
       "name": "Raisins",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["raisin", "dried fruit", "dried cranberries", "prunes"]
     },
     {
       "key": "rice-cakes",
       "name": "Rice cakes",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["rice cake", "rice crackers"]
     },
     {
       "key": "seaweed-snacks",
       "name": "Seaweed snacks",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["seaweed", "nori", "roasted seaweed"]
     },
     {
       "key": "sunflower-seeds",
       "name": "Sunflower seeds",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["seeds", "pumpkin seeds", "pepitas"]
     },
     {
       "key": "tortilla-chips",
       "name": "Tortilla chips",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["corn chips", "nachos"]
     },
     {
       "key": "trail-mix",
       "name": "Trail mix",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["gorp", "snack mix"]
     },
     {
       "key": "walnuts",
       "name": "Walnuts",
       "category": "snacks-and-sweets",
+      "expires": true,
       "synonyms": ["walnut", "walnut halves"]
     },
     {
       "key": "chicken-nuggets",
       "name": "Chicken nuggets",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["nuggets", "chicken strips", "popcorn chicken"]
     },
     {
       "key": "edamame",
       "name": "Edamame",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["soybeans", "frozen edamame"]
     },
     {
       "key": "fish-sticks",
       "name": "Fish sticks",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["fish fingers"]
     },
     {
       "key": "french-fries",
       "name": "French fries",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["fries", "frozen fries", "steak fries"]
     },
     {
       "key": "frozen-berries",
       "name": "Frozen berries",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["frozen fruit", "frozen strawberries", "frozen blueberries", "smoothie fruit"]
     },
     {
       "key": "frozen-burritos",
       "name": "Frozen burritos",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["burritos", "burrito"]
     },
     {
       "key": "frozen-dinner",
       "name": "Frozen dinner",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["tv dinner", "frozen meal", "microwave meal", "frozen entree"]
     },
     {
       "key": "frozen-dumplings",
       "name": "Frozen dumplings",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["dumplings", "potstickers", "gyoza", "pierogi", "egg rolls"]
     },
     {
       "key": "frozen-peas",
       "name": "Frozen peas",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["peas", "green peas", "frozen green peas"]
     },
     {
       "key": "frozen-pizza",
       "name": "Frozen pizza",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["pizza", "pizzas"]
     },
     {
       "key": "frozen-vegetables",
       "name": "Frozen vegetables",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["frozen veggies", "mixed vegetables", "stir fry vegetables", "frozen corn", "frozen broccoli"]
     },
     {
       "key": "frozen-waffles",
       "name": "Frozen waffles",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["waffles", "waffle", "frozen pancakes"]
     },
     {
       "key": "garlic-bread",
       "name": "Garlic bread",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["garlic toast", "texas toast"]
     },
     {
       "key": "ice",
       "name": "Ice",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["bag of ice", "ice cubes"]
     },
     {
       "key": "ice-cream",
       "name": "Ice cream",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["ice cream cones", "gelato", "frozen yogurt", "vanilla ice cream", "strawberry ice cream", "sorbet"]
     },
     {
       "key": "ice-cream-sandwiches",
       "name": "Ice cream sandwiches",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["ice cream sandwich", "ice cream bars"]
     },
     {
       "key": "ice-pops",
       "name": "Ice pops",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["popsicles", "popsicle", "ice lollies", "freezer pops"]
     },
     {
       "key": "pot-pie",
       "name": "Pot pie",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["chicken pot pie", "pot pies"]
     },
     {
       "key": "tater-tots",
       "name": "Tater tots",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["tots", "hash browns", "potato puffs"]
     },
     {
       "key": "veggie-burgers",
       "name": "Veggie burgers",
       "category": "frozen",
+      "expires": true,
       "synonyms": ["veggie burger", "plant based burgers", "meatless burgers", "black bean burgers"]
     },
     {
       "key": "apple-juice",
       "name": "Apple juice",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["apple cider", "cider"]
     },
     {
       "key": "beer",
       "name": "Beer",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["beers", "lager", "ale", "ipa", "six pack", "beer bottles"]
     },
     {
       "key": "champagne",
       "name": "Champagne",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["sparkling wine", "prosecco", "cava"]
     },
     {
       "key": "coconut-water",
       "name": "Coconut water",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["coconut drink"]
     },
     {
       "key": "coffee",
       "name": "Coffee",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["coffee beans", "ground coffee", "whole bean coffee", "espresso", "decaf"]
     },
     {
       "key": "coffee-pods",
       "name": "Coffee pods",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["k cups", "coffee capsules", "espresso pods"]
     },
     {
       "key": "cranberry-juice",
       "name": "Cranberry juice",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["cranberry cocktail", "cran juice"]
     },
     {
       "key": "energy-drinks",
       "name": "Energy drinks",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["energy drink"]
     },
     {
       "key": "grape-juice",
       "name": "Grape juice",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["concord grape juice"]
     },
     {
       "key": "hot-chocolate",
       "name": "Hot chocolate",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["hot cocoa", "cocoa mix", "drinking chocolate"]
     },
     {
       "key": "iced-tea",
       "name": "Iced tea",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["sweet tea", "bottled tea", "ice tea"]
     },
     {
       "key": "juice-boxes",
       "name": "Juice boxes",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["juice box", "kids juice"]
     },
     {
       "key": "kombucha",
       "name": "Kombucha",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["fermented tea"]
     },
     {
       "key": "lemonade",
       "name": "Lemonade",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["pink lemonade"]
     },
     {
       "key": "liquor",
       "name": "Liquor",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["spirits", "vodka", "whiskey", "whisky", "rum", "tequila", "gin", "bourbon", "alcohol"]
     },
     {
       "key": "orange-juice",
       "name": "Orange juice",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["oj", "juice", "fresh orange juice"]
     },
     {
       "key": "protein-shakes",
       "name": "Protein shakes",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["protein shake", "meal replacement shake", "nutrition drink"]
     },
     {
       "key": "red-wine",
       "name": "Red wine",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["wine", "cabernet", "merlot", "pinot noir"]
     },
     {
       "key": "smoothies",
       "name": "Smoothies",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["smoothie", "fruit smoothie"]
     },
     {
       "key": "soda",
       "name": "Soda",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["pop", "soft drink", "cola", "root beer", "ginger ale", "soda cans"]
     },
     {
       "key": "sparkling-water",
       "name": "Sparkling water",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["seltzer", "club soda", "mineral water", "tonic water", "carbonated water"]
     },
     {
       "key": "sports-drinks",
       "name": "Sports drinks",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["sports drink", "electrolyte drink"]
     },
     {
       "key": "tea",
       "name": "Tea",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["tea bags", "green tea", "black tea", "herbal tea", "chamomile"]
     },
     {
       "key": "water",
       "name": "Water",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["bottled water", "water bottles", "spring water", "case of water"]
     },
     {
       "key": "white-wine",
       "name": "White wine",
       "category": "drinks",
+      "expires": true,
       "synonyms": ["chardonnay", "sauvignon blanc", "pinot grigio", "riesling", "rose"]
     },
     {
       "key": "air-freshener",
       "name": "Air freshener",
       "category": "household",
+      "expires": false,
       "synonyms": ["room spray", "odor eliminator"]
     },
     {
       "key": "all-purpose-cleaner",
       "name": "All-purpose cleaner",
       "category": "household",
+      "expires": false,
       "synonyms": ["cleaner", "spray cleaner", "multi surface cleaner", "cleaning spray"]
     },
     {
       "key": "aluminum-foil",
       "name": "Aluminum foil",
       "category": "household",
+      "expires": false,
       "synonyms": ["foil", "tin foil", "aluminium foil"]
     },
     {
       "key": "batteries",
       "name": "Batteries",
       "category": "household",
+      "expires": true,
       "synonyms": ["battery", "aa batteries", "aaa batteries"]
     },
     {
       "key": "bleach",
       "name": "Bleach",
       "category": "household",
+      "expires": false,
       "synonyms": ["chlorine bleach"]
     },
     {
       "key": "candles",
       "name": "Candles",
       "category": "household",
+      "expires": false,
       "synonyms": ["candle", "tea lights", "birthday candles"]
     },
     {
       "key": "charcoal",
       "name": "Charcoal",
       "category": "household",
+      "expires": false,
       "synonyms": ["briquettes", "charcoal briquettes", "grill charcoal"]
     },
     {
       "key": "coffee-filters",
       "name": "Coffee filters",
       "category": "household",
+      "expires": false,
       "synonyms": ["coffee filter"]
     },
     {
       "key": "dish-soap",
       "name": "Dish soap",
       "category": "household",
+      "expires": false,
       "synonyms": ["dishwashing liquid", "dish detergent", "dish liquid", "washing up liquid"]
     },
     {
       "key": "dishwasher-detergent",
       "name": "Dishwasher detergent",
       "category": "household",
+      "expires": false,
       "synonyms": ["dishwasher pods", "dishwasher tablets", "dishwasher soap", "rinse aid"]
     },
     {
       "key": "disinfecting-wipes",
       "name": "Disinfecting wipes",
       "category": "household",
+      "expires": false,
       "synonyms": ["cleaning wipes", "antibacterial wipes"]
     },
     {
       "key": "dryer-sheets",
       "name": "Dryer sheets",
       "category": "household",
+      "expires": false,
       "synonyms": ["dryer sheet"]
     },
     {
       "key": "fabric-softener",
       "name": "Fabric softener",
       "category": "household",
+      "expires": false,
       "synonyms": ["softener", "laundry softener"]
     },
     {
       "key": "glass-cleaner",
       "name": "Glass cleaner",
       "category": "household",
+      "expires": false,
       "synonyms": ["window cleaner"]
     },
     {
       "key": "laundry-detergent",
       "name": "Laundry detergent",
       "category": "household",
+      "expires": false,
       "synonyms": ["detergent", "laundry soap", "laundry pods", "washing powder"]
     },
     {
       "key": "light-bulbs",
       "name": "Light bulbs",
       "category": "household",
+      "expires": false,
       "synonyms": ["light bulb", "bulbs", "led bulbs"]
     },
     {
       "key": "matches",
       "name": "Matches",
       "category": "household",
+      "expires": false,
       "synonyms": ["matchbox", "lighter"]
     },
     {
       "key": "napkins",
       "name": "Napkins",
       "category": "household",
+      "expires": false,
       "synonyms": ["paper napkins", "serviettes"]
     },
     {
       "key": "paper-plates",
       "name": "Paper plates",
       "category": "household",
+      "expires": false,
       "synonyms": ["disposable plates", "paper bowls"]
     },
     {
       "key": "paper-towels",
       "name": "Paper towels",
       "category": "household",
+      "expires": false,
       "synonyms": ["paper towel", "kitchen roll"]
     },
     {
       "key": "plastic-cups",
       "name": "Plastic cups",
       "category": "household",
+      "expires": false,
       "synonyms": ["cups", "party cups", "disposable cups"]
     },
     {
       "key": "plastic-wrap",
       "name": "Plastic wrap",
       "category": "household",
+      "expires": false,
       "synonyms": ["cling wrap", "cling film"]
     },
     {
       "key": "rubber-gloves",
       "name": "Rubber gloves",
       "category": "household",
+      "expires": false,
       "synonyms": ["cleaning gloves", "dish gloves", "latex gloves"]
     },
     {
       "key": "scrub-brush",
       "name": "Scrub brush",
       "category": "household",
+      "expires": false,
       "synonyms": ["cleaning brush", "dish brush", "toilet brush"]
     },
     {
       "key": "sponges",
       "name": "Sponges",
       "category": "household",
+      "expires": false,
       "synonyms": ["sponge", "scrub sponge", "scouring pads", "steel wool"]
     },
     {
       "key": "toilet-cleaner",
       "name": "Toilet cleaner",
       "category": "household",
+      "expires": false,
       "synonyms": ["toilet bowl cleaner"]
     },
     {
       "key": "toilet-paper",
       "name": "Toilet paper",
       "category": "household",
+      "expires": false,
       "synonyms": ["tp", "toilet tissue", "bath tissue", "toilet roll"]
     },
     {
       "key": "trash-bags",
       "name": "Trash bags",
       "category": "household",
+      "expires": false,
       "synonyms": ["garbage bags", "bin bags", "bin liners", "trash can liners"]
     },
     {
       "key": "water-filter",
       "name": "Water filter",
       "category": "household",
+      "expires": false,
       "synonyms": ["water filter cartridge", "filter pitcher"]
     },
     {
       "key": "zip-top-bags",
       "name": "Zip-top bags",
       "category": "household",
+      "expires": false,
       "synonyms": ["sandwich bags", "freezer bags", "storage bags", "resealable bags"]
     },
     {
       "key": "allergy-medicine",
       "name": "Allergy medicine",
       "category": "personal-care",
+      "expires": true,
       "synonyms": ["antihistamine", "allergy pills", "allergy tablets"]
     },
     {
       "key": "bandages",
       "name": "Bandages",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["band aids", "bandaids", "adhesive bandages", "plasters", "first aid"]
     },
     {
       "key": "body-wash",
       "name": "Body wash",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["shower gel"]
     },
     {
       "key": "conditioner",
       "name": "Conditioner",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["hair conditioner"]
     },
     {
       "key": "cotton-swabs",
       "name": "Cotton swabs",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["q tips", "cotton buds", "cotton balls"]
     },
     {
       "key": "cough-syrup",
       "name": "Cough syrup",
       "category": "personal-care",
+      "expires": true,
       "synonyms": ["cough medicine", "cold medicine", "flu medicine", "cough drops"]
     },
     {
       "key": "dental-floss",
       "name": "Dental floss",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["floss", "floss picks"]
     },
     {
       "key": "deodorant",
       "name": "Deodorant",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["antiperspirant"]
     },
     {
       "key": "eye-drops",
       "name": "Eye drops",
       "category": "personal-care",
+      "expires": true,
       "synonyms": ["contact solution", "saline"]
     },
     {
       "key": "feminine-care",
       "name": "Feminine care",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["tampons", "pads", "sanitary pads", "panty liners", "period products"]
     },
     {
       "key": "hairbrushes",
       "name": "Hairbrushes",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["hairbrush", "hair brush", "comb"]
     },
     {
       "key": "hand-sanitizer",
       "name": "Hand sanitizer",
       "category": "personal-care",
+      "expires": true,
       "synonyms": ["sanitizer", "hand gel"]
     },
     {
       "key": "hand-soap",
       "name": "Hand soap",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["liquid soap", "hand wash"]
     },
     {
       "key": "lip-balm",
       "name": "Lip balm",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["chapstick", "lip care"]
     },
     {
       "key": "lotion",
       "name": "Lotion",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["body lotion", "moisturizer", "hand cream"]
     },
     {
       "key": "makeup",
       "name": "Makeup",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["make up", "lipstick", "mascara", "foundation", "cosmetics"]
     },
     {
       "key": "mouthwash",
       "name": "Mouthwash",
       "category": "personal-care",
+      "expires": true,
       "synonyms": ["mouth rinse"]
     },
     {
       "key": "pain-reliever",
       "name": "Pain reliever",
       "category": "personal-care",
+      "expires": true,
       "synonyms": ["pain relief", "painkillers", "medicine", "ibuprofen", "acetaminophen", "aspirin"]
     },
     {
       "key": "razors",
       "name": "Razors",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["razor", "razor blades", "shaving razor"]
     },
     {
       "key": "shampoo",
       "name": "Shampoo",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["dry shampoo", "kids shampoo"]
     },
     {
       "key": "shaving-cream",
       "name": "Shaving cream",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["shave gel", "shaving foam"]
     },
     {
       "key": "soap",
       "name": "Soap",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["bar soap", "soap bar"]
     },
     {
       "key": "sunscreen",
       "name": "Sunscreen",
       "category": "personal-care",
+      "expires": true,
       "synonyms": ["sunblock", "sun cream", "spf"]
     },
     {
       "key": "tissues",
       "name": "Tissues",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["facial tissues", "tissue box", "kleenex"]
     },
     {
       "key": "toothbrushes",
       "name": "Toothbrushes",
       "category": "personal-care",
+      "expires": false,
       "synonyms": ["toothbrush", "toothbrush heads"]
     },
     {
       "key": "toothpaste",
       "name": "Toothpaste",
       "category": "personal-care",
+      "expires": true,
       "synonyms": ["tooth paste"]
     },
     {
       "key": "vitamins",
       "name": "Vitamins",
       "category": "personal-care",
+      "expires": true,
       "synonyms": ["multivitamin", "supplements", "vitamin c", "vitamin d", "fish oil"]
     },
     {
       "key": "baby-bottles",
       "name": "Baby bottles",
       "category": "baby",
+      "expires": false,
       "synonyms": ["baby bottle", "bottle nipples", "sippy cup"]
     },
     {
       "key": "baby-food",
       "name": "Baby food",
       "category": "baby",
+      "expires": true,
       "synonyms": ["baby food jars", "baby food pouches", "puree"]
     },
     {
       "key": "baby-formula",
       "name": "Baby formula",
       "category": "baby",
+      "expires": true,
       "synonyms": ["formula", "infant formula"]
     },
     {
       "key": "baby-wipes",
       "name": "Baby wipes",
       "category": "baby",
+      "expires": false,
       "synonyms": ["wipes", "wet wipes"]
     },
     {
       "key": "diapers",
       "name": "Diapers",
       "category": "baby",
+      "expires": false,
       "synonyms": ["diaper", "nappies", "pull ups", "training pants"]
     },
     {
       "key": "pacifiers",
       "name": "Pacifiers",
       "category": "baby",
+      "expires": false,
       "synonyms": ["pacifier", "binky", "dummy", "soother"]
     },
     {
       "key": "bird-seed",
       "name": "Bird seed",
       "category": "pets",
+      "expires": true,
       "synonyms": ["birdseed", "bird food"]
     },
     {
       "key": "cat-food",
       "name": "Cat food",
       "category": "pets",
+      "expires": true,
       "synonyms": ["cat kibble", "wet cat food", "cat food cans"]
     },
     {
       "key": "cat-litter",
       "name": "Cat litter",
       "category": "pets",
+      "expires": false,
       "synonyms": ["kitty litter", "litter"]
     },
     {
       "key": "dog-food",
       "name": "Dog food",
       "category": "pets",
+      "expires": true,
       "synonyms": ["dog kibble", "wet dog food", "puppy food"]
     },
     {
       "key": "dog-treats",
       "name": "Dog treats",
       "category": "pets",
+      "expires": true,
       "synonyms": ["dog biscuits", "dog chews", "rawhide"]
     },
     {
       "key": "fish-food",
       "name": "Fish food",
       "category": "pets",
+      "expires": true,
       "synonyms": ["fish flakes", "aquarium food"]
     },
     {
       "key": "flowers",
       "name": "Flowers",
       "category": "other",
+      "expires": false,
       "synonyms": ["bouquet", "roses", "tulips", "flower bouquet"]
     },
     {
       "key": "greeting-cards",
       "name": "Greeting cards",
       "category": "other",
+      "expires": false,
       "synonyms": ["greeting card", "birthday card", "card", "cards", "gift card"]
     },
     {
       "key": "grocery-bag",
       "name": "Grocery bag",
       "category": "other",
+      "expires": false,
       "synonyms": ["groceries", "shopping bag", "paper bag", "bag"]
     }
   ]

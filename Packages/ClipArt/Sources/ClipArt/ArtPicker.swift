@@ -1,7 +1,7 @@
 import Foundation
 
 // The language model that tells drawings apart for an item, which answers only from what it knows of
-// products. The app uses Apple's on-device model; tests and UI tests use their own.
+// products. Apps use Apple's on-device model, OnDeviceArtModel; tests use their own.
 public protocol ArtModel: Sendable {
   // Whether the model can answer on this phone now.
   var isAvailable: Bool { get }
@@ -35,7 +35,7 @@ public struct ArtPicker: Sendable {
   static let candidateLimit = 10
   static let closestLimit = 6
 
-  let catalog: ClipArtCatalog
+  public let catalog: ClipArtCatalog
   private let model: any ArtModel
 
   public init(catalog: ClipArtCatalog, model: any ArtModel) {
@@ -72,20 +72,4 @@ public struct ArtPicker: Sendable {
     }
     return ArtPicks(match: match, closest: Array(closest.prefix(Self.closestLimit)))
   }
-}
-
-// A made-up model for UI tests of Groceries Dev, which need no Apple Intelligence: it knows one
-// brand, and finds no drawing for anything the catalog doesn't list.
-struct SampleArtModel: ArtModel {
-  static let brand = "Sample Cola"
-
-  var isAvailable: Bool { true }
-
-  func product(named name: String) async throws -> String? { name == Self.brand ? "soda" : nil }
-
-  func choice(
-    for name: String,
-    product: String?,
-    among candidates: [ClipArtCatalog.Drawing]
-  ) async throws -> ClipArtCatalog.Drawing? { nil }
 }

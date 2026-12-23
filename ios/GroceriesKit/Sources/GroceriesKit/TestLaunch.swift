@@ -1,3 +1,4 @@
+import ClipArt
 import Foundation
 
 // What a UI test asks of Groceries Dev at launch, through its environment. Release builds ignore
