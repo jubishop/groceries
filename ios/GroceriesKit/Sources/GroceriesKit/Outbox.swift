@@ -82,16 +82,26 @@ enum Outbox {
     )
   }
 
-  // The oldest writes that wait for no photo and fit in one push, with the rows they come from, or nil
-  // when there are none.
-  static func nextBatch(_ db: Database, cursor: String?) throws -> (PushBatch, rows: [Int64])? {
+  // The newest row, or 0 when there are none.
+  static func newest(_ db: Database) throws -> Int64 {
+    try Int64.fetchOne(db, sql: "SELECT MAX(seq) FROM outbox") ?? 0
+  }
+
+  // The oldest writes, through the row `newest`, that wait for no photo and fit in one push, with the
+  // rows they come from, or nil when there are none.
+  static func nextBatch(
+    _ db: Database,
+    through newest: Int64,
+    cursor: String?
+  ) throws -> (PushBatch, rows: [Int64])? {
     let ready = try Row.fetchCursor(
       db,
       sql: """
         SELECT seq, record FROM outbox
-        WHERE photo IS NULL OR photo NOT IN \(waitingPhotos)
+        WHERE seq <= ? AND (photo IS NULL OR photo NOT IN \(waitingPhotos))
         ORDER BY seq
-        """
+        """,
+      arguments: [newest]
     )
     var batch = try PushBatch(cursor: cursor)
     var rows: [Int64] = []

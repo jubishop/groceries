@@ -586,7 +586,8 @@ builds this in the app's package:
   while reconciling, then pushes the outbox oldest first in batches, merging
   rows for the same record into one. Once a push succeeds, it deletes exactly
   the rows the push carried, since a photo that uploads meanwhile readies older
-  rows that the push left out. Then it pulls pages until `more` is false,
+  rows that the push left out. Writes made meanwhile go in the next cycle, so
+  steady ones can't put off the pull. Then it pulls pages until `more` is false,
   merging each page with the cursor and `latest` in one transaction, and
   deletes the photos no item names. Its outcome comes from records alone.
 - **Photo transfers:** uploads and downloads each move in a task of their own,

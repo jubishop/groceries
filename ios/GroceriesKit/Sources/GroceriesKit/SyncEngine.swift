@@ -5,8 +5,8 @@ import os
 
 // What a sync cycle came to.
 public enum SyncOutcome: Equatable, Sendable {
-  // Every queued edit reached the server, but those that wait for a photo to upload, and the phone
-  // holds the server's changes.
+  // Every edit queued as the cycle began reached the server, but those that wait for a photo to upload,
+  // and the phone holds the server's changes.
   case synced
   // No name has been entered on this phone, so it has no member to sync.
   case unnamed
@@ -211,43 +211,51 @@ public actor SyncEngine {
     try await updateProgress { $0.reconciling = false }
   }
 
+  // Pushes the writes that wait as it begins, and those the server has the phone retry. Ones made
+  // meanwhile go in the next cycle, so steady ones, such as guesses at several items' art, can't put
+  // off the pull.
   private func pushOutbox(_ member: UUID) async throws {
+    var newest = try await database.writer.read(Outbox.newest)
     while true {
-      let next = try await database.writer.read { db in
-        try Outbox.nextBatch(db, cursor: try SyncProgress.fetch(db)?.cursor)
+      let next = try await database.writer.read { [newest] db in
+        try Outbox.nextBatch(db, through: newest, cursor: try SyncProgress.fetch(db)?.cursor)
       }
       guard let (batch, rows) = next else { return }
-      try await push(batch, rows: rows, member: member)
+      if let retry = try await push(batch, rows: rows, member: member) { newest = retry }
     }
   }
 
   // Pushes a batch, then in one transaction removes `rows`, the outbox rows it carried, and settles
-  // the records the server rejected.
-  private func push(_ batch: PushBatch, rows: [Int64], member: UUID) async throws {
+  // the records the server rejected. Returns the newest outbox row when it holds any to retry.
+  @discardableResult
+  private func push(_ batch: PushBatch, rows: [Int64], member: UUID) async throws -> Int64? {
     let body = try SyncJSON.encode(batch.request)
     let (data, _) = try await send(
       server.request("POST", SyncAPI.Path.records, member: member, body: body)
     )
     let rejections = try decode(PushResponse.self, data, path: SyncAPI.Path.records).rejections
-    let lost = try await database.writer.write { db in
+    let (lost, retry) = try await database.writer.write { db in
       try Outbox.remove(rows, in: db)
-      return try Self.settle(rejections, of: batch, in: db)
+      let (lost, retried) = try Self.settle(rejections, of: batch, in: db)
+      return (lost, retried ? try Outbox.newest(db) : nil)
     }
     for rejection in lost {
       report(.rejected(type: rejection.type, reason: rejection.reason.rawValue))
     }
+    return retry
   }
 
-  // Settles rejected records, and returns the rejections that cost an edit, to report. A record
-  // naming a photo the server lacks, as after a restore, goes back in the outbox: its photo waits to
-  // upload again when the phone holds it, and is left out otherwise. For any other rejection, the
-  // server's copy replaces the phone's, or removes it when the server has none.
+  // Settles rejected records, and returns the rejections that cost an edit, to report, and whether any
+  // record is to be retried. A record naming a photo the server lacks, as after a restore, goes back in
+  // the outbox to retry: its photo waits to upload again when the phone holds it, and is left out
+  // otherwise. For any other rejection, the server's copy replaces the phone's, or removes it when the
+  // server has none.
   private static func settle(
     _ rejections: [Rejection],
     of batch: PushBatch,
     in db: Database
-  ) throws -> [Rejection] {
-    guard !rejections.isEmpty else { return [] }
+  ) throws -> (lost: [Rejection], retried: Bool) {
+    guard !rejections.isEmpty else { return ([], false) }
     var state = try SyncState.fetch(db)
     var retried: [SyncRecord] = []
     var lost: [Rejection] = []
@@ -274,7 +282,7 @@ public actor SyncEngine {
     }
     try state?.save(db)
     try Outbox.append(retried, in: db)
-    return lost
+    return (lost, !retried.isEmpty)
   }
 
   // Asks the server to hold a pull until something changes, outside any cycle, so no edit waits behind

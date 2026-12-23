@@ -21,16 +21,16 @@ struct SyncModelTests {
     let network = FakeNetwork()
     let activity = RecordingActivity()
 
-    // `photo` is one that the household's only item waits to upload.
-    init(directory: URL, photo: PreparedPhoto?) throws {
+    // With `milk`, the household has that item, which waits to upload `photo`, if any.
+    init(directory: URL, milk: Bool, photo: PreparedPhoto?) throws {
       household = Household(
         database: try AppDatabase(directory: directory),
         time: FakeTime().source
       )
       try household.setName("Alex")
-      if let photo {
-        let milk = try household.added("Milk")
-        _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      if milk {
+        let id = try household.added("Milk")
+        if let photo { _ = try household.editItem(id, image: ImageEdit(photo: .set(photo))) }
       }
       let (sync, server, photos) = (sync, server, photos)
       model = SyncModel(
@@ -69,10 +69,10 @@ struct SyncModelTests {
       #expect(await sleeper.requests(3) == [.zero, .zero, .zero])
     }
 
-    // Guesses an item's art, and returns once the model has seen that. A guess changes nothing the
-    // model shows, so the household's edits then leave the outbox, as after a push, which does.
-    func guessArt(for id: UUID) async throws {
-      try household.guessArt("milk", for: id)
+    // Guesses Milk's art, and returns once the model has seen that. A guess changes nothing the model
+    // shows, so the household's edits then leave the outbox, as after a push, which does.
+    func guessArt() async throws {
+      try household.guessArt("milk", for: RecordID.item(name: "Milk"))
       try await household.database.writer.write { db in
         try db.execute(sql: "DELETE FROM outbox WHERE edit != 0")
       }
@@ -81,11 +81,12 @@ struct SyncModelTests {
   }
 
   private func withFixture(
+    milk: Bool = false,
     photo: PreparedPhoto? = nil,
     _ body: (Fixture) async throws -> Void
   ) async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let fixture = try Fixture(directory: directory, photo: photo)
+      let fixture = try Fixture(directory: directory, milk: milk || photo != nil, photo: photo)
       defer { fixture.model.stop() }
       try await body(fixture)
     }
@@ -151,12 +152,11 @@ struct SyncModelTests {
   // can't be reached.
   @Test(arguments: [SyncOutcome.synced, .failed, .offline])
   func aGuessWaitsOutABackoff(after outcome: SyncOutcome) async throws {
-    try await withFixture { fixture in
-      let milk = try fixture.household.added("Milk")
+    try await withFixture(milk: true) { fixture in
       fixture.sync.answer(outcome)
       await fixture.activate()
       let sleeps = fixture.sleeper.requestedCount
-      try await fixture.guessArt(for: milk)
+      try await fixture.guessArt()
       if outcome == .synced {
         #expect(await fixture.sleeper.requests(sleeps + 1).last == .milliseconds(500))
       } else {
@@ -172,15 +172,14 @@ struct SyncModelTests {
   }
 
   @Test func aGuessWaitsForANetworkPath() async throws {
-    try await withFixture { fixture in
-      let milk = try fixture.household.added("Milk")
+    try await withFixture(milk: true) { fixture in
       await fixture.activate()
       fixture.sync.answer(.offline)
       fixture.network.set(available: false)
       _ = await fixture.sleeper.requests(2)
       fixture.sleeper.wake()
       await fixture.model.runsEnded(2)
-      try await fixture.guessArt(for: milk)
+      try await fixture.guessArt()
       try #require(fixture.sleeper.requestedCount == 2)
       fixture.network.set(available: true)
       #expect(await fixture.sleeper.requests(3).last == .zero)
@@ -191,8 +190,7 @@ struct SyncModelTests {
   // after a failure, which the backoff's cycle carries.
   @Test(arguments: [SyncOutcome.synced, .failed], [true, false])
   func aWriteDuringACycleIsFollowedByAnother(outcome: SyncOutcome, guess: Bool) async throws {
-    try await withFixture { fixture in
-      let milk = try fixture.household.added("Milk")
+    try await withFixture(milk: true) { fixture in
       let gate = Gate()
       fixture.sync.answer(outcome)
       fixture.sync.hold(at: gate)
@@ -201,7 +199,7 @@ struct SyncModelTests {
       fixture.sleeper.wake()
       await gate.arrival()
       if guess {
-        try await fixture.guessArt(for: milk)
+        try await fixture.guessArt()
       } else {
         try fixture.household.add("Eggs")
         await until { fixture.model.pendingEdits == 3 }
