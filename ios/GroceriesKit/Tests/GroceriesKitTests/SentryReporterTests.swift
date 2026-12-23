@@ -94,6 +94,25 @@ struct SentryReporterTests {
     #expect(!event.text.contains("Whole Milk"))
   }
 
+  // A crash as Sentry reports it at the next launch. Its reason holds what the exception said, which
+  // can name an item.
+  @Test func reportsACrashWithoutItsText() async throws {
+    defer { capture.close() }
+    _ = try start()
+    let exception = Exception(value: "Whole Milk > 2 gallons", type: "NSRangeException")
+    exception.mechanism = Mechanism(type: "nsexception")
+    exception.mechanism?.data = ["crash_info_messages": ["Whole Milk"]]
+    let event = Event(level: .fatal)
+    event.exceptions = [exception]
+    event.context = ["user info": ["item": "Whole Milk"]]
+
+    SentrySDK.capture(event: event)
+
+    let sent = try #require(try await capture.items(ofType: "event").first)
+    #expect(sent.text.contains("NSRangeException"))
+    #expect(!sent.text.contains("Whole Milk"))
+  }
+
   // Sentry's breadcrumbs of screens and taps carry titles, and the app's titles name items and
   // stores. Feedback takes breadcrumbs too, without Sentry's last look at an event.
   @Test func sendsFeedbackWithItsScreenshotsAndNothingOnTheList() async throws {
