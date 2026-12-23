@@ -27,6 +27,7 @@ import threading
 
 sys.dont_write_bytecode = True
 import _ios_app  # noqa: E402
+import _ios_stops as stops  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
@@ -88,7 +89,7 @@ def run(label, command, builds=None):
         def limit():
             timer = threading.Timer(minutes * 60, expire)
             timer.daemon = True
-            timer.start()
+            stops.start(timer)
             return timer
         watchdog = limit()
         try:

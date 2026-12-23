@@ -1,5 +1,6 @@
-"""Verify the time limits bin/check-application gives its steps, that a stop ends the running one, that a build's warning
-fails every run until it is fixed, and that bin/check-ios builds on the server build, with simulated tools."""
+"""Verify the time limits bin/check-application gives its steps, that a stop ends the running one and reaches only the
+main thread, that a build's warning fails every run until it is fixed, and that bin/check-ios builds on the server build,
+with simulated tools."""
 
 import json
 import os
@@ -55,6 +56,21 @@ if [ ! -e "$2/program" ]; then
 fi
 echo 'Build complete!'
 """
+# Python loads this as it starts, and each thread but the main one runs first() before its own work. It appends a line to
+# the file THREADS names: the thread's name, then a tab and the name of each stop signal that could reach the thread.
+THREAD_HOOK = """
+import os, signal, sys, threading
+
+
+def first(_frame, _event, _argument):
+    sys.setprofile(None)
+    reaching = {signal.SIGINT, signal.SIGTERM, signal.SIGHUP} - signal.pthread_sigmask(signal.SIG_BLOCK, ())
+    with open(os.environ["THREADS"], "a") as stream:
+        print(threading.current_thread().name, *sorted(sent.name for sent in reaching), sep="\\t", file=stream)
+
+
+threading.setprofile(first)
+"""
 
 
 class ApplicationCheckTests(unittest.TestCase):
@@ -66,7 +82,7 @@ class ApplicationCheckTests(unittest.TestCase):
         self.tools = base / "tools"
         for folder in (self.checkout / "bin", self.checkout / "tests", self.tools):
             folder.mkdir(parents=True)
-        for name in ("check-application", "_ios_app.py", "_checks.py", "_knowledge.py"):
+        for name in ("check-application", "_ios_app.py", "_ios_stops.py", "_checks.py", "_knowledge.py"):
             shutil.copy2(SOURCE / "bin" / name, self.checkout / "bin")
         for name in ("check-clip-art", "smoke-server"):
             (self.checkout / "bin" / name).write_text("")
@@ -91,12 +107,13 @@ class ApplicationCheckTests(unittest.TestCase):
         path.write_text("#!/bin/sh\n" + body)
         path.chmod(0o755)
 
-    def start(self, build, limit=LIMIT_SECONDS, **options):
-        """Start the check with a swift whose build runs these shell commands within a limit in seconds."""
+    def start(self, build, limit=LIMIT_SECONDS, environment=None, **options):
+        """Start the check with a swift whose build runs these shell commands within a limit in seconds, and with these
+        environment variables added."""
         self.script(self.tools / "swift", 'case "$*" in *--show-bin-path*) echo /example/bin; exit ;; esac\n' + build)
         # Without /usr/bin, where every Mac has an xcodebuild, a test can take the check's other path.
         environment = {**os.environ, "PATH": f"{self.tools}:/bin", "PYTHONDONTWRITEBYTECODE": "1",
-                       "GROCERIES_CHECK_SERVER_BUILD_MINUTES": str(limit / 60)}
+                       "GROCERIES_CHECK_SERVER_BUILD_MINUTES": str(limit / 60), **(environment or {})}
         # From the checkout's root, as bin/check runs it.
         process = subprocess.Popen([sys.executable, "bin/check-application"], cwd=self.checkout, env=environment,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options)
@@ -105,9 +122,9 @@ class ApplicationCheckTests(unittest.TestCase):
         self.addCleanup(process.kill)
         return process
 
-    def check(self, build):
+    def check(self, build, **options):
         """Run the check as start() does, and return its status and output."""
-        process = self.start(build)
+        process = self.start(build, **options)
         output = process.communicate(timeout=HANG_SECONDS)[0]
         return process.returncode, output
 
@@ -152,6 +169,20 @@ class ApplicationCheckTests(unittest.TestCase):
                 with self.assertRaises(ProcessLookupError, msg="The step outlived the check"):
                     os.kill(step, 0)
                 stopping.unlink()
+
+    def test_a_stop_reaches_only_the_main_thread(self):
+        # Linux may give a stop to any thread that doesn't block it, which doesn't wake the main thread, where Python
+        # handles it, from its wait for a step's output.
+        hooks, threads = self.tools / "hooks", self.tools / "threads"
+        hooks.mkdir()
+        (hooks / "sitecustomize.py").write_text(THREAD_HOOK)
+        # The wait for a build slot starts the build's time limit, and so its thread, a second time.
+        status, output = self.check(WAITING + TOOK_SLOT + BUILD,
+                                    environment={"PYTHONPATH": str(hooks), "THREADS": str(threads)})
+        self.assertEqual(status, 0, output)
+        # Reading the file fails if the hook recorded no thread at all.
+        reachable = [line for line in threads.read_text().splitlines() if "\t" in line]
+        self.assertEqual(reachable, [], "Start these threads with _ios_stops.start()")
 
     def test_a_signal_the_check_starts_with_ignored_stays_ignored(self):
         # As nohup starts it.
