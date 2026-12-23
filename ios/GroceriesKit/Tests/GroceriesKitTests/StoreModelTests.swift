@@ -40,6 +40,7 @@ private let places = [
 ]
 
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct StoreModelTests {
   @Test func storesShowAtOnceByName() throws {
     try withHousehold { household, _ in
@@ -73,7 +74,7 @@ struct StoreModelTests {
       #expect(!picker.canSearch)
       picker.query = "Market"
       picker.search()
-      await picker.task?.value
+      await end(of: picker.task)
       #expect(search.queries == ["Market"])
       #expect(picker.state == .found([FoundPlace(place: places[0])], searching: false))
       picker.choose(places[0])
@@ -102,7 +103,7 @@ struct StoreModelTests {
       #expect(!form.canSave)
       form.chooseAddress()
       let picker = try #require(form.addressSearch)
-      await picker.task?.value
+      await end(of: picker.task)
       #expect(search.queries == ["Valley"])
       guard case .found(let found, searching: false) = picker.state else {
         Issue.record("Nothing was found: \(picker.state)")
@@ -129,7 +130,7 @@ struct StoreModelTests {
       form.name = "Corner Market"
       form.chooseAddress()
       let picker = try #require(form.addressSearch)
-      await picker.task?.value
+      await end(of: picker.task)
       #expect(picker.state == .idle)
       #expect(picker.failure == "Apple Maps couldn't search: No connection.")
       #expect(form.address == nil)
@@ -190,7 +191,7 @@ struct StoreModelTests {
 
   // The list follows the picked view, adds new items to its store, and says when the view leaves
   // out an item just added.
-  @Test(.timeLimit(.minutes(1))) func theListShowsAndAddsInTheStoresView() async throws {
+  @Test func theListShowsAndAddsInTheStoresView() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       try household.setName("Alex")
@@ -250,7 +251,7 @@ struct StoreModelTests {
 
   // The notice that the view leaves an item out goes once that stops being true, as when the
   // person marks the item with the store or its entry moves to the cart.
-  @Test(.timeLimit(.minutes(1))) func theOutsideViewNoticeGoesOnceItIsNoLongerTrue() async throws {
+  @Test func theOutsideViewNoticeGoesOnceItIsNoLongerTrue() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       try household.setName("Alex")

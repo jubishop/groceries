@@ -6,6 +6,7 @@ import HummingbirdTesting
 import NIOCore
 import Testing
 
+@Suite(.timeLimit(.minutes(1)))
 struct ReportingTests {
   @Test func serverFailuresReportOncePerKindPerHour() async throws {
     let server = try TestServer()
@@ -36,7 +37,7 @@ struct ReportingTests {
       #expect(failed.status == .internalServerError)
       #expect(failed.errorCode == SyncErrorCode(rawValue: "SERVER_ERROR"))
 
-      let first = try RecordingTransport.event(await server.transport.next())
+      let first = try await RecordingTransport.event(server.transport.next())
       #expect(first["release"] as? String == "test-revision")
       #expect(first["environment"] as? String == "test")
       let tags = try #require(first["tags"] as? [String: String])
@@ -63,7 +64,7 @@ struct ReportingTests {
       // The sweep's day and the failure's hour.
       await server.clock.waitForSleepers(2)
       server.clock.advance(by: .seconds(3_600))
-      let folded = try RecordingTransport.event(await server.transport.next())
+      let folded = try await RecordingTransport.event(server.transport.next())
       #expect((folded["tags"] as? [String: String])?["request_id"] == "second-upload")
       let foldedFailure = (folded["contexts"] as? [String: Any])?["failure"] as? [String: Any]
       #expect(foldedFailure?["folded"] as? Int == 1)
@@ -86,7 +87,7 @@ struct ReportingTests {
       )
     }
     func next() async throws -> (fingerprint: [String], folded: Int?) {
-      let event = try RecordingTransport.event(await transport.next())
+      let event = try await RecordingTransport.event(transport.next())
       let failure = (event["contexts"] as? [String: Any])?["failure"] as? [String: Any]
       return (try #require(event["fingerprint"] as? [String]), failure?["folded"] as? Int)
     }
@@ -128,7 +129,7 @@ struct ReportingTests {
       let ahead = Records.item(name: "Secret Sauce", clock: phone.clock(now + 3_600_001))
       #expect(try await phone.push([ahead]).status == .ok)
 
-      let envelope = await server.transport.next()
+      let envelope = try await server.transport.next()
       let event = try RecordingTransport.event(envelope)
       #expect((event["tags"] as? [String: String])?["event"] == "clock ahead")
       let text = String(decoding: envelope, as: UTF8.self)

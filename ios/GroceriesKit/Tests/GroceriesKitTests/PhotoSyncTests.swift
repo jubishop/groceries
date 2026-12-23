@@ -62,6 +62,7 @@ private final class PhotoServer: Sendable {
   }
 }
 
+@Suite(.timeLimit(.minutes(1)))
 struct PhotoSyncTests {
   @Test func aPhotoUploadsBeforeTheWriteThatNamesIt() async throws {
     let photo = try await preparedPhoto()
@@ -123,8 +124,7 @@ struct PhotoSyncTests {
   // On a weak signal, an edit goes out half a second after it is made and the other phone's change
   // comes in as soon as the server tells of it, all while a photo's upload hangs.
   @MainActor
-  @Test(.timeLimit(.minutes(1)))
-  func recordsKeepTheirPaceWhileAPhotoHangs() async throws {
+  @Test func recordsKeepTheirPaceWhileAPhotoHangs() async throws {
     let photo = try await preparedPhoto()
     try await withServer { @MainActor household, engine, server, transport, _ throws in
       let milk = try household.added("Milk")
@@ -176,8 +176,7 @@ struct PhotoSyncTests {
   }
 
   // Sending is harder than receiving on a weak signal, so the other phone's photos still arrive.
-  @Test(.timeLimit(.minutes(1)))
-  func photosArriveWhileAnUploadHangs() async throws {
+  @Test func photosArriveWhileAnUploadHangs() async throws {
     let (sent, shown) = (try await preparedPhoto(1), try await preparedPhoto(2))
     try await withServer { household, engine, server, transport, _ throws in
       server.photos = [shown.address: shown.jpeg]
@@ -300,8 +299,7 @@ struct PhotoSyncTests {
   // The upload ends after the background cycle's push, so only another cycle can send the write that
   // waited for it before iOS suspends the app.
   @MainActor
-  @Test(.timeLimit(.minutes(1)))
-  func leavingPushesAWriteReadiedDuringTheCycle() async throws {
+  @Test func leavingPushesAWriteReadiedDuringTheCycle() async throws {
     let photo = try await preparedPhoto()
     try await withServer { @MainActor household, engine, _, transport, _ throws in
       let milk = try household.added("Milk")

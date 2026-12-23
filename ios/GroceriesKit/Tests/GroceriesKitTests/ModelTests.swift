@@ -375,6 +375,17 @@ func until(_ condition: @escaping @MainActor () -> Bool) async {
   }
 }
 
+// Waits until `work` has ended, or the test's time limit is over, even if `work` goes on.
+@MainActor
+func end(of work: Task<Void, Never>?) async {
+  let (ended, end) = AsyncStream.makeStream(of: Void.self)
+  Task {
+    await work?.value
+    end.finish()
+  }
+  for await _ in ended {}
+}
+
 struct RelativeDayTests {
   private let calendar: Calendar = {
     var calendar = Calendar(identifier: .gregorian)

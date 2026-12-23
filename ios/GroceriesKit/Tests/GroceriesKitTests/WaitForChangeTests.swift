@@ -6,6 +6,7 @@ import Testing
 @testable import GroceriesKit
 
 // What the engine asks of the server between cycles, and what it makes of each answer.
+@Suite(.timeLimit(.minutes(1)))
 struct WaitForChangeTests {
   // A time that passes only while the server holds a request.
   private final class HeldTime: Sendable {

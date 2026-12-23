@@ -51,6 +51,7 @@ struct ArtPickerTests {
 }
 
 @MainActor
+@Suite(.timeLimit(.minutes(1)))
 struct ArtGuesserTests {
   // An item added while the app is active gets its drawing as a guess that any choice outranks, and
   // the guess isn't one of the edits the app says are waiting.
@@ -63,7 +64,7 @@ struct ArtGuesserTests {
       let id = try household.added("Acme Fizz")
       #expect(try household.contents().onList.map(\.image) == [ItemImage()])
       let edits = try household.outbox().pendingEdits
-      try await guesser.settled()
+      await guesser.settled()
       #expect(try household.contents().onList.map(\.image) == [ItemImage(art: "soda")])
       let art = try #require(try household.record(.item, id)?.fields[.art])
       #expect(art.clock == .zero(member: try household.member()))
@@ -79,7 +80,7 @@ struct ArtGuesserTests {
     try await withGuesser { household, guesser, _ throws in
       guesser.setActive(true)
       let id = try household.added("Screwdriver")
-      try await guesser.settled()
+      await guesser.settled()
       #expect(try household.record(.item, id)?.string(.art) == "grocery-bag")
     }
   }
@@ -93,7 +94,7 @@ struct ArtGuesserTests {
       let milk = try household.added("Milk")
       time.advance(by: 1)
       let fizz = try household.added("Acme Fizz")
-      try await guesser.settled()
+      await guesser.settled()
       #expect(try household.record(.item, milk)?.string(.art) == "milk")
       #expect(try household.record(.item, fizz)?.fields[.art] == nil)
       #expect(
@@ -105,7 +106,7 @@ struct ArtGuesserTests {
       model.set(available: true)
       guesser.setActive(false)
       guesser.setActive(true)
-      try await guesser.settled()
+      await guesser.settled()
       #expect(try household.record(.item, fizz)?.string(.art) == "soda")
     }
   }
@@ -124,7 +125,7 @@ struct ArtGuesserTests {
       let forgotten = try household.added("Nail")
       try household.forgetItem(forgotten)
       guesser.setActive(true)
-      try await guesser.settled()
+      await guesser.settled()
       #expect(model.asked == ["Screw", "Drill", "Hinge"])
     }
   }
@@ -137,7 +138,7 @@ struct ArtGuesserTests {
       // This reads the items without art, and picks for them only once the test waits.
       guesser.setActive(true)
       try household.guessArt("grocery-bag", for: id)
-      try await guesser.settled()
+      await guesser.settled()
       #expect(model.asked.isEmpty)
     }
   }
@@ -149,14 +150,14 @@ struct ArtGuesserTests {
       guesser.setActive(true)
       let id = try household.added("Acme Fizz")
       try household.add("Milk")
-      try await guesser.settled()
+      await guesser.settled()
       // The failure holds up no other item.
       #expect(try household.contents().onList.map(\.image.art) == ["", "milk"])
       #expect(model.asked == ["Acme Fizz"])
 
       model.set(failing: false)
       guesser.setActive(true)
-      try await guesser.settled()
+      await guesser.settled()
       #expect(try household.record(.item, id)?.string(.art) == "soda")
     }
   }
@@ -167,7 +168,7 @@ struct ArtGuesserTests {
       guesser.setActive(true)
       guesser.setActive(false)
       let id = try household.added("Milk")
-      try await guesser.settled()
+      await guesser.settled()
       #expect(try household.record(.item, id)?.fields[.art] == nil)
     }
   }
@@ -195,6 +196,22 @@ struct ArtGuesserTests {
       try household.setName("Alex")
       let picker = ArtPicker(catalog: try clipArt(), model: model)
       try await body(household, ArtGuesser(household: household, picker: picker), time)
+    }
+  }
+}
+
+extension ArtGuesser {
+  // Returns once no item it can pick for is left in the database. One added a moment ago may be there
+  // before the work on it starts.
+  fileprivate func settled() async {
+    await until {
+      guard self.work == nil else { return false }
+      do {
+        return try self.next() == nil
+      } catch {
+        Issue.record(error)
+        return true
+      }
     }
   }
 }

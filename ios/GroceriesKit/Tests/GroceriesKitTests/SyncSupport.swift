@@ -23,38 +23,39 @@ func clientHeader(build: Int) -> ClientHeader {
   return header
 }
 
+// The waits on these doubles are streams that carry nothing and end once finished. They end too once
+// their task is cancelled, as by a test's time limit, so a test that fails doesn't leave its process
+// running.
+
 // Holds whatever passes through it until the test opens it.
 final class Gate: Sendable {
   private struct State {
     var opened = false
-    var held: [CheckedContinuation<Void, Never>] = []
-    var arrivals: [CheckedContinuation<Void, Never>] = []
+    var held: [AsyncStream<Void>.Continuation] = []
+    var arrivals: [AsyncStream<Void>.Continuation] = []
   }
 
   private let state = Mutex(State())
 
   func pass() async {
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-      let ready = state.withLock { state in
-        if state.opened { return [continuation] }
-        state.held.append(continuation)
-        defer { state.arrivals = [] }
-        return state.arrivals
-      }
-      for waiter in ready { waiter.resume() }
+    let (opened, open) = AsyncStream.makeStream(of: Void.self)
+    let ready = state.withLock { state in
+      if state.opened { return [open] }
+      state.held.append(open)
+      defer { state.arrivals = [] }
+      return state.arrivals
     }
+    for waiter in ready { waiter.finish() }
+    for await _ in opened {}
   }
 
   // Returns once something is held.
   func arrival() async {
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-      let arrived = state.withLock { state in
-        guard state.held.isEmpty else { return true }
-        state.arrivals.append(continuation)
-        return false
-      }
-      if arrived { continuation.resume() }
+    let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
+    state.withLock { state in
+      if state.held.isEmpty { state.arrivals.append(arrive) } else { arrive.finish() }
     }
+    for await _ in arrived {}
   }
 
   func open() {
@@ -63,7 +64,7 @@ final class Gate: Sendable {
       defer { state.held = [] }
       return state.held
     }
-    for continuation in held { continuation.resume() }
+    for waiter in held { waiter.finish() }
   }
 }
 
@@ -75,7 +76,8 @@ final class ScriptedTransport: HTTPTransport {
   private struct State {
     var requests: [URLRequest] = []
     var handler: Handler
-    var slow: [String: Gate] = [:]
+    // The gates that hold calls' answers, or nil once nothing is held any more.
+    var slow: [String: Gate]? = [:]
   }
 
   private let state: Mutex<State>
@@ -99,13 +101,22 @@ final class ScriptedTransport: HTTPTransport {
 
   // Holds the answers to each `call`, a "<method> <path>", at the gate, as a weak signal would.
   func hold(_ call: String, at gate: Gate) {
-    state.withLock { $0.slow[call] = gate }
+    state.withLock { $0.slow?[call] = gate }
+  }
+
+  // Lets through every answer it holds, and each one after.
+  func release() {
+    let gates = state.withLock { state in
+      defer { state.slow = nil }
+      return state.slow ?? [:]
+    }
+    for gate in gates.values { gate.open() }
   }
 
   func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
     let (handler, slow) = state.withLock { state in
       state.requests.append(request)
-      return (state.handler, state.slow[Self.call(request)])
+      return (state.handler, state.slow?[Self.call(request)])
     }
     let (status, body) = try handler(request)
     if let slow { await slow.pass() }
@@ -168,31 +179,47 @@ final class RecordingReporter: SyncReporter {
 
 // Runs `body` with a named household and a sync engine on its database, at the priority the app runs
 // both. At a test's own lower one, the engine's reads, which GRDB queues as user-initiated, would
-// wait on the test's.
+// wait on the test's. The test's time limit ends whatever `transport` holds, and this even while `body`
+// goes on, as when the engine's own tasks wait on each other.
 func withEngine<Result: Sendable>(
   transport: ScriptedTransport = ScriptedTransport(),
   named: Bool = true,
   now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now },
   _ body: @escaping @Sendable (Household, SyncEngine, RecordingReporter) async throws -> Result
 ) async throws -> Result {
-  try await Task(priority: .userInitiated) {
-    try await withAsyncTemporaryDirectory { directory in
-      let time = FakeTime()
-      let database = try AppDatabase(directory: directory)
-      let household = Household(database: database, time: time.source)
-      if named { try household.setName("Alex") }
-      let reporter = RecordingReporter()
-      let engine = SyncEngine(
-        database: database,
-        server: testServer,
-        transport: transport,
-        reporter: reporter,
-        now: now
-      )
-      return try await body(household, engine, reporter)
+  let (results, ended) = AsyncThrowingStream.makeStream(of: Result.self)
+  let run = Task(priority: .userInitiated) {
+    do {
+      let result = try await withAsyncTemporaryDirectory { directory in
+        let time = FakeTime()
+        let database = try AppDatabase(directory: directory)
+        let household = Household(database: database, time: time.source)
+        if named { try household.setName("Alex") }
+        let reporter = RecordingReporter()
+        let engine = SyncEngine(
+          database: database,
+          server: testServer,
+          transport: transport,
+          reporter: reporter,
+          now: now
+        )
+        return try await body(household, engine, reporter)
+      }
+      ended.yield(result)
+      ended.finish()
+    } catch {
+      ended.finish(throwing: error)
     }
   }
-  .value
+  return try await withTaskCancellationHandler {
+    for try await result in results { return result }
+    // Only the test's time limit ends the stream without a result.
+    throw CancellationError()
+  } onCancel: {
+    run.cancel()
+    // The engine sends its requests from tasks of its own, which no cancellation reaches.
+    transport.release()
+  }
 }
 
 extension SyncEngine {
@@ -203,6 +230,18 @@ extension SyncEngine {
     while outcome == .synced, await movePhoto(.upload) == .moved { outcome = await sync() }
     while outcome == .synced, await movePhoto(.download) == .moved {}
     return outcome
+  }
+}
+
+extension SyncModel {
+  // Returns once `count` runs of cycles have ended and scheduled what follows.
+  func runsEnded(_ count: Int) async {
+    await until { self.endedRuns >= count }
+  }
+
+  // Returns once the background push has ended.
+  func backgroundPush() async {
+    await end(of: background)
   }
 }
 
@@ -226,7 +265,7 @@ final class ManualSleeper: SyncSleeper {
   private struct State {
     var requested: [Duration] = []
     var pending: [Sleep] = []
-    var waiting: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    var waiting: [(count: Int, reached: AsyncStream<Void>.Continuation)] = []
   }
 
   private let state = Mutex(State())
@@ -239,7 +278,7 @@ final class ManualSleeper: SyncSleeper {
         let (cancelled, ready) = state.withLock { state in
           state.requested.append(duration)
           let count = state.requested.count
-          let ready = state.waiting.filter { $0.count <= count }.map(\.continuation)
+          let ready = state.waiting.filter { $0.count <= count }.map(\.reached)
           state.waiting.removeAll { $0.count <= count }
           // Cancelled before it was pending, `onCancel` found nothing to end.
           let cancelled = Task.isCancelled
@@ -247,7 +286,7 @@ final class ManualSleeper: SyncSleeper {
           return (cancelled, ready)
         }
         if cancelled { continuation.resume(throwing: CancellationError()) }
-        for waiter in ready { waiter.resume() }
+        for waiter in ready { waiter.finish() }
       }
     } onCancel: {
       let sleep = state.withLock { state -> Sleep? in
@@ -260,14 +299,15 @@ final class ManualSleeper: SyncSleeper {
 
   // The first `count` durations asked for, once that many sleeps have begun.
   func requests(_ count: Int) async -> [Duration] {
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-      let ready = state.withLock { state in
-        guard state.requested.count < count else { return true }
-        state.waiting.append((count, continuation))
-        return false
+    let (begun, begin) = AsyncStream.makeStream(of: Void.self)
+    state.withLock { state in
+      if state.requested.count < count {
+        state.waiting.append((count, begin))
+      } else {
+        begin.finish()
       }
-      if ready { continuation.resume() }
     }
+    for await _ in begun {}
     return state.withLock { Array($0.requested.prefix(count)) }
   }
 
@@ -320,7 +360,7 @@ final class FakeServerWait: Sendable {
   private struct State {
     var count = 0
     var held: [UUID: CheckedContinuation<WaitOutcome, Never>] = [:]
-    var waiting: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+    var waiting: [(count: Int, reached: AsyncStream<Void>.Continuation)] = []
   }
 
   private let state = Mutex(State())
@@ -338,14 +378,14 @@ final class FakeServerWait: Sendable {
         let (dropped, ready) = state.withLock { state in
           state.count += 1
           let count = state.count
-          let ready = state.waiting.filter { $0.count <= count }.map(\.continuation)
+          let ready = state.waiting.filter { $0.count <= count }.map(\.reached)
           state.waiting.removeAll { $0.count <= count }
           let dropped = Task.isCancelled
           if !dropped { state.held[id] = continuation }
           return (dropped, ready)
         }
         if dropped { continuation.resume(returning: .failed) }
-        for waiter in ready { waiter.resume() }
+        for waiter in ready { waiter.finish() }
       }
     } onCancel: {
       let dropped = state.withLock { $0.held.removeValue(forKey: id) }
@@ -355,14 +395,11 @@ final class FakeServerWait: Sendable {
 
   // Returns once `count` waits have begun.
   func began(_ count: Int) async {
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-      let ready = state.withLock { state in
-        guard state.count < count else { return true }
-        state.waiting.append((count, continuation))
-        return false
-      }
-      if ready { continuation.resume() }
+    let (begun, begin) = AsyncStream.makeStream(of: Void.self)
+    state.withLock { state in
+      if state.count < count { state.waiting.append((count, begin)) } else { begin.finish() }
     }
+    for await _ in begun {}
   }
 
   // Answers the wait the server holds.
@@ -382,7 +419,7 @@ final class FakePhotos: Sendable {
     var moves: [PhotoDirection: Int] = [:]
     var slow: [PhotoDirection: Gate] = [:]
     var waiting:
-      [(direction: PhotoDirection, count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+      [(direction: PhotoDirection, count: Int, reached: AsyncStream<Void>.Continuation)] = []
   }
 
   private let state = Mutex(State())
@@ -411,21 +448,22 @@ final class FakePhotos: Sendable {
       state.outcomes[direction] = outcomes
       return (outcome, state.slow[direction], ready)
     }
-    for waiter in ready { waiter.continuation.resume() }
+    for waiter in ready { waiter.reached.finish() }
     if let slow { await slow.pass() }
     return outcome
   }
 
   // Returns once `count` moves that way have been asked for.
   func asked(_ direction: PhotoDirection, _ count: Int) async {
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-      let ready = state.withLock { state in
-        guard state.moves[direction, default: 0] < count else { return true }
-        state.waiting.append((direction, count, continuation))
-        return false
+    let (begun, begin) = AsyncStream.makeStream(of: Void.self)
+    state.withLock { state in
+      if state.moves[direction, default: 0] < count {
+        state.waiting.append((direction, count, begin))
+      } else {
+        begin.finish()
       }
-      if ready { continuation.resume() }
     }
+    for await _ in begun {}
   }
 }
 

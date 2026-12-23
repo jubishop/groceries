@@ -1,6 +1,7 @@
 import Foundation
 import GRDB
 import GroceriesSync
+import Observation
 import os
 
 // Gives every item without art the drawing the model picks for its name, or the grocery bag when no
@@ -10,17 +11,17 @@ import os
 // and leaves the rest without art, so a phone whose model can pick still does. Until an item has
 // art, it shows the grocery bag.
 @MainActor
+@Observable
 public final class ArtGuesser {
   private let household: Household
   private let picker: ArtPicker
   private let logger = Logger(subsystem: "com.artisanalsoftware.Groceries", category: "art")
-  private var observation: AnyDatabaseCancellable?
+  @ObservationIgnored private var observation: AnyDatabaseCancellable?
   // Items the model failed on, which wait until the app is next active.
   private var failed: Set<UUID> = []
   private var active = false
-  private var work: Task<Void, Never>?
-  // Tests waiting for the next change to the items without art.
-  private var changeWaiters: [CheckedContinuation<Void, Never>] = []
+  // The picking under way, which tests wait on.
+  private(set) var work: Task<Void, Never>?
 
   public init(household: Household, picker: ArtPicker) {
     self.household = household
@@ -37,31 +38,10 @@ public final class ArtGuesser {
       observation = household.observe(
         Household.itemsWithoutArt,
         onError: { [weak self] error in self?.log(error) },
-        onChange: { [weak self] _ in self?.itemsChanged() }
+        onChange: { [weak self] _ in self?.resume() }
       )
     }
     resume()
-  }
-
-  // Returns once no item it can pick for is left in the database, for tests.
-  func settled() async throws {
-    while true {
-      if let work {
-        await work.value
-      } else if try next() == nil {
-        return
-      } else {
-        // The database has an item whose change hasn't arrived yet.
-        await withCheckedContinuation { changeWaiters.append($0) }
-      }
-    }
-  }
-
-  private func itemsChanged() {
-    resume()
-    let waiters = changeWaiters
-    changeWaiters = []
-    for waiter in waiters { waiter.resume() }
   }
 
   private func resume() {
@@ -80,7 +60,7 @@ public final class ArtGuesser {
 
   // The next item to pick for, read from the database each time, since a list the observation sent
   // can be from before the last guess.
-  private func next() throws -> ItemWithoutArt? {
+  func next() throws -> ItemWithoutArt? {
     guard active else { return nil }
     let modelAvailable = picker.isAvailable
     return try household.read(Household.itemsWithoutArt)

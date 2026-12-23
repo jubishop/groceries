@@ -51,7 +51,7 @@ struct HeldPullTests {
       let answered = Mutex(false)
       let pull = await caughtUp.held()
       let watch = Task {
-        _ = try await pull.value
+        _ = try await pull.valueInTime
         answered.withLock { $0 = true }
       }
       caughtUp.clock.advance(by: .seconds(24))
@@ -59,8 +59,8 @@ struct HeldPullTests {
       #expect(try await caughtUp.pull(wait: nil).status == .notModified)
       #expect(!answered.withLock { $0 })
       caughtUp.clock.advance(by: .seconds(1))
-      try await watch.value
-      let response = try await pull.value
+      try await watch.valueInTime
+      let response = try await pull.valueInTime
       #expect(response.status == .notModified)
       #expect(response.headers[.eTag] == "\"\(caughtUp.cursor)\"")
     }
@@ -72,7 +72,7 @@ struct HeldPullTests {
       let phone = caughtUp.phone
       let store = Records.store(name: "Costco", clock: phone.clock(2_000))
       #expect(try await phone.push([store]).status == .ok)
-      let response = try await pull.value
+      let response = try await pull.valueInTime
       #expect(response.status == .ok)
       let page = try response.decode(PullResponse.self)
       #expect(page.changes.map(\.id) == [store.id.uuidString])
@@ -85,7 +85,9 @@ struct HeldPullTests {
     try await withCaughtUpPhone { caughtUp, _ in
       let pull = await caughtUp.held()
       try await Phone(client: caughtUp.phone.client).register(name: "Ben")
-      #expect(try await pull.value.decode(PullResponse.self).changes.map(\.type) == ["member"])
+      #expect(
+        try await pull.valueInTime.decode(PullResponse.self).changes.map(\.type) == ["member"]
+      )
     }
   }
 
@@ -94,7 +96,7 @@ struct HeldPullTests {
       let pull = await caughtUp.held()
       try await caughtUp.phone.register()
       caughtUp.clock.advance(by: .seconds(25))
-      #expect(try await pull.value.status == .notModified)
+      #expect(try await pull.valueInTime.status == .notModified)
     }
   }
 
@@ -120,7 +122,7 @@ struct HeldPullTests {
     try await withCaughtUpPhone { caughtUp, _ in
       let pull = await caughtUp.held(wait: "3600")
       caughtUp.clock.advance(by: .seconds(SyncLimits.pullWait))
-      #expect(try await pull.value.status == .notModified)
+      #expect(try await pull.valueInTime.status == .notModified)
       for wait in ["-1", "soon", ""] {
         let response = try await caughtUp.pull(wait: wait)
         #expect(response.status == .badRequest, "\(wait)")
@@ -175,7 +177,7 @@ struct HeldPullTests {
       try await testGracefulShutdown { shutdown async throws in
         let pull = await caughtUp.held()
         shutdown.triggerGracefulShutdown()
-        #expect(try await pull.value.status == .notModified)
+        #expect(try await pull.valueInTime.status == .notModified)
         // One that arrives while the server shuts down isn't held either.
         #expect(try await caughtUp.pull(wait: "25").status == .notModified)
       }
@@ -197,5 +199,19 @@ struct HeldPullTests {
     await server.configuration.reporter.flush()
     let reports = await server.transport.received
     #expect(reports.isEmpty)
+  }
+}
+
+extension Task where Failure == any Error {
+  // The task's value, for as long as the test's time limit allows. A pull that is never answered
+  // would otherwise hold its test forever.
+  fileprivate var valueInTime: Success {
+    get async throws {
+      try await withTaskCancellationHandler {
+        try await value
+      } onCancel: {
+        cancel()
+      }
+    }
   }
 }
