@@ -16,7 +16,7 @@ public final class ArtGuesser {
   private let household: Household
   private let picker: ArtPicker
   private let logger = Logger(subsystem: "com.artisanalsoftware.Groceries", category: "art")
-  private var observation: AnyDatabaseCancellable?
+  @ObservationIgnored private var observation: AnyDatabaseCancellable?
   // Items the model failed on, which wait until the app is next active.
   private var failed: Set<UUID> = []
   private var active = false

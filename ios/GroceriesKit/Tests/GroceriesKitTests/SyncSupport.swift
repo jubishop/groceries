@@ -179,32 +179,42 @@ final class RecordingReporter: SyncReporter {
 
 // Runs `body` with a named household and a sync engine on its database, at the priority the app runs
 // both. At a test's own lower one, the engine's reads, which GRDB queues as user-initiated, would
-// wait on the test's. The test's time limit ends `body` and whatever `transport` holds.
+// wait on the test's. The test's time limit ends whatever `transport` holds, and this even while `body`
+// goes on, as when the engine's own tasks wait on each other.
 func withEngine<Result: Sendable>(
   transport: ScriptedTransport = ScriptedTransport(),
   named: Bool = true,
   now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now },
   _ body: @escaping @Sendable (Household, SyncEngine, RecordingReporter) async throws -> Result
 ) async throws -> Result {
+  let (results, ended) = AsyncThrowingStream.makeStream(of: Result.self)
   let run = Task(priority: .userInitiated) {
-    try await withAsyncTemporaryDirectory { directory in
-      let time = FakeTime()
-      let database = try AppDatabase(directory: directory)
-      let household = Household(database: database, time: time.source)
-      if named { try household.setName("Alex") }
-      let reporter = RecordingReporter()
-      let engine = SyncEngine(
-        database: database,
-        server: testServer,
-        transport: transport,
-        reporter: reporter,
-        now: now
-      )
-      return try await body(household, engine, reporter)
+    do {
+      let result = try await withAsyncTemporaryDirectory { directory in
+        let time = FakeTime()
+        let database = try AppDatabase(directory: directory)
+        let household = Household(database: database, time: time.source)
+        if named { try household.setName("Alex") }
+        let reporter = RecordingReporter()
+        let engine = SyncEngine(
+          database: database,
+          server: testServer,
+          transport: transport,
+          reporter: reporter,
+          now: now
+        )
+        return try await body(household, engine, reporter)
+      }
+      ended.yield(result)
+      ended.finish()
+    } catch {
+      ended.finish(throwing: error)
     }
   }
   return try await withTaskCancellationHandler {
-    try await run.value
+    for try await result in results { return result }
+    // Only the test's time limit ends the stream without a result.
+    throw CancellationError()
   } onCancel: {
     run.cancel()
     // The engine sends its requests from tasks of its own, which no cancellation reaches.

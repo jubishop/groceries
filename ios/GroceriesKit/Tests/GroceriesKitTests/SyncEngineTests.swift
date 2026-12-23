@@ -96,6 +96,7 @@ extension Household {
   }
 }
 
+@Suite(.timeLimit(.minutes(1)))
 struct SyncEngineTests {
   private let cursor = FeedCursor(feedID: ScriptedTransport.feed, seq: 1)
 
