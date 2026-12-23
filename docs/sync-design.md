@@ -135,7 +135,7 @@ Every record has a type and a UUID, and fields that follow these rules:
   coordinates. A new store writes `includesItemsWithoutStores: true`.
 - **Item:** an item the household remembers. Only `name` is required. `stores`
   is a set of store IDs, sent sorted, where an empty set means no store, `art`
-  is the key of a [clip art](clip-art.md) drawing, `photo` is a
+  is the key of a [clip art](clip-art/README.md) drawing, `photo` is a
   [photo address](#photos) or `null`, and `renamedTo` holds every
   [rename](#item-identity) that moved the item: the rename's clock, with the
   ID of the item it moved to.
@@ -682,7 +682,7 @@ a restore that skipped the rotation, until new writes pass the old `head`.
 shared/        Swift package: the GroceriesSync library
 server/        Swift package: the GroceriesServer library and groceries-server executable
 ios/           Xcode project, thin app target, and the GroceriesKit package
-Packages/      Swift package: the AppTelemetry library, which starts Sentry
+Packages/      Swift packages Project Starter syncs: AppTelemetry and ClipArt
 harness/       Swift package of the two-phone tests
 ```
 
@@ -695,13 +695,15 @@ harness/       Swift package of the two-phone tests
   Linux.
 - **`ios/`:** [jubishop/groceries#6](https://github.com/jubishop/groceries/issues/6)
   scaffolded it. `ios/GroceriesKit/Package.swift` depends on `../../shared`,
-  `../../Packages/AppTelemetry`, GRDB, and Sentry. Like Screenr's ScreenrKit,
-  GroceriesKit builds for macOS as well as iOS and its tests run with
-  `swift test` on the Mac. Its sync engine takes its database, HTTP transport,
-  and time source as parameters and uses no UIKit or SwiftUI.
-- **`Packages/`:** [AppTelemetry](../Packages/AppTelemetry/README.md), which
-  Project Starter's `ios-app` bundle syncs here. It depends on Sentry and pins
-  its version.
+  `../../Packages/AppTelemetry`, `../../Packages/ClipArt`, GRDB, and Sentry.
+  Like Screenr's ScreenrKit, GroceriesKit builds for macOS as well as iOS and
+  its tests run with `swift test` on the Mac. Its sync engine takes its
+  database, HTTP transport, and time source as parameters and uses no UIKit or
+  SwiftUI.
+- **`Packages/`:** what Project Starter's bundles sync here:
+  [AppTelemetry](../Packages/AppTelemetry/README.md), from `ios-app`, which
+  starts Sentry and pins its version, and [ClipArt](clip-art/README.md), from
+  `clip-art`, which holds the drawings and matches items to them.
 - **`harness/`:** depends on `../shared`, `../server`, `../ios/GroceriesKit`,
   GRDB, and Hummingbird for its testing library. It runs only on the Mac, with
   `swift test --package-path harness`.

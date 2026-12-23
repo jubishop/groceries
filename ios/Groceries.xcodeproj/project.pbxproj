@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
     6C0000000000000000000017 /* GroceriesKit in Frameworks */ = {isa = PBXBuildFile; productRef = 6C0000000000000000000016 /* GroceriesKit */; };
+    6C000000000000000000003F /* ClipArt in Frameworks */ = {isa = PBXBuildFile; productRef = 6C000000000000000000003E /* ClipArt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -78,6 +79,7 @@
       buildActionMask = 2147483647;
       files = (
         6C0000000000000000000017 /* GroceriesKit in Frameworks */,
+        6C000000000000000000003F /* ClipArt in Frameworks */,
       );
       runOnlyForDeploymentPostprocessing = 0;
     };
@@ -159,6 +161,7 @@
       name = Groceries;
       packageProductDependencies = (
         6C0000000000000000000016 /* GroceriesKit */,
+        6C000000000000000000003E /* ClipArt */,
       );
       productName = Groceries;
       productReference = 6C0000000000000000000008 /* Groceries.app */;
@@ -244,6 +247,7 @@
       minimizedProjectReferenceProxies = 1;
       packageReferences = (
         6C0000000000000000000015 /* XCLocalSwiftPackageReference "GroceriesKit" */,
+        6C000000000000000000003D /* XCLocalSwiftPackageReference "../Packages/ClipArt" */,
       );
       preferredProjectObjectVersion = 77;
       productRefGroup = 6C0000000000000000000003 /* Products */;
@@ -339,7 +343,7 @@
       );
       runOnlyForDeploymentPostprocessing = 0;
       shellPath = /bin/sh;
-      shellScript = "exec \"${SRCROOT}/ClipArt/bundle-clip-art\"\n";
+      shellScript = "exec \"${SRCROOT}/../Packages/ClipArt/bundle-clip-art\"\n";
       showEnvVarsInLog = 0;
     };
     6C000000000000000000003B /* Record Git Commit */ = {
@@ -505,12 +509,21 @@
       isa = XCLocalSwiftPackageReference;
       relativePath = GroceriesKit;
     };
+    6C000000000000000000003D /* XCLocalSwiftPackageReference "../Packages/ClipArt" */ = {
+      isa = XCLocalSwiftPackageReference;
+      relativePath = ../Packages/ClipArt;
+    };
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
     6C0000000000000000000016 /* GroceriesKit */ = {
       isa = XCSwiftPackageProductDependency;
       productName = GroceriesKit;
+    };
+    6C000000000000000000003E /* ClipArt */ = {
+      isa = XCSwiftPackageProductDependency;
+      package = 6C000000000000000000003D /* XCLocalSwiftPackageReference "../Packages/ClipArt" */;
+      productName = ClipArt;
     };
 /* End XCSwiftPackageProductDependency section */
   };

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the clip art into the app: ClipArt.bundle, with catalog.json and a compiled asset catalog of its drawings.
+"""Build the clip art set into an app: ClipArt.bundle, with catalog.json and a compiled asset catalog of its drawings.
 
-The app target's Bundle Clip Art build phase runs it, with Xcode's build settings in its environment. iOS reads SVGs
-only from an asset catalog, so it writes one in DERIVED_FILE_DIR, an image set per drawing named for its key, compiles
-it with actool, and puts the bundle in the app's resources. The compiled catalog holds each drawing's vectors, which
-draw at any size, and copies already drawn at its own size, which most of the app shows. Those copies at the
-drawings' 256 points would add about 80 MB to the app, so the image sets give each drawing a size of POINTS instead.
-It does nothing when nothing it reads has changed since the bundle it built last.
+A build phase of the app target runs it, with Xcode's build settings in its environment, as docs/clip-art/README.md
+describes. iOS reads SVGs only from an asset catalog, so it writes one in DERIVED_FILE_DIR, an image set per drawing
+named for its key, compiles it with actool, and puts the bundle in the app's resources. The compiled catalog holds each
+drawing's vectors, which draw at any size, and copies already drawn at its own size, for the small images that most of
+an app shows. Those copies at the drawings' 256 points would add about 80 MB to the app, so the image sets give each
+drawing a size of POINTS instead. It does nothing when nothing it reads has changed since the bundle it built last.
 """
 
 import hashlib
@@ -19,10 +19,12 @@ import subprocess
 import sys
 
 CLIP_ART = Path(__file__).resolve().parent
-# A little larger than a list row's image.
+# A little larger than a list row's image, which is about 40 points.
 POINTS = 64
 CANVAS = 'width="256" height="256"'
 INFO = {"author": "xcode", "version": 1}
+# actool's name for each device family in TARGETED_DEVICE_FAMILY.
+DEVICES = {"1": "iphone", "2": "ipad"}
 
 
 def write_json(path, value):
@@ -37,7 +39,7 @@ def write_catalog(catalog, drawings):
     for drawing in drawings:
         svg = drawing.read_text()
         if svg.count(CANVAS) != 1:
-            raise ValueError(f"{drawing.name} isn't on the style guide's canvas; run bin/check-clip-art")
+            raise ValueError(f"{drawing.name} isn't on the set's canvas; Project Starter's check should have caught it")
         images = catalog / f"{drawing.stem}.imageset"
         images.mkdir()
         (images / drawing.name).write_text(svg.replace(CANVAS, f'width="{POINTS}" height="{POINTS}"'))
@@ -48,9 +50,11 @@ def write_catalog(catalog, drawings):
 
 def compile_catalog(catalog, bundle):
     """Compile the asset catalog into the bundle, failing on any error or warning."""
+    devices = [part for family in os.environ["TARGETED_DEVICE_FAMILY"].split(",")
+               for part in ("--target-device", DEVICES[family.strip()])]
     result = subprocess.run(
         ["xcrun", "actool", "--compile", str(bundle), "--platform", os.environ["PLATFORM_NAME"],
-         "--minimum-deployment-target", os.environ["IPHONEOS_DEPLOYMENT_TARGET"], "--target-device", "iphone",
+         "--minimum-deployment-target", os.environ["IPHONEOS_DEPLOYMENT_TARGET"], *devices,
          "--errors", "--warnings", "--output-format", "human-readable-text", str(catalog)],
         capture_output=True, text=True)
     output = result.stdout + result.stderr
@@ -63,7 +67,8 @@ def main():
     bundle = Path(os.environ["TARGET_BUILD_DIR"], os.environ["UNLOCALIZED_RESOURCES_FOLDER_PATH"], "ClipArt.bundle")
     drawings = sorted((CLIP_ART / "Drawings").glob("*.svg"))
     inputs = hashlib.sha256()
-    for setting in ("PLATFORM_NAME", "IPHONEOS_DEPLOYMENT_TARGET", "XCODE_PRODUCT_BUILD_VERSION"):
+    for setting in ("PLATFORM_NAME", "IPHONEOS_DEPLOYMENT_TARGET", "TARGETED_DEVICE_FAMILY",
+                    "XCODE_PRODUCT_BUILD_VERSION"):
         inputs.update(f"{setting}={os.environ.get(setting)}\n".encode())
     for path in (Path(__file__), CLIP_ART / "catalog.json", *drawings):
         content = path.read_bytes()

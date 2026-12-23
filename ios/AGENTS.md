@@ -69,8 +69,8 @@ for the layout, variants, and commands, and the
 - **Icons:** SF Symbols only, through `Image(systemName:)` or
   `Label(_:systemImage:)`. Add no icon images or icon catalogs besides the
   [app icons](../docs/ios-app.md#app-icons). Items show their photo or a
-  drawing from the [clip art](../docs/clip-art.md) set, which nothing else
-  uses.
+  drawing from the [clip art](../docs/clip-art/README.md) set, which nothing
+  else uses.
 - **Accessibility:** required for every UI change. Keep text contrast,
   support Dynamic Type without clipping text, and keep hit regions large
   enough to tap. UI tests audit the screens they reach for those four with

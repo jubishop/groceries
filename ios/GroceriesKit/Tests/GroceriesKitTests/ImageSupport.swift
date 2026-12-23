@@ -1,3 +1,4 @@
+import ClipArt
 import CoreGraphics
 import Foundation
 import GroceriesSync
@@ -10,8 +11,9 @@ import UniformTypeIdentifiers
 
 // The catalog the app ships.
 func clipArt() throws -> ClipArtCatalog {
-  let ios = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../..")
-  return try ClipArtCatalog(contentsOf: ios.standardized.appending(path: "ClipArt/catalog.json"))
+  let root = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../..")
+  let catalog = root.standardized.appending(path: "Packages/ClipArt/catalog.json")
+  return try ClipArtCatalog(contentsOf: catalog)
 }
 
 // A model that knows only the products and choices the test gives it, and records what it is asked.

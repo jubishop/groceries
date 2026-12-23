@@ -1,3 +1,4 @@
+import ClipArt
 import Foundation
 import GRDB
 import GroceriesSync

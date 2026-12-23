@@ -4,7 +4,7 @@ import FoundationModels
 // Apple's on-device Foundation Model, which needs Apple Intelligence. Item names never leave the
 // phone for it. Each question starts a new session, so one item's answer never colors another's.
 public struct OnDeviceArtModel: ArtModel {
-  // Shopping lists name products the default guardrails can refuse, such as medicine.
+  // Items can name products the default guardrails can refuse, such as medicine.
   private let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
   // The likeliest answer every time, cut short should the model ramble.
   private let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 60)
