@@ -9,7 +9,8 @@ and runs its scheme's tests, unless they already passed for these files. Elsewhe
 Actions, where bin/check-ios can't run, it runs the shared sync package's and the sync server's tests with swift test.
 
 It stops a step that outlasts its time limit, which starts over once the step stops waiting for one of a Mac's build
-slots. Ctrl-C, a SIGTERM, or a closed terminal stops the running step too.
+slots. The running step also ends with the check, however that ends: by Ctrl-C, a SIGTERM, a closed terminal, or even a
+SIGKILL.
 
 Its own steps' logs from the last run are in build/check/, and bin/check-ios's are in .build/xcode/check/. See
 docs/development-workflow.md#checks.
@@ -18,6 +19,7 @@ docs/development-workflow.md#checks.
 import fcntl
 import os
 from pathlib import Path
+import queue
 import re
 import shutil
 import signal
@@ -27,6 +29,7 @@ import threading
 
 sys.dont_write_bytecode = True
 import _ios_app  # noqa: E402
+import _ios_step as steps  # noqa: E402
 import _ios_stops as stops  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +46,9 @@ STEP_MINUTES = {"Script tests": 5, "Clip art": 1, "Shared package tests": 15, "S
 # wrapper, no step prints this.
 SLOT_WAIT = "swift: waiting for "
 WARNING = re.compile(r"warning:", re.IGNORECASE)
+# How long a step's output gets to end once its time limit stops the step. A process that a step left running when it
+# ended can hold the output open past that, since no stop reaches it (jubishop/project-starter#196).
+OUTPUT_SECONDS = 5
 # Git's repository variables, such as the GIT_DIR Git exports to hooks, would send SwiftPM's package checkouts to this
 # repository.
 ENVIRONMENT = {key: value for key, value in os.environ.items() if key != "SDKROOT" and not key.startswith("GIT_")}
@@ -50,20 +56,6 @@ ENVIRONMENT = {key: value for key, value in os.environ.items() if key != "SDKROO
 
 class CheckFailure(Exception):
     pass
-
-
-def stop(process):
-    """Stop a step and every process in its group: SIGTERM, then SIGKILL after 5 seconds."""
-    for sent in (signal.SIGTERM, signal.SIGKILL):
-        try:
-            os.killpg(process.pid, sent)
-        except ProcessLookupError:
-            return
-        try:
-            process.wait(timeout=5)
-            return
-        except subprocess.TimeoutExpired:
-            pass
 
 
 def run(label, command, builds=None):
@@ -77,14 +69,29 @@ def run(label, command, builds=None):
     minutes = STEP_MINUTES[label]
     warnings = []
     waiting = False
-    expired = threading.Event()
+    expired, ended, stop_lock = threading.Event(), threading.Event(), threading.Lock()
+    lines = queue.SimpleQueue()
     with log.open("w", buffering=1) as stream:
-        process = subprocess.Popen(command, cwd=ROOT, env=ENVIRONMENT, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, text=True, start_new_session=True)
+        step = steps.Step(command, cwd=ROOT, env=ENVIRONMENT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          text=True, errors="replace")
+        process = step.process
+
+        def read():
+            # On a thread of its own, so that the time limit can end a wait for output that stays open.
+            for line in process.stdout:
+                lines.put(line)
+            lines.put(None)
+        reader = threading.Thread(target=read, daemon=True)
+        stops.start(reader)
 
         def expire():
-            expired.set()
-            stop(process)
+            with stop_lock:
+                if ended.is_set():
+                    return
+                expired.set()
+                step.stop()
+                reader.join(OUTPUT_SECONDS)
+                lines.put(None)
 
         def limit():
             timer = threading.Timer(minutes * 60, expire)
@@ -93,7 +100,7 @@ def run(label, command, builds=None):
             return timer
         watchdog = limit()
         try:
-            for line in process.stdout:
+            for line in iter(lines.get, None):
                 stream.write(line)
                 waited, waiting = waiting, line.startswith(SLOT_WAIT) or waiting and line[0].isspace()
                 if waited or waiting:
@@ -108,10 +115,14 @@ def run(label, command, builds=None):
                         _ios_app.warned(builds).touch()
             status = process.wait()
         except BaseException:
-            stop(process)
+            step.stop()
             raise
         finally:
             watchdog.cancel()
+            # Wait for a time limit that is stopping the step, so that none writes to the step's closed control pipe.
+            with stop_lock:
+                ended.set()
+            step.close()
     tail = "\n".join(log.read_text().splitlines()[-40:])
     if expired.is_set():
         raise CheckFailure(f"{tail}\n{label} stopped after {minutes:g} minutes without finishing; see {log}")

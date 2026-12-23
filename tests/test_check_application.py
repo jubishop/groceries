@@ -30,12 +30,15 @@ TOOK_SLOT = "echo 'swift: took a build slot after waiting 0m06s' >&2\n"
 GAVE_UP = "echo 'swift: gave up after waiting 120m00s for one of 2 build slots' >&2\nexit 75\n"
 BUILD = "echo 'Building for debugging...'\necho 'Build complete!'\n"
 HANG = "echo 'Building for debugging...'\nexec sleep 600\n"
+# Ends at once, but leaves a process running in its group that holds its output open for a minute.
+LEAVE_A_PROCESS = 'echo $$ > "$0.pid"\nsleep 60 &\n' + BUILD
 # Says that it runs, then takes a second to end once it is stopped.
 SLOW_TO_STOP = """\
 trap ': > "$0.stopping"; sleep 1; exit 1' TERM
 echo $$ > "$0.pid"
 while :; do sleep 0.1; done
 """
+HANG_WITH_ID = 'echo $$ > "$0.pid"\n' + HANG
 # Says that it runs, then builds once told to.
 BUILD_WHEN_TOLD = """\
 echo $$ > "$0.pid"
@@ -71,6 +74,24 @@ def first(_frame, _event, _argument):
 
 threading.setprofile(first)
 """
+# Python loads this as it starts. Once the check has started its server build, which alone gets a --scratch-path, it
+# makes the file STARTED names and goes no further until a stop.
+START_HOOK = """
+import os, subprocess, time
+
+start = subprocess.Popen.__init__
+
+
+def pause_once_started(process, command, *arguments, **options):
+    start(process, command, *arguments, **options)
+    if "--scratch-path" in command:
+        open(os.environ["STARTED"], "w").close()
+        while True:
+            time.sleep(0.05)
+
+
+subprocess.Popen.__init__ = pause_once_started
+"""
 
 
 class ApplicationCheckTests(unittest.TestCase):
@@ -82,7 +103,8 @@ class ApplicationCheckTests(unittest.TestCase):
         self.tools = base / "tools"
         for folder in (self.checkout / "bin", self.checkout / "tests", self.tools):
             folder.mkdir(parents=True)
-        for name in ("check-application", "_ios_app.py", "_ios_stops.py", "_checks.py", "_knowledge.py"):
+        for name in ("check-application", "_ios_app.py", "_ios_step.py", "_ios_stops.py", "_checks.py",
+                     "_knowledge.py"):
             shutil.copy2(SOURCE / "bin" / name, self.checkout / "bin")
         for name in ("check-clip-art", "smoke-server"):
             (self.checkout / "bin" / name).write_text("")
@@ -145,6 +167,15 @@ class ApplicationCheckTests(unittest.TestCase):
             self.assertLess(time.monotonic(), deadline, f"Gave up waiting for {what}")
             time.sleep(0.05)
 
+    def wait_for_end(self, step):
+        def ended():
+            try:
+                os.kill(step, 0)
+            except ProcessLookupError:
+                return True
+            return False
+        self.wait_for(ended, "the step to end after its check")
+
     def kill_group(self, group):
         try:
             os.killpg(group, signal.SIGKILL)
@@ -169,6 +200,24 @@ class ApplicationCheckTests(unittest.TestCase):
                 with self.assertRaises(ProcessLookupError, msg="The step outlived the check"):
                     os.kill(step, 0)
                 stopping.unlink()
+
+    def test_a_stop_while_a_step_starts_ends_it(self):
+        hooks, started = self.tools / "hooks", self.tools / "started"
+        hooks.mkdir()
+        (hooks / "sitecustomize.py").write_text(START_HOOK)
+        process, step = self.start_in_build(HANG_WITH_ID,
+                                            environment={"PYTHONPATH": str(hooks), "STARTED": str(started)})
+        self.wait_for(started.exists, "the check to start its build")
+        process.terminate()
+        output = process.communicate(timeout=HANG_SECONDS)[0]
+        self.assertEqual(process.returncode, 128 + signal.SIGTERM, output)
+        self.wait_for_end(step)
+
+    def test_a_step_ends_once_its_check_is_killed(self):
+        process, step = self.start_in_build(HANG_WITH_ID)
+        process.kill()
+        process.wait(timeout=HANG_SECONDS)
+        self.wait_for_end(step)
 
     def test_a_stop_reaches_only_the_main_thread(self):
         # Linux may give a stop to any thread that doesn't block it, which doesn't wake the main thread, where Python
@@ -212,6 +261,13 @@ class ApplicationCheckTests(unittest.TestCase):
 
     def test_a_build_that_hangs_without_a_wait_is_stopped(self):
         status, output = self.check(HANG)
+        self.assertEqual(status, 1, output)
+        self.assertIn("without finishing", output)
+        self.assertNotIn("iPhone checks ran", output)
+
+    def test_a_finished_build_whose_output_stays_open_fails_at_its_limit(self):
+        status, output = self.check(LEAVE_A_PROCESS)
+        self.kill_group(int((self.tools / "swift.pid").read_text()))
         self.assertEqual(status, 1, output)
         self.assertIn("without finishing", output)
         self.assertNotIn("iPhone checks ran", output)
