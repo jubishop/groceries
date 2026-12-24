@@ -1,5 +1,6 @@
 import ClipArt
 import Foundation
+import FoundationModels
 import GRDB
 import GroceriesSync
 import Observation
@@ -8,25 +9,41 @@ import os
 // Gives every item without art the drawing the model picks for its name, or the grocery bag when no
 // drawing is a confident match: an item just added here, one from a phone whose model couldn't pick,
 // and those added before items had art. It runs only while the app is active, one item at a time, the
-// latest added first. While the model is unavailable, it picks only for the names the catalog lists
-// and leaves the rest without art, so a phone whose model can pick still does. Until an item has
-// art, it shows the grocery bag.
+// latest added first. While the model is unavailable, or has had too many requests, it picks only for
+// the names the catalog lists and leaves the rest without art, for when the model is back or for a
+// phone whose model can pick. Until an item has art, it shows the grocery bag.
 @MainActor
 @Observable
 public final class ArtGuesser {
+  // How long to leave the model alone once it has had too many requests: longer each time in a row,
+  // and then the longest each time.
+  nonisolated static let waits: [Duration] = [
+    .seconds(30), .seconds(60), .seconds(120), .seconds(240),
+  ]
+
   private let household: Household
   private let picker: ArtPicker
+  private let sleep: @Sendable (Duration) async throws -> Void
   private let logger = Logger(subsystem: "com.artisanalsoftware.Groceries", category: "art")
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
   // Items the model failed on, which wait until the app is next active.
   private var failed: Set<UUID> = []
   private var active = false
+  // How many times in a row the model has had too many requests.
+  private var limits = 0
+  // Leaves the model alone until it can take more requests.
+  private(set) var wait: Task<Void, Never>?
   // The picking under way, which tests wait on.
   private(set) var work: Task<Void, Never>?
 
-  public init(household: Household, picker: ArtPicker) {
+  public init(
+    household: Household,
+    picker: ArtPicker,
+    sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+  ) {
     self.household = household
     self.picker = picker
+    self.sleep = sleep
   }
 
   // Starts picking when the app becomes active, trying items that failed again, and stops after the
@@ -63,20 +80,45 @@ public final class ArtGuesser {
   // can be from before the last guess.
   func next() throws -> ItemWithoutArt? {
     guard active else { return nil }
-    let modelAvailable = picker.isAvailable
+    let canAsk = wait == nil && picker.isAvailable
     return try household.read(Household.itemsWithoutArt)
       .first { item in
-        !failed.contains(item.id) && (modelAvailable || picker.catalog.named(item.name) != nil)
+        !failed.contains(item.id) && (canAsk || picker.catalog.named(item.name) != nil)
       }
   }
 
   private func pick(for item: ItemWithoutArt) async {
     do {
       let match = try await picker.picks(for: item.name).match
+      // A name the catalog lists says nothing of the model.
+      if picker.catalog.named(item.name) == nil { limits = 0 }
       try household.guessArt((match ?? picker.catalog.fallback).key, for: item.id)
     } catch {
-      failed.insert(item.id)
+      if case LanguageModelError.rateLimited(let limit) = error {
+        limits += 1
+        leaveModelAlone(until: limit.resetDate)
+      } else {
+        failed.insert(item.id)
+      }
       log(error)
+    }
+  }
+
+  // Goes on with the items that need the model after the wait that `limits` calls for, or at the time
+  // the model gave if that is later.
+  private func leaveModelAlone(until reset: Date?) {
+    var delay = Self.waits[min(limits, Self.waits.count) - 1]
+    if let reset {
+      delay = max(delay, .seconds(reset.timeIntervalSince(household.time.now())))
+    }
+    wait = Task { [weak self, sleep, delay] in
+      do {
+        try await sleep(delay)
+      } catch {
+        return
+      }
+      self?.wait = nil
+      self?.resume()
     }
   }
 
