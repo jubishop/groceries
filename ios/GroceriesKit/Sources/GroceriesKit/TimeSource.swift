@@ -20,3 +20,10 @@ public struct TimeSource: Sendable {
     Int((now().timeIntervalSince1970 * 1000).rounded(.down))
   }
 }
+
+extension Date {
+  // A time in milliseconds since the Unix epoch, as records hold it.
+  init(milliseconds: Int) {
+    self.init(timeIntervalSince1970: Double(milliseconds) / 1000)
+  }
+}

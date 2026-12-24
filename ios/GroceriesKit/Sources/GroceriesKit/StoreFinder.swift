@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import GroceriesSync
 import Observation
 import os
 
@@ -25,12 +26,6 @@ public final class StoreFinder {
     let time: Int
   }
 
-  // A store that a look found the phone in, and when, in milliseconds since the Unix epoch.
-  private struct Stay {
-    let store: UUID
-    let time: Int
-  }
-
   // Whether the person is using the list, which keeps its view as it is.
   private enum ListUse {
     case none
@@ -50,9 +45,6 @@ public final class StoreFinder {
   nonisolated static let timeLimit = Duration.seconds(15)
   // How long the person must leave the list alone before the app changes its view.
   nonisolated static let calm = Duration.seconds(5)
-  // How far apart two looks that find the phone in one store can be for a move into the cart between
-  // them to count as made there. It leaves little time to go anywhere else and come back.
-  nonisolated static let longestStay = Duration.seconds(5 * 60)
   // How fast someone can be coming to a store, in meters a second, which is about 35 miles an hour.
   nonisolated static let arrivalSpeed = 15.0
 
@@ -67,8 +59,6 @@ public final class StoreFinder {
   // What the last look found, until the list can show it.
   @ObservationIgnored private var sighting: Sighting?
   @ObservationIgnored private var listUse = ListUse.none
-  // The last look's store, which outlasts the app leaving the screen.
-  @ObservationIgnored private var lastStay: Stay?
   // The moves into the cart, made in All, that wait for a look to find the phone.
   @ObservationIgnored private var waitingMoves: [CartMove] = []
   // The looking under way. It doesn't keep the finder, whose end stops it.
@@ -114,13 +104,19 @@ public final class StoreFinder {
   }
 
   // Moves an entry to the cart in the view the list shows. In a store's view, the move names that
-  // store, wherever the phone is. In All, for nil, it names the store the phone is in. People often
-  // open the app, tap an item, and put the phone away before the app has found it, so a move made in
-  // All meanwhile waits for the next look that finds the phone, and takes its store if the move must
-  // have been made there too.
+  // store, wherever the phone is. In All, for nil, it names the store the phone is in, or was last in
+  // until the time for that ends. People often open the app, tap an item, and put the phone away
+  // before the app has found it, so a move made in All meanwhile waits for the next look that finds
+  // the phone, which can be in another store by now.
   func moveToCart(_ entry: UUID, viewing viewed: UUID?) throws {
-    let move = try household.setInCart(entry, true, in: viewed ?? store)
-    if let move, viewed == nil, whereabouts == .unknown { waitingMoves.append(move) }
+    if let viewed {
+      try household.setInCart(entry, true, in: viewed)
+    } else if whereabouts == .unknown {
+      if let move = try household.setInCart(entry, true) { waitingMoves.append(move) }
+    } else {
+      let last = try household.lastStay()?.store(at: household.time.milliseconds)
+      try household.setInCart(entry, true, in: last)
+    }
   }
 
   // Follows whether the person's finger is on the list, whose view then stays as it is until they
@@ -233,40 +229,40 @@ public final class StoreFinder {
   }
 
   // Takes the store the phone is in, or nil for none, and gives it to the moves that waited for it and
-  // were made there. Someone can tap at home or on the way and then arrive, so that takes a look not
-  // long before the move that found the phone in the same store, or a move so recent that the phone,
-  // this far inside the store's region, can't have been outside it then.
+  // must have been made there. Someone can tap at home or on the way and then arrive, so that takes a
+  // move so recent that the phone, this far inside the store's region, can't have been outside it
+  // then. The others count for the store the phone was in before.
   private func find(_ store: UUID?, _ sighting: Sighting) throws {
-    let last = lastStay
-    let moves = waitingMoves
+    let last = try household.lastStay()
+    var depth = -1.0
+    if let store, let fix = sighting.fix {
+      depth = try household.depth(of: fix, in: store)
+      try household.keepStay(Stay(store: store, time: sighting.time))
+    }
     whereabouts = .found(store)
-    forgetMoves()
-    guard let store, let fix = sighting.fix else { return }
-    lastStay = Stay(store: store, time: sighting.time)
-    guard !moves.isEmpty else { return }
-    if let last, last.store == store,
-      .milliseconds(sighting.time - last.time) <= Self.longestStay
-    {
-      try household.setStore(store, of: moves)
-      return
+    try nameMoves(last) { move in
+      Double(sighting.time - move.time) / 1000 * Self.arrivalSpeed <= depth ? store : nil
     }
-    let depth = try household.depth(of: fix, in: store)
-    let recent = moves.filter { move in
-      Double(sighting.time - move.time) / 1000 * Self.arrivalSpeed <= depth
-    }
-    if !recent.isEmpty { try household.setStore(store, of: recent) }
   }
 
-  private func forgetMoves() {
-    lastStay = nil
+  // Gives each move that waited for a look the store it was made in, or for nil, the one it counts
+  // for by the last stay before the look.
+  private func nameMoves(_ last: Stay?, madeIn: (CartMove) -> UUID?) throws {
+    let waiting = waitingMoves
     waitingMoves = []
+    let named = Dictionary(grouping: waiting) { madeIn($0) ?? last?.store(at: $0.time) }
+    for case (let store?, let moves) in named { try household.setStore(store, of: moves) }
   }
 
   // Without the permission, the phone counts as in no store.
   private func lose() {
     whereabouts = .unknown
     sighting = nil
-    forgetMoves()
+    do {
+      try nameMoves(household.lastStay()) { _ in nil }
+    } catch {
+      log(error)
+    }
   }
 
   // Where the phone is, if it can tell in time.
@@ -299,6 +295,24 @@ extension Household {
       var settings = try PhoneSettings.fetch(db)
       guard settings.viewPick == .new else { return }
       settings.viewPick = .kept
+      try settings.save(db)
+    }
+  }
+
+  // The last look that found the phone in a store, or nil once that store is deleted.
+  func lastStay() throws -> Stay? {
+    try read { db in
+      guard let stay = try PhoneSettings.fetch(db).lastStay,
+        let store = try RecordColumns.fetch(.store, id: stay.store, in: db), !store.deleted
+      else { return nil }
+      return stay
+    }
+  }
+
+  func keepStay(_ stay: Stay) throws {
+    try database.writer.write { db in
+      var settings = try PhoneSettings.fetch(db)
+      settings.lastStay = stay
       try settings.save(db)
     }
   }

@@ -115,7 +115,7 @@ extension Household {
           note: item.string(.note),
           image: image,
           addedBy: addedBy,
-          addedAt: date(record.integer(.addedAt) ?? 0)
+          addedAt: Date(milliseconds: record.integer(.addedAt) ?? 0)
         )
         if record.bool(.checked) {
           placement = .inCart
@@ -204,14 +204,14 @@ extension Household {
         let name = names[add.member]
         added = Purchase.Addition(
           by: name,
-          at: date(add.time),
+          at: Date(milliseconds: add.time),
           byBuyer: add.member == buy.member || (name != nil && name == boughtBy)
         )
       }
       return Purchase(
         id: record.id,
         boughtBy: boughtBy,
-        boughtAt: date(buy.time ?? 0),
+        boughtAt: Date(milliseconds: buy.time ?? 0),
         added: added
       )
     }
@@ -224,11 +224,6 @@ extension Household {
       names[member.id] = member.string(.name)
     }
     return names
-  }
-
-  // A time in milliseconds since the Unix epoch, as records hold it.
-  private static func date(_ milliseconds: Int) -> Date {
-    Date(timeIntervalSince1970: Double(milliseconds) / 1000)
   }
 
   static func byAddition(_ lhs: Entry, _ rhs: Entry) -> Bool {

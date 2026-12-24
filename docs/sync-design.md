@@ -145,14 +145,15 @@ Every record has a type and a UUID, and fields that follow these rules:
   milliseconds since the epoch on the adding phone. Moving the entry into the
   cart writes `checked: true` with `cartedBy` and `cartedAt`, the member and
   time it moved, and `cartedIn`, the ID of the store whose view it was moved in,
-  or for a move in All, of the store the phone was in, if any. Moving it back
-  writes only `checked: false` and `cartedIn: null`. A phone that finds out only
-  afterward that a move in All was in a store adds `cartedIn` with the move's
-  own clock. `cartedIn` counts only while its clock is `cartedAt`'s, since a
-  later move that named no store, as any by an older build, leaves the last
-  one's behind. Removing an entry writes only `deleted: true`, recording no
-  purchase. Clear cart deletes the entries it clears, and adding the item again
-  brings its entry back.
+  or for a move in All, of the store the phone was in or
+  [last in](product-brief.md#the-route-through-each-store--2026-12-21), if any.
+  Moving it back writes only `checked: false` and `cartedIn: null`. A phone that
+  finds out only afterward which store a move in All counts for adds `cartedIn`
+  with the move's own clock. `cartedIn` counts only while its clock is
+  `cartedAt`'s, since a later move that named no store, as any by an older
+  build, leaves the last one's behind. Removing an entry writes only
+  `deleted: true`, recording no purchase. Clear cart deletes the entries it
+  clears, and adding the item again brings its entry back.
 - **Purchase:** one purchase of an item, as [Purchases](#purchases)
   describes. `itemID` is the item's ID when it was bought, `boughtBy` a member
   ID, `boughtAt` milliseconds since the epoch, and `boughtIn` the ID of the
@@ -257,7 +258,7 @@ The ID leaves out `boughtIn`, which a phone may not know, as with an older
 build. A purchase whose move named no store has no `boughtIn` at all, rather
 than `null`, so when one copy of a purchase names the store and another doesn't,
 the merge keeps the store, whichever comes first. A phone that finds out only
-after Clear cart that a move of its own in All was in a store adds it to the
+after Clear cart which store a move of its own in All counts for adds it to the
 purchase the same way.
 
 An item's history is every purchase made under its own ID, and what the history

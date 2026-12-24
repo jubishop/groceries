@@ -120,8 +120,11 @@ The `phoneSettings` migration adds a one-row table of what only this phone
 keeps and never syncs: the store whose view the list shows, or null for All.
 The `storeFinding` migration adds whether the person picked that view and the
 app has found the phone since, and
-[the store the phone was last found in](#the-store-the-phone-is-in). It also
-added a switch for finding the store, which `alwaysFindingStore` drops.
+[the store the phone was last found in](#the-store-the-phone-is-in), or null for
+none. It also added a switch for finding the store, which `alwaysFindingStore`
+drops. The `lastStore` migration adds
+[the store the phone was last in](#the-route-through-a-store), which leaving it
+keeps, and when.
 
 The `itemImages` migration adds the item's `art`, and `photo`, a table of the
 JPEGs the phone holds, by address, with whether each has reached the server.
@@ -265,24 +268,26 @@ decided.
 
 - **Recording the store:** a tap that moves an entry into the cart in a store's
   view records that store, wherever the phone is, and no later look changes it.
-  In All, it records `StoreFinder`'s `store`. Clear cart copies either to the
-  purchase.
+  In All, it records the store the phone is in or was last in. Clear cart copies
+  either to the purchase.
+- **The store the phone was last in:** each look that finds the phone in a store
+  saves that store and the time in `phoneSettings`, as `lastStay`. It outlasts
+  leaving the store and the app closing, and only a look that finds the phone in
+  a store replaces it. Taps in All count for it through the end of the next day,
+  by the phone's calendar, and for none after that or once the store is deleted.
 - **Taps in All before the phone is found:** people often open the app, tap an
   item, and put the phone away before the app has found it. So a tap made in All
-  while the app doesn't know where the phone is waits for the next look that
-  finds it, even if the app left the screen meanwhile. Someone can also tap at
-  home or in the car and then arrive, so the tap takes the store found only when
-  it must have been made there:
-  - The last look before the tap found the phone in that store too, and the two
-    looks are at most 5 minutes apart.
-  - Or the tap was so soon before the look that nobody driving 35 miles an hour
-    could have come from outside the store's region since. That is at most 10
-    seconds, and less the nearer the phone is to the region's edge or the
-    rougher its location, which can be up to 100 meters off.
-
-  Any other such tap names no store. Once the app has found the phone, a tap in
-  All records what the last look found, up to half a minute old, or longer while
-  looks fail, so one just after leaving a store can still name it.
+  while the app doesn't know where the phone is waits, in memory, for the next
+  look that finds it, even if the app left the screen meanwhile. Someone can
+  also tap at home or in the car and then arrive, so the tap takes the store
+  found only when it was so soon before the look that nobody driving 35 miles an
+  hour could have come from outside the store's region since. That is at most 10
+  seconds, and less the nearer the phone is to the region's edge or the rougher
+  its location, which can be up to 100 meters off. Any other such tap counts for
+  the store the phone was last in before that look, if made in time. Once the
+  app has found the phone, a tap in All goes by the last look, up to half a
+  minute old, or longer while looks fail, so one just after coming to a store
+  can still count for the one before.
 - **Trips:** GroceriesKit's `StoreRoute` learns from the purchases that name the
   store, whoever made them. A trip is the purchases there without a pause of
   more than 2 hours, in the order of the times the phones recorded, however

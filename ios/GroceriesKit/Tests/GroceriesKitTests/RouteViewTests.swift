@@ -12,8 +12,10 @@ struct RouteViewTests {
   enum CheckingOff: CaseIterable {
     case inTheStoresView
     case inAllAtTheStore
-    // In the store's view, once the phone is home.
-    case afterward
+    // In the store's view, by a phone that wasn't there.
+    case inTheStoresViewAtHome
+    // In All, once the phone has left the store.
+    case inAllAfterward
   }
 
   // Taps teach the order they are made in, however quickly they follow each other. New items come
@@ -21,8 +23,12 @@ struct RouteViewTests {
   @Test(arguments: CheckingOff.allCases)
   func aViewFollowsTheRouteOneMemberWalks(checkingOff: CheckingOff) async throws {
     try await withShoppers { alex, _ in
-      try await alex.enter(checkingOff == .afterward ? nil : alex.market)
-      try await alex.pick(checkingOff == .inAllAtTheStore ? nil : alex.market)
+      try await alex.enter(checkingOff == .inTheStoresViewAtHome ? nil : alex.market)
+      switch checkingOff {
+      case .inTheStoresView, .inTheStoresViewAtHome: try await alex.pick(alex.market)
+      case .inAllAtTheStore: try await alex.pick(nil)
+      case .inAllAfterward: try await alex.leave()
+      }
       try alex.shop(["Eggs", "Milk", "Bread"], apart: 0.3)
       try await alex.clearCart()
       try await alex.leave()
@@ -38,7 +44,7 @@ struct RouteViewTests {
     }
   }
 
-  // Taps in All teach nothing while the phone is in no store, or can't say.
+  // Taps in All teach nothing while the phone hasn't been in a store, or can't say.
   @Test(arguments: [false, true])
   func tapsInAllAwayFromStoresTeachNothing(locationOff: Bool) async throws {
     try await withShoppers { alex, _ in
