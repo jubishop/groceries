@@ -10,30 +10,36 @@ struct RouteTests {
   // Items added at once show by name, which is the other way round.
   private static let walk = ["Dill", "Cheese", "Bread", "Apples"]
 
-  // Ann and Ben walk the store together, and each taps some of the items. Ben's clock runs ahead.
+  // Ann and Ben walk the store together, and each taps some of the items while offline. One such
+  // trip teaches both phones the whole walk, and each later one agrees. Ben's clock runs a second
+  // ahead.
   @Test func bothPhonesReachTheSameOrder() async throws {
     try await withPhones { server, ann, ben in
       try await server.session([ann, ben]) {
         let store = try ann.addStore("Costco")
+        for name in Self.walk + ["Ale"] { _ = try ann.add(name) }
+        try await converge(ann, ben, on: server)
         for (trip, taps) in ["ABAB", "AABB", "BAAB"].enumerated() {
           let start = trip * 86_400
-          ann.time.set(start)
-          for name in Self.walk { _ = try ann.add(name) }
-          try await converge(ann, ben, on: server)
+          ann.link.goOffline()
+          ben.link.goOffline()
           for (step, (name, tapper)) in zip(Self.walk, taps).enumerated() {
             ann.time.set(start + 60 * (step + 1))
-            ben.time.set(start + 60 * (step + 1) + 90)
+            ben.time.set(start + 60 * (step + 1) + 1)
             try (tapper == "A" ? ann : ben).tap(name, in: store)
           }
+          ann.link.reconnect()
+          ben.link.reconnect()
           try await converge(ben, ann, on: server)
           try ben.household.clearCart(try ben.visible().inCart.map(\.id))
           try await converge(ann, ben, on: server)
+
+          ann.time.set(start + 3_600)
+          for name in Self.walk { _ = try ann.add(name) }
+          try await converge(ann, ben, on: server)
+          #expect(try ann.view(of: store) == Self.walk + ["Ale"])
+          #expect(try ben.view(of: store) == Self.walk + ["Ale"])
         }
-        ann.time.set(4 * 86_400)
-        for name in Self.walk + ["Ale"] { _ = try ann.add(name) }
-        try await converge(ann, ben, on: server)
-        #expect(try ann.view(of: store) == Self.walk + ["Ale"])
-        #expect(try ben.view(of: store) == Self.walk + ["Ale"])
         #expect(ann.reporter.reported.isEmpty)
         #expect(ben.reporter.reported.isEmpty)
       }
