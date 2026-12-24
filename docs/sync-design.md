@@ -92,11 +92,12 @@ seen, whatever its clock says.
   clock takes time `max(now, latest.time)`, with counter `latest.counter + 1`
   when that time equals `latest.time` and 0 otherwise. One user action, such as
   Clear cart clearing several entries, stamps all its writes with one clock,
-  except those that take the zero clock below.
+  except those that take the zero clock below and those that keep an earlier
+  write's, as a [purchase](#purchases)'s add does.
 - **Merging:** merging any record raises `latest` to the greatest clock in it.
 - **Zero clock:** `"0:0:<member ID>"` ranks below every real clock. It is used
   only as [Item identity](#item-identity) describes, and for immutable fields,
-  such as every field of a purchase.
+  such as those of a purchase.
 - **Server:** the server never makes clocks. It reports to Sentry, at most
   once an hour, a clock more than an hour ahead of its own time.
 
@@ -123,7 +124,7 @@ Every record has a type and a UUID, and fields that follow these rules:
 | `store` | Random | `name`, `address`, `latitude`, `longitude`, `includesItemsWithoutStores`, `deleted` |
 | `item` | Derived from its name | `name`, `stores`, `note`, `art`, `photo`, `renamedTo`, `deleted` |
 | `entry` | Its item's ID | `checked`, `addedBy`, `addedAt`, `cartedBy`, `cartedAt`, `cartedIn`, `deleted` |
-| `purchase` | Derived from its first three fields | `itemID`, `boughtBy`, `boughtAt`, `boughtIn` (all immutable) |
+| `purchase` | Derived from its first three fields | `itemID`, `boughtBy`, `boughtAt`, `boughtIn` (all immutable), `addedBy`, `addedAt` |
 
 - **Member:** one per app install, as the brief's
   [no sign-in decision](product-brief.md#one-household-no-sign-in--2026-12-16)
@@ -155,7 +156,9 @@ Every record has a type and a UUID, and fields that follow these rules:
 - **Purchase:** one purchase of an item, as [Purchases](#purchases)
   describes. `itemID` is the item's ID when it was bought, `boughtBy` a member
   ID, `boughtAt` milliseconds since the epoch, and `boughtIn` the ID of the
-  store its move into the cart named, or absent when it named none.
+  store its move into the cart named, or absent when it named none. `addedBy`
+  and `addedAt` are the entry's, or absent when no add was recorded, as by an
+  older build.
 
 Field values are JSON: strings, booleans, integers, numbers, `null`, arrays of
 UUID strings, and, for `renamedTo`, an object with each rename's clock as the
@@ -240,9 +243,15 @@ Clear cart records a purchase of each entry it clears, in the same action
 that deletes the entry: `itemID` is the entry's item, and `boughtBy`,
 `boughtAt`, and `boughtIn` are the entry's `cartedBy`, `cartedAt`, and
 `cartedIn`, so whoever moved it into the cart is credited, at the time they did.
-Its fields never change, so the phone writes them with the zero clock. Its ID
+Those fields never change, so the phone writes them with the zero clock. Its ID
 derives from the first three, so two phones that clear the same carted entry
 offline record one purchase, and the server checks that derivation.
+
+`addedBy` and `addedAt` are the entry's too, but mutable, and written with the
+entry's own clocks for them. When both members added an item offline, two phones
+can clear the same carted entry while they hold different adds of it. They
+record one purchase, and its later add wins, as it does on the entry. Were the
+fields immutable, the server would refuse the second phone's copy.
 
 The ID leaves out `boughtIn`, which a phone may not know, as with an older
 build. A purchase whose move named no store has no `boughtIn` at all, rather
@@ -285,7 +294,9 @@ the same `boughtBy` and `boughtAt` once, whichever item ID recorded them. A
 rename racing Clear cart on another phone records such a pair: the clear
 records the purchase under the old item, while the rename moves the carted
 entry, with its `cartedBy` and `cartedAt`, to the new item, where clearing it
-again records the same buy.
+again records the same buy. That buy's add comes from whichever copy has one.
+When both do, it is the one with the later `addedAt`, since the rename gave the
+add it moved a new clock.
 
 ### Order
 
@@ -343,7 +354,8 @@ apply the same records in any order and converge.
 | An uncheck after Clear cart cleared the entry | The entry stays cleared, and its purchase stays |
 | An entry removed while another phone moves it into the cart | The entry stays removed, with no purchase |
 | Both clear the same carted entry offline | One purchase |
-| An older build that records no store and a newer one clear the same entry | One purchase, naming the store |
+| Both clear the same carted entry offline, holding different adds of it | One purchase, with the later add |
+| An older build that records no store or no add and a newer one clear the same entry | One purchase, naming the store and the add |
 | Both rename different items to one name offline | One item, counting both old items' purchases |
 | Both rename one item to different names offline | Both new items, and only the later rename's counts the old item's purchases |
 | One renames an item while the other renames a second item to its old name offline | If the first rename is later, only its new item remains, counting both old items' purchases; otherwise the old name's item returns counting both, and the new item counts only the first's |

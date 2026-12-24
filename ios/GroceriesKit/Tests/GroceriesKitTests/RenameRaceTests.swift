@@ -1,4 +1,5 @@
 import Foundation
+import GRDB
 import GroceriesSync
 import Testing
 
@@ -66,6 +67,45 @@ struct RenameRaceTests {
     }
   }
 
+  // As above, but the phones hold different adds of the entry, or one of them no add, as of a purchase
+  // an older build recorded. The buy shows the add of whichever copy has one, and the later when both
+  // do, though the rename gave the earlier one it moved a later clock.
+  @Test(arguments: [true, false], [true, false])
+  func aRenameRacingClearCartShowsTheLaterAdd(renamedHasOne: Bool, clearedHasOne: Bool) throws {
+    try withTwoPhones { alex, sam in
+      let start = alex.time.now
+      let milk = try alex.add("Milk")
+      sam.time.advance(by: 60)
+      _ = try sam.add("Milk")
+      alex.time.advance(by: 120)
+      try alex.household.setInCart(milk, true)
+      try sam.sync(with: alex)
+      let oatMilk = RecordID.item(name: "Oat Milk")
+      alex.time.advance(by: 60)
+      #expect(try alex.household.editItem(milk, name: "Oat Milk") == .saved(oatMilk))
+      try alex.household.clearCart([oatMilk])
+      sam.time.advance(by: 300)
+      try sam.household.clearCart([milk])
+      if !renamedHasOne { try alex.dropAdds() }
+      if !clearedHasOne { try sam.dropAdds() }
+      try sync(alex, sam)
+      for phone in [alex, sam] {
+        let purchases = try #require(try phone.household.history(of: oatMilk)).purchases
+        #expect(purchases.map(\.boughtBy) == ["Alex"])
+        let added = try #require(purchases.first).added
+        if clearedHasOne {
+          #expect(added?.by == "Sam")
+          #expect(added?.at == start.addingTimeInterval(60))
+        } else if renamedHasOne {
+          #expect(added?.by == "Alex")
+          #expect(added?.at == start)
+        } else {
+          #expect(added == nil)
+        }
+      }
+    }
+  }
+
   // One phone renames an item to a new name while the other renames a second item to the first
   // item's old name. When the first rename is later, only the new name remains, holding both
   // histories. When it is earlier, the old name comes back with both, and the new one counts only
@@ -126,6 +166,17 @@ extension TestPhone {
   func add(_ name: String) throws -> UUID {
     try household.add(name)
     return RecordID.item(name: name)
+  }
+
+  // Leaves the adds out of the purchases the phone holds, as an older build records them.
+  func dropAdds() throws {
+    try household.database.writer.write { db in
+      for var purchase in try RecordColumns.fetchAll(.purchase, in: db) {
+        purchase.fields[.addedBy] = nil
+        purchase.fields[.addedAt] = nil
+        try RecordColumns.save(purchase, in: db)
+      }
+    }
   }
 
   // Adds an item, moves it to the cart, and clears the cart, recording one purchase of it, and

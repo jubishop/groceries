@@ -140,9 +140,9 @@ public final class ItemDetailsModel {
     }
   }
 
-  // The day of a purchase, as of now.
-  public func day(of purchase: Purchase) -> RelativeDay {
-    RelativeDay(purchase.boughtAt, now: household.time.now())
+  // What a purchase's row says, as of now.
+  public func lines(of purchase: Purchase) -> [PurchaseLine] {
+    purchase.lines(now: household.time.now())
   }
 
   public var canSave: Bool {

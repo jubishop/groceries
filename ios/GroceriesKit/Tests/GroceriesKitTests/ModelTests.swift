@@ -320,7 +320,10 @@ struct ModelTests {
       let purchases = try #require(twice.history?.purchases)
       #expect(purchases.map(\.boughtAt) == [time.now, first])
       #expect(purchases.map(\.boughtBy) == ["Alex", "Alex"])
-      #expect(twice.day(of: purchases[0]) == .today)
+      #expect(
+        twice.lines(of: purchases[0])
+          == [PurchaseLine(text: "Added and checked off by Alex", day: .today)]
+      )
     }
   }
 

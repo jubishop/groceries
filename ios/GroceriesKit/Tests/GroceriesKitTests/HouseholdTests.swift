@@ -58,7 +58,11 @@ struct ClockTests {
       let clock = try #require(entry.fields[.deleted]?.clock)
       #expect(clock.time == milliseconds(time.now))
       let purchase = try #require(try household.purchases().first)
-      #expect(purchase.fields.values.allSatisfy { $0.clock == .zero(member: clock.member) })
+      // Its fields that never change take the zero clock, and its add keeps the entry's.
+      let adds: Set<FieldName> = [.addedBy, .addedAt]
+      for (field, written) in purchase.fields where !adds.contains(field) {
+        #expect(written.clock == .zero(member: clock.member), "\(field)")
+      }
       let state = try #require(try household.syncState())
       #expect(state.latest == LatestClock(time: clock.time, counter: clock.counter))
     }
@@ -396,7 +400,7 @@ struct PurchaseTests {
     }
   }
 
-  // Adds aren't logged, and items left in the cart don't count until it is cleared.
+  // An add alone isn't logged, and items left in the cart don't count until it is cleared.
   @Test func onlyClearingTheCartRecordsAPurchase() throws {
     try withHousehold { household, _ in
       let milk = RecordID.item(name: "Milk")

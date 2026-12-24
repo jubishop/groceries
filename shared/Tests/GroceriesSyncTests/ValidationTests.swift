@@ -54,7 +54,7 @@ struct ValidationTests {
       .zero(member: memberA),
       [
         .itemID: .id(milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
-        .boughtIn: .id(store),
+        .boughtIn: .id(store), .addedBy: .id(memberB), .addedAt: .integer(1_764),
       ]
     ),
   ]
@@ -290,6 +290,30 @@ struct ValidationTests {
     // A name that would lose the merge still has to derive the ID.
     let stale = record(.item, Self.milk, clock(1), [.name: .string("Oat milk")])
     #expect(Self.reason(stale, against: current) == .idNotDerived)
+  }
+
+  // Two phones that clear one entry can hold different adds of it, so a copy may change the add, or
+  // leave it out, as an older build's does.
+  @Test func takesAnotherAddOfAPurchase() {
+    let zero = SyncClock.zero(member: memberA)
+    let fields: [FieldName: FieldValue] = [
+      .itemID: .id(Self.milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
+    ]
+    let without = record(.purchase, Self.purchase, zero, fields)
+    var with = without
+    with.merge(
+      record(.purchase, Self.purchase, clock(5), [.addedBy: .id(memberA), .addedAt: .integer(5)])
+        .fields
+    )
+    let other = record(
+      .purchase,
+      Self.purchase,
+      clock(6),
+      [.addedBy: .id(memberB), .addedAt: .integer(6)]
+    )
+    #expect(Self.reason(with, against: without) == nil)
+    #expect(Self.reason(without, against: with) == nil)
+    #expect(Self.reason(other, against: with) == nil)
   }
 
   @Test func refusesAPurchaseWhoseIDDoesNotDerive() {
