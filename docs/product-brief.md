@@ -70,9 +70,16 @@ stores. The address is optional, chosen from an Apple Maps search that also
 gives its coordinates; a new store's view includes items with no store; and
 each phone remembers the last view picked (all three agent).
 
+In the picker's menu, All sits alone above the stores, and All's icon marks each
+store whose view includes items with no store. Store Details, last, opens the
+Stores screen (all 2026-12-24). At the accessibility text sizes, where iOS shows
+no icons in a menu, words under the store's name mark it instead (agent).
+
 **Why:** Shopping at one store, the owner wants to see only what that store
 carries. The owner first chose stores per list, then household stores the
-same day. The address lets the phone tell
+same day. The mark says which views include items with no store without opening
+each store's page; the owner chose it over an icon on every store and over a
+line of text under the name. The address lets the phone tell
 [which store it is in](#the-store-the-phone-is-in--2026-12-22); the owner gave
 no separate reason for the setting.
 [jubishop/groceries#9](https://github.com/jubishop/groceries/issues/9)
