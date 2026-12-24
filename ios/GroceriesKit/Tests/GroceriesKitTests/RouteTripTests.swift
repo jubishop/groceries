@@ -148,6 +148,68 @@ struct RouteTripTests {
     }
   }
 
+  enum Whereabouts: CaseIterable {
+    case there
+    case inAnotherStore
+    case inNoStore
+    // The app hasn't found the phone, which is in another store.
+    case notFound
+  }
+
+  // In a store's view, a tap names that store at once, wherever the phone is, and no later look
+  // changes it. The purchase names it too.
+  @Test(arguments: Whereabouts.allCases)
+  func aTapInAStoresViewNamesThatStore(whereabouts: Whereabouts) async throws {
+    try await withShoppers { alex, _ in
+      let market = try #require(alex.storeID(alex.market))
+      let bakery = try #require(alex.storeID(alex.bakery))
+      switch whereabouts {
+      case .there: try await alex.enter(alex.market)
+      case .inAnotherStore, .notFound: try await alex.enter(alex.bakery)
+      case .inNoStore: try await alex.leave()
+      }
+      try alex.add(["Milk"])
+      try await alex.pick(alex.market)
+      if whereabouts == .notFound {
+        alex.finder.close()
+        alex.finder.open()
+      }
+      switch whereabouts {
+      case .there: #expect(alex.finder.whereabouts == .found(market))
+      case .inAnotherStore: #expect(alex.finder.whereabouts == .found(bakery))
+      case .inNoStore: #expect(alex.finder.whereabouts == .found(nil))
+      case .notFound: #expect(alex.finder.whereabouts == .unknown)
+      }
+      try alex.tap("Milk")
+      #expect(try alex.household.record(.entry, Self.milk)?.cartedIn == market)
+
+      await until { alex.finder.whereabouts != .unknown }
+      try await alex.enter(alex.bakery)
+      #expect(try alex.household.record(.entry, Self.milk)?.cartedIn == market)
+      try await alex.clearCart()
+      #expect(try alex.household.purchases().map { $0.id(.boughtIn) } == [market])
+    }
+  }
+
+  // In All, a tap names the store the phone is in, or none away from stores, and no later look
+  // changes that either.
+  @Test(arguments: [false, true])
+  func aTapInAllNamesTheStoreThePhoneIsIn(inStore: Bool) async throws {
+    try await withShoppers { alex, _ in
+      let market = try #require(alex.storeID(alex.market))
+      let expected = inStore ? market : nil
+      try await alex.enter(inStore ? alex.market : nil)
+      try alex.add(["Milk"])
+      try await alex.pick(nil)
+      try alex.tap("Milk")
+      #expect(try alex.household.record(.entry, Self.milk)?.cartedIn == expected)
+      try await alex.enter(alex.bakery)
+      #expect(try alex.household.record(.entry, Self.milk)?.cartedIn == expected)
+      try await alex.clearCart()
+      #expect(try alex.household.purchases().map { $0.id(.boughtIn) } == [expected])
+    }
+  }
+
   enum Finding: CaseIterable {
     case atOnce
     // The person cleared the cart before the app found the phone.
@@ -164,8 +226,8 @@ struct RouteTripTests {
     case inNoStore
   }
 
-  // A tap right after opening the app comes before the app has found the phone. It takes the store
-  // found next only when it must have been made there.
+  // A tap in All right after opening the app comes before the app has found the phone. It takes the
+  // store found next only when it must have been made there.
   @Test(arguments: Finding.allCases)
   func aTapBeforeTheAppFindsThePhoneWaitsForIt(finding: Finding) async throws {
     try await withShoppers { alex, _ in
@@ -175,7 +237,9 @@ struct RouteTripTests {
       switch finding {
       case .atOnce, .afterClearCart, .slowly: alex.location.move(to: alex.market)
       case .roughly: alex.location.move(to: alex.market, error: 65)
-      case .again, .againMuchLater: try await alex.enter(alex.market)
+      case .again, .againMuchLater:
+        try await alex.enter(alex.market)
+        try await alex.pick(nil)
       case .afterDrivingThere, .inNoStore: break
       }
       alex.finder.close()

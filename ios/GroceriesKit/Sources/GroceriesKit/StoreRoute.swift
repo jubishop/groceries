@@ -2,12 +2,12 @@ import Foundation
 import GRDB
 import GroceriesSync
 
-// The order the household usually picks items up in one store, learned from when its members moved
-// them into the cart there. It compares two items only when one member picked both up on one trip, so
+// The order the household usually picks items up in one store, learned from the order its members
+// moved them into the cart. It compares two items only when one member picked both up on one trip, so
 // two phones' clocks decide nothing between items, only which of two trips came later.
 struct StoreRoute: Equatable, Sendable {
-  // One move into the cart in the store, of the items that count its purchase: none once they are
-  // forgotten, and more than one when a renamed item's old name came back.
+  // One move into the cart that names the store, of the items that count its purchase: none once they
+  // are forgotten, and more than one when a renamed item's old name came back.
   struct Pickup {
     let member: UUID
     // Milliseconds since the Unix epoch.
@@ -15,9 +15,6 @@ struct StoreRoute: Equatable, Sendable {
     let items: [UUID]
   }
 
-  // Pickups that follow each other within this long, in milliseconds, are at one place in the store,
-  // and say nothing about the order there.
-  static let samePlace = 2_000
   // The longest one trip goes without a pickup, in milliseconds.
   static let longestPause = 4 * 60 * 60 * 1000
   // How much a trip counts compared with one that began after it ended.
@@ -42,10 +39,10 @@ struct StoreRoute: Equatable, Sendable {
     for trip in trips {
       let later = trips.count { $0.start > trip.end }
       let count = pow(Self.fading, Double(later))
-      let places = trip.places.map { $0.compactMap { indexes[$0] } }
-      for (index, place) in places.enumerated() {
-        for next in places[(index + 1)...].joined() {
-          for item in place { counts[item * items.count + next] += count }
+      let steps = trip.steps.map { $0.compactMap { indexes[$0] } }
+      for (index, step) in steps.enumerated() {
+        for next in steps[(index + 1)...].joined() {
+          for item in step { counts[item * items.count + next] += count }
         }
       }
     }
@@ -93,9 +90,9 @@ struct StoreRoute: Equatable, Sendable {
   private struct Trip {
     let start: Int
     let end: Int
-    // The items picked up at each place, in the order the member came to them. An item is only at the
-    // first place it was picked up.
-    let places: [Set<UUID>]
+    // The items picked up at each time, in order. Those picked up at the very same time have no order
+    // between them, and an item is only at the first time it was picked up.
+    let steps: [Set<UUID>]
   }
 
   private static func trips(_ pickups: [Pickup]) -> [Trip] {
@@ -107,13 +104,13 @@ struct StoreRoute: Equatable, Sendable {
       for trip in sorted.split(pausesOver: longestPause) {
         guard let start = trip.first?.time, let end = trip.last?.time else { continue }
         var seen: Set<UUID> = []
-        let places = trip.split(pausesOver: samePlace)
-          .map { place in
-            let new = Set(place.flatMap(\.items)).subtracting(seen)
+        let steps = trip.split(pausesOver: 0)
+          .map { step in
+            let new = Set(step.flatMap(\.items)).subtracting(seen)
             seen.formUnion(new)
             return new
           }
-        trips.append(Trip(start: start, end: end, places: places))
+        trips.append(Trip(start: start, end: end, steps: steps))
       }
     }
     return trips

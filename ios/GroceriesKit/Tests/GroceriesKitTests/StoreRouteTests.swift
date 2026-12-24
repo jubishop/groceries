@@ -8,7 +8,7 @@ import Testing
 // up, in order, a minute apart.
 struct StoreRouteTests {
   private static let day = 86_400_000
-  private static let second = 1000
+  private static let hour = 3_600_000
 
   // One member's trips, a day apart.
   private static func route(_ trips: [String]) -> StoreRoute {
@@ -100,28 +100,35 @@ struct StoreRouteTests {
     #expect(Self.order("AB", by: Self.route(old + Array(repeating: "BA", count: 20))) == "BA")
   }
 
-  // Taps up to two seconds apart are one place, however long they take together. The place has its
-  // own on the route.
-  @Test(arguments: [(2 * second, "ADCBE"), (3 * second, "ABCDE")])
-  func quickTapsAreOnePlace(gap: Int, expected: String) {
+  // Taps teach their order however quickly they follow each other. Only those at the very same time
+  // have none, though they come together on the route.
+  @Test(arguments: [(0, "ADCBE"), (1, "ABCDE")])
+  func quickTapsTeachTheirOrder(gap: Int, expected: String) {
     let pickups =
       Self.pickups("A", at: 0) + Self.pickups("BCD", at: 60_000, apart: gap)
       + Self.pickups("E", at: 120_000)
     #expect(Self.order("EDCBA", by: StoreRoute(pickups)) == expected)
   }
 
-  // A forgotten item, which no item counts, still joins the taps around it.
-  @Test func aForgottenItemKeepsItsPlaceTogether() {
-    let forgotten = StoreRoute.Pickup(member: otherMember, time: 1500, items: [])
-    let taps = Self.pickups("AB", at: 0, apart: 3000)
-    #expect(Self.order("BA", by: StoreRoute(taps)) == "AB")
-    #expect(Self.order("BA", by: StoreRoute(taps + [forgotten])) == "BA")
+  // A forgotten item, which no item counts, leaves the order of the quick taps around it alone.
+  @Test func aForgottenItemChangesNoOrder() {
+    let forgotten = StoreRoute.Pickup(member: otherMember, time: 150, items: [])
+    let taps = Self.pickups("AB", at: 0, apart: 300)
+    #expect(Self.order("BA", by: StoreRoute(taps + [forgotten])) == "AB")
+  }
+
+  // It still marks a trip, which goes on through it.
+  @Test func aForgottenItemKeepsATripTogether() {
+    let forgotten = StoreRoute.Pickup(member: otherMember, time: 3 * Self.hour, items: [])
+    let taps = Self.pickups("AB", at: 0, apart: 6 * Self.hour)
+    #expect(Self.order("BA", by: StoreRoute(taps)) == "BA")
+    #expect(Self.order("BA", by: StoreRoute(taps + [forgotten])) == "AB")
   }
 
   // Pickups hours apart are two trips, which say nothing about each other.
   @Test(arguments: [(3, "AB"), (5, "BA")])
   func aLongPauseEndsATrip(hours: Int, expected: String) {
-    let pickups = Self.pickups("AB", at: 0, apart: hours * 3_600_000)
+    let pickups = Self.pickups("AB", at: 0, apart: hours * Self.hour)
     #expect(Self.order("BA", by: StoreRoute(pickups)) == expected)
   }
 

@@ -143,18 +143,19 @@ Every record has a type and a UUID, and fields that follow these rules:
   the entry shares its ID. `addedBy` is a member ID and `addedAt` is
   milliseconds since the epoch on the adding phone. Moving the entry into the
   cart writes `checked: true` with `cartedBy` and `cartedAt`, the member and
-  time it moved, and in a store, `cartedIn`, that store's ID. Moving it back
+  time it moved, and `cartedIn`, the ID of the store whose view it was moved in,
+  or for a move in All, of the store the phone was in, if any. Moving it back
   writes only `checked: false` and `cartedIn: null`. A phone that finds out only
-  afterward that the move was in a store adds `cartedIn` with the move's own
-  clock. `cartedIn` counts only while its clock is `cartedAt`'s, since a later
-  move that knew no store, as any by an older build, leaves the last one's
-  behind. Removing an entry writes only `deleted: true`, recording no purchase.
-  Clear cart deletes the entries it clears, and adding the item again brings its
-  entry back.
+  afterward that a move in All was in a store adds `cartedIn` with the move's
+  own clock. `cartedIn` counts only while its clock is `cartedAt`'s, since a
+  later move that named no store, as any by an older build, leaves the last
+  one's behind. Removing an entry writes only `deleted: true`, recording no
+  purchase. Clear cart deletes the entries it clears, and adding the item again
+  brings its entry back.
 - **Purchase:** one purchase of an item, as [Purchases](#purchases)
   describes. `itemID` is the item's ID when it was bought, `boughtBy` a member
   ID, `boughtAt` milliseconds since the epoch, and `boughtIn` the ID of the
-  store it was bought in, or absent when that isn't known.
+  store its move into the cart named, or absent when it named none.
 
 Field values are JSON: strings, booleans, integers, numbers, `null`, arrays of
 UUID strings, and, for `renamedTo`, an object with each rename's clock as the
@@ -244,11 +245,11 @@ derives from the first three, so two phones that clear the same carted entry
 offline record one purchase, and the server checks that derivation.
 
 The ID leaves out `boughtIn`, which a phone may not know, as with an older
-build. A purchase made in no known store has no `boughtIn` at all, rather than
-`null`, so when one copy of a purchase names the store and another doesn't, the
-merge keeps the store, whichever comes first. A phone that finds out only after
-Clear cart that a move of its own was in a store adds it to the purchase the
-same way.
+build. A purchase whose move named no store has no `boughtIn` at all, rather
+than `null`, so when one copy of a purchase names the store and another doesn't,
+the merge keeps the store, whichever comes first. A phone that finds out only
+after Clear cart that a move of its own in All was in a store adds it to the
+purchase the same way.
 
 An item's history is every purchase made under its own ID, and what the history
 of each item renamed into it held at the rename: the purchases made under that

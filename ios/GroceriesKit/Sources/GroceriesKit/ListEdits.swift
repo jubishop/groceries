@@ -152,8 +152,8 @@ extension Household {
   }
 
   // Moves an entry to the cart, crediting this phone's member at this time, or back to the list.
-  // `store` is the one the phone is in, or nil when that is none or not known. Returns the move into
-  // the cart.
+  // `store` is the one whose route the move teaches, or nil for none or when it isn't known. Returns
+  // the move into the cart.
   @discardableResult
   func setInCart(_ id: UUID, _ inCart: Bool, in store: UUID? = nil) throws -> CartMove? {
     try edit { edit in
@@ -202,8 +202,8 @@ extension Household {
 
   // Removes these entries from the cart, as Clear cart does for the ones it shows, and records a
   // purchase of each, crediting whoever moved it into the cart, at the time they did, in the store
-  // they did. The household still remembers their items. It ends the trip, so every store's view takes
-  // its route up again.
+  // that move named. The household still remembers their items. It ends the trip, so every store's
+  // view takes its route up again.
   public func clearCart(_ ids: [UUID]) throws {
     try edit { edit in
       try ViewOrder.deleteAll(edit.db)

@@ -261,14 +261,16 @@ A store's view follows the order the household usually picks items up there, as
 the [product brief](product-brief.md#the-route-through-each-store--2026-12-21)
 decided.
 
-- **Recording the store:** a tap that moves an entry into the cart records
-  `StoreFinder`'s `store`, whichever view the list shows, and Clear cart copies
-  it to the purchase. People often open the app, tap an item, and put the phone
-  away before the app has found it. So a tap made while the app doesn't know
-  where the phone is waits for the next look that finds it, even if the app left
-  the screen meanwhile. Someone can also tap at home or in the car and then
-  arrive, so the tap takes the store found only when it must have been made
-  there:
+- **Recording the store:** a tap that moves an entry into the cart in a store's
+  view records that store, wherever the phone is, and no later look changes it.
+  In All, it records `StoreFinder`'s `store`. Clear cart copies either to the
+  purchase.
+- **Taps in All before the phone is found:** people often open the app, tap an
+  item, and put the phone away before the app has found it. So a tap made in All
+  while the app doesn't know where the phone is waits for the next look that
+  finds it, even if the app left the screen meanwhile. Someone can also tap at
+  home or in the car and then arrive, so the tap takes the store found only when
+  it must have been made there:
   - The last look before the tap found the phone in that store too, and the two
     looks are at most 5 minutes apart.
   - Or the tap was so soon before the look that nobody driving 35 miles an hour
@@ -276,17 +278,18 @@ decided.
     seconds, and less the nearer the phone is to the region's edge or the
     rougher its location, which can be up to 100 meters off.
 
-  Any other such tap names no store. Once the app has found the phone, a tap
-  records what the last look found, up to half a minute old, or longer while
+  Any other such tap names no store. Once the app has found the phone, a tap in
+  All records what the last look found, up to half a minute old, or longer while
   looks fail, so one just after leaving a store can still name it.
 - **Trips:** GroceriesKit's `StoreRoute` learns from the purchases that name the
   store. A trip is one member's purchases there without a pause of more than 4
-  hours, and those that follow each other within 2 seconds are one place in it.
-  A trip counts 4 percent less for each trip, by either member, that began
-  after it ended. Forgotten items' purchases still mark trips and places, and a
-  renamed item keeps the ones its [history](sync-design.md#purchases) holds.
+  hours, in the order of their times, however close together. Only those at the
+  very same time have no order between them. A trip counts 4 percent less for
+  each trip, by either member, that began after it ended. Forgotten items'
+  purchases still mark trips, and a renamed item keeps the ones its
+  [history](sync-design.md#purchases) holds.
 - **The order of two items:** at least 60 percent of the trips that picked up
-  both at different places, by how much they count, have to agree. The route
+  both at different times, by how much they count, have to agree. The route
   takes pairs from the surest to the least sure, by how much more counts for
   them than against them, and leaves out each that contradicts the surer ones.
   Equally sure pairs that contradict each other in a circle are all left out.

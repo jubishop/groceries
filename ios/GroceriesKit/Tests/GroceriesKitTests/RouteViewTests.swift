@@ -9,15 +9,24 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct RouteViewTests {
-  // Taps three seconds apart teach the order, whichever view is open. New items come last.
-  @Test(arguments: [false, true])
-  func aViewFollowsTheRouteOneMemberWalks(inAllView: Bool) async throws {
+  enum CheckingOff: CaseIterable {
+    case inTheStoresView
+    case inAllAtTheStore
+    // In the store's view, once the phone is home.
+    case afterward
+  }
+
+  // Taps teach the order they are made in, however quickly they follow each other. New items come
+  // last.
+  @Test(arguments: CheckingOff.allCases)
+  func aViewFollowsTheRouteOneMemberWalks(checkingOff: CheckingOff) async throws {
     try await withShoppers { alex, _ in
-      try await alex.enter(alex.market)
-      if inAllView { alex.list.show(nil) }
-      try alex.shop(["Eggs", "Milk", "Bread"], apart: 3)
+      try await alex.enter(checkingOff == .afterward ? nil : alex.market)
+      try await alex.pick(checkingOff == .inAllAtTheStore ? nil : alex.market)
+      try alex.shop(["Eggs", "Milk", "Bread"], apart: 0.3)
       try await alex.clearCart()
       try await alex.leave()
+      try await alex.pick(nil)
 
       try alex.add(["Tea", "Bread", "Milk", "Jam", "Eggs"])
       try await alex.expect(["Tea", "Bread", "Milk", "Jam", "Eggs"])
@@ -29,29 +38,54 @@ struct RouteViewTests {
     }
   }
 
-  enum Lesson: CaseIterable {
-    case away
-    case locationOff
-    // Each tap follows the last within two seconds, however long they take together.
-    case together
-  }
-
-  @Test(arguments: Lesson.allCases)
-  func thisTeachesNothing(lesson: Lesson) async throws {
+  // Taps in All teach nothing while the phone is in no store, or can't say.
+  @Test(arguments: [false, true])
+  func tapsInAllAwayFromStoresTeachNothing(locationOff: Bool) async throws {
     try await withShoppers { alex, _ in
-      switch lesson {
-      case .away: try await alex.enter(nil)
-      case .locationOff: alex.declineLocation()
-      case .together: try await alex.enter(alex.market)
-      }
+      if locationOff { alex.declineLocation() } else { try await alex.enter(nil) }
       for _ in 0..<3 {
-        try alex.shop(["Eggs", "Milk", "Bread"], apart: lesson == .together ? 2 : 60)
+        try alex.shop(["Eggs", "Milk", "Bread"], apart: 60)
         try await alex.clearCart()
         alex.time.advance(by: 86_400)
       }
       try alex.add(["Bread", "Milk", "Eggs"])
-      if let store = alex.storeID(alex.market) { try alex.finder.show(store) }
+      try await alex.pick(alex.market)
       try await alex.expect(["Bread", "Milk", "Eggs"])
+    }
+  }
+
+  enum Clearing: CaseIterable {
+    case inTheStore
+    case inAnotherStore
+    case inNoStore
+    case onTheOtherPhone
+  }
+
+  // A trip teaches the same route wherever Clear Cart is tapped.
+  @Test(arguments: Clearing.allCases)
+  func clearCartTeachesTheRouteFromAnywhere(clearing: Clearing) async throws {
+    try await withShoppers { alex, sam in
+      try await alex.enter(alex.market)
+      try alex.shop(["Eggs", "Milk", "Bread"], apart: 0.3)
+      try sync(alex.phone, sam.phone)
+      switch clearing {
+      case .inTheStore: break
+      case .inAnotherStore: try await alex.enter(alex.bakery)
+      case .inNoStore: try await alex.leave()
+      case .onTheOtherPhone: try await sam.enter(sam.bakery)
+      }
+      try await (clearing == .onTheOtherPhone ? sam : alex).clearCart()
+      try sync(alex.phone, sam.phone)
+      #expect(try alex.household.purchases().count == 3)
+
+      try alex.add(["Bread", "Milk", "Eggs"])
+      try sync(alex.phone, sam.phone)
+      for shopper in [alex, sam] {
+        try await shopper.enter(shopper.bakery)
+        try await shopper.expect(["Bread", "Milk", "Eggs"])
+        try await shopper.enter(shopper.market)
+        try await shopper.expect(["Eggs", "Milk", "Bread"])
+      }
     }
   }
 
@@ -194,6 +228,12 @@ final class Shopper {
   }
 
   func leave() async throws { try await enter(nil) }
+
+  // Picks the view of a store, or for nil, All.
+  func pick(_ store: Coordinate?) async throws {
+    try finder.show(store.flatMap(storeID))
+    try await showChanges()
+  }
 
   // Closes the app and starts it again, where the phone is.
   func relaunch() async throws {
