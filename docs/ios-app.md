@@ -562,6 +562,16 @@ phase runs it, so either fails the build before Swift compiles.
   gets the link that Open iOS Settings sends, with the app's bundle ID, but
   stays on its first page. To change the location permission there, go through
   Privacy & Security and Location Services.
+- **Dark mode in the Simulator:** on 2026-12-24, in an iOS 27.3 Simulator,
+  neither `xcrun simctl ui "$udid" appearance dark` nor setting
+  `XCUIDevice.shared.appearance` in a UI test darkened any app, even one opened
+  afterward, though `simctl` then reported `dark`. Shutting the Simulator down
+  and booting it again did, so check that a dark screenshot is dark.
+- **Menus:** in the iOS 27.3 Simulator, a SwiftUI menu's inline `Picker` drops
+  its sections' headings, and a row keeps only the accessibility label of its
+  title's `Text`, not a label, value, or hint of its own. At the accessibility
+  text sizes, a menu shows no icons, even with UIKit's
+  `preferredImageVisibility` set to `visible`.
 - **Clipped-text audit:** in the iOS 27 Simulator, `performGroceriesAudit()`
   flags a text field as possibly clipped when its placeholder can't fit on one
   line at the largest text size, even while the field holds a short value, so

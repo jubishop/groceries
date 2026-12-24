@@ -9,15 +9,20 @@ extension XCUIApplication {
   // longitude, with a comma between, or else one in neither place. `location` can also be `lost`, for
   // a phone that can't tell where it is, or say that the app lacks the permission: `not-asked`,
   // `declined`, or `approximate`. A made-up model picks its clip art, the photo library gives a
-  // made-up picture, and its feedback goes nowhere.
+  // made-up picture, and its feedback goes nowhere. Its text is the default size, unless `textSize`
+  // gives another.
   @MainActor
   static func groceries(
     fresh: Bool = true,
     now: Date? = nil,
     server: String = "accepting",
-    location: String? = nil
+    location: String? = nil,
+    textSize: UIContentSizeCategory? = nil
   ) -> XCUIApplication {
     let app = XCUIApplication()
+    if let textSize {
+      app.launchArguments = ["-UIPreferredContentSizeCategoryName", textSize.rawValue]
+    }
     app.launchEnvironment["GROCERIES_SAMPLE_PLACES"] = "1"
     if let location { app.launchEnvironment["GROCERIES_SAMPLE_LOCATION"] = location }
     app.launchEnvironment["GROCERIES_SAMPLE_IMAGES"] = "1"
@@ -54,8 +59,8 @@ extension XCUIApplication {
   // Opens the Stores screen from the list's store menu.
   @MainActor
   func openStores() {
-    buttons["Store"].tap()
-    buttons["Edit Stores"].tap()
+    openStoreMenu()
+    buttons["Store Details"].tap()
     XCTAssertTrue(navigationBars["Stores"].waitForExistence(timeout: 10))
   }
 
@@ -76,6 +81,37 @@ extension XCUIApplication {
     field.typeText(name)
     navigationBars.buttons["Add"].tap()
     XCTAssertTrue(storeRow(name).waitForExistence(timeout: 10))
+    goBack()
+  }
+
+  // Opens the list's store menu.
+  @MainActor
+  func openStoreMenu() {
+    buttons["Store"].tap()
+    XCTAssertTrue(buttons["Store Details"].waitForExistence(timeout: 10))
+  }
+
+  // A view in the open store menu, All or a store's, whose label also says when a store is marked as
+  // showing the items with no store.
+  @MainActor
+  func storeChoice(_ name: String) -> XCUIElement {
+    buttons.matching(NSPredicate(format: "label IN %@", [name, markedStore(name)])).firstMatch
+  }
+
+  // What VoiceOver reads for a store marked in the store menu as showing the items with no store.
+  func markedStore(_ name: String) -> String { "\(name), includes items with no store" }
+
+  // Sets whether a store's view shows the items with no store, from the list, and comes back to it.
+  @MainActor
+  func setShowsItemsWithNoStore(_ store: String, _ shows: Bool) {
+    openStores()
+    storeRow(store).tap()
+    let setting = switches["Show Items with No Store"]
+    XCTAssertTrue(setting.waitForExistence(timeout: 10))
+    if setting.text != (shows ? "1" : "0") { setting.switches.firstMatch.tap() }
+    XCTAssertEqual(setting.text, shows ? "1" : "0")
+    navigationBars.buttons["Save"].tap()
+    XCTAssertTrue(navigationBars["Stores"].waitForExistence(timeout: 10))
     goBack()
   }
 
@@ -107,8 +143,8 @@ extension XCUIApplication {
   // Shows the list in a store's view, or in All, from the store menu.
   @MainActor
   func pickView(_ name: String) {
-    buttons["Store"].tap()
-    let choice = buttons[name]
+    openStoreMenu()
+    let choice = storeChoice(name)
     XCTAssertTrue(choice.waitForExistence(timeout: 10), name)
     choice.tap()
     XCTAssertTrue(

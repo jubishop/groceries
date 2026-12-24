@@ -9,6 +9,7 @@ struct ListView: View {
   @State private var cartExpanded = false
   @FocusState private var adding: Bool
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.dynamicTypeSize) private var textSize
   // Shows a screen above the list.
   private let open: (Destination) -> Void
 
@@ -95,23 +96,60 @@ struct ListView: View {
     }
   }
 
-  // Picks All or a store's view, and opens the Stores screen.
+  // Picks All or a store's view, and opens the Stores screen. All's icon also marks each store whose
+  // view shows the items with no store. Each choice is a toggle, since a menu's inline picker drops
+  // its sections' headings.
   private var storeMenu: some View {
     Menu {
       if case .shown(let contents) = model.state {
-        Picker("View", selection: Binding(get: { model.store }, set: { model.show($0) })) {
-          Text("All").tag(Store?.none)
-          ForEach(contents.stores) { store in
-            Text(store.name).tag(Store?.some(store))
+        Section {
+          viewChoice(nil) { Label("All", systemImage: "list.bullet") }
+        }
+        if !contents.stores.isEmpty {
+          Section("Stores") {
+            ForEach(contents.stores) { store in
+              viewChoice(store) { storeLabel(store) }
+            }
           }
         }
-        .pickerStyle(.inline)
       }
-      Button("Edit Stores", systemImage: "pencil") { open(.stores) }
+      Button("Store Details", systemImage: "info.circle") { open(.stores) }
     } label: {
       Label("Store", systemImage: "storefront")
     }
     .accessibilityValue(model.store?.name ?? "All")
+  }
+
+  // Picks a store's view, or All for nil, with a checkmark while the list shows it.
+  private func viewChoice(_ store: Store?, label: () -> some View) -> some View {
+    Toggle(
+      isOn: Binding(get: { model.store == store }, set: { _ in model.show(store) }),
+      label: label
+    )
+  }
+
+  // A store's name, marked while its view shows the items with no store.
+  @ViewBuilder private func storeLabel(_ store: Store) -> some View {
+    if !store.includesItemsWithoutStores {
+      Label {
+        Text(store.name)
+      } icon: {
+        // A blank icon keeps the name in line with the others.
+        Image(size: CGSize(width: 1, height: 1)) { _ in }
+      }
+    } else if textSize.isAccessibilitySize {
+      // iOS shows no icons in a menu at these sizes, so words mark the store.
+      Text(store.name)
+      Text("Includes items with no store")
+    } else {
+      Label {
+        // VoiceOver doesn't read the icon, and a menu keeps only its title's accessibility label.
+        Text(store.name)
+          .accessibilityLabel("\(store.name), includes items with no store")
+      } icon: {
+        Image(systemName: "list.bullet")
+      }
+    }
   }
 
   private var addSection: some View {
