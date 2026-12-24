@@ -324,8 +324,8 @@ struct CropGestures: UIViewRepresentable {
   }
 }
 
-// The Clip Art screen: the model's picks for the item, then every drawing by category, which a
-// search narrows by name, synonym, and category.
+// The Clip Art screen: the drawings suggested for the item, then every drawing by category, which
+// a search narrows by name, synonym, and category.
 struct ArtChooserView: View {
   @Bindable var model: ArtChooserModel
   @ScaledMetric(relativeTo: .caption) private var cellWidth = 96.0
