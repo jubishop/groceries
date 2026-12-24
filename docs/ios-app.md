@@ -552,6 +552,10 @@ phase runs it, so either fails the build before Swift compiles.
   `SUPPORTED_PLATFORMS` stops `xcodebuild` from finding any device
   destination, even for Release builds, so Dev stays a Simulator variant by
   use only.
+- **The app's page in iOS Settings:** in the iOS 27.3 Simulator, iOS Settings
+  gets the link that Open iOS Settings sends, with the app's bundle ID, but
+  stays on its first page. To change the location permission there, go through
+  Privacy & Security and Location Services.
 - **Clipped-text audit:** in the iOS 27 Simulator, `performGroceriesAudit()`
   flags a text field as possibly clipped when its placeholder can't fit on one
   line at the largest text size, even while the field holds a short value, so
