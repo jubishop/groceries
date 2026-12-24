@@ -163,6 +163,29 @@ struct AppDatabaseTests {
     }
   }
 
+  // A phone that updates keeps its view and the store it was found in. Nothing tells when that was, so
+  // its next look starts the time that check-offs in All count for the store.
+  @Test func updatingToTheLastStoreKeepsThePhonesSettings() throws {
+    try withTemporaryDirectory { directory in
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
+      let store = UUID()
+      do {
+        let old = try DatabasePool(path: path)
+        try AppDatabase.migrator.migrate(old, upTo: "purchaseAdds")
+        try old.write { db in
+          try db.execute(
+            sql: "INSERT INTO phoneSettings (id, listStore, viewPick, atStore) VALUES (1, ?, 2, ?)",
+            arguments: [store.uuidString, store.uuidString]
+          )
+        }
+      }
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let kept = PhoneSettings(listStore: store, viewPick: .kept, atStore: store)
+      #expect(try household.read(PhoneSettings.fetch) == kept)
+    }
+  }
+
   // The migration's tables are frozen SQL, so a field added to the record columns without a
   // migration fails here rather than on a phone.
   @Test func hasATableForEachRecordTypeWithItsColumns() throws {

@@ -45,7 +45,7 @@ public struct TestLaunch: Equatable, Sendable {
     sampleImages = environment["GROCERIES_SAMPLE_IMAGES"] == "1"
     fakeFeedback = environment["GROCERIES_FAKE_FEEDBACK"] == "1"
     if let text = environment["GROCERIES_NOW"], let milliseconds = Int(text) {
-      now = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
+      now = Date(milliseconds: milliseconds)
     } else {
       now = nil
     }

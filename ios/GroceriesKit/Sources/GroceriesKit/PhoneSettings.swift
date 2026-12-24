@@ -2,8 +2,25 @@ import Foundation
 import GRDB
 import GroceriesSync
 
-// What only this phone keeps, which never syncs: the view the list shows, and which store the phone
-// is in.
+// A store that a look found the phone in, and when.
+struct Stay: Equatable {
+  let store: UUID
+  // Milliseconds since the Unix epoch.
+  let time: Int
+
+  // The store that a move into the cart made in All at this time counts for: this one through the end
+  // of the next day, then none. People often check off what they bought only after the trip.
+  func store(at moveTime: Int, calendar: Calendar = .current) -> UUID? {
+    let day = calendar.startOfDay(for: Date(milliseconds: time))
+    guard let end = calendar.date(byAdding: .day, value: 2, to: day),
+      Date(milliseconds: moveTime) < end
+    else { return nil }
+    return store
+  }
+}
+
+// What only this phone keeps, which never syncs: the view the list shows, which store the phone is
+// in, and which it was last in.
 struct PhoneSettings: Equatable {
   // Whether the person picked the view the list shows, and whether the app has found the phone since.
   enum ViewPick: Int {
@@ -20,9 +37,13 @@ struct PhoneSettings: Equatable {
   var viewPick = ViewPick.none
   // The store the phone was last found in, or nil for none.
   var atStore: UUID?
+  // The last look that found the phone in a store, or nil before the first. Leaving keeps it.
+  var lastStay: Stay?
 
   static func fetch(_ db: Database) throws -> PhoneSettings {
-    let sql = "SELECT listStore, viewPick, atStore FROM phoneSettings WHERE id = 1"
+    let sql = """
+      SELECT listStore, viewPick, atStore, lastStore, lastStoreAt FROM phoneSettings WHERE id = 1
+      """
     var settings = PhoneSettings()
     guard let row = try Row.fetchOne(db, sql: sql) else { return settings }
     settings.listStore = try store(row, "listStore")
@@ -31,18 +52,25 @@ struct PhoneSettings: Equatable {
     }
     settings.viewPick = viewPick
     settings.atStore = try store(row, "atStore")
+    if let store = try store(row, "lastStore"), let time: Int = row["lastStoreAt"] {
+      settings.lastStay = Stay(store: store, time: time)
+    }
     return settings
   }
 
   func save(_ db: Database) throws {
     try db.execute(
       sql: """
-        INSERT INTO phoneSettings (id, listStore, viewPick, atStore)
-        VALUES (1, ?, ?, ?)
+        INSERT INTO phoneSettings (id, listStore, viewPick, atStore, lastStore, lastStoreAt)
+        VALUES (1, ?, ?, ?, ?, ?)
         ON CONFLICT (id) DO UPDATE SET listStore = excluded.listStore,
-          viewPick = excluded.viewPick, atStore = excluded.atStore
+          viewPick = excluded.viewPick, atStore = excluded.atStore,
+          lastStore = excluded.lastStore, lastStoreAt = excluded.lastStoreAt
         """,
-      arguments: [listStore?.uuidString, viewPick.rawValue, atStore?.uuidString]
+      arguments: [
+        listStore?.uuidString, viewPick.rawValue, atStore?.uuidString,
+        lastStay?.store.uuidString, lastStay?.time,
+      ]
     )
   }
 

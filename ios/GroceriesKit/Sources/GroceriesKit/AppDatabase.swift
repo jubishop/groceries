@@ -176,6 +176,16 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // The store the phone was last in, which `phoneSettings` holds too, and when a look last found it
+    // there, in milliseconds since the Unix epoch.
+    migrator.registerMigration("lastStore") { db in
+      try db.execute(
+        sql: """
+          ALTER TABLE "phoneSettings" ADD COLUMN "lastStore" TEXT;
+          ALTER TABLE "phoneSettings" ADD COLUMN "lastStoreAt" INTEGER;
+          """
+      )
+    }
     return migrator
   }
 }

@@ -131,20 +131,12 @@ struct RouteTripTests {
       let carted = try #require(alex.list.contents?.inCart.first)
       alex.list.setInCart(carted, false)
       #expect(try alex.household.record(.entry, Self.milk)?.value(.cartedIn) == .null)
-      try await alex.leave()
-      try alex.tap("Milk")
-      #expect(try alex.household.record(.entry, Self.milk)?.cartedIn == nil)
-      try await alex.clearCart()
-      #expect(try alex.household.purchases().map { $0.fields[.boughtIn] } == [nil])
-
-      try await alex.enter(alex.market)
       alex.time.advance(by: 60)
-      try alex.add(["Milk"])
       try alex.tap("Milk")
+      #expect(try alex.household.record(.entry, Self.milk)?.cartedIn == market)
       try await alex.leave()
       try await alex.clearCart()
-      let stores = try alex.household.purchases().compactMap { $0.id(.boughtIn) }
-      #expect(stores == [market])
+      #expect(try alex.household.purchases().map { $0.id(.boughtIn) } == [market])
     }
   }
 
@@ -191,8 +183,8 @@ struct RouteTripTests {
     }
   }
 
-  // In All, a tap names the store the phone is in, or none away from stores, and no later look
-  // changes that either.
+  // In All, a tap names the store the phone is in, or none before it has been in one, and no later
+  // look changes that either.
   @Test(arguments: [false, true])
   func aTapInAllNamesTheStoreThePhoneIsIn(inStore: Bool) async throws {
     try await withShoppers { alex, _ in
@@ -220,9 +212,8 @@ struct RouteTripTests {
     case roughly
     // They tapped at home, put the phone away, and took it out again in the store.
     case afterDrivingThere
-    // The app found the phone in the store before the tap too.
+    // The app found the phone in the store before the tap too, however long before the next look.
     case again
-    case againMuchLater
     case inNoStore
   }
 
@@ -237,7 +228,7 @@ struct RouteTripTests {
       switch finding {
       case .atOnce, .afterClearCart, .slowly: alex.location.move(to: alex.market)
       case .roughly: alex.location.move(to: alex.market, error: 65)
-      case .again, .againMuchLater:
+      case .again:
         try await alex.enter(alex.market)
         try await alex.pick(nil)
       case .afterDrivingThere, .inNoStore: break
@@ -251,9 +242,9 @@ struct RouteTripTests {
       case .atOnce, .roughly: alex.time.advance(by: 9)
       case .afterClearCart: try alex.household.clearCart([Self.milk])
       case .slowly: alex.time.advance(by: 11)
-      case .afterDrivingThere, .again, .againMuchLater:
+      case .afterDrivingThere, .again:
         alex.finder.close()
-        alex.time.advance(by: finding == .againMuchLater ? 301 : 240)
+        alex.time.advance(by: 3_600)
         alex.location.move(to: alex.market)
         alex.finder.open()
       case .inNoStore: break

@@ -113,9 +113,9 @@ view, and once the phone leaves, All. This is
 - **Neighbors:** where two stores' regions overlap, the phone is in the nearer,
   unless the person picked the other's view.
 - **Privacy:** the phone compares its location with the stores' addresses
-  itself and keeps only which store it is in. Neither is logged or reported,
-  and all that syncs is the store that a check-off names, for the
-  [route](#the-route-through-each-store--2026-12-21).
+  itself and keeps only which store it is in, and which it was last in and
+  when. None of it is logged or reported, and all that syncs is the store that a
+  check-off names, for the [route](#the-route-through-each-store--2026-12-21).
 
 **Why:** The owner wanted this eventually (2026-12-16), and
 [jubishop/groceries#26](https://github.com/jubishop/groceries/issues/26)
@@ -155,10 +155,13 @@ records the decisions.
 **Decision:** A store's view shows its entries in the order the household
 usually picks them up there, learned from the order they are tapped into the
 cart. There are no sections or aisles, nothing to drag, and nothing to set up.
-The owner decided five more things on 2026-12-24:
+The owner decided six more things on 2026-12-24:
 
 - **Tap order always counts,** however quickly one tap follows the last.
 - **A tap in a store's view teaches that store's route,** wherever the phone is.
+- **A tap in All counts for the store the phone was last in,** through the end
+  of the next day, unless the phone comes to another store. The list still goes
+  back to All as the phone leaves.
 - **Clear cart counts wherever it is tapped,** and changes nothing about which
   store a trip teaches.
 - **Who taps doesn't matter to the route.** A trip is everything the household
@@ -171,10 +174,17 @@ The owner decided five more things on 2026-12-24:
 The rest is the agent's:
 
 - **Which store a tap teaches:** in a store's view, that store, at once, even
-  while the phone is in another. In All, the store the phone
-  [is in](#the-store-the-phone-is-in--2026-12-22), or none. A tap in All before
-  the app has found the phone counts only when it must have been made in the
-  store, so one made at home or on the way there doesn't.
+  while the phone is in another or has just left one. In All, the store the
+  phone [is in](#the-store-the-phone-is-in--2026-12-22) or was last in, or none.
+  A tap in All before the app has found the phone counts for the store found
+  next only when it must have been made there, so one made at home or on the way
+  there counts for the store before, if any.
+- **How long the last store counts:** through the end of the day after the last
+  look that found the phone there, by the phone's calendar, even if the app
+  closes meanwhile. Coming to another store ends that for good. A store where
+  the app wasn't open doesn't count, since it never looks in the background.
+- **Each phone goes by its own visits,** so a tap in All on a phone that wasn't
+  at the store names none.
 - **One shared walk is one trip,** both in deciding the usual order and in how
   earlier trips fade. The two phones' times are compared as recorded, since
   iPhones set their clocks automatically.
@@ -200,6 +210,14 @@ once while in line to leave, and sometimes afterward. The accepted cost is that
 a batch checked off in no useful order teaches a wrong one until later trips
 outweigh it.
 
+A tap in All away from a store first named none, so most of those made at home
+after a trip taught nothing. Someone may also open the app in the store only to
+read the list, and check everything off that evening or the next day. The owner
+chose this over keeping the store's view up after leaving, which would mark each
+new item added meanwhile with that store. The accepted cost is that a tap in All
+in that time for something bought elsewhere counts as bought at that store, as
+it already does while in the store.
+
 At first, too, two items were compared only when one member tapped both on one
 trip, which kept the route right when the members split up. They don't: they
 shop together with one cart, and either may tap an item, so the rule only threw
@@ -209,7 +227,8 @@ and that if the members ever split up, or visit the same store within two hours
 of each other, their taps mix by time into one trip.
 
 [jubishop/groceries#58](https://github.com/jubishop/groceries/issues/58),
-[jubishop/groceries#119](https://github.com/jubishop/groceries/issues/119), and
+[jubishop/groceries#119](https://github.com/jubishop/groceries/issues/119),
+[jubishop/groceries#120](https://github.com/jubishop/groceries/issues/120), and
 [jubishop/groceries#121](https://github.com/jubishop/groceries/issues/121)
 record the decisions, and the
 [app guide](ios-app.md#the-route-through-a-store) says how the app learns the
