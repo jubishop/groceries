@@ -63,7 +63,7 @@ struct AppDatabaseTests {
     }
   }
 
-  // A phone that updates keeps the view its list shows, and doesn't start finding its store.
+  // A phone that updates keeps the view its list shows.
   @Test func updatingToStoreFindingKeepsTheView() throws {
     try withTemporaryDirectory { directory in
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -118,6 +118,48 @@ struct AppDatabaseTests {
       #expect(try household.contents().inCart.map(\.name) == ["Milk"])
       try household.clearCart([milk])
       #expect(try household.purchases().map { $0.fields[.boughtIn] } == [nil])
+    }
+  }
+
+  // An earlier build found the phone's store only once the person turned that on. A phone that updates
+  // finds it either way, and keeps the view its list shows until then.
+  @MainActor
+  @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+  func updatingFindsTheStoreEvenIfItWasOff(wasOn: Bool) async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
+      do {
+        let old = try DatabasePool(path: path)
+        try AppDatabase.migrator.migrate(old, upTo: "storeRoutes")
+        try await old.write { db in
+          try db.execute(
+            sql: "INSERT INTO phoneSettings (id, viewPick, findsStore) VALUES (1, 2, ?)",
+            arguments: [wasOn]
+          )
+        }
+      }
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      try household.setName("Alex")
+      let place = Coordinate(latitude: 40, longitude: -100)
+      let market = try household.addStore(
+        StoreDraft(
+          name: "Market",
+          address: StoreAddress(
+            text: "1 Main Street",
+            latitude: place.latitude,
+            longitude: place.longitude
+          ),
+          includesItemsWithoutStores: true
+        )
+      )
+      #expect(try household.contents().store == nil)
+      let finder = StoreFinder(household: household, location: FakeLocation(.allowed, at: place))
+      finder.open()
+      await until { finder.store == market }
+      finder.close()
+      #expect(finder.store == nil)
+      #expect(try household.contents().store?.id == market)
     }
   }
 

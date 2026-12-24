@@ -119,9 +119,9 @@ Its `records` migration shapes the database as
 The `phoneSettings` migration adds a one-row table of what only this phone
 keeps and never syncs: the store whose view the list shows, or null for All.
 The `storeFinding` migration adds whether the person picked that view and the
-app has found the phone since, whether the app finds
-[the store the phone is in](#the-store-the-phone-is-in), and the store it last
-found.
+app has found the phone since, and
+[the store the phone was last found in](#the-store-the-phone-is-in). It also
+added a switch for finding the store, which `alwaysFindingStore` drops.
 
 The `itemImages` migration adds the item's `art`, and `photo`, a table of the
 JPEGs the phone holds, by address, with whether each has reached the server.
@@ -204,20 +204,26 @@ order, judged by the places found anywhere:
 Each search's places show as soon as it finishes, and a failure shows only when
 nothing was found.
 
-The location comes through the app's own `PhoneLocation` protocol. While the
-person hasn't allowed it, or when the phone can't tell where it is within 5
-seconds, the search centers on the household's stores: on the one closest to
-all of the others, so a far-away store doesn't move it. The places then show no
-distance, which would be from that store rather than the person. With no store
-to center on either, they stay in Apple Maps' order.
+The location comes through the app's own `PhoneLocation` protocol. When the phone
+can't tell where it is within 5 seconds, the search centers on the household's
+stores: on the one closest to all of the others, so a far-away store doesn't
+move it. The places then show no distance, which would be from that store rather
+than the person. With no store to center on either, they stay in Apple Maps'
+order.
 
 ## The store the phone is in
 
 GroceriesKit's `StoreFinder` shows the view of the store the phone is in, as
 the [product brief](product-brief.md#the-store-the-phone-is-in--2026-12-22)
 decided. Its `store` says which store that is whichever view the list shows, or
-nil while the phone is in none, the switch is off, or the app doesn't know.
+nil while the phone is in none or the app doesn't know.
 
+- **Permission:** its `permission` says whether the person allows the
+  [precise location](product-brief.md#precise-location-is-required--2026-12-24),
+  or what is missing. It comes from Core Location's authorization alone, so a
+  failed look never hides the list. The finder reads it as the app launches and
+  before each look. `RootView` shows the list only while it is allowed, and
+  otherwise a `RequirementView`, as for a required update.
 - **Regions:** a store's region reaches 150 meters from its address, and a
   store without coordinates has none. The store the phone is in counts as 50
   meters nearer, plus however far off the location can be, so one that wavers
@@ -458,8 +464,9 @@ Feedback accept a report and drop it. Every UI test sets the last four, so none
 needs a server, Apple Maps, the location question, Apple Intelligence, or
 Sentry. GroceriesKit's tests use a fake search and location too, so no automated
 test reaches Apple Maps itself. `GROCERIES_SAMPLE_LOCATION` moves the made-up
-location to a `<latitude>,<longitude>`, or with `declined`, has the person not
-give it.
+location to a `<latitude>,<longitude>`, or with `lost`, has the phone unable to
+tell. Without the permission it is `not-asked`, for a person who allows it once
+asked, `declined`, or `approximate`.
 
 `GROCERIES_ANIMATIONS=0`, which every UI test sets too, turns UIKit's
 animations off, so none can leave XCTest waiting for one to end; see
@@ -545,6 +552,10 @@ phase runs it, so either fails the build before Swift compiles.
   `SUPPORTED_PLATFORMS` stops `xcodebuild` from finding any device
   destination, even for Release builds, so Dev stays a Simulator variant by
   use only.
+- **The app's page in iOS Settings:** in the iOS 27.3 Simulator, iOS Settings
+  gets the link that Open iOS Settings sends, with the app's bundle ID, but
+  stays on its first page. To change the location permission there, go through
+  Privacy & Security and Location Services.
 - **Clipped-text audit:** in the iOS 27 Simulator, `performGroceriesAudit()`
   flags a text field as possibly clipped when its placeholder can't fit on one
   line at the largest text size, even while the field holds a short value, so

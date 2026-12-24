@@ -43,10 +43,11 @@ private struct SyncedView: View {
   }
 }
 
-// First launch's name entry, then the household's list.
+// First launch's name entry, then the household's list, once the person allows the precise location.
 private struct PhaseView: View {
   let app: AppModel
   let sync: SyncModel
+  @Environment(\.openURL) private var openURL
 
   var body: some View {
     switch app.phase {
@@ -55,21 +56,60 @@ private struct PhaseView: View {
     case .naming:
       WelcomeView(household: app.household)
     case .named(let name):
-      HomeView(
-        household: app.household,
-        placeSearch: app.placeSearch,
-        storeFinder: app.storeFinder,
-        feedback: app.feedback,
-        memberName: name
-      )
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        if let notice = sync.notice {
-          SyncNoticeBar(notice: notice)
+      switch app.storeFinder.permission {
+      case .notAsked:
+        RequirementView(
+          systemImage: "location",
+          title: "Allow Your Location",
+          message: "Groceries needs your location to find the store you're in.",
+          button: "Allow Location"
+        ) {
+          app.storeFinder.askForLocation()
         }
+      case .declined:
+        RequirementView(
+          systemImage: "location.slash",
+          title: "Allow Your Location",
+          message:
+            "Groceries can't use your location. In iOS Settings, allow it while using the app.",
+          button: "Open iOS Settings",
+          action: openSettings
+        )
+      case .approximate:
+        RequirementView(
+          systemImage: "location.slash",
+          title: "Turn On Precise Location",
+          message: "Groceries can't tell which store you're in. In iOS Settings, turn on Precise "
+            + "Location.",
+          button: "Open iOS Settings",
+          action: openSettings
+        )
+      case .allowed:
+        home(name)
       }
     case .failed(let reason):
       FailureView(reason: reason)
     }
+  }
+
+  private func home(_ memberName: String) -> some View {
+    HomeView(
+      household: app.household,
+      placeSearch: app.placeSearch,
+      storeFinder: app.storeFinder,
+      feedback: app.feedback,
+      memberName: memberName
+    )
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if let notice = sync.notice {
+        SyncNoticeBar(notice: notice)
+      }
+    }
+  }
+
+  private func openSettings() {
+    guard let settings = URL(string: UIApplication.openSettingsURLString) else { return }
+    openURL(settings)
   }
 }
 
@@ -119,12 +159,7 @@ private struct HomeView: View {
           case .store(let id):
             StoreDetailsView(household: household, placeSearch: placeSearch, storeID: id)
           case .settings:
-            SettingsView(
-              household: household,
-              memberName: memberName,
-              storeFinder: storeFinder,
-              feedback: feedback
-            )
+            SettingsView(household: household, memberName: memberName, feedback: feedback)
           }
         }
     }

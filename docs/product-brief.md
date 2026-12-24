@@ -85,11 +85,12 @@ location first and lists the nearest places first, each with its distance. A
 name typed with a neighborhood, such as "Trader Joe's Ballard", lists the store
 there first instead, as
 [jubishop/groceries#67](https://github.com/jubishop/groceries/issues/67) asked.
-The search asks for When In Use permission the first time it opens (agent), and
-works without waiting for the answer. Without the location, it centers on the
-household's stores that have addresses, or else on nowhere in particular, and
-never asks again (agent). For this the location goes only to Apple Maps, as
-the area to search: Groceries never stores, syncs, logs, or reports it (agent).
+When the phone can't tell where it is, the search centers on the household's
+stores that have addresses, or else on nowhere in particular (agent). For this
+the location goes only to Apple Maps, as the area to search: Groceries never
+stores, syncs, logs, or reports it (agent). The app needs
+[the permission for it](#precise-location-is-required--2026-12-24) before the
+search can open.
 
 **Why:** The owner searched "PCC" from West Seattle and got five stores, none
 of them theirs, until they typed the neighborhood. The
@@ -99,13 +100,9 @@ from a short name.
 ### The store the phone is in — 2026-12-22
 
 **Decision:** In one of the household's stores, the list shows that store's
-view, and once the phone leaves, All. The rest is the agent's:
+view, and once the phone leaves, All. This is
+[always on](#precise-location-is-required--2026-12-24). The rest is the agent's:
 
-- **Off until turned on:** each person turns on Show the Store I'm In in
-  Settings, on their own phone. Turning it on asks for When In Use permission,
-  never Always, if they have never been asked. Without permission, or with only
-  the approximate location, the switch stays on, and Settings says what is
-  missing and links to where to allow it.
 - **While the app is open:** it finds the store on launch, on returning to the
   app, and every half minute, and never in the background.
 - **A view picked by hand wins:** it stays until the phone leaves the store it
@@ -125,6 +122,33 @@ view, and once the phone leaves, All. The rest is the agent's:
 records the agent's decisions. The view matters only while the app is open, so
 nothing needs a background wake-up. The [app guide](ios-app.md#the-store-the-phone-is-in)
 says how the phone finds the store.
+
+### Precise location is required — 2026-12-24
+
+**Decision:** Finding the store the phone is in is always on, with no switch.
+Until a phone allows its precise location, a full screen that says how to allow
+it replaces the list. The rest is the agent's:
+
+- **Only the permission counts:** a phone that can't tell where it is or takes
+  long to, one in no store, and a store without an address never hide the list.
+- **What the screen offers:** Allow Location while iOS can still ask, as on a
+  new phone or once Allow Once has lapsed, and otherwise a button to iOS
+  Settings. It says whether the location itself or Precise Location is missing.
+- **When it shows:** after first launch's name entry, and whenever the app opens
+  or returns without the permission, until the permission is there. The
+  required-update screen comes before it.
+- **What works behind it:** sync, and adding items with Siri.
+- **When In Use is enough:** the app never asks for Always.
+
+**Why:** A store's view learns its [route](#the-route-through-each-store--2026-12-21)
+only from phones that know which store they are in, and nothing outside Settings
+said when a switch or a permission had stopped that. The owner chose this over a
+notice below a list that stays usable, knowing that a permission change then
+hides the list, even in a store, until it is undone. It replaces a Settings
+switch that was off until turned on, and an address search that worked without
+the permission.
+[jubishop/groceries#116](https://github.com/jubishop/groceries/issues/116)
+records the decisions.
 
 ### The route through each store — 2026-12-21
 
@@ -148,12 +172,10 @@ Only taps made in the store teach it. The rest is the agent's:
   or as the view opens with nothing in the cart, even if the app is closed
   meanwhile. An item added during a trip takes its place on the route without
   moving the others.
-- **Being in the store** is what
-  [Show the Store I'm In](#the-store-the-phone-is-in--2026-12-22) finds,
-  whichever view is open. A phone with that switch off, or without the precise
-  location, teaches nothing, but shows the route the other phone taught. A tap
-  before the app has found the phone counts only when it must have been made in
-  the store, so one made at home or on the way there doesn't.
+- **Being in the store** is
+  [what the app finds](#the-store-the-phone-is-in--2026-12-22), whichever view
+  is open. A tap before the app has found the phone counts only when it must
+  have been made in the store, so one made at home or on the way there doesn't.
 - **Everything else keeps its order:** All, the In cart group, and Remembered
   items. Purchases from before this shipped name no store, so they teach
   nothing.

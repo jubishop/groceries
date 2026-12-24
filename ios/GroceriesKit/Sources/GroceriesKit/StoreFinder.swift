@@ -3,23 +3,14 @@ import GRDB
 import Observation
 import os
 
-// Finds which store the phone is in, once the person turns that on, and has the list show that
-// store's view, then All after they leave. It takes the phone's location as the app comes to the
-// front and every so often while it is open, never in the background. A view the person picks stays
-// until they leave the store or come to another, and none changes while they are using the list.
+// Finds which store the phone is in, and has the list show that store's view, then All after they
+// leave. It takes the phone's location as the app comes to the front and every so often while it is
+// open, never in the background, and the app shows no list without the permission for it. A view the
+// person picks stays until they leave the store or come to another, and none changes while they are
+// using the list.
 @MainActor
 @Observable
 public final class StoreFinder {
-  public enum Status: Equatable, Sendable {
-    case off
-    case on
-    // On, but waiting for the person's answer about the location, as after they allowed it once.
-    case notAsked
-    // On, but the person doesn't let the app use the location, or only the approximate one.
-    case declined
-    case approximate
-  }
-
   enum Whereabouts: Equatable {
     // The app hasn't found the phone since it came to the front.
     case unknown
@@ -65,8 +56,8 @@ public final class StoreFinder {
   // How fast someone can be coming to a store, in meters a second, which is about 35 miles an hour.
   nonisolated static let arrivalSpeed = 15.0
 
-  public private(set) var status = Status.off
-  public var failure: String?
+  // As of the last look, or of the launch before the first.
+  public private(set) var permission: LocationPermission
   private(set) var whereabouts = Whereabouts.unknown
   private let household: Household
   private let location: any PhoneLocation
@@ -91,11 +82,7 @@ public final class StoreFinder {
     self.household = household
     self.location = location
     self.sleep = sleep
-    do {
-      if try household.read(PhoneSettings.fetch).findsStore { status = .on }
-    } catch {
-      failure = error.localizedDescription
-    }
+    permission = location.permission
   }
 
   deinit {
@@ -109,25 +96,10 @@ public final class StoreFinder {
     return store
   }
 
-  // Turns it on or off, on this phone only. Turning it on asks for the location if the person has
-  // never been asked.
-  public func setOn(_ on: Bool) {
-    do {
-      try household.setFindsStore(on)
-    } catch {
-      failure = error.localizedDescription
-      return
-    }
-    stop()
-    forgetMoves()
-    status = on ? .on : .off
-    if on { askForLocation() }
-  }
-
-  // Asks for the location if the person hasn't answered, then looks for the store.
+  // Asks for the location if the person has never been asked, then looks for the store.
   public func askForLocation() {
     Task { [weak self, location] in
-      _ = await location.requestPermission()
+      await location.requestPermission()
       self?.look()
     }
   }
@@ -146,13 +118,13 @@ public final class StoreFinder {
   // look that finds the phone, and takes its store if the move must have been made there too.
   func moveToCart(_ entry: UUID) throws {
     let move = try household.setInCart(entry, true, in: store)
-    if let move, status == .on, whereabouts == .unknown { waitingMoves.append(move) }
+    if let move, whereabouts == .unknown { waitingMoves.append(move) }
   }
 
   // Follows whether the person's finger is on the list, whose view then stays as it is until they
   // have left it alone for a while.
   func setTouching(_ touching: Bool) {
-    guard isOpen, status != .off else { return }
+    guard isOpen else { return }
     stopListUse()
     if touching {
       listUse = .touching
@@ -190,26 +162,21 @@ public final class StoreFinder {
     isOpen = false
     stopListUse()
     place()
-    if status != .on || whereabouts != .unknown {
+    if whereabouts != .unknown {
       do {
         try household.keepPickedView()
       } catch {
         log(error)
       }
     }
-    stop()
-  }
-
-  private func stop() {
     work?.cancel()
     work = nil
-    stopListUse()
     whereabouts = .unknown
     sighting = nil
   }
 
   private func look() {
-    guard isOpen, status != .off else { return }
+    guard isOpen else { return }
     work?.cancel()
     work = Task { [weak self, sleep] in
       while !Task.isCancelled {
@@ -224,30 +191,21 @@ public final class StoreFinder {
   }
 
   private func lookOnce() async {
-    let permission = await location.permission()
-    guard !Task.isCancelled else { return }
-    switch permission {
-    case .notAsked: lose(.notAsked)
-    case .declined: lose(.declined)
-    case .allowed:
-      // Only finding the phone shows that the person allows more than the approximate location.
-      if status != .approximate { status = .on }
-      do {
-        let addresses = try household.read(Household.stores).compactMap(\.address?.coordinate)
-        let fix = addresses.isEmpty ? nil : try await fix()
-        guard !Task.isCancelled else { return }
-        status = .on
-        sighting = Sighting(fix: fix, time: household.time.milliseconds)
-        place()
-      } catch {
-        guard !Task.isCancelled else { return }
-        if error is ApproximateLocation {
-          lose(.approximate)
-        } else {
-          // The phone is where it last was until a later look finds it.
-          log(error)
-        }
-      }
+    permission = location.permission
+    guard permission == .allowed else {
+      lose()
+      return
+    }
+    do {
+      let addresses = try household.read(Household.stores).compactMap(\.address?.coordinate)
+      let fix = addresses.isEmpty ? nil : try await fix()
+      guard !Task.isCancelled else { return }
+      sighting = Sighting(fix: fix, time: household.time.milliseconds)
+      place()
+    } catch {
+      guard !Task.isCancelled else { return }
+      // The phone is where it last was until a later look finds it.
+      log(error)
     }
   }
 
@@ -302,9 +260,8 @@ public final class StoreFinder {
     waitingMoves = []
   }
 
-  // Says why the phone can't be found, so it counts as in no store.
-  private func lose(_ status: Status) {
-    self.status = status
+  // Without the permission, the phone counts as in no store.
+  private func lose() {
     whereabouts = .unknown
     sighting = nil
     forgetMoves()
@@ -334,17 +291,6 @@ public final class StoreFinder {
 }
 
 extension Household {
-  // Turns finding the store the phone is in on or off, starting from no store.
-  func setFindsStore(_ on: Bool) throws {
-    try database.writer.write { db in
-      var settings = try PhoneSettings.fetch(db)
-      settings.findsStore = on
-      settings.atStore = nil
-      if settings.viewPick == .new { settings.viewPick = .kept }
-      try settings.save(db)
-    }
-  }
-
   // Has a view the person just picked stay only until the phone leaves where it was last found.
   func keepPickedView() throws {
     try database.writer.write { db in

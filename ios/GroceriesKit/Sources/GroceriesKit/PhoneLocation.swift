@@ -35,28 +35,26 @@ public struct PhoneFix: Hashable, Sendable {
   let error: Double
 }
 
-// Whether the person lets the app use the phone's location while it is open.
+// Whether the person lets the app use the phone's precise location while it is open.
 public enum LocationPermission: Sendable {
+  // Never asked, or allowed only once, a while ago.
   case notAsked
-  case allowed
   // Declined, or turned off for the app or the whole phone.
   case declined
+  // Only the approximate location is allowed, which can be kilometers off.
+  case approximate
+  case allowed
 }
-
-// The person lets the app use only the phone's approximate location, which can be kilometers off.
-struct ApproximateLocation: Error {}
 
 // The phone's location, which the app reads only while it is open. Never store, sync, log, or
 // report it. Tests and UI tests use their own.
 public protocol PhoneLocation: Sendable {
-  func permission() async -> LocationPermission
-  // Asks for permission if the person has never been asked, and returns their answer, now or
-  // earlier.
-  func requestPermission() async -> LocationPermission
+  @MainActor var permission: LocationPermission { get }
+  // Asks for permission if the person has never been asked, and returns once they have answered.
+  @MainActor func requestPermission() async
   // Where the phone is now. It needs permission, and can take a while or never finish.
   func coordinate() async throws -> Coordinate
-  // The same, but closely enough to tell which store the phone is in. It throws
-  // `ApproximateLocation` when the person doesn't allow that.
+  // The same, but closely enough to tell which store the phone is in.
   func preciseFix() async throws -> PhoneFix
 }
 
@@ -66,21 +64,16 @@ public struct SystemLocation: PhoneLocation {
 
   public init() {}
 
-  public func permission() async -> LocationPermission {
-    await LocationAuthorization().permission
-  }
+  @MainActor public var permission: LocationPermission { LocationAuthorization().permission }
 
-  public func requestPermission() async -> LocationPermission {
-    await LocationAuthorization().request()
-  }
+  @MainActor public func requestPermission() async { await LocationAuthorization().request() }
 
   public func coordinate() async throws -> Coordinate {
     try await LocationSearch().first(within: LocationLimits(age: 5 * 60)).coordinate
   }
 
   public func preciseFix() async throws -> PhoneFix {
-    guard await LocationAuthorization().isPrecise else { throw ApproximateLocation() }
-    return try await LocationSearch().first(within: .inAStore)
+    try await LocationSearch().first(within: .inAStore)
   }
 }
 
@@ -150,21 +143,19 @@ private final class LocationSearch: NSObject, CLLocationManagerDelegate {
 @MainActor
 private final class LocationAuthorization: NSObject, CLLocationManagerDelegate {
   private let manager = CLLocationManager()
-  private var continuation: CheckedContinuation<LocationPermission, Never>?
+  private var continuation: CheckedContinuation<Void, Never>?
 
   var permission: LocationPermission {
     switch manager.authorizationStatus {
     case .notDetermined: .notAsked
     case .denied, .restricted: .declined
-    default: .allowed
+    default: manager.accuracyAuthorization == .fullAccuracy ? .allowed : .approximate
     }
   }
 
-  var isPrecise: Bool { manager.accuracyAuthorization == .fullAccuracy }
-
-  func request() async -> LocationPermission {
-    guard permission == .notAsked else { return permission }
-    return await withCheckedContinuation { continuation in
+  func request() async {
+    guard permission == .notAsked else { return }
+    await withCheckedContinuation { continuation in
       self.continuation = continuation
       manager.delegate = self
       manager.requestWhenInUseAuthorization()
@@ -175,23 +166,32 @@ private final class LocationAuthorization: NSObject, CLLocationManagerDelegate {
     // Core Location also calls this once it has a delegate, before the person answers.
     guard permission != .notAsked, let continuation else { return }
     self.continuation = nil
-    continuation.resume(returning: permission)
+    continuation.resume()
   }
 }
 
 // A made-up location that UI tests use in Groceries Dev, among the made-up places, so no test
 // meets the system's question.
-public struct SampleLocation: PhoneLocation, Equatable {
+public final class SampleLocation: PhoneLocation {
   struct Unavailable: Error {}
 
-  // Where the phone is, or nil when the person has declined to say.
+  @MainActor public private(set) var permission: LocationPermission
+  // Where the phone is, or nil when it can't tell.
   private let place: Coordinate?
 
-  // Reads "declined", or a latitude and a longitude in degrees with a comma between them. Anything
-  // else is a place nearer Valley Grocers than Corner Market, but in neither.
-  init(_ text: String? = nil) {
+  // Reads "not-asked", for a person who allows it once asked, "declined", "approximate", "lost", for
+  // a phone that can't tell where it is, or a latitude and a longitude in degrees with a comma
+  // between them. Anything else is a place nearer Valley Grocers than Corner Market, but in neither.
+  init(_ text: String?) {
+    permission =
+      switch text {
+      case "not-asked": .notAsked
+      case "declined": .declined
+      case "approximate": .approximate
+      default: .allowed
+      }
     let degrees = (text ?? "").split(separator: ",").compactMap { Double($0) }
-    if text == "declined" {
+    if text == "lost" {
       place = nil
     } else if degrees.count == 2 {
       place = Coordinate(latitude: degrees[0], longitude: degrees[1])
@@ -200,9 +200,9 @@ public struct SampleLocation: PhoneLocation, Equatable {
     }
   }
 
-  public func permission() async -> LocationPermission { place == nil ? .declined : .allowed }
-
-  public func requestPermission() async -> LocationPermission { await permission() }
+  @MainActor public func requestPermission() async {
+    if permission == .notAsked { permission = .allowed }
+  }
 
   public func coordinate() async throws -> Coordinate {
     guard let place else { throw Unavailable() }

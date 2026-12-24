@@ -6,8 +6,10 @@ extension XCUIApplication {
   // `now` is given, syncing with the in-process fake server named by `server`: `accepting`,
   // `offline`, `photos-timing-out`, or `update-required`. Its address searches find made-up places
   // rather than Apple Maps', around a made-up location: `location`'s latitude and longitude, with a
-  // comma between, or `declined`, or else one in neither place. A made-up model picks its clip art,
-  // the photo library gives a made-up picture, and its feedback goes nowhere.
+  // comma between, or else one in neither place. `location` can also be `lost`, for a phone that
+  // can't tell where it is, or say that the app lacks the permission: `not-asked`, `declined`, or
+  // `approximate`. A made-up model picks its clip art, the photo library gives a made-up picture, and
+  // its feedback goes nowhere.
   @MainActor
   static func groceries(
     fresh: Bool = true,
@@ -30,15 +32,7 @@ extension XCUIApplication {
     return app
   }
 
-  // Audits Settings, whose last footer large text pushes off the screen.
-  @MainActor
-  func auditSettings() throws {
-    try performGroceriesAudit(pushedOff: [
-      "Tell us what works, what doesn't, and what you'd like Groceries to do."
-    ])
-  }
-
-  // Enters a name at first launch, which opens the list.
+  // Enters a name at first launch, which opens the list, or what the app needs first.
   @MainActor
   func enterName(_ name: String) {
     let field = textFields["Your Name"]
@@ -88,7 +82,8 @@ extension XCUIApplication {
   // Where the made-up Valley Grocers is.
   static let valleyGrocers = "40.01,-100"
 
-  // Adds the made-up Valley Grocers, with its address, from the list, and comes back to it.
+  // Adds the made-up Valley Grocers, with its address, from the list, and comes back to it, on a
+  // phone that isn't there.
   @MainActor
   func addValleyGrocers() {
     openStores()

@@ -216,12 +216,6 @@ public final class PlaceSearchModel: Identifiable, Hashable {
 
   public var canSearch: Bool { !Names.trimmed(query).isEmpty }
 
-  // Asks to use the phone's location as the screen opens, if the person has never been asked, and
-  // returns once they have answered. A search doesn't wait for it.
-  public func askForLocation() async {
-    _ = await placeSearch.location.requestPermission()
-  }
-
   // Searches for the query, replacing any search under way.
   public func search() {
     guard canSearch else { return }
