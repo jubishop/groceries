@@ -45,9 +45,10 @@ on the list. Work from its type, signal, stacks, and breadcrumbs.
 
 The app reports each sync problem once a launch, so Sentry's event counts
 understate how often it happened. The user is the member's ID, which the
-server's `member` records and `Groceries-Member` header use too. A sync that
-fails because the phone is offline, or on a timeout or a 5xx, reports nothing
-from the app; look for a 5xx in the server's reports.
+server's `member` records and `Groceries-Member` header use too; MetricKit's
+reports carry none. A sync that fails because the phone is offline or its build
+is too old for the server, or on a timeout or a 5xx, reports nothing from the
+app; look for a 5xx in the server's reports.
 
 ## Server reports
 
@@ -76,22 +77,21 @@ The server posts its own reports, without a Sentry SDK, as the
 The app sends the message, up to three screenshots named `screenshot-<n>.jpg`,
 and breadcrumbs from before it, including screens and taps without their titles
 and labels, moves to and from the foreground, and changes in the phone's
-connection, which can show it was offline. It attaches no logs, since it keeps
-no log file, so their absence is no defect.
+connection, which can show it was offline. The app's own requests leave none, so
+a summary's `0 failed requests` says nothing about sync. It attaches no logs,
+since it keeps no log file, so their absence is no defect.
 
 `search_related_errors.py --bundle` finds only the same member's errors from
-the minutes before the report. When sync could be involved, also search with
-`--query environment:production` and a `--period` that starts a day or more
-earlier, for what that misses:
+the minutes before the report. When sync, a freeze, or a crash could be
+involved, also search with `--query environment:production` and a `--period`
+that starts a day or more earlier, for what that misses:
 
+- MetricKit's report of a hang or crash, which can arrive days later.
 - A sync problem the app reported earlier in the same launch.
 - Another member's phone, which may have failed to send the change.
 - The server, whose reports and journal lines name no member. Read the journal
   around the report too, since Sentry folds repeated failures, and match its
   lines by time and route.
-
-Sentry's AI spam detection is off for both projects and must stay off, as the
-bundle's [setup](../.agents/scripts/sentry-cli/README.md#setup) explains.
 
 ## Privacy
 
