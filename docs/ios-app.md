@@ -313,8 +313,8 @@ after the other's. Of two items picked up there before, the list had the right
 one first 90 percent of the time after 8 trips and 97 percent after 25, or 96
 percent when the last of the 25 went in a random order. Leaving every item
 whose order was part of a contradiction in the order it was added gave 66, 54,
-and 52 percent instead. In a release build on a Mac, learning a route from 400
-such trips for 300 items took 39 ms.
+and 52 percent instead. In an optimized build on a Mac, learning a route from
+400 such trips for 300 items took 11 ms, or 32 ms with 60 items a trip.
 
 ## Item images
 
