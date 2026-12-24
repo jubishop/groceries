@@ -114,7 +114,7 @@ view, and once the phone leaves, All. This is
   unless the person picked the other's view.
 - **Privacy:** the phone compares its location with the stores' addresses
   itself and keeps only which store it is in. Neither is logged or reported,
-  and all that syncs is the store an item was moved into the cart in, for the
+  and all that syncs is the store that a check-off in All names, for the
   [route](#the-route-through-each-store--2026-12-21).
 
 **Why:** The owner wanted this eventually (2026-12-16), and
@@ -140,13 +140,13 @@ it replaces the list. The rest is the agent's:
 - **What works behind it:** sync, and adding items with Siri.
 - **When In Use is enough:** the app never asks for Always.
 
-**Why:** A store's view learns its [route](#the-route-through-each-store--2026-12-21)
-only from phones that know which store they are in, and nothing outside Settings
-said when a switch or a permission had stopped that. The owner chose this over a
-notice below a list that stays usable, knowing that a permission change then
-hides the list, even in a store, until it is undone. It replaces a Settings
-switch that was off until turned on, and an address search that worked without
-the permission.
+**Why:** At the time, a store's view learned its
+[route](#the-route-through-each-store--2026-12-21) only from phones that knew
+which store they were in, and nothing outside Settings said when a switch or a
+permission had stopped that. The owner chose this over a notice below a list
+that stays usable, knowing that a permission change then hides the list, even in
+a store, until it is undone. It replaces a Settings switch that was off until
+turned on, and an address search that worked without the permission.
 [jubishop/groceries#116](https://github.com/jubishop/groceries/issues/116)
 records the decisions.
 
@@ -155,14 +155,24 @@ records the decisions.
 **Decision:** A store's view shows its entries in the order the household
 usually picks them up there, learned from the order they are tapped into the
 cart. There are no sections or aisles, nothing to drag, and nothing to set up.
-Only taps made in the store teach it. The rest is the agent's:
+The owner decided three more things on 2026-12-24:
 
+- **Tap order always counts,** however quickly one tap follows the last.
+- **A tap in a store's view teaches that store's route,** wherever the phone is.
+- **Clear cart counts wherever it is tapped,** and changes nothing about which
+  store a trip teaches.
+
+The rest is the agent's:
+
+- **Which store a tap teaches:** in a store's view, that store, at once, even
+  while the phone is in another. In All, the store the phone
+  [is in](#the-store-the-phone-is-in--2026-12-22), or none. A tap in All before
+  the app has found the phone counts only when it must have been made in the
+  store, so one made at home or on the way there doesn't.
 - **One route per store, from both members:** two items are compared only when
   one member tapped both on one trip. Walking together, each member's taps
   follow the walk, and the other's fill the gaps. Splitting up teaches the order
   within each part, and nothing between them.
-- **Taps within two seconds of each other are one place,** whose own order they
-  don't teach, such as a few items checked off at once in the parking lot.
 - **What usually happens wins:** recent trips count more, and one odd trip
   among several changes nothing. Items whose order is unclear, as when trips
   went both ways, stay in the order they were added. Where trips contradict each
@@ -172,20 +182,22 @@ Only taps made in the store teach it. The rest is the agent's:
   or as the view opens with nothing in the cart, even if the app is closed
   meanwhile. An item added during a trip takes its place on the route without
   moving the others.
-- **Being in the store** is
-  [what the app finds](#the-store-the-phone-is-in--2026-12-22), whichever view
-  is open. A tap before the app has found the phone counts only when it must
-  have been made in the store, so one made at home or on the way there doesn't.
 - **Everything else keeps its order:** All, the In cart group, and Remembered
   items. Purchases from before this shipped name no store, so they teach
   nothing.
 
 **Why:** The order entries were added in matches no store's layout, and the
 owner chose learning it over arranging items by hand. The two members usually
-walk a store together and either may tap an item, and they often check items off
-afterward, at home or in the car, in no useful order.
-[jubishop/groceries#58](https://github.com/jubishop/groceries/issues/58)
-records the decisions, and the
+walk a store together and either may tap an item. At first, only taps made in
+the store counted, and those within two seconds of each other had no order,
+since items were often checked off afterward in no useful order. The household
+now means to check them off in the order it picked them up, sometimes all at
+once while in line to leave, and sometimes afterward. The accepted cost is that
+a batch checked off in no useful order teaches a wrong one until later trips
+outweigh it.
+[jubishop/groceries#58](https://github.com/jubishop/groceries/issues/58) and
+[jubishop/groceries#119](https://github.com/jubishop/groceries/issues/119)
+record the decisions, and the
 [app guide](ios-app.md#the-route-through-a-store) says how the app learns the
 route.
 
@@ -242,7 +254,7 @@ picked gives way to a pick for the new name.
 ### Purchase history — 2026-12-16
 
 **Decision:** Groceries keeps every purchase of each item: who bought it and
-when, and where when their phone knew the store. A purchase is recorded when
+when, and the store when its check-off named one. A purchase is recorded when
 Clear cart clears the item, crediting whoever moved it into the cart, at the
 time they did. Items left in the cart don't count until it is cleared, and adds
 aren't recorded. Each remembered item's row shows when it was last bought and

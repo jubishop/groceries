@@ -23,8 +23,6 @@ final class RouteTests: XCTestCase {
       let button = app.cartButton(name)
       button.tap()
       XCTAssertTrue(button.waitForNonExistence(timeout: 10), name)
-      // Taps within two seconds of each other are one place in the store.
-      Thread.sleep(forTimeInterval: 2)
     }
     app.buttons["Clear Cart"].tap()
     XCTAssertTrue(app.buttons["Clear Cart"].waitForNonExistence(timeout: 10))

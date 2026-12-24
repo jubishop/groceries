@@ -76,7 +76,7 @@ enum RecordColumns {
       }
   }
 
-  // The purchases made in this store.
+  // The purchases that name this store.
   static func purchases(in store: UUID, _ db: Database) throws -> [SyncRecord] {
     let sql = "SELECT * FROM \"purchase\" WHERE boughtIn = ?"
     return try Row.fetchAll(db, sql: sql, arguments: [store.uuidString])

@@ -163,7 +163,7 @@ public final class ListModel {
   public func setInCart(_ entry: Entry, _ inCart: Bool) {
     perform {
       if inCart {
-        try storeFinder.moveToCart(entry.id)
+        try storeFinder.moveToCart(entry.id, viewing: store?.id)
       } else {
         try household.setInCart(entry.id, false)
       }

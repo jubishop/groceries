@@ -69,7 +69,7 @@ public final class StoreFinder {
   @ObservationIgnored private var listUse = ListUse.none
   // The last look's store, which outlasts the app leaving the screen.
   @ObservationIgnored private var lastStay: Stay?
-  // The moves into the cart that wait for a look to find the phone.
+  // The moves into the cart, made in All, that wait for a look to find the phone.
   @ObservationIgnored private var waitingMoves: [CartMove] = []
   // The looking under way. It doesn't keep the finder, whose end stops it.
   @ObservationIgnored private(set) var work: Task<Void, Never>?
@@ -113,12 +113,14 @@ public final class StoreFinder {
     if case .found = whereabouts { look() }
   }
 
-  // Moves an entry to the cart, in the store the phone is in. People often open the app, tap an item,
-  // and put the phone away before the app has found it, so a move made meanwhile waits for the next
-  // look that finds the phone, and takes its store if the move must have been made there too.
-  func moveToCart(_ entry: UUID) throws {
-    let move = try household.setInCart(entry, true, in: store)
-    if let move, whereabouts == .unknown { waitingMoves.append(move) }
+  // Moves an entry to the cart in the view the list shows. In a store's view, the move names that
+  // store, wherever the phone is. In All, for nil, it names the store the phone is in. People often
+  // open the app, tap an item, and put the phone away before the app has found it, so a move made in
+  // All meanwhile waits for the next look that finds the phone, and takes its store if the move must
+  // have been made there too.
+  func moveToCart(_ entry: UUID, viewing viewed: UUID?) throws {
+    let move = try household.setInCart(entry, true, in: viewed ?? store)
+    if let move, viewed == nil, whereabouts == .unknown { waitingMoves.append(move) }
   }
 
   // Follows whether the person's finger is on the list, whose view then stays as it is until they
