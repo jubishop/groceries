@@ -38,6 +38,12 @@ final class ImageTests: XCTestCase {
 
     let search = app.searchFields.firstMatch
     search.tap()
+    search.typeText("hinges\n")
+    XCTAssertTrue(app.staticTexts["No Results for “hinges”"].waitForExistence(timeout: 10))
+    let advice = app.staticTexts["Check the spelling or try a new search."]
+    XCTAssertGreaterThanOrEqual(try advice.labelContrast(), 4.5)
+    try app.performGroceriesAudit()
+    search.buttons["Clear text"].tap()
     search.typeText("oat milk\n")
     let oatMilk = app.buttons["Oat milk"]
     XCTAssertTrue(oatMilk.waitForExistence(timeout: 10))
