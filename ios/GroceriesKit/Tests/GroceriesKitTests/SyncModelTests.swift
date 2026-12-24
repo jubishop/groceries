@@ -22,8 +22,9 @@ struct SyncModelTests {
     let network = FakeNetwork()
     let activity = RecordingActivity()
 
-    // With `milk`, the household has that item, which waits to upload `photo`, if any.
-    init(directory: URL, milk: Bool, photo: PreparedPhoto?) throws {
+    // With `milk`, the household has that item, which waits to upload `photo`, if any. The model
+    // follows the household unless `started` is false, as in an app that hasn't been on screen.
+    init(directory: URL, milk: Bool, photo: PreparedPhoto?, started: Bool) throws {
       household = Household(
         database: try AppDatabase(directory: directory),
         time: FakeTime().source
@@ -44,7 +45,7 @@ struct SyncModelTests {
         network: network,
         activity: activity
       )
-      model.start()
+      if started { model.start() }
     }
 
     // Has the app become active, its first cycle run, and the next one wait: on the server after one
@@ -84,10 +85,16 @@ struct SyncModelTests {
   private func withFixture(
     milk: Bool = false,
     photo: PreparedPhoto? = nil,
+    started: Bool = true,
     _ body: (Fixture) async throws -> Void
   ) async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let fixture = try Fixture(directory: directory, milk: milk || photo != nil, photo: photo)
+      let fixture = try Fixture(
+        directory: directory,
+        milk: milk || photo != nil,
+        photo: photo,
+        started: started
+      )
       defer { fixture.model.stop() }
       try await body(fixture)
     }
@@ -387,6 +394,7 @@ struct SyncModelTests {
       fixture.model.setActive(true)
       try fixture.household.add("Milk")
       fixture.model.enterBackground()
+      fixture.model.pushWhileInactive()
       await fixture.model.backgroundPush()
       #expect(fixture.sleeper.pendingCount == 0)
       #expect(fixture.sync.cycles == 1)
@@ -418,6 +426,48 @@ struct SyncModelTests {
       #expect(fixture.photos.moves(.download) == 0)
       #expect(fixture.sleeper.pendingCount == 0)
       #expect(fixture.photoSleeper.pendingCount == 0)
+    }
+  }
+
+  // An edit through Siri goes in one push, whether the app has been on screen or not. Seeing the
+  // edit afterward starts no cycle, which the app might be suspended during.
+  @Test(arguments: [true, false]) func anEditWhileInactiveGoesInOnePush(started: Bool) async throws
+  {
+    try await withFixture(started: started) { fixture in
+      try fixture.household.add("Milk")
+      fixture.model.pushWhileInactive()
+      await fixture.model.backgroundPush()
+      await until { fixture.model.pendingEdits == 2 }
+      #expect(fixture.activity.recorded == ["Groceries sync"])
+      #expect(fixture.sync.cycles == 1)
+      // The next cycle asked for is the one for the app becoming active.
+      fixture.model.setActive(true)
+      #expect(await fixture.sleeper.requests(1) == [.zero])
+    }
+  }
+
+  // A photo that waited already goes along, even if the app hasn't been on screen.
+  @Test func anEditWhileInactiveTakesWaitingPhotosAlong() async throws {
+    let photo = try await preparedPhoto()
+    try await withFixture(photo: photo, started: false) { fixture in
+      fixture.photos.answer(.upload, .moved)
+      try fixture.household.add("Eggs")
+      fixture.model.pushWhileInactive()
+      await fixture.model.backgroundPush()
+      #expect(fixture.photos.moves(.upload) == 2)
+      #expect(fixture.sync.cycles == 3)
+    }
+  }
+
+  // While the app is active, an edit through Siri syncs like any other.
+  @Test func anEditWhileActiveNeedsNoPush() async throws {
+    try await withFixture { fixture in
+      await fixture.activate()
+      try fixture.household.add("Milk")
+      fixture.model.pushWhileInactive()
+      #expect(await fixture.sleeper.requests(2) == [.zero, .milliseconds(500)])
+      #expect(fixture.activity.recorded.isEmpty)
+      #expect(fixture.sync.cycles == 1)
     }
   }
 

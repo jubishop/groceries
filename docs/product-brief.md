@@ -274,10 +274,45 @@ other phone's changes at once, since the server
 worker to maintain, and alerts can be added later on their own. The owner
 confirmed on 2026-12-22 that the household doesn't need alerts.
 
+### Adding by voice with Siri — 2026-12-23
+
+**Decision:** Asking Siri to "Add milk, eggs and bread to Groceries" puts them
+on the household's list without opening the app, even on a locked phone. Siri
+only adds: it doesn't read the list, move items to the cart, remove them, or
+clear the cart. Siri picks and fills the app's own action, through Apple's
+Siri AI Developer Preview, which needs iOS 27.3 or later and Apple Intelligence
+and works only in builds for internal testers. An Add Items shortcut on the same
+action asks what to add, for Spotlight and the Action button. The rest is the
+agent's:
+
+- **Like typing in All:** an item the household remembers comes back with its
+  note, photo, and stores, and a new one belongs to no store and starts with a
+  capital, as the keyboard would give it.
+- **All or none:** a name given twice is added once, and if any name is empty
+  or too long, nothing is added.
+- **Names only:** Siri is told to leave amounts out, so "two gallons of milk"
+  adds Milk. Groceries has no amounts, and one written in the note would replace
+  the note the household keeps with the item.
+- **The answer names what happened,** such as "Added Milk and Eggs. Bread was
+  already on the list.", or says what to do, such as "Open Groceries and enter
+  your name first."
+- **It works offline:** the answer never waits for the server.
+
+**Why:** The owner wants to control Groceries from Siri, and chose adding alone
+first as the most useful action, to see how well Siri handles the name
+"Groceries" before building more. Both household iPhones qualify for the
+preview, and an internal group is the app's only one. The agent passed over
+Apple's Reminders actions, which are built around due dates and would compete
+with Reminders for the same requests, and SiriKit's, which iOS 27 deprecates.
+[jubishop/groceries#106](https://github.com/jubishop/groceries/issues/106)
+records the decisions, and the
+[app guide](ios-app.md#siri-and-shortcuts) says how it works.
+
 ### Core list only in v1 — 2026-12-16
 
-**Decision:** v1 has no extras, such as Siri, widgets, iPad, or extensions.
-Each becomes its own issue later.
+**Decision:** v1 has no extras, such as widgets, iPad, or extensions. Each
+becomes its own issue later, as
+[Siri](#adding-by-voice-with-siri--2026-12-23) did.
 
 **Why:** The core offline-first list ships first, and extras follow once the
 household has used it.

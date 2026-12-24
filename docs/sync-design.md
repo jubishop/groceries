@@ -610,7 +610,8 @@ builds this in the app's package:
   foreground the phone asks for background time to push its outbox, uploading
   the photos that its writes wait for. A cycle follows the last upload it
   tries, since one that ends during a cycle can ready its write after that
-  cycle's push.
+  cycle's push. An edit through Siri while the app isn't active does the same
+  at once, even when iOS launched the app without showing it.
 - **Waiting for changes:** while the app is active, a cycle that syncs is
   followed by a [held pull](#held-pulls--2026-12-22) of 25 seconds, outside any
   cycle. An answer that something is new starts a cycle at once, which pulls it,
