@@ -343,7 +343,14 @@ struct ArtChooserView: View {
       .padding()
     }
     .overlay {
-      if model.categories.isEmpty { ContentUnavailableView.search(text: model.query) }
+      if model.categories.isEmpty {
+        // As `ContentUnavailableView.search(text:)` has it, except its description, which is too pale.
+        ContentUnavailableView(
+          "No Results for “\(model.query)”",
+          systemImage: "magnifyingglass",
+          description: Text("Check the spelling or try a new search.").foregroundStyle(.muted)
+        )
+      }
     }
     .navigationTitle("Clip Art")
     .navigationBarTitleDisplayMode(.inline)

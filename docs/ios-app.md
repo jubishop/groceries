@@ -557,7 +557,15 @@ phase runs it, so either fails the build before Swift compiles.
   Clip Art screen with a search that finds one drawing whose colors pass, such
   as Oat milk's, and a form before its keyboard opens.
   From iOS 27.3 it also flags `ContentUnavailableView`'s own description color,
-  so give each description the `.muted` style.
+  so give each description the `.muted` style. That rules out
+  `ContentUnavailableView.search`, which writes its own description.
+- **Contrast during a search:** in the iOS 27.3 Simulator, while a
+  `searchable` field is active, the contrast check passes the searched screen's
+  text however pale: it passed 1.6:1, but failed 2.1:1 there without the
+  search. On 2026-12-24 that held with the keyboard up or away, and with the
+  text in or over a scroll view. Measure such text with the UI tests'
+  `labelContrast()`, as `ImageTests` does for the Clip Art screen's empty
+  search.
 - **Keyboard deadlock:** iOS 26 and 27 can deadlock an app that brings its
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's
