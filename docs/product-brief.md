@@ -155,12 +155,18 @@ records the decisions.
 **Decision:** A store's view shows its entries in the order the household
 usually picks them up there, learned from the order they are tapped into the
 cart. There are no sections or aisles, nothing to drag, and nothing to set up.
-The owner decided three more things on 2026-12-24:
+The owner decided five more things on 2026-12-24:
 
 - **Tap order always counts,** however quickly one tap follows the last.
 - **A tap in a store's view teaches that store's route,** wherever the phone is.
 - **Clear cart counts wherever it is tapped,** and changes nothing about which
   store a trip teaches.
+- **Who taps doesn't matter to the route.** A trip is everything the household
+  tapped into the cart for one store, in the order of the taps' times, across
+  both members.
+- **A trip ends after more than two hours without a tap** by either member for
+  that store. It can last longer than that in all, as long as the taps keep
+  coming.
 
 The rest is the agent's:
 
@@ -169,10 +175,9 @@ The rest is the agent's:
   [is in](#the-store-the-phone-is-in--2026-12-22), or none. A tap in All before
   the app has found the phone counts only when it must have been made in the
   store, so one made at home or on the way there doesn't.
-- **One route per store, from both members:** two items are compared only when
-  one member tapped both on one trip. Walking together, each member's taps
-  follow the walk, and the other's fill the gaps. Splitting up teaches the order
-  within each part, and nothing between them.
+- **One shared walk is one trip,** both in deciding the usual order and in how
+  earlier trips fade. The two phones' times are compared as recorded, since
+  iPhones set their clocks automatically.
 - **What usually happens wins:** recent trips count more, and one odd trip
   among several changes nothing. Items whose order is unclear, as when trips
   went both ways, stay in the order they were added. Where trips contradict each
@@ -187,16 +192,25 @@ The rest is the agent's:
   nothing.
 
 **Why:** The order entries were added in matches no store's layout, and the
-owner chose learning it over arranging items by hand. The two members usually
-walk a store together and either may tap an item. At first, only taps made in
-the store counted, and those within two seconds of each other had no order,
+owner chose learning it over arranging items by hand. At first, only taps made
+in the store counted, and those within two seconds of each other had no order,
 since items were often checked off afterward in no useful order. The household
 now means to check them off in the order it picked them up, sometimes all at
 once while in line to leave, and sometimes afterward. The accepted cost is that
 a batch checked off in no useful order teaches a wrong one until later trips
 outweigh it.
-[jubishop/groceries#58](https://github.com/jubishop/groceries/issues/58) and
-[jubishop/groceries#119](https://github.com/jubishop/groceries/issues/119)
+
+At first, too, two items were compared only when one member tapped both on one
+trip, which kept the route right when the members split up. They don't: they
+shop together with one cart, and either may tap an item, so the rule only threw
+away the order between one member's items and the other's. The accepted costs are
+that items one member checks off after the other's walk count as picked up last,
+and that if the members ever split up, or visit the same store within two hours
+of each other, their taps mix by time into one trip.
+
+[jubishop/groceries#58](https://github.com/jubishop/groceries/issues/58),
+[jubishop/groceries#119](https://github.com/jubishop/groceries/issues/119), and
+[jubishop/groceries#121](https://github.com/jubishop/groceries/issues/121)
 record the decisions, and the
 [app guide](ios-app.md#the-route-through-a-store) says how the app learns the
 route.

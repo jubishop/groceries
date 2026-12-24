@@ -4,13 +4,13 @@ import Testing
 
 @testable import GroceriesKit
 
-// What a route learns from trips. Each letter is an item, and a trip names the ones a member picked
-// up, in order, a minute apart.
+// What a route learns from trips. Each letter is an item, and a trip names the ones picked up, in
+// order, a minute apart.
 struct StoreRouteTests {
   private static let day = 86_400_000
   private static let hour = 3_600_000
 
-  // One member's trips, a day apart.
+  // Trips a day apart.
   private static func route(_ trips: [String]) -> StoreRoute {
     StoreRoute(
       trips.enumerated().flatMap { index, trip in pickups(trip, at: index * day) }
@@ -20,13 +20,10 @@ struct StoreRouteTests {
   private static func pickups(
     _ items: String,
     at start: Int,
-    apart gap: Int = 60_000,
-    by member: UUID = otherMember
+    apart gap: Int = 60_000
   ) -> [StoreRoute.Pickup] {
     items.enumerated()
-      .map { index, item in
-        StoreRoute.Pickup(member: member, time: start + index * gap, items: [id(item)])
-      }
+      .map { index, item in StoreRoute.Pickup(time: start + index * gap, items: [id(item)]) }
   }
 
   private static func id(_ item: Character) -> UUID { RecordID.item(name: String(item)) }
@@ -82,15 +79,12 @@ struct StoreRouteTests {
     #expect(Self.order("CAB", by: route) == "ABC")
   }
 
-  // Three shared trips at once count the same, and lead in a circle.
-  @Test func aCircleOfEquallySurePairsLeavesTheOrderAdded() {
-    let members = [memberID(1), memberID(2), memberID(3)]
-    let pickups = zip(["ABD", "BCD", "CAD"], members)
-      .flatMap { trip, member in Self.pickups(trip, at: 0, by: member) }
-    let route = StoreRoute(pickups)
-    for added in ["DABC", "DBCA", "DCBA"] {
-      #expect(Self.order(added, by: route) == added.dropFirst() + "D")
-    }
+  // The later trips teach B before C and D before A. The first trip's other pairs are all equally
+  // sure, and with those two, each contradicts another.
+  @Test(arguments: [("CBAD", "BCDA"), ("ADCB", "DABC")])
+  func equallySurePairsInContradictionTeachNothing(added: String, expected: String) {
+    let route = Self.route(["CDAB", "BC", "BC", "BC", "DA"])
+    #expect(Self.order(added, by: route) == expected)
   }
 
   // A store that moves its shelves around is learned again.
@@ -112,33 +106,25 @@ struct StoreRouteTests {
 
   // A forgotten item, which no item counts, leaves the order of the quick taps around it alone.
   @Test func aForgottenItemChangesNoOrder() {
-    let forgotten = StoreRoute.Pickup(member: otherMember, time: 150, items: [])
+    let forgotten = StoreRoute.Pickup(time: 150, items: [])
     let taps = Self.pickups("AB", at: 0, apart: 300)
     #expect(Self.order("BA", by: StoreRoute(taps + [forgotten])) == "AB")
   }
 
   // It still marks a trip, which goes on through it.
   @Test func aForgottenItemKeepsATripTogether() {
-    let forgotten = StoreRoute.Pickup(member: otherMember, time: 3 * Self.hour, items: [])
-    let taps = Self.pickups("AB", at: 0, apart: 6 * Self.hour)
+    let forgotten = StoreRoute.Pickup(time: 2 * Self.hour, items: [])
+    let taps = Self.pickups("AB", at: 0, apart: 4 * Self.hour)
     #expect(Self.order("BA", by: StoreRoute(taps)) == "BA")
     #expect(Self.order("BA", by: StoreRoute(taps + [forgotten])) == "AB")
   }
 
-  // Pickups hours apart are two trips, which say nothing about each other.
-  @Test(arguments: [(3, "AB"), (5, "BA")])
-  func aLongPauseEndsATrip(hours: Int, expected: String) {
-    let pickups = Self.pickups("AB", at: 0, apart: hours * Self.hour)
-    #expect(Self.order("BA", by: StoreRoute(pickups)) == expected)
-  }
-
-  // Two members' taps are never compared, whatever their times say.
-  @Test func twoMembersTapsAreNotCompared() {
-    let pickups =
-      Self.pickups("AC", at: 0, by: memberID(1)) + Self.pickups("BD", at: 30_000, by: memberID(2))
-    let route = StoreRoute(pickups)
-    #expect(Self.order("DCBA", by: route) == "BDAC")
-    #expect(Self.order("CDAB", by: route) == "ACBD")
+  // A trip goes on until more than two hours pass without a pickup, however long it takes in all.
+  // Pickups on separate trips say nothing about each other.
+  @Test(arguments: [(2 * hour, "ABC"), (2 * hour + 1, "CBA")])
+  func aLongPauseEndsATrip(pause: Int, expected: String) {
+    let pickups = Self.pickups("ABC", at: 0, apart: pause)
+    #expect(Self.order("CBA", by: StoreRoute(pickups)) == expected)
   }
 
   // Phones that hold the same pickups in another order learn the same route.
@@ -150,8 +136,7 @@ struct StoreRouteTests {
         let picked = items.shuffled(using: &generator).prefix(8)
         return Self.pickups(
           String(trip.isMultiple(of: 10) ? Array(picked) : picked.sorted()),
-          at: trip / 2 * Self.day,
-          by: memberID(1 + trip % 2)
+          at: trip * Self.day
         )
       }
     let route = StoreRoute(pickups)
@@ -160,8 +145,4 @@ struct StoreRouteTests {
       #expect(StoreRoute(pickups.shuffled(using: &generator)) == route)
     }
   }
-}
-
-private func memberID(_ number: Int) -> UUID {
-  uuid("5E000000-0000-4000-8000-00000000000\(number)")
 }
