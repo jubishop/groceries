@@ -202,8 +202,8 @@ extension Household {
 
   // Removes these entries from the cart, as Clear cart does for the ones it shows, and records a
   // purchase of each, crediting whoever moved it into the cart, at the time they did, in the store
-  // that move named. The household still remembers their items. It ends the trip, so every store's
-  // view takes its route up again.
+  // that move named, and keeping who added it and when. The household still remembers their items. It
+  // ends the trip, so every store's view takes its route up again.
   public func clearCart(_ ids: [UUID]) throws {
     try edit { edit in
       try ViewOrder.deleteAll(edit.db)
@@ -223,6 +223,12 @@ extension Household {
         // phone's copy of the same purchase names.
         if let store = entry.cartedIn {
           edit.write(.purchase, purchase, [.boughtIn: .id(store)], clock: edit.zero)
+        }
+        // With the entry's own clocks, so when another phone clears the same entry holding another
+        // add of it, the later add wins here as it does on the entry.
+        for field in [FieldName.addedBy, .addedAt] {
+          guard let added = entry.fields[field] else { continue }
+          edit.write(.purchase, purchase, [field: added.value], clock: added.clock)
         }
       }
     }

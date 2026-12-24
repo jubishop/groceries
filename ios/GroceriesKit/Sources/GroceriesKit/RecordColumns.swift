@@ -49,7 +49,10 @@ enum RecordColumns {
         .cartedIn: .idOrNull, .deleted: .bool,
       ]
     case .purchase:
-      [.itemID: .id, .boughtBy: .id, .boughtAt: .integer, .boughtIn: .id]
+      [
+        .itemID: .id, .boughtBy: .id, .boughtAt: .integer, .boughtIn: .id, .addedBy: .id,
+        .addedAt: .integer,
+      ]
     }
   }
 

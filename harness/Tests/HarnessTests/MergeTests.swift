@@ -191,6 +191,79 @@ struct MergeTests {
     }
   }
 
+  // Both add Milk offline, and Ann's phone clears her cart before it learns of Ben's later add. The
+  // purchase each records of it holds a different add, of which both phones keep the later.
+  @Test(arguments: [false, true])
+  func clearingTheSameCartedEntryWithDifferentAddsKeepsTheLater(annPushesFirst: Bool) async throws {
+    try await withPhones { server, ann, ben in
+      try await server.session([ann, ben]) {
+        try await converge(ann, ben, on: server)
+        ben.link.goOffline()
+        ann.time.set(10)
+        let milk = try ann.add("Milk")
+        ben.time.set(11)
+        #expect(try ben.add("Milk") == milk)
+        ann.time.set(12)
+        try ann.household.setInCart(milk, true)
+        #expect(await ann.sync() == .synced)
+
+        ann.link.goOffline()
+        ben.link.reconnect()
+        #expect(await ben.sync() == .synced)
+        #expect(try ann.record(.entry, milk)?.id(.addedBy) == ann.member)
+        #expect(try ben.record(.entry, milk)?.id(.addedBy) == ben.member)
+        ben.link.goOffline()
+        ann.time.set(20)
+        try ann.household.clearCart([milk])
+        ben.time.set(21)
+        try ben.household.clearCart([milk])
+        ann.link.reconnect()
+        ben.link.reconnect()
+        let (first, second) = annPushesFirst ? (ann, ben) : (ben, ann)
+        try await converge(first, second, on: server)
+        for phone in [ann, ben] {
+          let purchases = try #require(try phone.history(of: milk)).purchases
+          #expect(purchases.map(\.boughtBy) == ["Ann"])
+          #expect(purchases.map(\.added?.by) == ["Ben"])
+          #expect(purchases.map(\.added?.at) == [PhoneTime.start.addingTimeInterval(11)])
+          #expect(phone.reporter.reported.isEmpty)
+        }
+      }
+    }
+  }
+
+  // Ben's build doesn't record who added what a purchase is of. Whichever phone's copy of a purchase
+  // arrives first, the add that Ann's names stays.
+  @Test(arguments: [false, true])
+  func anOlderBuildLosesNoAdd(olderPushesFirst: Bool) async throws {
+    try await withMilk { server, ann, ben, milk in
+      let adds: Set<FieldName> = [.addedBy, .addedAt]
+      ben.link.hide([.purchase: adds])
+      ann.time.set(5)
+      try ann.household.setInCart(milk, true)
+      try await converge(ann, ben, on: server)
+
+      ann.link.goOffline()
+      ben.link.goOffline()
+      ann.time.set(10)
+      try ann.household.clearCart([milk])
+      ben.time.set(11)
+      try ben.household.clearCart([milk])
+      ann.link.reconnect()
+      ben.link.reconnect()
+      for phone in olderPushesFirst ? [ben, ann, ben] : [ann, ben, ann] {
+        #expect(await phone.sync() == .synced)
+      }
+      let purchases = try await server.records(asking: ann).filter { $0.type == .purchase }
+      #expect(purchases.map { $0.id(.addedBy) } == [try ann.member])
+      let shown = try #require(try ann.history(of: milk)).purchases
+      #expect(shown.map(\.added?.by) == ["Ann"])
+      #expect(shown.map(\.added?.at) == [PhoneTime.start])
+      #expect(ann.reporter.reported.isEmpty)
+      #expect(ben.reporter.reported.isEmpty)
+    }
+  }
+
   @Test func aStoresAddressChangedOnBothPhonesKeepsTheLaterWithItsCoordinates() async throws {
     try await withMilk { server, ann, ben, _ in
       let costco = try ann.addStore("Costco")

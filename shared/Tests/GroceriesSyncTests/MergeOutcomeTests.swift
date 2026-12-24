@@ -252,6 +252,33 @@ struct MergeOutcomeTests {
     #expect(purchases.map { $0.value(.boughtIn) } == [.id(Self.store)])
   }
 
+  // The phones hold different adds of the entry both clear, or an older build records none, and every
+  // copy of the purchase keeps the later one there is.
+  @Test(arguments: [true, false], [true, false])
+  func bothPhonesClearAnEntryHoldingDifferentAdds(
+    firstPushesFirst: Bool,
+    secondRecordsAdds: Bool
+  ) {
+    let carted = Self.cart(Self.milk, member: memberA, clock: clock(5, 0, memberA))
+    let first = Self.add(Self.milk, member: memberA, clock: clock(3, 0, memberA)) + carted
+    let second = Self.add(Self.milk, member: memberB, clock: clock(4, 0, memberB)) + carted
+    let server = sync(
+      Self.base + first + Self.clear(Self.milk, carted: first, clock: clock(20, 0, memberA)),
+      Self.base + second
+        + Self.clear(
+          Self.milk,
+          carted: secondRecordsAdds ? second : carted,
+          clock: clock(30, 0, memberB)
+        ),
+      firstPushesFirst: firstPushesFirst
+    )
+    let purchases = server.records.values.filter { $0.type == .purchase }
+    #expect(
+      purchases.map { $0.value(.addedBy) } == [.id(secondRecordsAdds ? memberB : memberA)]
+    )
+    #expect(purchases.map { $0.value(.addedAt) } == [.integer(secondRecordsAdds ? 4 : 3)])
+  }
+
   // Readers leave a deleted store out of an item's stores.
   @Test(arguments: [true, false])
   func aStoreDeletedWhileAnotherPhoneMarksAnItemWithIt(firstPushesFirst: Bool) {
@@ -485,7 +512,7 @@ struct MergeOutcomeTests {
   }
 
   // Clear cart's writes for one entry: the entry's deletion and its purchase, whose immutable
-  // fields take the zero clock.
+  // fields take the zero clock, and whose add keeps the entry's.
   private static func clear(
     _ item: UUID,
     carted: [SyncRecord],
@@ -505,6 +532,7 @@ struct MergeOutcomeTests {
     if case .id(let store) = entry.value(.cartedIn) {
       purchase.fields[.boughtIn] = SyncField(.id(store), clock: .zero(member: clock.member))
     }
+    for field in [FieldName.addedBy, .addedAt] { purchase.fields[field] = entry.fields[field] }
     return [record(.entry, item, clock, [.deleted: .bool(true)]), purchase]
   }
 }

@@ -41,7 +41,7 @@ final class ServerLink: HTTPTransport {
     // "<method> <path>" of each request the server handled.
     var handled: [String] = []
     // Fields that the phone's build doesn't know, so it neither sends nor reads them.
-    var unknown: Set<FieldName> = []
+    var unknown: [RecordType: Set<FieldName>] = [:]
   }
 
   private let state = Mutex(State())
@@ -61,7 +61,7 @@ final class ServerLink: HTTPTransport {
   }
 
   // Makes the phone one of a build that doesn't know these fields, or knows them all again.
-  func hide(_ fields: Set<FieldName>) {
+  func hide(_ fields: [RecordType: Set<FieldName>]) {
     state.withLock { $0.unknown = fields }
   }
 
@@ -156,8 +156,11 @@ final class ServerLink: HTTPTransport {
 }
 
 extension WireRecord {
-  fileprivate func without(_ unknown: Set<FieldName>) -> WireRecord {
-    let known = fields.filter { name, _ in !unknown.contains { $0.rawValue == name } }
+  fileprivate func without(_ unknown: [RecordType: Set<FieldName>]) -> WireRecord {
+    guard let recordType = RecordType(rawValue: type), let hidden = unknown[recordType] else {
+      return self
+    }
+    let known = fields.filter { name, _ in !hidden.contains { $0.rawValue == name } }
     return WireRecord(type: type, id: id, fields: known)
   }
 }

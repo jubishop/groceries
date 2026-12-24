@@ -6,6 +6,8 @@ import GroceriesSync
 public enum FakeServer: String, Sendable, CaseIterable {
   // Accepts every request and holds no other phone's changes.
   case accepting
+  // Accepts every request, and holds Milk, which another member, Sam, put on the list.
+  case anotherMember = "another-member"
   // The phone has no network connection.
   case offline
   // Accepts every request but a photo's, which times out, as on a weak signal.
@@ -17,6 +19,29 @@ public enum FakeServer: String, Sendable, CaseIterable {
   static let feedID = UUID(uuid: (0x0F, 0xEE, 0xD0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1))
 
   public var transport: any HTTPTransport { FakeServerTransport(server: self) }
+
+  // Every record on the server.
+  var records: [SyncRecord] {
+    guard self == .anotherMember else { return [] }
+    let sam = UUID(uuid: (0x5A, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1))
+    // Noon in San Francisco on June 1, 2026.
+    let clock = SyncClock(time: 1_780_340_400_000, counter: 0, member: sam)
+    let milk = RecordID.item(name: "Milk")
+    let writes: [(RecordType, UUID, [FieldName: FieldValue])] = [
+      (.member, sam, [.name: .string("Sam")]),
+      (.item, milk, [.name: .string("Milk"), .deleted: .bool(false)]),
+      (
+        .entry, milk,
+        [
+          .checked: .bool(false), .addedBy: .id(sam), .addedAt: .integer(clock.time),
+          .deleted: .bool(false),
+        ]
+      ),
+    ]
+    return writes.map { type, id, values in
+      SyncRecord(type: type, id: id, fields: values.mapValues { SyncField($0, clock: clock) })
+    }
+  }
 }
 
 struct FakeServerTransport: HTTPTransport {
@@ -36,7 +61,7 @@ struct FakeServerTransport: HTTPTransport {
       return try respond(426, body, to: url)
     case .photosTimingOut where url.path().hasPrefix(SyncAPI.Path.photos):
       throw URLError(.timedOut)
-    case .accepting, .photosTimingOut:
+    case .accepting, .anotherMember, .photosTimingOut:
       if request.httpMethod == "POST" {
         return try respond(200, PushResponse(rejections: []), to: url)
       }
@@ -51,7 +76,11 @@ struct FakeServerTransport: HTTPTransport {
         }
         return try respond(
           200,
-          PullResponse(changes: [], cursor: head.description, more: false),
+          PullResponse(
+            changes: server.records.map { WireRecord($0) },
+            cursor: head.description,
+            more: false
+          ),
           to: url
         )
       }
