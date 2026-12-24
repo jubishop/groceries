@@ -114,7 +114,7 @@ view, and once the phone leaves, All. This is
   unless the person picked the other's view.
 - **Privacy:** the phone compares its location with the stores' addresses
   itself and keeps only which store it is in. Neither is logged or reported,
-  and all that syncs is the store that a check-off in All names, for the
+  and all that syncs is the store that a check-off names, for the
   [route](#the-route-through-each-store--2026-12-21).
 
 **Why:** The owner wanted this eventually (2026-12-16), and
