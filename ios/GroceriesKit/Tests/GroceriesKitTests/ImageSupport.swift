@@ -1,6 +1,7 @@
 import ClipArt
 import CoreGraphics
 import Foundation
+import FoundationModels
 import GroceriesSync
 import ImageIO
 import Synchronization
@@ -23,6 +24,9 @@ final class FakeArtModel: ArtModel {
   private struct State {
     var available: Bool
     var failing = false
+    // How many more questions it refuses as too many, and when it says to ask again.
+    var limits = 0
+    var reset: Date?
     var asked: [String] = []
   }
 
@@ -49,6 +53,14 @@ final class FakeArtModel: ArtModel {
     }
   }
 
+  // Refuses the next `count` questions as too many, saying when to ask again if `reset` does.
+  func limit(_ count: Int, until reset: Date? = nil) {
+    state.withLock { state in
+      state.limits = count
+      state.reset = reset
+    }
+  }
+
   func product(named name: String) async throws -> String? {
     try ask(name)
     return products[name]
@@ -64,11 +76,15 @@ final class FakeArtModel: ArtModel {
   }
 
   private func ask(_ name: String) throws {
-    let failing = state.withLock { state in
+    try state.withLock { state in
       state.asked.append(name)
-      return state.failing
+      if state.failing { throw Failure() }
+      guard state.limits > 0 else { return }
+      state.limits -= 1
+      throw LanguageModelError.rateLimited(
+        .init(resetDate: state.reset, debugDescription: "Sample")
+      )
     }
-    if failing { throw Failure() }
   }
 }
 

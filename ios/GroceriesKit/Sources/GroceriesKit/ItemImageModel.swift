@@ -1,6 +1,7 @@
 import ClipArt
 import CoreGraphics
 import Foundation
+import FoundationModels
 import GroceriesSync
 import Observation
 
@@ -183,14 +184,14 @@ public final class PhotoCropModel: Identifiable {
   }
 }
 
-// The Clip Art screen: the model's top few picks for the item, then the whole set by category, which
+// The Clip Art screen: the top few picks for the item, then the whole set by category, which
 // a search narrows by name, synonym, and category. Each opening is its own screen, so it is equal
 // only to itself.
 @MainActor
 @Observable
 public final class ArtChooserModel: Identifiable, Hashable {
   public var query = ""
-  // The model's picks for the item, best first, once it has them.
+  // The drawings suggested for the item, best first, once there are any.
   public private(set) var suggestions: [ClipArtCatalog.Drawing] = []
   // The key of the item's drawing now.
   public let chosen: String
@@ -213,14 +214,24 @@ public final class ArtChooserModel: Identifiable, Hashable {
   // The drawings the search finds, by category.
   public var categories: [ClipArtCatalog.Category] { picker.catalog.search(query) }
 
-  // Asks the model for its picks. Without it, as on a phone without Apple Intelligence, or when it
-  // fails, the whole set still shows.
+  // Asks the model for its picks, or goes by the name alone once the model has had too many requests.
+  // Without the model, as on a phone without Apple Intelligence, or when it fails, the whole set
+  // still shows.
   public func suggest() async {
     guard suggestions.isEmpty, !name.isEmpty, picker.isAvailable else { return }
     do {
-      suggestions = try await picker.picks(for: name).closest
+      suggestions = try await closest()
     } catch {
       suggestions = []
+    }
+  }
+
+  private func closest() async throws -> [ClipArtCatalog.Drawing] {
+    do {
+      return try await picker.picks(for: name).closest
+    } catch LanguageModelError.rateLimited {
+      let words = ArtPicker(catalog: picker.catalog, model: SilentArtModel())
+      return try await words.picks(for: name).closest
     }
   }
 
@@ -235,4 +246,18 @@ public final class ArtChooserModel: Identifiable, Hashable {
   nonisolated public func hash(into hasher: inout Hasher) {
     hasher.combine(ObjectIdentifier(self))
   }
+}
+
+// Knows no product, agrees that an item is what its name ends in, and chooses no other drawing, which
+// leaves the matching to the words alone.
+private struct SilentArtModel: ArtModel {
+  var isAvailable: Bool { true }
+
+  func product(named name: String) async throws -> String? { nil }
+
+  func choice(
+    for name: String,
+    product: String?,
+    among candidates: [ClipArtCatalog.Drawing]
+  ) async throws -> ClipArtCatalog.Drawing? { nil }
 }

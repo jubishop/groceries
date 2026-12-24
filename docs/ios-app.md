@@ -321,6 +321,9 @@ at the size they show.
   names the catalog lists and leaves other items without art, which show the
   grocery bag, so a phone whose model can pick still does. A new Simulator's
   model can take some minutes to be ready, so Dev does the same until then.
+  Many items without art can be more requests than iOS lets the model take at
+  once, so `ArtGuesser` then leaves the model alone for a while and goes on by
+  itself, and the Clip Art screen suggests drawings by the item's name alone.
 - **Tests:** package tests use a fake model and UI tests `SampleArtModel`, so
   the on-device model's real answers go untested.
 - **Choosing an image:** an item's details and the form for adding one share

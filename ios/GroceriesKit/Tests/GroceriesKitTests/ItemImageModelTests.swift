@@ -74,6 +74,22 @@ struct ItemImageModelTests {
     }
   }
 
+  // What the name ends in comes first, then the drawings that share the most words with it.
+  @Test func theChooserSuggestsByNameAloneWhileTheModelIsLimited() async throws {
+    let model = FakeArtModel()
+    model.limit(.max)
+    try await withHouseholdAndImages(model: model) { _, images throws in
+      let image = ItemImageModel(ItemImage())
+      image.chooseArt(for: "Vanilla oat milk", from: images)
+      let chooser = try #require(image.chooser)
+      await chooser.suggest()
+      #expect(chooser.suggestions.first?.key == "oat-milk")
+      #expect(chooser.suggestions.count > 1)
+      #expect(model.asked == ["Vanilla oat milk"])
+      #expect(image.failure == nil)
+    }
+  }
+
   // Done accepts the centered square as it is, which of a picture in thirds is its middle one.
   @Test func aPictureOpensCroppedToItsCenter() async throws {
     try await withHouseholdAndImages { household, images throws in

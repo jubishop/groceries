@@ -117,6 +117,93 @@ struct ArtGuesserTests {
     }
   }
 
+  // Asking about more items would only keep the model limited. An item the catalog lists needs none.
+  @Test func leavesALimitedModelAlone() async throws {
+    let model = FakeArtModel()
+    model.limit(.max)
+    try await withGuesser(model: model) { household, guesser, time throws in
+      let milk = try household.added("Milk")
+      time.advance(by: 1)
+      try household.add("Drill")
+      time.advance(by: 1)
+      try household.add("Screw")
+      guesser.setActive(true)
+      await guesser.settled()
+      #expect(model.asked == ["Screw"])
+      #expect(try household.record(.item, milk)?.string(.art) == "milk")
+
+      // Opening the app again doesn't end the wait.
+      let oatMilk = try household.added("Oat milk")
+      guesser.setActive(false)
+      guesser.setActive(true)
+      await guesser.settled()
+      #expect(model.asked == ["Screw"])
+      #expect(try household.record(.item, oatMilk)?.string(.art) == "oat-milk")
+    }
+  }
+
+  // The app needn't become active again. Each limit in a row brings a longer wait, up to the longest,
+  // and only an answer from the model ends the row.
+  @Test func goesOnOnceTheModelTakesMoreRequests() async throws {
+    let model = FakeArtModel(products: ["Acme Fizz": "soda"])
+    let sleeper = ManualSleeper()
+    model.limit(5)
+    try await withGuesser(model: model, sleeper: sleeper) { household, guesser, _ throws in
+      guesser.setActive(true)
+      let fizz = try household.added("Acme Fizz")
+      _ = await sleeper.requests(1)
+      try household.add("Milk")
+      await guesser.settled()
+      for limits in 1...5 {
+        _ = await sleeper.requests(limits)
+        sleeper.wake()
+      }
+      await guesser.rested()
+      #expect(try household.record(.item, fizz)?.string(.art) == "soda")
+      #expect(model.asked == Array(repeating: "Acme Fizz", count: 6))
+
+      model.limit(1)
+      try household.add("Drill")
+      let waits = await sleeper.requests(6)
+      #expect(waits == [30, 60, 120, 240, 240, 30].map { .seconds($0) })
+    }
+  }
+
+  // The time the model gives counts only when it is later than the wait would end anyway.
+  @Test(arguments: [(600, 600), (5, 30), (-600, 30)])
+  func leavesTheModelAloneUntilTheTimeItGives(reset: Int, wait: Int) async throws {
+    let model = FakeArtModel(products: ["Acme Fizz": "soda"])
+    let sleeper = ManualSleeper()
+    try await withGuesser(model: model, sleeper: sleeper) { household, guesser, time throws in
+      model.limit(1, until: time.now.addingTimeInterval(TimeInterval(reset)))
+      guesser.setActive(true)
+      let fizz = try household.added("Acme Fizz")
+      #expect(await sleeper.requests(1) == [.seconds(wait)])
+      sleeper.wake()
+      await guesser.rested()
+      #expect(try household.record(.item, fizz)?.string(.art) == "soda")
+    }
+  }
+
+  @Test func aWaitThatEndsWhileInactiveAsksNothingUntilTheAppIsActive() async throws {
+    let model = FakeArtModel(products: ["Acme Fizz": "soda"])
+    let sleeper = ManualSleeper()
+    model.limit(1)
+    try await withGuesser(model: model, sleeper: sleeper) { household, guesser, _ throws in
+      guesser.setActive(true)
+      let fizz = try household.added("Acme Fizz")
+      _ = await sleeper.requests(1)
+      guesser.setActive(false)
+      sleeper.wake()
+      await guesser.rested()
+      #expect(model.asked == ["Acme Fizz"])
+
+      guesser.setActive(true)
+      await guesser.settled()
+      #expect(try household.record(.item, fizz)?.string(.art) == "soda")
+    }
+  }
+
   @Test func guessesNothingWhileInactive() async throws {
     let model = FakeArtModel()
     try await withGuesser(model: model) { household, guesser, _ throws in
@@ -140,9 +227,11 @@ struct ArtGuesserTests {
     }
   }
 
-  // Runs `body` with a household and a guesser whose catalog is the app's own.
+  // Runs `body` with a household and a guesser whose catalog is the app's own, and whose waits end
+  // only when the test says.
   private func withGuesser(
     model: FakeArtModel = FakeArtModel(),
+    sleeper: ManualSleeper = ManualSleeper(),
     _ body: @MainActor (Household, ArtGuesser, FakeTime) async throws -> Void
   ) async throws {
     try await withAsyncTemporaryDirectory { directory in
@@ -150,12 +239,21 @@ struct ArtGuesserTests {
       let household = Household(database: try AppDatabase(directory: directory), time: time.source)
       try household.setName("Alex")
       let picker = ArtPicker(catalog: try clipArt(), model: model)
-      try await body(household, ArtGuesser(household: household, picker: picker), time)
+      let guesser = ArtGuesser(household: household, picker: picker) {
+        try await sleeper.sleep(for: $0)
+      }
+      try await body(household, guesser, time)
     }
   }
 }
 
 extension ArtGuesser {
+  // Returns once the model is no longer left alone and the items that waited for it are settled.
+  fileprivate func rested() async {
+    await until { self.wait == nil }
+    await settled()
+  }
+
   // Returns once no item it can pick for is left in the database. One added a moment ago may be there
   // before the work on it starts.
   fileprivate func settled() async {
