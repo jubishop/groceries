@@ -282,11 +282,11 @@ decided.
   All records what the last look found, up to half a minute old, or longer while
   looks fail, so one just after leaving a store can still name it.
 - **Trips:** GroceriesKit's `StoreRoute` learns from the purchases that name the
-  store. A trip is one member's purchases there without a pause of more than 4
-  hours, in the order of their times, however close together. Only those at the
-  very same time have no order between them. A trip counts 4 percent less for
-  each trip, by either member, that began after it ended. Forgotten items'
-  purchases still mark trips, and a renamed item keeps the ones its
+  store, whoever made them. A trip is the purchases there without a pause of
+  more than 2 hours, in the order of the times the phones recorded, however
+  close together. Only those at the very same time have no order between them. A
+  trip counts 4 percent less for each later one. Forgotten items' purchases
+  still mark trips, and a renamed item keeps the ones its
   [history](sync-design.md#purchases) holds.
 - **The order of two items:** at least 60 percent of the trips that picked up
   both at different times, by how much they count, have to agree. The route
@@ -306,15 +306,15 @@ decided.
   move two entries the route leaves open past each other, since a third decides
   which comes first.
 
-On 2026-12-22, a simulation of trips through a store of 120 items chose this
-way of settling contradictions. Its trips were by one member, by two sharing
-the taps, and by two splitting up, some with late or random taps. Of two items
-picked up there before, the list had the right one first 90 percent of the time
-after 8 trips and 96 percent after 25, or 93 percent when the last of the 25
-went in a random order. Leaving every item whose order was part of a
-contradiction in the order it was added gave 85, 85, and 65 percent instead. In
-a release build on a Mac, learning a route from 400 trips for 300 items took 11
-ms.
+On 2026-12-24, a simulation of trips through a store of 120 items confirmed this
+way of settling contradictions. Each trip picked up 25 items, either member as
+likely to tap each, and on one trip in five, one member tapped theirs only
+after the other's. Of two items picked up there before, the list had the right
+one first 90 percent of the time after 8 trips and 97 percent after 25, or 96
+percent when the last of the 25 went in a random order. Leaving every item
+whose order was part of a contradiction in the order it was added gave 66, 54,
+and 52 percent instead. In a release build on a Mac, learning a route from 400
+such trips for 300 items took 39 ms.
 
 ## Item images
 

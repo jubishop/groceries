@@ -89,62 +89,108 @@ struct RouteViewTests {
     }
   }
 
-  // Walking together, either member taps each item. Each one's taps follow the walk, and the gaps in
-  // them are filled by the other's, though Sam's phone runs a minute and a half ahead.
+  // Walking together, either member taps each item, and one trip teaches the whole walk, though
+  // Sam's phone runs nearly a second ahead. The purchases still name who tapped.
   @Test func aViewFollowsTheRouteTwoMembersShare() async throws {
     let walk = ["Apples", "Bread", "Cheese", "Dill", "Eggs", "Fish"]
     try await withShoppers { alex, sam in
-      sam.time.advance(by: 90)
-      try await alex.enter(alex.market)
-      try await sam.enter(sam.market)
-      for taps in ["ASASAS", "AASASS", "SAASSA", "ASSSAA"] {
-        try alex.add(walk)
-        try sync(alex.phone, sam.phone)
-        for (name, tapper) in zip(walk, taps) {
-          try (tapper == "A" ? alex : sam).tap(name)
-          for shopper in [alex, sam] { shopper.time.advance(by: 30) }
+      sam.time.advance(by: 0.9)
+      try await shop(alex, sam, walk, taps: "ASASSA")
+      try await expectRoute(alex, sam, walk, added: walk.reversed())
+      for (name, tapper) in zip(walk, ["Alex", "Sam", "Alex", "Sam", "Sam", "Alex"]) {
+        for shopper in [alex, sam] {
+          let history = try shopper.household.history(of: RecordID.item(name: name))
+          #expect(history?.purchases.map(\.boughtBy) == [tapper])
         }
-        try sync(alex.phone, sam.phone)
-        try await sam.clearCart()
-        for shopper in [alex, sam] { shopper.time.advance(by: 86_400) }
-        try sync(alex.phone, sam.phone)
-      }
-      try alex.add(walk.reversed())
-      try sync(alex.phone, sam.phone)
-      for shopper in [alex, sam] {
-        try await shopper.leave()
-        try await shopper.enter(shopper.market)
-        try await shopper.expect(walk)
       }
     }
   }
 
-  // Splitting up teaches the order within each member's part, and nothing between the parts.
-  @Test func aViewFollowsEachPartOfASplitRoute() async throws {
+  // The same trips teach the same route, whoever taps each item.
+  @Test(arguments: ["AAAA", "SSSS", "ASAS", "AASS", "SAAS"])
+  func whoTapsDoesNotMatter(taps: String) async throws {
+    let walk = ["Apples", "Bread", "Cheese", "Dill"]
     try await withShoppers { alex, sam in
-      try await alex.enter(alex.market)
-      try await sam.enter(sam.market)
-      for _ in 0..<3 {
-        try alex.add(["Apples", "Bread", "Cheese", "Dill", "Eggs", "Fish"])
-        try sync(alex.phone, sam.phone)
-        for (first, second) in [("Apples", "Dill"), ("Bread", "Eggs"), ("Cheese", "Fish")] {
-          try alex.tap(first)
-          try sam.tap(second)
-          for shopper in [alex, sam] { shopper.time.advance(by: 30) }
-        }
-        try sync(alex.phone, sam.phone)
-        try await alex.clearCart()
-        for shopper in [alex, sam] { shopper.time.advance(by: 86_400) }
-        try sync(alex.phone, sam.phone)
+      for trip in [walk, walk, walk.reversed()] {
+        try await shop(alex, sam, trip, taps: taps)
       }
-      try alex.add(["Fish", "Eggs", "Cheese", "Bread"])
-      try sync(alex.phone, sam.phone)
-      for shopper in [alex, sam] {
-        try await shopper.leave()
-        try await shopper.enter(shopper.market)
-        try await shopper.expect(["Eggs", "Fish", "Bread", "Cheese"])
-      }
+      try await expectRoute(alex, sam, walk, added: walk.reversed())
     }
+  }
+
+  // A trip lasts while either member keeps tapping, however long it takes in all, and ends once
+  // neither has for more than two hours.
+  @Test(arguments: [7_200, 7_201], ["AAA", "ASA"])
+  func aTripEndsAfterTwoHoursWithoutATap(pause: Int, taps: String) async throws {
+    let walk = ["Apples", "Bread", "Cheese"]
+    try await withShoppers { alex, sam in
+      try await shop(alex, sam, walk, taps: taps, apart: TimeInterval(pause))
+      let expected = pause > 7_200 ? walk.reversed() : walk
+      try await expectRoute(alex, sam, expected, added: walk.reversed())
+    }
+  }
+
+  // The earlier trips leave the usual order just sure enough to outlast an odd trip, but not once a
+  // second new trip fades them further. A walk that both members tap on is one trip.
+  @Test(arguments: [
+    ([["Cheese", "Bread", "Apples"]], ["Cheese", "Apples", "Bread"]),
+    ([["Cheese"], ["Bread", "Apples"]], ["Bread", "Apples", "Cheese"]),
+  ])
+  func aSharedOddWalkIsOneOddTrip(oddTrips: [[String]], expected: [String]) async throws {
+    try await withShoppers { alex, sam in
+      for _ in 0..<2 { try await shop(alex, sam, ["Apples", "Bread"], taps: "AA") }
+      for _ in 0..<5 { try await shop(alex, sam, ["Cheese"], taps: "A") }
+      for trip in oddTrips {
+        let taps = trip.map { $0 == "Cheese" ? "S" : "A" }.joined()
+        try await shop(alex, sam, trip, taps: taps)
+      }
+      try await expectRoute(alex, sam, expected, added: ["Bread", "Apples", "Cheese"])
+    }
+  }
+
+  // Takes a trip to the market, on which Alex taps the items marked A and Sam the others, some
+  // seconds after the last, then waits a day.
+  private func shop(
+    _ alex: Shopper,
+    _ sam: Shopper,
+    _ walk: [String],
+    taps: String,
+    apart seconds: TimeInterval = 30
+  ) async throws {
+    try await alex.enter(alex.market)
+    try await sam.enter(sam.market)
+    try add(walk, alex, sam)
+    for (name, tapper) in zip(walk, taps) {
+      for shopper in [alex, sam] { shopper.time.advance(by: seconds) }
+      try (tapper == "A" ? alex : sam).tap(name)
+    }
+    try sync(alex.phone, sam.phone)
+    try await sam.clearCart()
+    for shopper in [alex, sam] { shopper.time.advance(by: 86_400) }
+    try sync(alex.phone, sam.phone)
+  }
+
+  // Checks the order in which both phones show items in the market, given the one they are added in.
+  private func expectRoute(
+    _ alex: Shopper,
+    _ sam: Shopper,
+    _ names: [String],
+    added: [String],
+    at sourceLocation: SourceLocation = #_sourceLocation
+  ) async throws {
+    try add(added, alex, sam)
+    for shopper in [alex, sam] {
+      try await shopper.leave()
+      try await shopper.enter(shopper.market)
+      try await shopper.expect(names, at: sourceLocation)
+    }
+  }
+
+  // Adds items on Alex's phone, without moving its time away from Sam's.
+  private func add(_ names: [String], _ alex: Shopper, _ sam: Shopper) throws {
+    try alex.add(names)
+    sam.time.advance(by: TimeInterval(names.count))
+    try sync(alex.phone, sam.phone)
   }
 
   // An item keeps its place on the route under a new name.
