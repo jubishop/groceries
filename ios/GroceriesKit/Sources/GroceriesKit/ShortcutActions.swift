@@ -1,0 +1,93 @@
+import Foundation
+import GroceriesSync
+
+// What Siri, Spotlight, and the Shortcuts app do in Groceries: add items to the household's list.
+// They can launch the app without showing it, so nothing here needs it to have been on screen.
+@MainActor
+public final class ShortcutActions {
+  // A failure in words Siri can say, which name no item, since iOS may log them.
+  public enum Failure: Error, Equatable, CustomLocalizedStringResourceConvertible {
+    // The app launched without its database.
+    case unopened
+    // No name has been entered on this phone.
+    case unnamed
+    case noItems
+    case invalidName
+    case failed
+
+    public var localizedStringResource: LocalizedStringResource {
+      switch self {
+      case .unopened: "Groceries couldn't open its list. Open the app to see why."
+      case .unnamed: "Open Groceries and enter your name first."
+      case .noItems: "Nothing was added. Say which items to add."
+      case .invalidName:
+        "Nothing was added, because an item's name was empty or longer than \(SyncLimits.itemName.upperBound) characters. Try again with shorter names."
+      case .failed: "Groceries couldn't add that. Open the app and try again."
+      }
+    }
+  }
+
+  private enum Launch {
+    case ready(Household, SyncModel)
+    case unopened
+  }
+
+  private let launch: Launch
+
+  public init(household: Household, sync: SyncModel) {
+    launch = .ready(household, sync)
+  }
+
+  // The actions of a launch whose database didn't open, each of which says so.
+  public init() {
+    launch = .unopened
+  }
+
+  // Adds items to the list by name, as typing each in All does, all of them or none. It doesn't
+  // wait for the server, which gets them in the background.
+  public func addItems(_ names: [String]) throws(Failure) -> AddedItems {
+    guard case .ready(let household, let sync) = launch else { throw .unopened }
+    guard !names.isEmpty else { throw .noItems }
+    let result: AddedItems
+    do {
+      result = try household.add(names.map(Self.capitalized))
+    } catch Household.Failure.unnamed {
+      throw .unnamed
+    } catch Household.Failure.invalidName {
+      throw .invalidName
+    } catch {
+      throw .failed
+    }
+    sync.pushWhileInactive()
+    return result
+  }
+
+  // The name with its first letter capitalized, as the keyboard gives it in the add field.
+  private static func capitalized(_ text: String) -> String {
+    let name = Names.trimmed(text)
+    return name.prefix(1).uppercased() + name.dropFirst()
+  }
+}
+
+// What adding several items did, by the names the household has for them, in the order given.
+public struct AddedItems: Equatable, Sendable {
+  // New on the list, or back from the cart.
+  public let added: [String]
+  public let alreadyOnList: [String]
+
+  // What Siri says, such as "Added Milk and Eggs. Bread was already on the list."
+  public var message: String {
+    var sentences: [String] = []
+    if !added.isEmpty { sentences.append("Added \(Self.list(added)).") }
+    if !alreadyOnList.isEmpty {
+      let verb = alreadyOnList.count == 1 ? "was" : "were"
+      sentences.append("\(Self.list(alreadyOnList)) \(verb) already on the list.")
+    }
+    return sentences.joined(separator: " ")
+  }
+
+  // In English whatever the phone's language, like the rest of the sentence.
+  private static func list(_ names: [String]) -> String {
+    names.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+  }
+}

@@ -222,6 +222,14 @@ func withEngine<Result: Sendable>(
   }
 }
 
+// Gives the main thread the app's priority until the caller next suspends, which puts it back. In a
+// test's process it has a lower one, so the engine's reads would wait on any read made there, which
+// bin/check-ios fails as a priority inversion.
+@MainActor
+func raiseMainThread() throws {
+  try #require(pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0) == 0)
+}
+
 extension SyncEngine {
   // Runs a cycle, then uploads photos until none is left or one fails, with another cycle after each,
   // then fetches photos the same way. Returns what the last cycle came to.

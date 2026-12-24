@@ -178,11 +178,12 @@ Beside the foundation tools under [Setup](#setup), the app, the shared
 package, and the server need:
 
 - **Swift 6.4** or later: every `Package.swift` declares
-  `swift-tools-version: 6.4`. On a Mac it comes with **Xcode 27** or later on
-  macOS 27, and CI's `swift:latest` container has the newest release.
+  `swift-tools-version: 6.4`. On a Mac it comes with **Xcode 27.3** or later on
+  macOS 27, whose SDK is the first with the API for the app's Siri tool, and
+  CI's `swift:latest` container has the newest release.
 - **iOS 27:** `IPHONEOS_DEPLOYMENT_TARGET` in `ios/Config/Base.xcconfig` and
-  the package's platforms. The checks need an iOS 27 or later Simulator
-  runtime.
+  the package's platforms. The checks need the
+  [Simulator runtime](ios-app.md#toolchain-notes) of Xcode's own iOS version.
 - **GRDB 7.12.1** or later: `ios/GroceriesKit/Package.swift`, with the
   resolved version in `ios/GroceriesKit/Package.resolved`.
 - **Hummingbird 2.29.0** and **SQLiteNIO 1.13.3** or later:

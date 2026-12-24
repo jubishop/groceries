@@ -9,8 +9,10 @@ The native iPhone app in `ios/`, in Swift and SwiftUI for iOS 27, follows
 as the [architecture](architecture.md#ios-app-on-screenrs-structure-plus-grdb--2026-12-16)
 decided. [`ios/AGENTS.md`](../ios/AGENTS.md) holds its coding rules.
 Everything here runs from the repository root on the command line, without
-opening Xcode. It needs macOS 27 with Xcode 27 or later and an iOS 27
-Simulator runtime, which `xcodebuild -downloadPlatform iOS` installs.
+opening Xcode. It needs macOS 27 with Xcode 27.3 or later and the Simulator
+runtime of that Xcode's iOS version, which `xcodebuild -downloadPlatform iOS`
+installs; the UI tests can't load in an older one, as the
+[toolchain notes](#toolchain-notes) say.
 
 ## Layout
 
@@ -334,6 +336,45 @@ at the size they show.
 - **The camera:** the Simulator has none, so no test or manual run there
   covers taking a photo; the menu offers it only where the phone has a camera.
 
+## Siri and shortcuts
+
+Siri adds items to the list, as the
+[product brief](product-brief.md#adding-by-voice-with-siri--2026-12-23)
+decided. `AddItemsIntent`, in the app target, is a thin App Intent on
+GroceriesKit's `ShortcutActions`, which does the work and holds every answer and
+failure Siri says.
+
+- **How Siri finds it:** from iOS 27.3 the intent is a `ToolIntent`, which
+  Siri's model picks and fills by the titles and descriptions of the intent and
+  its parameter, so change those with care. After a change, build the app and
+  run Apple's checker, which finds unclear ones:
+  `xcrun sirimetadataanalyzer <path to Groceries.app>`. Siri considers the tool
+  when a request names the app or while the app is open. The tool is part of
+  Apple's
+  [Siri AI Developer Preview](https://developer.apple.com/documentation/appintents/siri-ai-developer-preview),
+  so its API and behavior may change.
+- **App Shortcut:** `GroceriesShortcuts` offers the same intent in Spotlight and
+  to the Action button, which ask what to add. An app with a tool has no App
+  Shortcuts in Siri.
+- **In the app's process:** iOS launches the app without a scene when it isn't
+  running. `GroceriesApp` registers `ShortcutActions` with
+  `AppDependencyManager` as it starts, even when the database didn't open,
+  which the action then says.
+- **Sync:** the views start sync, so in an app that iOS launched for Siri nothing
+  else would. After adding, `SyncModel.pushWhileInactive()` pushes the outbox
+  with the background time iOS allows, and the answer doesn't wait for it. Art
+  waits until a phone opens the app.
+- **Privacy:** failures name no item, since iOS may log them, and nothing
+  about a request goes to Sentry or the app's own logs.
+- **Tests:** GroceriesKit's tests cover what is added, said, and pushed. The UI
+  tests' `SiriTests` run the intent through `AppIntentsTesting`, which calls it
+  from outside the app's process as Siri does, on an app that is already
+  running, since one that iOS launches doesn't get the tests' fake server.
+- **Not tested:** what Siri makes of a spoken request, which Apple's Siri
+  Evaluations can check only on a phone with iOS 27.3, and how Spotlight and the
+  Action button ask what to add. On 2026-12-23, a new iOS 27.3 Simulator offered
+  no app's shortcuts or actions in Spotlight or the Shortcuts app.
+
 ## Sentry and feedback
 
 GroceriesKit's `SentryReporter` starts Sentry through
@@ -445,7 +486,7 @@ Use a Simulator of your own rather than one another checkout may have booted:
 
 ```sh
 udid=$(xcrun simctl create groceries-dev "iPhone 18 Pro" \
-  com.apple.CoreSimulator.SimRuntime.iOS-27-0)
+  com.apple.CoreSimulator.SimRuntime.iOS-27-3)
 xcrun simctl boot "$udid"
 # The keyboard's slide-to-type introduction would cover UI tests' taps.
 xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences \
@@ -490,8 +531,13 @@ phase runs it, so either fails the build before Swift compiles.
   through `xcodebuild`, which then warns while linking Simulator test
   bundles. `bin/check-ios` removes it, as `env -u SDKROOT` does above.
 - **App Intents notice:** the build prints "Metadata extraction skipped, no
-  AppIntents.framework dependency found". It is not a build warning, and
-  `bin/check-ios` ignores it.
+  AppIntents.framework dependency found" for each target without App Intents.
+  It is not a build warning, and `bin/check-ios` ignores it.
+- **Simulator runtime:** the UI tests link `AppIntentsTesting`, which Xcode
+  brings and which calls the App Intents of its own iOS version. On 2026-12-23,
+  with Xcode 27.3, no UI test could load in the iOS 27.0 Simulator, for a symbol
+  that system lacks. So after an Xcode update, install its runtime with
+  `xcodebuild -downloadPlatform iOS`; the checks use the newest one installed.
 - **Dev on devices:** a Debug configuration limited to the Simulator through
   `SUPPORTED_PLATFORMS` stops `xcodebuild` from finding any device
   destination, even for Release builds, so Dev stays a Simulator variant by
@@ -510,6 +556,8 @@ phase runs it, so either fails the build before Swift compiles.
   takes a drawing's colors, or a keyboard over a row, for its text. Audit the
   Clip Art screen with a search that finds one drawing whose colors pass, such
   as Oat milk's, and a form before its keyboard opens.
+  From iOS 27.3 it also flags `ContentUnavailableView`'s own description color,
+  so give each description the `.muted` style.
 - **Keyboard deadlock:** iOS 26 and 27 can deadlock an app that brings its
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's

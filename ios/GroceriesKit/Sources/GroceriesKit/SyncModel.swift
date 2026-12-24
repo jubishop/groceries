@@ -6,8 +6,9 @@ import Observation
 // When the app syncs, and what it shows of sync: it runs a cycle at launch, on returning to the
 // foreground, half a second after a local edit, when a network path returns, and, while active, when
 // the server says that something changed, which it waits on between cycles. After a failure it backs
-// off, and on leaving the foreground it pushes the outbox with the background time iOS allows. Photos
-// move beside the cycles, with a backoff of their own each way.
+// off, and on leaving the foreground, or after an edit through Siri while the app isn't active, it
+// pushes the outbox with the background time iOS allows. Photos move beside the cycles, with a
+// backoff of their own each way.
 @MainActor
 @Observable
 public final class SyncModel {
@@ -41,7 +42,7 @@ public final class SyncModel {
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
   @ObservationIgnored private var paths: Task<Void, Never>?
   @ObservationIgnored private var upcoming = Upcoming.nothing
-  // The push as the app last went to the background, which tests wait on.
+  // The last push with the background time iOS allows, which tests wait on.
   @ObservationIgnored private(set) var background: Task<Void, Never>?
   @ObservationIgnored private var photos: [PhotoDirection: Photos] = [:]
   // How many times photos have been let off their backoff.
@@ -212,6 +213,25 @@ public final class SyncModel {
   public func enterBackground() {
     setActive(false)
     guard pendingEdits > 0, !schedule.stopped else { return }
+    pushInBackground()
+  }
+
+  // Pushes an edit just made while the app isn't active, such as one through Siri, with the time
+  // iOS allows, even if the app hasn't been on screen since it launched. While the app is active,
+  // the edit syncs like any other.
+  public func pushWhileInactive() {
+    guard !schedule.active, !schedule.stopped else { return }
+    start()
+    do {
+      // The push carries every write so far, so following the outbox needs no cycle for them.
+      newestWrite = try household.read(Outbox.newest)
+    } catch {
+      // Following the outbox then runs a cycle of its own too.
+    }
+    pushInBackground()
+  }
+
+  private func pushInBackground() {
     let activity = activity
     background = Task { [weak self] in
       await activity.keepRunning("Groceries sync") { await self?.pushWaitingEdits() }

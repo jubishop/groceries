@@ -48,55 +48,107 @@ extension Household {
     var note: String?
     if let noteText { note = try Self.itemNote(noteText) }
     return try edit { edit in
-      let id = RecordID.item(name: name)
-      let item = try edit.fetch(.item, id)
-      let entry = try edit.fetch(.entry, id)
-      let live = item?.deleted == false
-      // The stores the item has before this add, as the add's fresh start leaves them.
-      let current = live ? Set(item?.ids(.stores) ?? []) : []
-      var stores: Set<UUID>?
-      if let chosen { stores = try Self.storesToWrite(chosen, for: live ? item : nil, in: edit.db) }
-      if live, let item, let entry, !entry.deleted, !entry.bool(.checked) {
-        if let note, note != item.string(.note) { edit.write(.item, id, [.note: .string(note)]) }
-        if let stores, stores != current { edit.write(.item, id, [.stores: .idSet(stores)]) }
-        try edit.write(image, to: id)
-        return .alreadyOnList(name: item.string(.name))
-      }
-      if item == nil {
-        edit.write(.item, id, [.name: .string(name)], clock: edit.zero)
-      } else if !live {
-        edit.write(
-          .item,
-          id,
-          [.name: .string(name), .stores: .ids([]), .note: .string(""), .photo: .null]
-        )
-      }
-      // A later write of the note, stores, or photo in this action replaces the fresh start's.
-      if let note, note != (live ? item?.string(.note) ?? "" : "") {
-        edit.write(.item, id, [.note: .string(note)])
-      }
-      if let stores {
-        // For an item never seen, choosing no stores is written too, so it outranks a guess another
-        // phone made.
-        if item == nil || stores != current {
-          edit.write(.item, id, [.stores: .idSet(stores)])
-        }
-      } else if !live, let viewed, let store = try edit.fetch(.store, viewed), !store.deleted {
-        // For an item never seen, the store is a guess like its name.
-        edit.write(.item, id, [.stores: .idSet([viewed])], clock: item == nil ? edit.zero : nil)
-      }
-      try edit.write(image, to: id)
-      edit.write(.item, id, [.deleted: .bool(false)])
-      edit.write(
-        .entry,
-        id,
-        [
-          .checked: .bool(false), .addedBy: .id(edit.member), .addedAt: .integer(edit.now),
-          .deleted: .bool(false),
-        ]
+      try Self.add(
+        name,
+        note: note,
+        stores: chosen,
+        image: image,
+        viewing: viewed,
+        at: edit.now,
+        &edit
       )
-      return .added(id)
     }
+  }
+
+  // Adds items to the list by name in one edit, as one request to Siri does, each as `add` does in
+  // All. A name given again, whatever its case, is added once, and an invalid one keeps every other
+  // off the list too.
+  func add(_ texts: [String]) throws -> AddedItems {
+    var seen: Set<UUID> = []
+    let names = try texts.map(Self.itemName)
+      .filter { name in
+        seen.insert(RecordID.item(name: name)).inserted
+      }
+    return try edit { edit in
+      var added: [String] = []
+      var alreadyOnList: [String] = []
+      for (position, name) in names.enumerated() {
+        let item = try edit.fetch(.item, RecordID.item(name: name))
+        // A millisecond apart, so the list shows them in the order they were given.
+        switch try Self.add(name, at: edit.now + position, &edit) {
+        case .added:
+          // An item the household remembers keeps its own name.
+          if let item, !item.deleted {
+            added.append(item.string(.name))
+          } else {
+            added.append(name)
+          }
+        case .alreadyOnList(let name):
+          alreadyOnList.append(name)
+        }
+      }
+      return AddedItems(added: added, alreadyOnList: alreadyOnList)
+    }
+  }
+
+  // Makes the writes that add one item, as of `time`, in milliseconds since the Unix epoch.
+  private static func add(
+    _ name: String,
+    note: String? = nil,
+    stores chosen: Set<UUID>? = nil,
+    image: ImageEdit = ImageEdit(),
+    viewing viewed: UUID? = nil,
+    at time: Int,
+    _ edit: inout Edit
+  ) throws -> AddOutcome {
+    let id = RecordID.item(name: name)
+    let item = try edit.fetch(.item, id)
+    let entry = try edit.fetch(.entry, id)
+    let live = item?.deleted == false
+    // The stores the item has before this add, as the add's fresh start leaves them.
+    let current = live ? Set(item?.ids(.stores) ?? []) : []
+    var stores: Set<UUID>?
+    if let chosen { stores = try Self.storesToWrite(chosen, for: live ? item : nil, in: edit.db) }
+    if live, let item, let entry, !entry.deleted, !entry.bool(.checked) {
+      if let note, note != item.string(.note) { edit.write(.item, id, [.note: .string(note)]) }
+      if let stores, stores != current { edit.write(.item, id, [.stores: .idSet(stores)]) }
+      try edit.write(image, to: id)
+      return .alreadyOnList(name: item.string(.name))
+    }
+    if item == nil {
+      edit.write(.item, id, [.name: .string(name)], clock: edit.zero)
+    } else if !live {
+      edit.write(
+        .item,
+        id,
+        [.name: .string(name), .stores: .ids([]), .note: .string(""), .photo: .null]
+      )
+    }
+    // A later write of the note, stores, or photo in this action replaces the fresh start's.
+    if let note, note != (live ? item?.string(.note) ?? "" : "") {
+      edit.write(.item, id, [.note: .string(note)])
+    }
+    if let stores {
+      // For an item never seen, choosing no stores is written too, so it outranks a guess another
+      // phone made.
+      if item == nil || stores != current {
+        edit.write(.item, id, [.stores: .idSet(stores)])
+      }
+    } else if !live, let viewed, let store = try edit.fetch(.store, viewed), !store.deleted {
+      // For an item never seen, the store is a guess like its name.
+      edit.write(.item, id, [.stores: .idSet([viewed])], clock: item == nil ? edit.zero : nil)
+    }
+    try edit.write(image, to: id)
+    edit.write(.item, id, [.deleted: .bool(false)])
+    edit.write(
+      .entry,
+      id,
+      [
+        .checked: .bool(false), .addedBy: .id(edit.member), .addedAt: .integer(time),
+        .deleted: .bool(false),
+      ]
+    )
+    return .added(id)
   }
 
   // Moves an entry to the cart, crediting this phone's member at this time, or back to the list.

@@ -1,3 +1,4 @@
+import AppIntents
 import ClipArt
 import GroceriesKit
 import SwiftUI
@@ -29,6 +30,7 @@ struct GroceriesApp: App {
       variant: configuration.variant
     )
     if !test.animates { UIView.setAnimationsEnabled(false) }
+    let shortcuts: ShortcutActions
     do {
       let directory = URL.applicationSupportDirectory.appending(path: "Database")
       let database = try test.openDatabase(in: directory)
@@ -39,6 +41,7 @@ struct GroceriesApp: App {
         transport: test.transport,
         reporter: reporter
       )
+      let sync = SyncModel(household: household, engine: engine)
       launch = .ready(
         AppModel(
           household: household,
@@ -51,12 +54,16 @@ struct GroceriesApp: App {
           feedback: test.feedback(reporter.feedback),
           onMember: { reporter.setMember($0) }
         ),
-        SyncModel(household: household, engine: engine)
+        sync
       )
+      shortcuts = ShortcutActions(household: household, sync: sync)
     } catch {
       reporter.reportLaunchFailure(error)
       launch = .failed(error.localizedDescription)
+      shortcuts = ShortcutActions()
     }
+    // Siri can launch the app without a scene, so its intents' actions are ready here.
+    unsafe AppDependencyManager.shared.add(dependency: shortcuts)
   }
 
   var body: some Scene {
