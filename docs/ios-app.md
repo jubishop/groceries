@@ -536,8 +536,11 @@ phase runs it, so either fails the build before Swift compiles.
 - **Simulator runtime:** the UI tests link `AppIntentsTesting`, which Xcode
   brings and which calls the App Intents of its own iOS version. On 2026-12-23,
   with Xcode 27.3, no UI test could load in the iOS 27.0 Simulator, for a symbol
-  that system lacks. So after an Xcode update, install its runtime with
-  `xcodebuild -downloadPlatform iOS`; the checks use the newest one installed.
+  that system lacks. On the primary Mac,
+  [auto-update](https://github.com/jubishop/zshrc/blob/master/docs/auto-update.md#what-runs)
+  installs the matching runtime within minutes of an Xcode update and deletes
+  older ones; on another, run `xcodebuild -downloadPlatform iOS`. The checks use
+  the newest one installed.
 - **Dev on devices:** a Debug configuration limited to the Simulator through
   `SUPPORTED_PLATFORMS` stops `xcodebuild` from finding any device
   destination, even for Release builds, so Dev stays a Simulator variant by
