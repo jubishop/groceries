@@ -40,8 +40,8 @@ of where the error arose:
 | `SyncUnreadable` | The path whose response the app couldn't read |
 | `SyncFailure` | The type of an error on the phone itself, such as its database's |
 
-A crash comes with no reason, by design, since the reason could name something
-on the list. Work from its type, signal, stacks, and breadcrumbs.
+The app sets AppTelemetry's `crashText: .drop`, so a crash comes with no
+reason, which could name something on the list.
 
 The app reports each sync problem once a launch, so Sentry's event counts
 understate how often it happened. The user is the member's ID, which the
@@ -68,9 +68,10 @@ The server posts its own reports, without a Sentry SDK, as the
   an hour, whose `folded` counts the failures that hour folded into it, so
   Sentry's event counts understate how often a failure happened. A restart
   drops a pending count.
-- Every failure also prints one JSON line, which `knight` keeps for 30 days
-  under `journalctl --namespace=groceries`; find a report's line there by its
-  `request_id` tag's value, which the line holds as `requestId`.
+- Every failure also prints one JSON line, which `knight` keeps for 30 days:
+  read them as `root` at its tailnet address with
+  `journalctl --namespace=groceries`, and find a report's by its `request_id`
+  tag, `requestId` in the line.
 
 ## Feedback
 
