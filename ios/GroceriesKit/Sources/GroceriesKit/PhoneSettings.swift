@@ -3,7 +3,7 @@ import GRDB
 import GroceriesSync
 
 // What only this phone keeps, which never syncs: the view the list shows, and which store the phone
-// is in while the person has the app find it.
+// is in.
 struct PhoneSettings: Equatable {
   // Whether the person picked the view the list shows, and whether the app has found the phone since.
   enum ViewPick: Int {
@@ -18,13 +18,11 @@ struct PhoneSettings: Equatable {
   // The store whose view the list last showed, or nil for All.
   var listStore: UUID?
   var viewPick = ViewPick.none
-  // Whether the app finds the store the phone is in, to show its view.
-  var findsStore = false
   // The store the phone was last found in, or nil for none.
   var atStore: UUID?
 
   static func fetch(_ db: Database) throws -> PhoneSettings {
-    let sql = "SELECT listStore, viewPick, findsStore, atStore FROM phoneSettings WHERE id = 1"
+    let sql = "SELECT listStore, viewPick, atStore FROM phoneSettings WHERE id = 1"
     var settings = PhoneSettings()
     guard let row = try Row.fetchOne(db, sql: sql) else { return settings }
     settings.listStore = try store(row, "listStore")
@@ -32,7 +30,6 @@ struct PhoneSettings: Equatable {
       throw RecordColumns.Failure.malformedColumn(type: .store, column: "phoneSettings.viewPick")
     }
     settings.viewPick = viewPick
-    settings.findsStore = row["findsStore"]
     settings.atStore = try store(row, "atStore")
     return settings
   }
@@ -40,13 +37,12 @@ struct PhoneSettings: Equatable {
   func save(_ db: Database) throws {
     try db.execute(
       sql: """
-        INSERT INTO phoneSettings (id, listStore, viewPick, findsStore, atStore)
-        VALUES (1, ?, ?, ?, ?)
+        INSERT INTO phoneSettings (id, listStore, viewPick, atStore)
+        VALUES (1, ?, ?, ?)
         ON CONFLICT (id) DO UPDATE SET listStore = excluded.listStore,
-          viewPick = excluded.viewPick, findsStore = excluded.findsStore,
-          atStore = excluded.atStore
+          viewPick = excluded.viewPick, atStore = excluded.atStore
         """,
-      arguments: [listStore?.uuidString, viewPick.rawValue, findsStore, atStore?.uuidString]
+      arguments: [listStore?.uuidString, viewPick.rawValue, atStore?.uuidString]
     )
   }
 

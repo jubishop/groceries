@@ -278,67 +278,27 @@ struct NearbySearchTests {
     #expect(picker.shown.map(\.place.address.text) == [5, 7, 8, 9, 0.1].map(street))
   }
 
-  // The search works around the household's stores while the person answers, and then around them.
-  @Test func aLatePermissionSearchesAgainAroundThePerson() async {
-    let maps = ScriptedPlaceSearch { search in
-      switch search.center {
-      case nil: [place("Market", north: 5), place("Market", north: 1)]
-      case home: [place("Market", north: 0.5)]
-      default: [place("Market", north: 6)]
-      }
-    }
-    let answer = Gate()
-    let location = FakeLocation(.notAsked, answer: .allowed, after: answer, at: home)
-    let picker = model("market", maps, location, stores: [north(6)])
-    picker.search()
-    await until { picker.shown.count == 3 }
-    #expect(
-      picker.shown == [6, 5, 1].map { FoundPlace(place: place("Market", north: $0)) }
-    )
-    #expect(picker.isSearching)
-    answer.open()
-    await end(of: picker.task)
-    #expect(picker.shown.map(\.place.address.text) == [0.5, 1, 5, 6].map(street))
-    #expect(picker.shown.allSatisfy { $0.distance != nil })
-    #expect(!picker.isSearching)
-    // Only the search around the person is new.
-    #expect(
-      Set(maps.searches.map(\.center)) == [nil, north(6), home] && maps.searches.count == 3
-    )
-  }
-
-  // Declining leaves the search around the household's stores, with no distances, since the app
-  // can't tell how far the person is, and the app never asks again.
-  @Test func aDeclinedPermissionSearchesAroundTheStoresAndIsNotAskedAgain() async {
+  // What the search finds anywhere shows while the phone still looks for where it is, and the places
+  // around the person join it then.
+  @Test func aLateLocationSearchesAroundThePersonThen() async {
     let maps = ScriptedPlaceSearch { search in
       search.center == nil
-        ? [place("Market", north: 9), place("Market", north: 2)] : [place("Market", north: 1)]
+        ? [place("Market", north: 5), place("Market", north: 1)] : [place("Market", north: 0.5)]
     }
-    let location = FakeLocation(.notAsked, answer: .declined, at: home)
-    for _ in 1...2 {
-      let picker = model("market", maps, location, stores: [home])
-      await picker.askForLocation()
-      picker.search()
-      await end(of: picker.task)
-      #expect(picker.shown == [1, 2, 9].map { FoundPlace(place: place("Market", north: $0)) })
-    }
-    #expect(location.questions == 1)
-  }
-
-  // The question comes as the screen opens, even before there is anything to search for.
-  @Test func openingTheSearchAsksForTheLocationOnce() async {
-    let location = FakeLocation(.notAsked, answer: .allowed, at: home)
-    let maps = ScriptedPlaceSearch { _ in [] }
-    let picker = model("", maps, location)
-    await picker.askForLocation()
-    #expect(picker.state == .idle)
-    #expect(location.questions == 1)
-    picker.query = "market"
+    let found = Gate()
+    let location = FakeLocation(.allowed, after: found, at: home)
+    let picker = model("market", maps, location, stores: [north(6)])
     picker.search()
+    await until { picker.shown.count == 2 }
+    #expect(picker.shown == [5, 1].map { FoundPlace(place: place("Market", north: $0)) })
+    #expect(picker.isSearching)
+    found.open()
     await end(of: picker.task)
-    #expect(location.questions == 1)
-    #expect(picker.state == .found([], searching: false))
-    #expect(maps.searches.contains(.init(query: "market", center: home)))
+    #expect(picker.shown.map(\.place.address.text) == [0.5, 1, 5].map(street))
+    #expect(picker.shown.allSatisfy { $0.distance != nil })
+    #expect(!picker.isSearching)
+    // Nothing searches around the household's stores.
+    #expect(Set(maps.searches.map(\.center)) == [nil, home] && maps.searches.count == 2)
   }
 
   // A phone that can't tell where it is, or takes too long, searches around the stores.
@@ -531,7 +491,7 @@ final class ScriptedPlaceSearch: PlaceSearch {
   }
 }
 
-// A phone's location the test sets, which counts how often the person was asked for it.
+// A phone's location the test sets, which the phone finds once `found` opens, if it is given.
 final class FakeLocation: PhoneLocation {
   enum Fix: Sendable {
     case at(Coordinate)
@@ -542,58 +502,29 @@ final class FakeLocation: PhoneLocation {
 
   struct Unavailable: Error {}
 
-  private struct State {
-    var permission: LocationPermission
-    var questions = 0
-  }
-
-  private let state: Mutex<State>
-  private let answer: LocationPermission
-  private let answered: Gate?
+  let permission: LocationPermission
+  private let found: Gate?
   private let fix: Fix
 
-  init(
-    _ permission: LocationPermission,
-    answer: LocationPermission = .declined,
-    after answered: Gate? = nil,
-    fix: Fix = .unavailable
-  ) {
-    state = Mutex(State(permission: permission))
-    self.answer = answer
-    self.answered = answered
+  init(_ permission: LocationPermission, after found: Gate? = nil, fix: Fix = .unavailable) {
+    self.permission = permission
+    self.found = found
     self.fix = fix
   }
 
   convenience init(
     _ permission: LocationPermission,
-    answer: LocationPermission = .declined,
-    after answered: Gate? = nil,
+    after found: Gate? = nil,
     at coordinate: Coordinate
   ) {
-    self.init(permission, answer: answer, after: answered, fix: .at(coordinate))
+    self.init(permission, after: found, fix: .at(coordinate))
   }
 
-  var questions: Int { state.withLock { $0.questions } }
-
-  func permission() async -> LocationPermission {
-    state.withLock { $0.permission }
-  }
-
-  func requestPermission() async -> LocationPermission {
-    let asks = state.withLock { state in
-      guard state.permission == .notAsked else { return false }
-      state.questions += 1
-      return true
-    }
-    if asks {
-      await answered?.pass()
-      state.withLock { $0.permission = answer }
-    }
-    return await permission()
-  }
+  func requestPermission() async {}
 
   func coordinate() async throws -> Coordinate {
-    guard await permission() == .allowed else { throw Unavailable() }
+    guard permission == .allowed else { throw Unavailable() }
+    await found?.pass()
     switch fix {
     case .at(let coordinate): return coordinate
     case .unavailable: throw Unavailable()

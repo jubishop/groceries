@@ -212,12 +212,8 @@ private struct PlaceSearchView: View {
     .navigationBarTitleDisplayMode(.inline)
     .failureAlert($model.failure)
     // A search that starts with the store's name shows its places at once, without a keyboard
-    // over them. Otherwise the keyboard waits for the person to answer the location question.
-    .task {
-      guard model.state == .idle else { return }
-      await model.askForLocation()
-      if model.state == .idle { focused = true }
-    }
+    // over them.
+    .task { if model.state == .idle { focused = true } }
   }
 
   @ViewBuilder private var results: some View {

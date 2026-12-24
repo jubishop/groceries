@@ -150,6 +150,10 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // Finding the store the phone is in is always on, whatever the person chose before.
+    migrator.registerMigration("alwaysFindingStore") { db in
+      try db.execute(sql: "ALTER TABLE \"phoneSettings\" DROP COLUMN \"findsStore\"")
+    }
     return migrator
   }
 }

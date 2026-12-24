@@ -43,23 +43,15 @@ struct WelcomeView: View {
   }
 }
 
-// Settings: the person's name, which every entry they added shows, whether the list follows the store
-// the phone is in, and Send Feedback.
+// Settings: the person's name, which every entry they added shows, and Send Feedback.
 struct SettingsView: View {
   @State private var model: NameModel
-  private let storeFinder: StoreFinder
   // The feedback form's model while its sheet shows.
   @State private var feedback: FeedbackModel?
   private let sender: (any FeedbackSender)?
 
-  init(
-    household: Household,
-    memberName: String,
-    storeFinder: StoreFinder,
-    feedback sender: (any FeedbackSender)?
-  ) {
+  init(household: Household, memberName: String, feedback sender: (any FeedbackSender)?) {
     _model = State(initialValue: NameModel(household: household, current: memberName))
-    self.storeFinder = storeFinder
     self.sender = sender
   }
 
@@ -74,7 +66,6 @@ struct SettingsView: View {
         Text("Everyone in the household sees your name beside the items you add.")
           .foregroundStyle(.muted)
       }
-      StoreFinderSection(finder: storeFinder)
       Section {
         // Text alone, like Clear Cart, since an icon beside it can clip at the largest text sizes.
         Button("Send Feedback") {
@@ -99,59 +90,5 @@ struct SettingsView: View {
   private func save() {
     endEditing()
     model.save()
-  }
-}
-
-// The switch for showing the view of the store the phone is in, and when it can't work, why, with a
-// button toward what would let it.
-private struct StoreFinderSection: View {
-  @Bindable var finder: StoreFinder
-  @Environment(\.openURL) private var openURL
-
-  var body: some View {
-    Section {
-      Toggle(
-        "Show the Store I'm In",
-        isOn: Binding(
-          get: { finder.status != .off },
-          set: { on in
-            // Before the location question can show over a keyboard.
-            endEditing()
-            finder.setOn(on)
-          }
-        )
-      )
-      .failureAlert($finder.failure)
-      switch finder.status {
-      case .off, .on:
-        EmptyView()
-      case .notAsked:
-        Button("Allow Location") {
-          endEditing()
-          finder.askForLocation()
-        }
-      case .declined, .approximate:
-        Button("Open iOS Settings") {
-          guard let settings = URL(string: UIApplication.openSettingsURLString) else { return }
-          openURL(settings)
-        }
-      }
-    } footer: {
-      Text(explanation)
-        .foregroundStyle(.muted)
-    }
-  }
-
-  private var explanation: String {
-    switch finder.status {
-    case .off, .on:
-      "In a store that has an address, the list shows that store's view, then All once you leave."
-    case .notAsked:
-      "Groceries needs your location to find the store you're in."
-    case .declined:
-      "Groceries can't use your location. In iOS Settings, allow it while using the app."
-    case .approximate:
-      "Groceries can't tell which store you're in. In iOS Settings, turn on Precise Location."
-    }
   }
 }

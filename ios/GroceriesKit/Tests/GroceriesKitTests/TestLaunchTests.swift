@@ -33,22 +33,44 @@ struct TestLaunchTests {
     }
   }
 
+  @MainActor
   @Test func devTakesItsSampleLocation() async throws {
     let places: [String?: Coordinate?] = [
       nil: Coordinate(latitude: 40.008, longitude: -100),
       "40.01,-100": Coordinate(latitude: 40.01, longitude: -100),
-      "declined": nil,
+      "lost": nil,
     ]
     for (text, place) in places {
-      var environment = ["GROCERIES_SAMPLE_PLACES": "1"]
-      environment["GROCERIES_SAMPLE_LOCATION"] = text
-      let location = TestLaunch(environment: environment, variant: .dev).location
-      #expect(await location.permission() == (place == nil ? .declined : .allowed))
+      let location = sampleLocation(text)
+      #expect(location.permission == .allowed)
       if let place {
         #expect(try await location.coordinate() == place)
         #expect(try await location.preciseFix().coordinate == place)
+      } else {
+        await #expect(throws: SampleLocation.Unavailable.self) { try await location.preciseFix() }
       }
     }
+  }
+
+  // Only a person who has never been asked can answer the app's question.
+  @MainActor
+  @Test func devTakesItsSamplePermission() async throws {
+    let permissions: [(String, LocationPermission, asked: LocationPermission)] = [
+      ("not-asked", .notAsked, asked: .allowed), ("declined", .declined, asked: .declined),
+      ("approximate", .approximate, asked: .approximate),
+    ]
+    for (text, permission, answer) in permissions {
+      let location = sampleLocation(text)
+      #expect(location.permission == permission)
+      await location.requestPermission()
+      #expect(location.permission == answer)
+    }
+  }
+
+  private func sampleLocation(_ text: String?) -> any PhoneLocation {
+    var environment = ["GROCERIES_SAMPLE_PLACES": "1"]
+    environment["GROCERIES_SAMPLE_LOCATION"] = text
+    return TestLaunch(environment: environment, variant: .dev).location
   }
 
   @Test func onlyDevCanTurnAnimationsOff() {

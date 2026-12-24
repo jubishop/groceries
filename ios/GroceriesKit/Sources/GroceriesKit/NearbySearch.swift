@@ -51,9 +51,9 @@ public struct NearbySearch: Sendable {
     self.locationTimeLimit = locationTimeLimit
   }
 
-  // Searches around the person, or around the middle of the household's stores until the app knows
-  // where the person is. It asks for the location the first time, and calls `onProgress` as each
-  // part of the search finishes, so none holds up the others.
+  // Searches around the person, or around the middle of the household's stores when the phone can't
+  // tell where it is. It calls `onProgress` as each part of the search finishes, so none holds up the
+  // others.
   @MainActor
   func search(
     for query: String,
@@ -62,7 +62,6 @@ public struct NearbySearch: Sendable {
   ) async {
     var found = FoundPlaces(query: query)
     var failure: (any Error)?
-    let permission = await location.permission()
     await withTaskGroup(of: Step.self) { steps in
       steps.addTask {
         do {
@@ -71,13 +70,7 @@ public struct NearbySearch: Sendable {
           return .failed(error)
         }
       }
-      if permission != .declined {
-        steps.addTask { await locate() }
-      }
-      if permission != .allowed, let middle = Coordinate.middle(of: stores) {
-        found.center = .stores(middle)
-        steps.addTask { await places(matching: query, around: middle) }
-      }
+      steps.addTask { await locate() }
       while let step = await steps.next() {
         switch step {
         case .foundAnywhere(let places):
@@ -93,7 +86,7 @@ public struct NearbySearch: Sendable {
           found.center = .person(person)
           steps.addTask { await places(matching: query, around: person) }
         case .notLocated:
-          if found.center == nil, let middle = Coordinate.middle(of: stores) {
+          if let middle = Coordinate.middle(of: stores) {
             found.center = .stores(middle)
             steps.addTask { await places(matching: query, around: middle) }
           }
@@ -114,10 +107,9 @@ public struct NearbySearch: Sendable {
     }
   }
 
-  // Where the person is, once they allow it, if the phone can tell in time.
+  // Where the person is, if the phone can tell in time.
   private func locate() async -> Step {
-    guard await location.requestPermission() == .allowed else { return .notLocated }
-    return await withTaskGroup(of: Step.self) { steps in
+    await withTaskGroup(of: Step.self) { steps in
       steps.addTask {
         do {
           return .located(try await location.coordinate())

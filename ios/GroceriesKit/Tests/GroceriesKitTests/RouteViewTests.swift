@@ -32,7 +32,6 @@ struct RouteViewTests {
   enum Lesson: CaseIterable {
     case away
     case locationOff
-    case switchOff
     // Each tap follows the last within two seconds, however long they take together.
     case together
   }
@@ -43,9 +42,6 @@ struct RouteViewTests {
       switch lesson {
       case .away: try await alex.enter(nil)
       case .locationOff: alex.declineLocation()
-      case .switchOff:
-        try await alex.enter(alex.market)
-        alex.finder.setOn(false)
       case .together: try await alex.enter(alex.market)
       }
       for _ in 0..<3 {
@@ -153,11 +149,9 @@ final class MovedLocation: PhoneLocation {
     place.withLock { $0 = coordinate.map { PhoneFix(coordinate: $0, error: error) } }
   }
 
-  func permission() async -> LocationPermission {
-    place.withLock { $0 } == nil ? .declined : .allowed
-  }
+  var permission: LocationPermission { place.withLock { $0 } == nil ? .declined : .allowed }
 
-  func requestPermission() async -> LocationPermission { await permission() }
+  func requestPermission() async {}
 
   func coordinate() async throws -> Coordinate { try await preciseFix().coordinate }
 
@@ -184,7 +178,6 @@ final class Shopper {
   init(_ phone: TestPhone) throws {
     self.phone = phone
     location.move(to: home)
-    try phone.household.setFindsStore(true)
     finder = StoreFinder(household: phone.household, location: location)
     list = ListModel(household: phone.household, storeFinder: finder)
     list.start()

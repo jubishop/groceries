@@ -26,7 +26,6 @@ private final class CarriedPhone: nonisolated PhoneLocation {
     case lost
     // The phone keeps looking until the app gives up.
     case searching
-    case approximate
 
     // What the finder waits for once it has looked for a phone here.
     var wait: Duration {
@@ -37,7 +36,7 @@ private final class CarriedPhone: nonisolated PhoneLocation {
   private struct Lost: Error {}
 
   var place: Place
-  var allowed: LocationPermission
+  var permission: LocationPermission
   private(set) var questions = 0
   private(set) var answers = 0
   private(set) var looks = 0
@@ -49,19 +48,16 @@ private final class CarriedPhone: nonisolated PhoneLocation {
     answer: LocationPermission = .declined
   ) {
     self.place = place
-    allowed = permission
+    self.permission = permission
     self.answer = answer
   }
 
-  @MainActor func permission() async -> LocationPermission { allowed }
-
-  @MainActor func requestPermission() async -> LocationPermission {
-    if allowed == .notAsked {
+  @MainActor func requestPermission() async {
+    if permission == .notAsked {
       questions += 1
-      allowed = answer
+      permission = answer
     }
     answers += 1
-    return allowed
   }
 
   @MainActor func coordinate() async throws -> Coordinate {
@@ -74,7 +70,6 @@ private final class CarriedPhone: nonisolated PhoneLocation {
     switch place {
     case .at(let coordinate, let error): return PhoneFix(coordinate: coordinate, error: error)
     case .lost: throw Lost()
-    case .approximate: throw ApproximateLocation()
     case .searching:
       try await Task.sleep(for: .seconds(3600))
       throw Lost()
@@ -118,7 +113,6 @@ private final class Waits {
 struct StoreFinderTests {
   @Test func enteringAStoreShowsItsViewAndLeavingShowsAll() async throws {
     try await withTown { town in
-      town.finder.setOn(true)
       town.finder.open()
       try await town.expect(in: nil, showing: nil)
       try await town.move(to: north(-140))
@@ -131,85 +125,52 @@ struct StoreFinderTests {
     }
   }
 
-  // Nothing looks for the phone until the person turns it on.
-  @Test func itIsOffUntilTurnedOn() async throws {
-    try await withTown(CarriedPhone(.at(market), permission: .notAsked, answer: .allowed)) { town in
+  // Without the permission for the precise location, the app knows which is missing from the launch
+  // on, and neither asks nor looks by itself. It works as soon as the person allows it in the
+  // Settings app, whether they come back or the next look is due.
+  @Test(arguments: [LocationPermission.notAsked, .declined, .approximate], [false, true])
+  func aMissingPermissionShowsUntilItIsAllowed(
+    permission: LocationPermission,
+    comesBack: Bool
+  ) async throws {
+    try await withTown(CarriedPhone(.at(market), permission: permission)) { town in
+      #expect(town.finder.permission == permission)
       town.finder.open()
-      #expect(town.finder.status == .off)
-      try town.expectNow(in: nil, showing: nil)
+      await until { town.waits.rests == 1 }
+      #expect(town.finder.permission == permission)
       #expect(town.phone.questions == 0)
       #expect(town.phone.looks == 0)
-
-      town.finder.setOn(true)
-      try await town.expect(in: town.market, showing: town.market)
-      #expect(town.finder.status == .on)
-      #expect(town.phone.questions == 1)
-
-      // Turning it off leaves the view alone, and the app no longer knows where the phone is.
-      town.finder.setOn(false)
-      #expect(town.finder.status == .off)
-      try town.expectNow(in: nil, showing: town.market)
-
-      // Turning it on again shows the store's view again, whatever the list shows.
-      try town.pick(nil)
-      town.finder.setOn(true)
-      try await town.expect(in: town.market, showing: town.market)
-      #expect(town.phone.questions == 1)
-    }
-  }
-
-  // The switch stays on without permission, says what is missing, and works once it is given.
-  @Test(arguments: [LocationPermission.notAsked, .declined])
-  func aRefusedLocationSaysSoUntilItIsAllowed(permission: LocationPermission) async throws {
-    try await withTown(CarriedPhone(.at(market), permission: permission)) { town in
-      town.finder.open()
-      town.finder.setOn(true)
-      await until { town.finder.status == .declined }
-      #expect(town.phone.questions == (permission == .notAsked ? 1 : 0))
-      #expect(town.phone.looks == 0)
       try town.expectNow(in: nil, showing: nil)
 
-      // The person allows it in the Settings app, and comes back.
-      town.phone.allowed = .allowed
-      town.finder.open()
+      town.phone.permission = .allowed
+      if comesBack { town.finder.open() } else { town.waits.end(StoreFinder.interval) }
       try await town.expect(in: town.market, showing: town.market)
-      #expect(town.finder.status == .on)
+      #expect(town.finder.permission == .allowed)
 
       // Taking it away again keeps the view, but the app no longer knows where the phone is.
-      town.phone.allowed = .declined
+      town.phone.permission = permission
       town.finder.open()
-      await until { town.finder.status == .declined }
+      await until { town.finder.permission == permission }
       try town.expectNow(in: nil, showing: town.market)
     }
   }
 
-  // After "Allow Once", iOS asks again next time. The app waits for the person to want that.
-  @Test func anAnswerForOneLaunchIsNotAskedAgainByItself() async throws {
-    let phone = CarriedPhone(.at(market), permission: .notAsked, answer: .allowed)
+  // The app asks once the person wants that, as after "Allow Once" has lapsed, and takes the answer
+  // at once.
+  @Test(arguments: [LocationPermission.allowed, .declined, .approximate])
+  func askingForTheLocationTakesTheAnswer(answer: LocationPermission) async throws {
+    let phone = CarriedPhone(.at(market), permission: .notAsked, answer: answer)
     try await withTown(phone) { town in
-      try town.household.setFindsStore(true)
-      town.relaunch()
-      #expect(town.finder.status == .on)
       town.finder.open()
-      await until { town.finder.status == .notAsked }
-      #expect(phone.questions == 0)
       town.finder.askForLocation()
-      try await town.expect(in: town.market, showing: town.market)
+      await until { town.finder.permission == answer }
       #expect(phone.questions == 1)
-      #expect(town.finder.status == .on)
-    }
-  }
-
-  @Test func theApproximateLocationIsNotEnough() async throws {
-    try await withTown(CarriedPhone(.approximate)) { town in
-      town.finder.open()
-      town.finder.setOn(true)
-      await until { town.finder.status == .approximate }
-      try town.expectNow(in: nil, showing: nil)
-      town.phone.place = .at(market)
-      town.finder.open()
-      try await town.expect(in: town.market, showing: town.market)
-      #expect(town.finder.status == .on)
+      if answer == .allowed {
+        try await town.expect(in: town.market, showing: town.market)
+      } else {
+        try town.expectNow(in: nil, showing: nil)
+        #expect(phone.looks == 0)
+      }
     }
   }
 
@@ -218,7 +179,6 @@ struct StoreFinderTests {
   @Test func aPickedViewStaysWhileInTheStore() async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       try town.pick(nil)
       try await town.move(to: north(20))
@@ -249,7 +209,6 @@ struct StoreFinderTests {
   func aRoughFixUndoesNoPickedView(error: Double) async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       for picked in [town.farm, nil] {
         try town.pick(picked)
@@ -273,7 +232,6 @@ struct StoreFinderTests {
   @Test func aRoughFixComesToAStore() async throws {
     try await withTown { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: nil, showing: nil)
       try await town.move(to: north(-90), error: 100)
       try town.expectNow(in: town.market, showing: town.market)
@@ -285,7 +243,6 @@ struct StoreFinderTests {
   func aViewPickedRightAfterMovingStays(place: Coordinate, inFarm: Bool) async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       town.phone.place = .at(place)
       try town.pick(town.bakery)
@@ -304,7 +261,6 @@ struct StoreFinderTests {
       let list = ListModel(household: town.household, storeFinder: town.finder)
       list.start()
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: nil, showing: nil)
       list.setTouching(true)
       try await town.move(to: market)
@@ -349,7 +305,6 @@ struct StoreFinderTests {
       let list = ListModel(household: town.household, storeFinder: town.finder)
       list.start()
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: nil, showing: nil)
       list.draft = "Mi"
       await until { town.waits.durations.contains(StoreFinder.calm) }
@@ -365,7 +320,6 @@ struct StoreFinderTests {
   @Test func aViewPickedAwayFromStoresStays() async throws {
     try await withTown { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: nil, showing: nil)
       try town.pick(town.farm)
       try await town.move(to: north(4000))
@@ -377,7 +331,6 @@ struct StoreFinderTests {
   @Test func leavingWhileTheAppIsClosedShowsAll() async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       town.finder.close()
       try town.expectNow(in: nil, showing: town.market)
@@ -392,7 +345,6 @@ struct StoreFinderTests {
   func aViewPickedBeforeThePhoneIsFoundStays(place: Coordinate, inFarm: Bool) async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       town.finder.close()
       town.phone.place = .searching
@@ -412,7 +364,6 @@ struct StoreFinderTests {
   func aViewPickedRightBeforeLeavingTheAppStays(relaunches: Bool) async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       @MainActor func comeBack() {
         town.finder.close()
@@ -445,7 +396,6 @@ struct StoreFinderTests {
   @Test func aViewPickedWhileAnOlderLookWaitsStays() async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       town.finder.setTouching(true)
       try await town.move(to: north(20))
@@ -480,7 +430,6 @@ struct StoreFinderTests {
   @Test func aViewPickedInAStoreGoesAfterLeavingTheApp() async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       town.phone.place = .lost
       let rests = town.waits.rests
@@ -493,27 +442,11 @@ struct StoreFinderTests {
     }
   }
 
-  // A view picked while the person doesn't let the app find the phone doesn't outlast their allowing
-  // it, which shows the view of the store they are in, as turning finding on does.
-  @Test func allowingTheLocationShowsTheStoreAfterAPick() async throws {
-    try await withTown(CarriedPhone(.at(market), permission: .declined)) { town in
-      town.finder.open()
-      town.finder.setOn(true)
-      await until { town.finder.status == .declined }
-      try town.pick(town.farm)
-      town.finder.close()
-      town.phone.allowed = .allowed
-      town.finder.open()
-      try await town.expect(in: town.market, showing: town.market)
-    }
-  }
-
   // What the last look found is on the list by the time the person comes back, though they were
   // using the list as they left.
   @Test func leavingTheAppEndsTheWait() async throws {
     try await withTown { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: nil, showing: nil)
       town.finder.setTouching(true)
       try await town.move(to: market)
@@ -528,7 +461,6 @@ struct StoreFinderTests {
   @Test func theNearerOfTwoNeighborsWins() async throws {
     try await withTown(CarriedPhone(.at(north(40)))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       // The bakery is 120 meters north of the market.
       try await town.move(to: north(70))
@@ -548,7 +480,6 @@ struct StoreFinderTests {
   @Test func aPickedNeighborIsTheStoreThePhoneIsIn() async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       try town.pick(town.bakery)
       try await town.expect(in: town.bakery, showing: town.bakery)
@@ -560,12 +491,12 @@ struct StoreFinderTests {
     }
   }
 
-  // A phone that can't tell where it is changes nothing until it can.
+  // A phone that can't tell where it is changes nothing until it can, and only a missing permission
+  // hides the list.
   @Test(arguments: [CarriedPhone.Place.lost, .searching])
   fileprivate func aPhoneThatCannotTellStaysWhereItWas(place: CarriedPhone.Place) async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: town.market, showing: town.market)
       town.phone.place = place
       let rests = town.waits.rests
@@ -574,10 +505,13 @@ struct StoreFinderTests {
         await until { town.waits.durations.contains(StoreFinder.timeLimit) }
         town.waits.end(StoreFinder.timeLimit)
       }
+      #expect(town.finder.permission == .allowed)
       await until { town.waits.rests > rests }
+      #expect(town.finder.permission == .allowed)
       try town.expectNow(in: town.market, showing: town.market)
       try await town.move(to: home)
       try town.expectNow(in: nil, showing: nil)
+      #expect(town.finder.permission == .allowed)
     }
   }
 
@@ -601,8 +535,6 @@ struct StoreFinderTests {
   // the front meanwhile.
   @Test func itRestsBetweenLooks() async throws {
     try await withTown { town in
-      try town.household.setFindsStore(true)
-      town.relaunch()
       town.finder.open()
       await until { town.waits.rests == 1 }
       #expect(town.phone.looks == 1)
@@ -625,7 +557,6 @@ struct StoreFinderTests {
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       try household.setName("Alex")
       try household.addStore(StoreDraft(name: "Market", at: market))
-      try household.setFindsStore(true)
       let phone = CarriedPhone(place)
       let waits = Waits()
       var finder: StoreFinder? = StoreFinder(household: household, location: phone) {
@@ -645,13 +576,11 @@ struct StoreFinderTests {
     }
   }
 
-  // Leaving the app ends looking at once, whether it rests or waits for the phone, and neither the
-  // switch nor a view picked starts it again there.
+  // Leaving the app ends looking at once, whether it rests or waits for the phone, and neither an
+  // answer about the location nor a view picked starts it again there.
   @Test(arguments: [CarriedPhone.Place.at(home), .searching])
   fileprivate func lookingEndsInTheBackground(place: CarriedPhone.Place) async throws {
     try await withTown(CarriedPhone(place)) { town in
-      try town.household.setFindsStore(true)
-      town.relaunch()
       town.finder.open()
       let work = try #require(town.finder.work)
       await until { town.waits.durations == [place.wait] }
@@ -660,8 +589,7 @@ struct StoreFinderTests {
       #expect(town.waits.durations.isEmpty)
       try town.pick(nil)
       #expect(town.finder.work == nil)
-      town.finder.setOn(false)
-      town.finder.setOn(true)
+      town.finder.askForLocation()
       await until { town.phone.answers == 1 }
       #expect(town.finder.work == nil)
       #expect(town.phone.looks == 1)
@@ -676,9 +604,9 @@ struct StoreFinderTests {
       }
       try town.household.addStore("Butcher")
       town.finder.open()
-      town.finder.setOn(true)
       try await town.expect(in: nil, showing: nil)
       #expect(town.phone.looks == 0)
+      #expect(town.finder.permission == .allowed)
       // An address the person adds while they are there counts from the next look.
       let deli = try town.household.addStore(StoreDraft(name: "Deli", at: market))
       try await town.move(to: market)
@@ -692,7 +620,6 @@ struct StoreFinderTests {
   // The app starts finding the store as it comes to the front, and stops in the background.
   @Test func theAppLooksOnlyWhileOpen() async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
-      try town.household.setFindsStore(true)
       let app = AppModel(
         household: town.household,
         placeSearch: NearbySearch(maps: FakePlaceSearch(), location: town.phone),

@@ -9,14 +9,11 @@ final class RouteTests: XCTestCase {
   // next time, with new items last. All keeps the order they were added in.
   @MainActor
   func testAStoresViewFollowsTheLastTrip() throws {
-    let app = XCUIApplication.groceries(location: XCUIApplication.valleyGrocers)
-    app.enterName("Alex")
-    app.addValleyGrocers()
-    app.buttons["Settings"].tap()
-    let finding = app.switches["Show the Store I'm In"]
-    XCTAssertTrue(finding.waitForExistence(timeout: 10))
-    finding.switches.firstMatch.tap()
-    app.goBack()
+    let away = XCUIApplication.groceries()
+    away.enterName("Alex")
+    away.addValleyGrocers()
+    away.terminate()
+    let app = XCUIApplication.groceries(fresh: false, location: XCUIApplication.valleyGrocers)
     XCTAssertTrue(app.navigationBars["Valley Grocers"].waitForExistence(timeout: 10))
 
     for name in ["Bread", "Milk", "Eggs"] { app.addItem(name) }
