@@ -54,6 +54,7 @@ struct StoresView: View {
             "No Stores",
             systemImage: "storefront",
             description: Text("Add the stores the household shops at to see what each carries.")
+              .foregroundStyle(.muted)
           )
         }
       }

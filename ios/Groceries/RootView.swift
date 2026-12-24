@@ -81,7 +81,7 @@ private struct FailureView: View {
       ContentUnavailableView(
         "Groceries Couldn't Open Its List",
         systemImage: "exclamationmark.triangle",
-        description: Text(reason)
+        description: Text(reason).foregroundStyle(.muted)
       )
       .navigationTitle("Groceries")
     }

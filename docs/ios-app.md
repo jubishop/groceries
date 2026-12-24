@@ -556,6 +556,8 @@ phase runs it, so either fails the build before Swift compiles.
   takes a drawing's colors, or a keyboard over a row, for its text. Audit the
   Clip Art screen with a search that finds one drawing whose colors pass, such
   as Oat milk's, and a form before its keyboard opens.
+  From iOS 27.3 it also flags `ContentUnavailableView`'s own description color,
+  so give each description the `.muted` style.
 - **Keyboard deadlock:** iOS 26 and 27 can deadlock an app that brings its
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's

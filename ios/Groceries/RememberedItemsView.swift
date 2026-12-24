@@ -38,7 +38,7 @@ struct RememberedItemsView: View {
           ContentUnavailableView(
             "No Remembered Items",
             systemImage: "clock.arrow.circlepath",
-            description: Text("Items added to the list appear here.")
+            description: Text("Items added to the list appear here.").foregroundStyle(.muted)
           )
         }
       }

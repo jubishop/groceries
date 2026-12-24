@@ -19,11 +19,18 @@ struct ShortcutActionsTests {
   ) async throws {
     try await withEngine(transport: transport, named: named) {
       @MainActor household, engine, _ throws in
+      try raiseMainThread()
       let sync = SyncModel(household: household, engine: engine)
       defer { sync.stop() }
       try await body(ShortcutActions(household: household, sync: sync), household, sync)
       await sync.backgroundPush()
     }
+  }
+
+  // Returns once the push after an add has ended.
+  private func push(of sync: SyncModel) async throws {
+    await sync.backgroundPush()
+    try raiseMainThread()
   }
 
   @Test func addsSeveralItemsInTheOrderSaid() async throws {
@@ -114,7 +121,7 @@ struct ShortcutActionsTests {
     let transport = ScriptedTransport()
     try await withActions(transport: transport) { actions, household, sync in
       _ = try actions.addItems(["Milk", "Eggs"])
-      await sync.backgroundPush()
+      try await push(of: sync)
       let entries = try transport.pushed().filter { $0.type == .entry }
       #expect(entries.map(\.id) == [RecordID.item(name: "Milk"), RecordID.item(name: "Eggs")])
       #expect(try household.outbox().pendingEdits == 0)
@@ -126,14 +133,14 @@ struct ShortcutActionsTests {
     let transport = ScriptedTransport { _ in throw URLError(.notConnectedToInternet) }
     try await withActions(transport: transport) { actions, household, sync in
       #expect(try actions.addItems(["Milk"]).message == "Added Milk.")
-      await sync.backgroundPush()
+      try await push(of: sync)
       #expect(sync.status == .offline)
       #expect(try household.contents().onList.map(\.name) == ["Milk"])
       #expect(try household.outbox().pendingEdits == 2)
 
       transport.answer(ScriptedTransport.accepting)
       _ = try actions.addItems(["Eggs"])
-      await sync.backgroundPush()
+      try await push(of: sync)
       #expect(try transport.pushed().filter { $0.type == .entry }.count == 2)
       #expect(try household.outbox().pendingEdits == 0)
     }
