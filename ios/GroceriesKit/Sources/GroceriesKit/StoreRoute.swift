@@ -3,21 +3,19 @@ import GRDB
 import GroceriesSync
 
 // The order the household usually picks items up in one store, learned from the order its members
-// moved them into the cart. It compares two items only when one member picked both up on one trip, so
-// two phones' clocks decide nothing between items, only which of two trips came later.
+// moved them into the cart. It goes by the times their phones recorded, whoever moved each item.
 struct StoreRoute: Equatable, Sendable {
   // One move into the cart that names the store, of the items that count its purchase: none once they
   // are forgotten, and more than one when a renamed item's old name came back.
   struct Pickup {
-    let member: UUID
     // Milliseconds since the Unix epoch.
     let time: Int
     let items: [UUID]
   }
 
   // The longest one trip goes without a pickup, in milliseconds.
-  static let longestPause = 4 * 60 * 60 * 1000
-  // How much a trip counts compared with one that began after it ended.
+  static let longestPause = 2 * 60 * 60 * 1000
+  // How much a trip counts compared with the next one.
   static let fading = 0.96
   // The share of its trips, each counted by that much, that an order of two items needs.
   static let usual = 0.6
@@ -36,10 +34,9 @@ struct StoreRoute: Equatable, Sendable {
     // How much the trips that picked up one item before another count, by the first's index, then
     // the second's.
     var counts = Array(repeating: 0.0, count: items.count * items.count)
-    for trip in trips {
-      let later = trips.count { $0.start > trip.end }
+    for (later, trip) in trips.reversed().enumerated() {
       let count = pow(Self.fading, Double(later))
-      let steps = trip.steps.map { $0.compactMap { indexes[$0] } }
+      let steps = trip.map { $0.compactMap { indexes[$0] } }
       for (index, step) in steps.enumerated() {
         for next in steps[(index + 1)...].joined() {
           for item in step { counts[item * items.count + next] += count }
@@ -86,34 +83,20 @@ struct StoreRoute: Equatable, Sendable {
     }
   }
 
-  // One member's pickups, without a long pause between them.
-  private struct Trip {
-    let start: Int
-    let end: Int
-    // The items picked up at each time, in order. Those picked up at the very same time have no order
-    // between them, and an item is only at the first time it was picked up.
-    let steps: [Set<UUID>]
-  }
-
-  private static func trips(_ pickups: [Pickup]) -> [Trip] {
-    var trips: [Trip] = []
-    let members = Dictionary(grouping: pickups, by: \.member)
-      .sorted { $0.key.uuidString < $1.key.uuidString }
-    for (_, pickups) in members {
-      let sorted = pickups.sorted { $0.time < $1.time }
-      for trip in sorted.split(pausesOver: longestPause) {
-        guard let start = trip.first?.time, let end = trip.last?.time else { continue }
+  // The trips, from first to last, each as the sets of items picked up at each time. Those picked up
+  // at the very same time have no order between them, and an item is only at the first time it was
+  // picked up on the trip.
+  private static func trips(_ pickups: [Pickup]) -> [[Set<UUID>]] {
+    pickups.sorted { $0.time < $1.time }.split(pausesOver: longestPause)
+      .map { trip in
         var seen: Set<UUID> = []
-        let steps = trip.split(pausesOver: 0)
+        return trip.split(pausesOver: 0)
           .map { step in
             let new = Set(step.flatMap(\.items)).subtracting(seen)
             seen.formUnion(new)
             return new
           }
-        trips.append(Trip(start: start, end: end, steps: steps))
       }
-    }
-    return trips
   }
 
   // The order that the trips usually took. It takes pairs of items from the surest to the least sure,
@@ -207,11 +190,11 @@ extension Household {
     }
     var pickups: [StoreRoute.Pickup] = []
     for purchase in try RecordColumns.purchases(in: store, db) {
-      guard let itemID = purchase.id(.itemID), let member = purchase.id(.boughtBy),
-        let time = purchase.integer(.boughtAt)
-      else { continue }
+      guard let itemID = purchase.id(.itemID), let time = purchase.integer(.boughtAt) else {
+        continue
+      }
       let items = (counting[itemID] ?? []).filter { $0.reach.includes(purchasedAt: time) }
-      pickups.append(StoreRoute.Pickup(member: member, time: time, items: items.map(\.item)))
+      pickups.append(StoreRoute.Pickup(time: time, items: items.map(\.item)))
     }
     return StoreRoute(pickups)
   }
