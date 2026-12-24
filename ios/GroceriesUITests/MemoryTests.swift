@@ -73,20 +73,26 @@ final class MemoryTests: XCTestCase {
   }
 
   // Each remembered item says when it was last bought and by whom, and its details show how many
-  // times, how often, and every purchase, newest first.
+  // times, how often, and every purchase, newest first, with who added the item and who checked it
+  // off.
   @MainActor
   func testShowsAnItemsPurchaseHistory() throws {
-    let first = try XCTUnwrap(
-      Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 12))
-    )
-    let app = XCUIApplication.groceries(now: first)
+    // When the fake server's Sam added Milk.
+    let first = Date(timeIntervalSince1970: 1_780_340_400)
+    let app = XCUIApplication.groceries(now: first, server: "another-member")
     app.enterName("Alex")
-    app.addItem("Milk")
     app.buy("Milk")
+    app.addItem("Milk")
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     app.terminate()
 
     let second = first.addingTimeInterval(9 * 86_400)
-    let later = XCUIApplication.groceries(fresh: false, now: second)
+    let next = XCUIApplication.groceries(fresh: false, now: second, server: "another-member")
+    next.buy("Milk")
+    next.terminate()
+
+    let third = second.addingTimeInterval(9 * 86_400)
+    let later = XCUIApplication.groceries(fresh: false, now: third, server: "another-member")
     later.addItem("Milk")
     later.addItem("Eggs")
     later.buy("Milk")
@@ -99,17 +105,19 @@ final class MemoryTests: XCTestCase {
 
     milk.tap()
     XCTAssertTrue(later.navigationBars["Item Details"].waitForExistence(timeout: 10))
-    XCTAssertTrue(later.staticTexts["Bought 2 times"].exists)
+    XCTAssertTrue(later.staticTexts["Bought 3 times"].exists)
     XCTAssertTrue(later.staticTexts["About every 9 days"].exists)
-    // Each purchase's row reads its day, then who bought it, newest first.
-    let days = ["Today", first.formatted(.dateTime.month(.abbreviated).day())]
-    let rows = days.map { day in
-      later.descendants(matching: .any)
-        .matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'Alex'", day))
-        .firstMatch
-    }
+    // VoiceOver reads each purchase as one element, newest first.
+    let days = [first, second].map { $0.formatted(.dateTime.month(.abbreviated).day()) }
+    let rows = [
+      "Added and checked off by Alex, Today",
+      "Added by Alex, \(days[0]), Checked off by Alex, \(days[1])",
+      "Added by Sam, checked off by Alex, \(days[0])",
+    ]
+    .map { later.staticTexts[$0] }
     XCTAssertTrue(rows.allSatisfy(\.exists))
     XCTAssertLessThan(rows[0].frame.minY, rows[1].frame.minY)
+    XCTAssertLessThan(rows[1].frame.minY, rows[2].frame.minY)
     try later.performGroceriesAudit()
   }
 

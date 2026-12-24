@@ -254,17 +254,42 @@ picked gives way to a pick for the new name.
 ### Purchase history — 2026-12-16
 
 **Decision:** Groceries keeps every purchase of each item: who bought it and
-when, and the store when its check-off named one. A purchase is recorded when
-Clear cart clears the item, crediting whoever moved it into the cart, at the
-time they did. Items left in the cart don't count until it is cleared, and adds
-aren't recorded. Each remembered item's row shows when it was last bought and
-by whom, such as "Last bought Dec 12 by Sam". Its details show how many times
-it was bought, the typical gap between purchases, such as "About every 9 days",
-and every purchase, newest first.
+when, who had added it and when (owner, 2026-12-24), and the store when its
+check-off named one. A purchase is recorded when Clear cart clears the item,
+crediting whoever moved it into the cart, at the time they did. Items left in
+the cart don't count until it is cleared, and an add that ends without a
+purchase, as by Remove, isn't recorded. Each remembered item's row shows when
+it was last bought and by whom, such as "Last bought Dec 12 by Sam". Its
+details show how many times it was bought, the typical gap between purchases,
+such as "About every 9 days", and every purchase, newest first.
+
+Each purchase there shows both names and both days, more simply when they match
+(owner, 2026-12-24). The wording and the rules below it are the agent's:
+
+```text
+Added by Sam                            Dec 21
+Checked off by Alex                     Today
+
+Added by Sam, checked off by Alex       Dec 15
+
+Added and checked off by Sam            Dec 6
+```
+
+- **Different days** always take two lines, even for one person, since each day
+  needs its label.
+- **The same day** is by the phone's calendar, as the days shown are.
+- **The same person** is the same member, or two members with the same name,
+  since reinstalling the app makes a new member. Two different members the phone
+  doesn't know aren't the same person.
+- **Without a recorded add,** a purchase shows only its "Checked off by" line.
+  Those from before adds were recorded have none, except an item's latest, whose
+  cleared entry still held it.
 
 **Why:** The owner wants to see when each item was last bought, how often,
-and who buys it. The typical gap is the median of the gaps between purchases
-(agent), so one long gap doesn't skew it.
+who buys it, and who added it. The typical gap is the median of the gaps
+between purchases (agent), so one long gap doesn't skew it.
+[jubishop/groceries#123](https://github.com/jubishop/groceries/issues/123)
+records the decisions about adds.
 
 ### Who added each entry, and when — 2026-12-16
 

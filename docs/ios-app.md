@@ -130,7 +130,9 @@ reconcile once, as a [new field](sync-design.md#schema-changes) needs. The
 `storeRoutes` migration adds the store an entry was moved into the cart in and
 the one a purchase was made in, and has the phone reconcile once too. It also
 adds `viewOrder`, the order each store's view last showed its entries in, which
-never syncs.
+never syncs. The `purchaseAdds` migration adds who added the item a purchase is
+of and when, fills both in from the item's entry when that still holds the
+purchase's move into the cart, and has the phone reconcile once.
 
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,
@@ -461,7 +463,8 @@ around a made-up location, instead of asking Apple Maps and for the phone's
 location, and `GROCERIES_SAMPLE_IMAGES=1` has a made-up model pick clip art and
 the photo library give a made-up picture. `GROCERIES_FAKE_SERVER` syncs with an
 in-process fake server instead of the network: `accepting`, which takes every
-edit, `offline`, `photos-timing-out`, which takes every edit but no photo, or
+edit, `another-member`, which also holds an entry of another member's,
+`offline`, `photos-timing-out`, which takes every edit but no photo, or
 `update-required`, which answers 426. `GROCERIES_FAKE_FEEDBACK=1` has Send
 Feedback accept a report and drop it. Every UI test sets the last four, so none
 needs a server, Apple Maps, the location question, Apple Intelligence, or

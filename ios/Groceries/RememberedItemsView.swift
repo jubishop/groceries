@@ -138,13 +138,7 @@ struct ItemDetailsView: View {
             ForEach(history.purchases) { purchase in
               // An unchanged history doesn't render again, so the row reads the day each minute.
               TimelineView(.everyMinute) { _ in
-                HStack {
-                  Text(model.day(of: purchase).text)
-                  Spacer()
-                  Text(purchase.boughtBy ?? "Someone")
-                    .foregroundStyle(.muted)
-                }
-                .accessibilityElement(children: .combine)
+                PurchaseRow(lines: model.lines(of: purchase))
               }
             }
           }
@@ -172,5 +166,32 @@ struct ItemDetailsView: View {
     case .missing:
       ContentUnavailableView("Item Forgotten", systemImage: "trash")
     }
+  }
+}
+
+// A purchase in an item's history: each line with its day beside it, or below it at the largest text
+// sizes, where the two don't fit side by side.
+private struct PurchaseRow: View {
+  let lines: [PurchaseLine]
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+    VStack(spacing: 4) {
+      ForEach(lines, id: \.self) { line in
+        layout {
+          Text(line.text)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Text(line.day.text)
+            .foregroundStyle(.muted)
+            // The day keeps its width, so a long sentence wraps beside it.
+            .layoutPriority(1)
+        }
+      }
+    }
+    .accessibilityElement(children: .combine)
   }
 }

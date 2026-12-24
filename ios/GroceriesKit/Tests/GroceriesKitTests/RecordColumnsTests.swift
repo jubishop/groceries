@@ -71,6 +71,7 @@ struct RecordColumnsTests {
         [
           .itemID: .id(item.id), .boughtBy: .id(otherMember),
           .boughtAt: .integer(1_765_931_234_500), .boughtIn: .id(storeID),
+          .addedBy: .id(otherMember), .addedAt: .integer(1_765_931_234_000),
         ]
       )
       try household.receive(item, entry, store, purchase)

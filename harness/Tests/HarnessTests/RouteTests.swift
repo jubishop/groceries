@@ -46,7 +46,7 @@ struct RouteTests {
   func anOlderBuildLosesNoStore(olderPushesFirst: Bool) async throws {
     try await withPhones { server, ann, ben in
       try await server.session([ann, ben]) {
-        ben.link.hide([.cartedIn, .boughtIn])
+        ben.link.hide([.entry: [.cartedIn], .purchase: [.boughtIn]])
         let store = try ann.addStore("Costco")
         for name in Self.walk { _ = try ann.add(name) }
         for (step, name) in Self.walk.enumerated() {
@@ -77,7 +77,7 @@ struct RouteTests {
         #expect(try ben.view(of: store) == Self.walk.reversed())
 
         // Updating has the phone reconcile, as the migration that adds the fields does.
-        ben.link.hide([])
+        ben.link.hide([:])
         try await ben.household.database.writer.write { db in
           var progress = try #require(try SyncProgress.fetch(db))
           progress.cursor = nil

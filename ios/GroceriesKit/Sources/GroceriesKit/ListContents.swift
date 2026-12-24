@@ -10,12 +10,23 @@ public enum Placement: Hashable, Sendable {
 }
 
 // One purchase of an item, which Clear cart records for whoever moved it into the cart, at the
-// time they did.
+// time they did, with the add that had put it on the list.
 public struct Purchase: Identifiable, Hashable, Sendable {
   public let id: UUID
   // The current name of the member who bought it, or nil for a member this phone doesn't know.
   public let boughtBy: String?
   public let boughtAt: Date
+  // Nil when no add was recorded, as by an earlier build.
+  public let added: Addition?
+
+  public struct Addition: Hashable, Sendable {
+    // The current name of the member who added it, or nil for a member this phone doesn't know.
+    public let by: String?
+    public let at: Date
+    // Whether that is who bought it: the same member, or another with the same name, since
+    // reinstalling the app makes a person a new member.
+    public let byBuyer: Bool
+  }
 }
 
 // An item the household remembers. Its note, image, and stores belong to it, so adding it again
@@ -159,7 +170,8 @@ extension Household {
 
   // An item's history from the purchases of its sources, leaving out those past each source's
   // reach. One move into the cart is one buy, so purchases with the same member and time count
-  // once, though a rename racing Clear cart records that buy under both the old item and the new.
+  // once, though a rename racing Clear cart records that buy under both the old item and the new. Its
+  // add is the later of theirs by its own time, since the rename gave the add it moved a new clock.
   private static func history(
     _ records: [SyncRecord],
     from sources: [UUID: Reach],
@@ -175,17 +187,32 @@ extension Household {
       if left != right { return left > right }
       return lhs.id.uuidString < rhs.id.uuidString
     }
+    var unique: [SyncRecord] = []
     var buys = Set<Buy>()
-    let unique = newestFirst.filter { record in
-      buys.insert(Buy(member: record.id(.boughtBy), time: record.integer(.boughtAt))).inserted
+    var adds: [Buy: Add] = [:]
+    for record in newestFirst {
+      let buy = Buy(record)
+      if buys.insert(buy).inserted { unique.append(record) }
+      if let add = Add(record), add.time > adds[buy]?.time ?? .min { adds[buy] = add }
     }
     let purchases = unique.map { record in
+      let buy = Buy(record)
       var boughtBy: String?
-      if let member = record.id(.boughtBy) { boughtBy = names[member] }
+      if let member = buy.member { boughtBy = names[member] }
+      var added: Purchase.Addition?
+      if let add = adds[buy] {
+        let name = names[add.member]
+        added = Purchase.Addition(
+          by: name,
+          at: date(add.time),
+          byBuyer: add.member == buy.member || (name != nil && name == boughtBy)
+        )
+      }
       return Purchase(
         id: record.id,
         boughtBy: boughtBy,
-        boughtAt: date(record.integer(.boughtAt) ?? 0)
+        boughtAt: date(buy.time ?? 0),
+        added: added
       )
     }
     return PurchaseHistory(purchases: purchases)
@@ -214,6 +241,26 @@ extension Household {
 private struct Buy: Hashable {
   let member: UUID?
   let time: Int?
+
+  init(_ purchase: SyncRecord) {
+    member = purchase.id(.boughtBy)
+    time = purchase.integer(.boughtAt)
+  }
+}
+
+// The add that put a purchase's item on the list: who added it, and when.
+private struct Add {
+  let member: UUID
+  let time: Int
+
+  // The purchase's add, or nil when it recorded none.
+  init?(_ purchase: SyncRecord) {
+    guard let member = purchase.id(.addedBy), let time = purchase.integer(.addedAt) else {
+      return nil
+    }
+    self.member = member
+    self.time = time
+  }
 }
 
 // How much of an item's purchases a history counts: those up to a rename, or all of them, which

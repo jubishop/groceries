@@ -154,6 +154,28 @@ public struct AppDatabase: Sendable {
     migrator.registerMigration("alwaysFindingStore") { db in
       try db.execute(sql: "ALTER TABLE \"phoneSettings\" DROP COLUMN \"findsStore\"")
     }
+    // Who added the item a purchase is of, and when. An item's cleared entry still holds the add of
+    // its latest purchase, unless the item was added again since, which unchecks the entry. Earlier
+    // builds skipped both fields in what they pulled, so the phone reconciles once, which pushes what
+    // this fills in and pulls every record again.
+    migrator.registerMigration("purchaseAdds") { db in
+      try db.execute(
+        sql: """
+          ALTER TABLE "purchase" ADD COLUMN "addedBy" TEXT;
+          ALTER TABLE "purchase" ADD COLUMN "addedByClock" TEXT;
+          ALTER TABLE "purchase" ADD COLUMN "addedAt" INTEGER;
+          ALTER TABLE "purchase" ADD COLUMN "addedAtClock" TEXT;
+          UPDATE "purchase" SET
+            "addedBy" = "entry"."addedBy", "addedByClock" = "entry"."addedByClock",
+            "addedAt" = "entry"."addedAt", "addedAtClock" = "entry"."addedAtClock"
+          FROM "entry"
+          WHERE "entry"."id" = "purchase"."itemID" AND "entry"."checked" = 1
+            AND "entry"."cartedBy" = "purchase"."boughtBy"
+            AND "entry"."cartedAt" = "purchase"."boughtAt";
+          UPDATE "syncState" SET "cursor" = NULL, "reconciling" = 1;
+          """
+      )
+    }
     return migrator
   }
 }

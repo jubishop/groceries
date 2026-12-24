@@ -240,6 +240,10 @@ extension RecordType {
         .boughtAt: .immutable(.integer),
         // Absent when no store is known, so a copy of the purchase that names one adds it.
         .boughtIn: .immutable(.id),
+        // Copied from the entry with its clocks, since two phones that clear one entry can hold
+        // different adds of it, of which the later wins.
+        .addedBy: .mutable(.id),
+        .addedAt: .mutable(.integer),
       ]
     }
   }
