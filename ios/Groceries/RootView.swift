@@ -134,6 +134,8 @@ enum Destination: Hashable {
   case item(UUID)
   case stores
   case store(UUID)
+  // A visit to a store, by when its day started.
+  case visit(store: UUID, day: Date)
   case settings
 }
 
@@ -158,6 +160,8 @@ private struct HomeView: View {
             StoresView(household: household, placeSearch: placeSearch)
           case .store(let id):
             StoreDetailsView(household: household, placeSearch: placeSearch, storeID: id)
+          case .visit(let store, let day):
+            VisitView(household: household, storeID: store, day: day)
           case .settings:
             SettingsView(household: household, memberName: memberName, feedback: feedback)
           }

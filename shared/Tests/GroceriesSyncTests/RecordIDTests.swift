@@ -6,7 +6,8 @@ struct RecordIDTests {
   private let milk = uuid("BEDB500B-0392-8E58-B9AC-EA362432EA46")
 
   // Expected IDs are from an independent SHA-256 of each key: "item:<normalized name>",
-  // "purchase:<item ID>:<member ID>:<time>", and "drag:<store ID, or all>:<item ID>".
+  // "purchase:<item ID>:<member ID>:<time>", "drag:<store ID, or all>:<item ID>", and
+  // "sighting:<store ID>:<member ID>:<time>".
   @Test func derivesAnItemIDFromItsNormalizedNameAlone() {
     #expect(RecordID.item(name: "milk") == milk)
     #expect(RecordID.item(name: " Milk\n") == milk)
@@ -33,6 +34,15 @@ struct RecordIDTests {
     #expect(store == uuid("1A2251C4-578F-8A7E-95E1-E250E51CC900"))
     #expect(RecordID.drag(of: memberA, in: nil) != all)
     #expect(RecordID.drag(of: milk, in: memberB) != store)
+  }
+
+  @Test func derivesASightingIDFromItsStoreMemberAndTime() {
+    let store = uuid("6C000000-0000-4000-8000-000000000001")
+    let sighting = RecordID.sighting(of: memberA, in: store, at: 1_765_931_234_567)
+    #expect(sighting == uuid("9494F4C3-8758-84AE-B283-AF6E9BB9ABE6"))
+    #expect(RecordID.sighting(of: memberB, in: store, at: 1_765_931_234_567) != sighting)
+    #expect(RecordID.sighting(of: memberA, in: memberB, at: 1_765_931_234_567) != sighting)
+    #expect(RecordID.sighting(of: memberA, in: store, at: 1_765_931_234_568) != sighting)
   }
 
   @Test func setsTheVersion8AndVariantBits() {

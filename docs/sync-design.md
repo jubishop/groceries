@@ -116,7 +116,7 @@ Every record has a type and a UUID, and fields that follow these rules:
 - **Deletion:** `deleted` is an ordinary field. Deleting writes `true`, and
   the record stays as a tombstone. Stores are never undeleted. Items and
   entries, whose IDs derive from what they are, come back when a later write
-  sets `deleted` to `false`. Purchases are never deleted.
+  sets `deleted` to `false`. Purchases and sightings are never deleted.
 
 | Type | ID | Fields |
 | --- | --- | --- |
@@ -126,6 +126,7 @@ Every record has a type and a UUID, and fields that follow these rules:
 | `entry` | Its item's ID | `checked`, `addedBy`, `addedAt`, `cartedBy`, `cartedAt`, `cartedIn`, `deleted` |
 | `purchase` | Derived from its first three fields | `itemID`, `boughtBy`, `boughtAt`, `boughtIn` (all immutable), `addedBy`, `addedAt` |
 | `drag` | Derived from its first two fields | `itemID`, `draggedIn` (both immutable), `order`, `seen` |
+| `sighting` | Derived from its fields | `storeID`, `memberID`, `foundAt` (all immutable) |
 
 - **Member:** one per app install, as the brief's
   [no sign-in decision](product-brief.md#one-household-no-sign-in--2026-12-16)
@@ -167,6 +168,11 @@ Every record has a type and a UUID, and fields that follow these rules:
   view showed them after the drag. `seen` is the latest drag of each member that
   the view had taken up by then, in any view: their clocks, sorted by member.
   Dragging the item there again replaces both. A drag is never deleted.
+- **Sighting:** a store that a member's phone was found in, for the store's
+  [visits](#visits). `storeID` is the store's ID, `memberID` the member's, and
+  `foundAt` milliseconds since the epoch on that phone. Each phone writes only
+  its own member's, the first time each day that it finds itself in the store.
+  Nothing else about where a phone is ever syncs.
 
 Field values are JSON: strings, booleans, integers, numbers, `null`, arrays of
 UUID or clock strings, and, for `renamedTo`, an object with each rename's clock
@@ -182,9 +188,10 @@ Phones make every ID:
 - **Derived IDs** are version 8 UUIDs, which RFC 9562 allows to carry a
   hash: the first 16 bytes of the SHA-256 of a UTF-8 key, with the version
   and variant bits set. An item's key is `item:<normalized name>`, a
-  purchase's is `purchase:<itemID>:<boughtBy>:<boughtAt>`, and a drag's is
-  `drag:<draggedIn>:<itemID>`, with `all` for All, UUIDs in uppercase, and the
-  time in decimal digits.
+  purchase's is `purchase:<itemID>:<boughtBy>:<boughtAt>`, a drag's is
+  `drag:<draggedIn>:<itemID>`, with `all` for All, and a sighting's is
+  `sighting:<storeID>:<memberID>:<foundAt>`, with UUIDs in uppercase and times
+  in decimal digits.
 
 Derived IDs give two phones that make the same thing offline the same record.
 A derived item ID doesn't spell out its name, but anyone can confirm a guessed
@@ -330,6 +337,21 @@ What no drag or trip has ordered shows in the order it was added, by `addedAt`,
 then by name. The cart shows in that order too, and stores and remembered items
 show by name.
 
+### Visits
+
+No record holds a [visit](product-brief.md#visits-to-each-store--2026-12-24)
+either. Each phone works a store's visits out from its sightings, one visit for
+each day that has any, by the phone's own calendar, and from the purchases whose
+`boughtIn` is the store. So phones in different time zones can divide the same
+sightings into different days.
+
+A visit lists each purchase as one item, unlike the [histories](#purchases),
+where several items can count it: the item that the first rename since the
+purchase moved it to, then the next rename of that one, and so on. A purchase
+made after the last rename follows it too, until the old name comes back, as in
+the histories. So a buy that a racing rename recorded under both the old item and
+the new counts once, even after the old name is added again.
+
 ### References and deletion
 
 Deleting writes only the deleted record. Instead of the delete rewriting what
@@ -345,8 +367,10 @@ the delete was in flight:
 - A purchase counts toward every live item whose [history](#purchases) holds
   it, whether or not the item it was bought as is live.
 - A deleted store has no view to show its route in, and All learns nothing from
-  it. The purchases and drags that name it stay.
-- An `addedBy` or `boughtBy` naming an unknown member shows as Someone.
+  it. It has no page to show its visits on either. The purchases, drags, and
+  sightings that name it stay.
+- An `addedBy`, `boughtBy`, or `memberID` naming an unknown member shows as
+  Someone.
 - An `art` that is empty, or that names a drawing the build lacks, as one from
   a newer build can, shows as the grocery bag. The server takes any key within
   the limit, so new drawings need no server change.
@@ -387,6 +411,7 @@ apply the same records in any order and converge.
 | A store's address changed on two phones | The later address, with its coordinates |
 | Both drag the same item in one view | The later drag |
 | Both drag different items in one view offline | Both items where they were dragged, among the others |
+| Both phones found in a store on one day, one while offline | One visit, listing both members |
 | The same store name created on two phones | Two records; only items have name identity |
 
 ## Change feed
@@ -472,10 +497,10 @@ A record on the wire:
   outside the [limits](#limits), a changed immutable field, an item ID that
   doesn't derive from its name, a purchase ID that doesn't derive from its
   item, member, and time, a drag ID that doesn't derive from its item and view,
-  or a photo it doesn't hold, with reason
-  `PHOTO_MISSING`. The response lists each rejection as
-  `{"type", "id", "reason", "current"}`, where `current` is the server's copy or
-  `null`.
+  a sighting ID that doesn't derive from its store, member, and time, or a photo
+  it doesn't hold, with reason `PHOTO_MISSING`. The response lists each
+  rejection as `{"type", "id", "reason", "current"}`, where `current` is the
+  server's copy or `null`.
 - **Pull:** without `after`, the pull starts from the beginning. The response
   is `{"changes": [...], "cursor": "...", "more": true|false}`, with at most
   500 records. When `more` is false, the cursor names `head` as read in the
@@ -795,6 +820,10 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - The [orders](#order) both phones work out after a drag in All, one in a store's
   view, and one on each phone while offline, and beside an older build that
   doesn't know drags, before and after that build is updated.
+- The [visits](#visits) both phones show when one member checks everything off
+  and the other's phone is only found in the store while offline, and beside an
+  older build that doesn't know sightings, before and after that build is
+  updated.
 
 The shared package's own tests cover the merge, clocks, normalization, and
 derived IDs on both platforms, and the server's tests cover its routes,

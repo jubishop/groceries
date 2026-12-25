@@ -137,7 +137,10 @@ syncs. The `purchaseAdds` migration adds who added the item a purchase is
 of and when, fills both in from the item's entry when that still holds the
 purchase's move into the cart, and has the phone reconcile once. The `drags`
 migration adds the drags that rearranged the list, has the phone reconcile once,
-and adds to `viewOrder` which drags a view had taken up.
+and adds to `viewOrder` which drags a view had taken up. The `sightings`
+migration adds the [stores that phones were found in](#visits-to-a-store), fills
+in this phone's own from its member's first check-off in each store each day,
+and has the phone reconcile once.
 
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,
@@ -314,6 +317,32 @@ percent when the last of the 25 went in a random order. Leaving every item
 whose order was part of a contradiction in the order it was added gave 66, 54,
 and 52 percent instead. In an optimized build on a Mac, learning a route from
 400 such trips for 300 items took 8 ms, or 19 ms with 60 items a trip.
+
+## Visits to a store
+
+A store's page lists the days the household was there, as the
+[product brief](product-brief.md#visits-to-each-store--2026-12-24) decided.
+`Household.visits` works them out from the [synced records](sync-design.md#visits).
+
+- **Recording a sighting:** each look that finds the phone in a store has
+  `StoreFinder` write a `sighting`, unless this phone's member already has one
+  there that day. No person made it, so it isn't counted among the edits that
+  wait to sync. When it fails to save, the finder logs that and goes on, and the
+  next look tries again.
+- **Earlier trips:** each phone filled in only its own member's as it updated,
+  since only that phone knew where it was. Check-offs made at home in a store's
+  view, or in All the day after a trip, by a build that named a store for them
+  but recorded no sightings, count as visits too.
+- **Joining a visit:** a purchase joins the last visit that began before it by
+  the rule for [the store the phone was last in](#the-route-through-a-store),
+  through the end of the next day. One made while the app was still finding its
+  member's phone, up to five minutes before it did, joins the visit that began
+  then, unless its own day already had one, as when someone shops past midnight.
+- **The gap** is between days, whatever the times on them, so visits on two days
+  in a row are a day apart.
+- **Screens:** `StoreFormModel` follows the visits beside the form's fields,
+  which keep what the person changed while a visit is open. `VisitModel` follows
+  the opened one.
 
 ## The order of the list
 
@@ -652,8 +681,10 @@ phase runs it, so either fails the build before Swift compiles.
   flags a text field as possibly clipped when its placeholder can't fit on one
   line at the largest text size, even while the field holds a short value, so
   placeholders stay short, such as "Search" with a footer that explains it.
-  It also flags an icon beside a title as long as "Delete Store" or "Send
-  Feedback", so such buttons show their title alone, as Clear Cart does.
+  It also flags a `Label`'s icon beside a title as long as "Delete Store" or
+  "Send Feedback", since at the largest sizes the title flows around the icon.
+  So such buttons show their title alone, as Clear Cart does, or put the two in
+  an `HStack`, as a store's address does.
 - **Dynamic Type audit:** it flags text that larger type would push off the
   screen, such as a footer below a tall row, though it does scale. Name such a
   text in `performGroceriesAudit(pushedOff:)`, which still fails one of a fixed

@@ -609,6 +609,86 @@ struct StoreFinderTests {
     }
   }
 
+  // The looks that find the phone in a store tell the household so once a day, however many there are,
+  // through a launch too. Another member's sighting there isn't this one's.
+  @Test func aDayInAStoreIsRecordedOnce() async throws {
+    let time = FakeTime()
+    try time.wait(until: 10, on: 1)
+    let first = milliseconds(time.now)
+    try await withTown(time: time.source) { town in
+      let member = try town.household.member()
+      let elsewhere = record(
+        .sighting,
+        RecordID.sighting(of: otherMember, in: town.market, at: first),
+        .zero(member: otherMember),
+        [.storeID: .id(town.market), .memberID: .id(otherMember), .foundAt: .integer(first)]
+      )
+      try town.household.receive(elsewhere)
+      let edits = try town.household.outbox().pendingEdits
+      func expect(_ sightings: [(UUID, Int)]) throws {
+        let own = try town.household.sightings().filter { $0.id(.memberID) == member }
+        let expected = sightings.map { store, time in
+          record(
+            .sighting,
+            RecordID.sighting(of: member, in: store, at: time),
+            .zero(member: member),
+            [.storeID: .id(store), .memberID: .id(member), .foundAt: .integer(time)]
+          )
+        }
+        #expect(Set(own) == Set(expected))
+        // Nobody made it, so the app doesn't count it among the edits that wait to sync.
+        #expect(try town.household.outbox().pendingEdits == edits)
+      }
+
+      town.finder.open()
+      try await town.expect(in: nil, showing: nil)
+      try expect([])
+      for _ in 1...3 {
+        try await town.move(to: market)
+        time.advance(by: 30)
+      }
+      try expect([(town.market, first)])
+      town.relaunch()
+      town.finder.open()
+      try await town.expect(in: town.market, showing: town.market)
+      try expect([(town.market, first)])
+
+      try await town.move(to: home)
+      time.advance(by: 3_600)
+      let second = milliseconds(time.now)
+      try await town.move(to: north(2000))
+      try await town.move(to: market)
+      try expect([(town.market, first), (town.farm, second)])
+
+      // The next day, none while the phone is in no store or can't tell, though it was last in one.
+      try time.wait(until: 9, on: 1)
+      for place in [CarriedPhone.Place.lost, .at(home), .lost] {
+        town.phone.place = place
+        let rests = town.waits.rests
+        town.waits.end(StoreFinder.interval)
+        await until { town.waits.rests > rests }
+      }
+      try expect([(town.market, first), (town.farm, second)])
+      let third = milliseconds(time.now)
+      try await town.move(to: market)
+      try expect([(town.market, first), (town.farm, second), (town.market, third)])
+    }
+  }
+
+  // The phone knows the store though it can't save that it was there.
+  @Test func aSightingThatFailsToSaveKeepsTheStore() async throws {
+    try await withTown { town in
+      try await town.household.database.writer.write { db in
+        try db.execute(sql: "DROP TABLE sighting")
+      }
+      town.finder.open()
+      try await town.expect(in: nil, showing: nil)
+      try await town.move(to: market)
+      try town.expectNow(in: town.market, showing: town.market)
+      #expect(try town.household.lastStay()?.store == town.market)
+    }
+  }
+
   // A store without coordinates is never found, and with no other the app doesn't ask the phone.
   @Test func storesWithoutCoordinatesAreSkipped() async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
@@ -721,10 +801,11 @@ private final class Town {
 @MainActor
 private func withTown(
   _ phone: CarriedPhone? = nil,
+  time: TimeSource = .system,
   _ body: @MainActor (Town) async throws -> Void
 ) async throws {
   try await withAsyncTemporaryDirectory { directory in
-    let household = Household(database: try AppDatabase(directory: directory), time: .system)
+    let household = Household(database: try AppDatabase(directory: directory), time: time)
     try household.setName("Alex")
     let town = try Town(household, phone ?? CarriedPhone())
     try await body(town)

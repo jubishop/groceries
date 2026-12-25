@@ -50,7 +50,7 @@ final class StoreTests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Store"].waitForExistence(timeout: 10))
     app.buttons["Remove Address"].tap()
     XCTAssertTrue(app.buttons["Choose Address"].waitForExistence(timeout: 10))
-    try app.performGroceriesAudit(pushedOff: ["Delete Store"])
+    try app.performGroceriesAudit(pushedOff: ["Visits", "Not visited yet", "Delete Store"])
     app.navigationBars.buttons["Save"].tap()
     XCTAssertTrue(app.navigationBars["Stores"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.storeRow("Corner Market").text, "")

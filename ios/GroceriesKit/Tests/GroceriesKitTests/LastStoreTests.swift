@@ -205,10 +205,8 @@ struct LastStoreTests {
 extension Shopper {
   // Waits until a second before the end of a day, by the phone's calendar, or a second after it. The
   // day is this many after today.
-  fileprivate func wait(untilEndOf days: Int, over: Bool = false) throws {
-    let calendar = Calendar.current
-    let today = calendar.startOfDay(for: time.now)
-    let end = try #require(calendar.date(byAdding: .day, value: days + 1, to: today))
-    time.advance(by: end.timeIntervalSince(time.now) + (over ? 1 : -1))
+  func wait(untilEndOf days: Int, over: Bool = false) throws {
+    try time.wait(until: 0, on: days + 1)
+    time.advance(by: over ? 1 : -1)
   }
 }
