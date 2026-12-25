@@ -82,6 +82,11 @@ struct SyncModelTests {
       }
       await until { model.pendingEdits == 0 }
     }
+
+    // Empties the outbox, as a push does.
+    func emptyOutbox() async throws {
+      try await household.database.writer.write { db in try db.execute(sql: "DELETE FROM outbox") }
+    }
   }
 
   private func withFixture(
@@ -416,6 +421,51 @@ struct SyncModelTests {
     }
   }
 
+  // The other phone needs what no person made too, such as a store settled as the app leaves the screen,
+  // though it counts among no waiting edits.
+  @Test func leavingPushesWhatNoPersonMade() async throws {
+    try await withFixture { fixture in
+      let market = try fixture.household.addStore(StoreDraft(name: "Market", at: townMarket))
+      try await fixture.emptyOutbox()
+      await until { fixture.model.pendingEdits == 0 }
+      let now = fixture.household.time.milliseconds
+      try fixture.household.recordSighting(Stay(store: market, time: now))
+      #expect(try fixture.household.outbox().pendingEdits == 0)
+      fixture.model.enterBackground()
+      await fixture.model.backgroundPush()
+      #expect(fixture.activity.recorded == ["Groceries sync"])
+      #expect(fixture.sync.cycles == 1)
+    }
+  }
+
+  // Seeing a write made just before leaving starts no cycle beside the push that carries it.
+  @Test func aWriteJustBeforeLeavingGoesInOnePush() async throws {
+    try await withFixture { fixture in
+      try fixture.household.add("Milk")
+      fixture.model.enterBackground()
+      await fixture.model.backgroundPush()
+      await until { fixture.model.pendingEdits == 2 }
+      #expect(fixture.sync.cycles == 1)
+      // The next cycle asked for is the one for the app becoming active.
+      fixture.model.setActive(true)
+      #expect(await fixture.sleeper.requests(1) == [.zero])
+    }
+  }
+
+  // Events alone, such as the one about leaving, wait for the next cycle.
+  @Test func leavingWithNothingToPushAsksForNoTime() async throws {
+    try await withFixture { fixture in
+      fixture.household.events.record(.leave)
+      _ = try fixture.household.recorded()
+      try await fixture.emptyOutbox()
+      fixture.model.enterBackground()
+      await fixture.model.backgroundPush()
+      #expect(fixture.activity.recorded.isEmpty)
+      #expect(fixture.sync.cycles == 0)
+      #expect(fixture.events.cycles.isEmpty)
+    }
+  }
+
   // A photo that an edit waits for goes too, then the edit. Fetching photos can wait.
   @Test func leavingUploadsWaitingPhotosInTheBackground() async throws {
     try await withFixture(photo: try await preparedPhoto()) { fixture in
@@ -526,7 +576,6 @@ struct SyncModelTests {
     }
   }
 
-  // Leaving sends events only behind waiting edits.
   @Test func eventsGoLastInTheBackground() async throws {
     try await withFixture(photo: try await preparedPhoto()) { fixture in
       fixture.photos.answer(.upload, .moved, .idle)
@@ -534,15 +583,6 @@ struct SyncModelTests {
       await fixture.model.backgroundPush()
       #expect(fixture.sync.cycles == 3)
       #expect(fixture.events.cycles == [3])
-    }
-    try await withFixture { fixture in
-      try await fixture.guessArt()
-      fixture.household.events.record(.leave)
-      _ = try fixture.household.recorded()
-      fixture.model.enterBackground()
-      await fixture.model.backgroundPush()
-      #expect(fixture.sync.cycles == 0)
-      #expect(fixture.events.cycles.isEmpty)
     }
   }
 

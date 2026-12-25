@@ -500,6 +500,19 @@ extension TestPhone {
     return RecordID.item(name: name)
   }
 
+  // Opens the app at a place until its first look ends, and returns its finder, still open.
+  @MainActor
+  func open(at place: String) async -> StoreFinder {
+    let finder = StoreFinder(household: household, location: SampleLocation(place)) { duration in
+      // The rest after a look ends the looking.
+      if duration == StoreFinder.interval { throw CancellationError() }
+      try await Task.sleep(for: duration)
+    }
+    finder.open()
+    await finder.work?.value
+    return finder
+  }
+
   // What the event about the phone's last cycle that moved something or failed holds, before it is
   // sent.
   func lastSync() throws -> [String: JSONValue] {

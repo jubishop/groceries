@@ -398,7 +398,7 @@ as events, and the server keeps them in a table of its own.
   of their own of up to 64 KiB, so a weak signal carries the edits first. The
   phone deletes them once the server answers, even those it rejects. A push that
   fails changes nothing the app shows, and the events wait for the next cycle
-  that syncs. On leaving the app, they go only after edits that waited.
+  that syncs. On leaving the app, they go only after writes that waited.
 - **On the server,** `events` keeps each one once, by `session` and `number`, with
   when it arrived. `head` stays as it was, so no pull carries them or wakes for
   them.
@@ -766,6 +766,11 @@ builds this in the app's package:
 - **Local edits:** one transaction stamps the clock, merges the writes into
   the tables with the shared merge, appends them to the outbox, and raises
   `latest`.
+- **Writes no person made:** a guess at an item's art, a sighting, and the store
+  settled for a check-off that waited go through the outbox too, since the other
+  phone needs them. But nobody waits for them, so they aren't counted among the
+  edits that wait, never cut a backoff short, and
+  [have no time in events](#sync-events).
 - **Sync cycle:** one at a time, it registers if needed, pushes its whole copy
   while reconciling, then pushes the outbox oldest first in batches, merging
   rows for the same record into one. Once a push succeeds, it deletes exactly
@@ -794,11 +799,12 @@ builds this in the app's package:
   active, when the server says that something changed. Writes made during an
   edit's half second share its cycle rather than start the wait over, so steady
   ones, such as guesses at several items' art, hold nothing back. On leaving the
-  foreground the phone asks for background time to push its outbox, uploading
-  the photos that its writes wait for. A cycle follows the last upload it
-  tries, since one that ends during a cycle can ready its write after that
-  cycle's push. An edit through Siri while the app isn't active does the same
-  at once, even when iOS launched the app without showing it.
+  foreground the phone asks for background time to push whatever its outbox
+  holds, whoever made it, uploading the photos that its writes wait for. A cycle
+  follows the last upload it tries, since one that ends during a cycle can ready
+  its write after that cycle's push. An edit through Siri while the app isn't
+  active does the same at once, even when iOS launched the app without showing
+  it.
 - **Waiting for changes:** while the app is active, a cycle that syncs is
   followed by a [held pull](#held-pulls--2026-12-22) of 25 seconds, outside any
   cycle. An answer that something is new starts a cycle at once, which pulls it,
@@ -817,8 +823,8 @@ builds this in the app's package:
   slowly but steadily finishes, even 1 MiB at 5 KB/s, while a stalled one soon
   gives way to the next. Without a network path the engine waits for one; after
   a server error or timeout it backs off from 3 seconds, doubling to 60. An edit
-  cuts that short, going half a second later, but a guess, which nobody made and
-  nobody waits for, goes with the cycle that ends the wait. Steady guesses would
+  cuts that short, going half a second later, but a write no person made goes
+  with the cycle that ends the wait, or on leaving the app. Steady guesses would
   otherwise keep retrying a failing server, and each failure doubles the wait
   left once they end.
   Uploads and downloads back off the same way, each on its own count, so one
@@ -827,10 +833,10 @@ builds this in the app's package:
   Returning to the foreground or regaining a network path tries them again at
   once, or as soon as a try already under way fails.
 - **State shown:** the app shows when the phone is offline or can't reach the
-  server and how many edits wait to sync, leaving out guesses, which nobody
-  made. While records sync but a photo's upload has failed, it shows how many
-  photos wait to upload instead, since the other phone can't see them yet. A
-  photo on its first try shows nothing, like any edit on its way.
+  server and how many edits wait to sync, leaving out writes no person made.
+  While records sync but a photo's upload has failed, it shows how many photos
+  wait to upload instead, since the other phone can't see them yet. A photo on
+  its first try shows nothing, like any edit on its way.
 
 ### Reconciling
 

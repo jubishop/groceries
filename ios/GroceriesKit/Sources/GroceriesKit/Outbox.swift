@@ -22,7 +22,8 @@ enum Outbox {
   }
 
   // Appends one edit's writes. Those that no person made, such as a guess at an item's art, are edit
-  // 0, which the app leaves out of the count and syncs with less urgency.
+  // 0, which the app leaves out of the count and syncs with less urgency. The other phone still needs
+  // them, so they go with everything else as the person leaves the app.
   static func append(
     _ writes: [SyncRecord],
     byPerson: Bool = true,

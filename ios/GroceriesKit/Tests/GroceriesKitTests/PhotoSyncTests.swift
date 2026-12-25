@@ -335,6 +335,7 @@ struct PhotoSyncTests {
       let model = model(household, engine, sleeper: ManualSleeper())
       model.start()
       defer { model.stop() }
+      try raiseMainThread()
       model.enterBackground()
       await gate.arrival()
       #expect(await engine.movePhoto(.upload) == .moved)

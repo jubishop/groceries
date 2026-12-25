@@ -35,7 +35,7 @@ public enum SyncCause: String, Sendable {
   case photo
   // The wait after a failure ended.
   case retry
-  // The app left the front with edits waiting, or made some while it wasn't there.
+  // The app left the front with writes waiting, or made an edit while it wasn't there.
   case background
 }
 
