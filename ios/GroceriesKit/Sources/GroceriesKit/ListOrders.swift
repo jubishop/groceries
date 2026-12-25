@@ -144,7 +144,7 @@ struct ListOrders {
         drags[view, default: [:]][item] = Drag(item: item, clock: clock, order: order, seen: seen)
       }
     }
-    self.drags = drags.mapValues { $0.values.sorted { $0.clock < $1.clock } }
+    self.drags = drags.mapValues { $0.values.sorted() }
     latestDrags = try Self.latestDrags(db)
     followTrips(known: try TripOutcome.fetchAll(db))
   }
@@ -317,7 +317,7 @@ struct ListOrders {
         places.append((shown.clock, index, drag.item, above, below))
       } else {
         let index = drag.order.firstIndex(of: drag.item) ?? 0
-        places.append((drag.clock, 0, drag.item, Array(drag.order[..<index].suffix(1)), []))
+        places.append((drag.clock, index, drag.item, Array(drag.order[..<index].suffix(1)), []))
       }
     }
     return places.sorted { ($0.clock, $0.index) < ($1.clock, $1.index) }
@@ -332,7 +332,7 @@ struct ListOrders {
     let clocks = Dictionary(uniqueKeysWithValues: dragged.map { ($0.item, $0.clock) })
     var waiting: [(drag: Drag, store: UUID?)] = dragged.map { ($0, nil) }
     for store in parts.keys { waiting += (drags[store] ?? []).map { ($0, store) } }
-    waiting.sort { $0.drag.clock > $1.drag.clock }
+    waiting.sort { $0.drag > $1.drag }
     var digest = Digest(items)
     var outcomes: [String: TripOutcome] = [:]
     for (trip, _) in partTrips {

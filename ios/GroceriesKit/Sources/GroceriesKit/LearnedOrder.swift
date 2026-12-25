@@ -52,7 +52,7 @@ struct LearnedOrder: Equatable, Sendable {
     confirmed: [Lesson] = [],
     counts: (Trip, _ dragged: Int) -> Bool = { _, _ in true }
   ) {
-    let drags = drags.sorted { $0.clock < $1.clock }
+    let drags = drags.sorted()
     let lessons = Lessons(of: size, drags, confirmed)
     let evidence = tiers.map { Evidence($0, of: size, against: lessons, counts) }
     var known = Array(repeating: false, count: size)

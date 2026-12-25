@@ -342,6 +342,23 @@ struct DragTests {
     }
   }
 
+  // A drag made before a rename counts for both items once the old name is added again. Both go where
+  // it put the one, in the same order each time a view opens.
+  @Test func aDragBeforeARenamePlacesBothNames() throws {
+    try withAisles { aisles in
+      for _ in 0..<3 { try aisles.trip(.market, "ABZ") }
+      try aisles.trip(.bakery, "CZBA")
+      try aisles.add("ABCZ")
+      try aisles.drag("C", to: "ACBZ")
+      _ = try aisles.household.editItem(RecordID.item(name: "C"), name: "D")
+      try aisles.add("C")
+      for _ in 0..<20 {
+        #expect(try aisles.order() == "ADCBZ")
+        #expect(try aisles.order(.bakery) == "ZBADC")
+      }
+    }
+  }
+
   // A trip leaves what the phone kept of the ones before it, so it follows each only once.
   @Test func eachTripIsFollowedOnce() throws {
     try withAisles { aisles in
