@@ -32,6 +32,8 @@ struct LearnedOrder: Equatable, Sendable {
   static let usual = 0.6
   // How many trips a drag counts as.
   static let dragCount = 2.0
+  // How many trips have to pick a dragged item up before its drag no longer comes first.
+  static let dragHold = 3
 
   private let known: [Bool]
   private let order: Precedence
@@ -41,10 +43,14 @@ struct LearnedOrder: Equatable, Sendable {
   // items against a drag counts against it only where `counts` says so.
   //
   // A drag sets aside what earlier trips say of the dragged item and each item the view showed. Those
-  // pairs come first, the latest drag's before the rest, each the way that the drag and the trips since
-  // leave it. So neither trips through a third item nor other drags keep the latest drag from holding,
-  // or enough trips from turning it around. The trips' own pairs follow, surest first, each unless it
-  // contradicts what came before.
+  // pairs go the way that the drag and the trips since leave them. They come first, the latest drag's
+  // before the rest, until `dragHold` trips since have picked the dragged item up, so neither trips
+  // through a third item nor other drags keep the latest drag from holding. The trips' own pairs
+  // follow, surest first, each unless it contradicts what came before. A drag's pairs that no longer
+  // come first settle among them, so trips correct the order around the dragged item too. One whose
+  // other item was dragged later goes by the trips since, or else only fills in what is left, so an
+  // earlier drag can't undo a later one either. Nor can trips that don't count against a drag undo it
+  // through a third item, since what only they say of the dragged item then fills in after the rest.
   init(
     of size: Int,
     tiers: [[Trip]],
@@ -77,23 +83,49 @@ struct LearnedOrder: Equatable, Sendable {
       repeating: Array(repeating: false, count: size * size),
       count: tiers.count
     )
+    // The pairs of lessons that don't come first, by the tier that decides them: those that settle among
+    // its recent pairs, and among its older ones.
+    var recent: [[Pair]] = Array(repeating: [], count: tiers.count)
+    var older = recent
+    // What all lessons say, the latest drag's first. One that contradicts a later drag's never comes
+    // first, though the later one may not either, or it would undo a drag that trips have confirmed.
+    var taught = order
     for lesson in lessons.latestFirst {
       // The first tier decides, unless it says nothing of one of the items.
       let tier =
         evidence.firstIndex { $0.has(lesson.first) && $0.has(lesson.second) } ?? evidence.count - 1
       var lead = Self.dragCount
+      var isFirst = true
       if tier >= 0 {
         let trips = tiers[tier].count { $0.end > lesson.clock.time }
         lead = evidence[tier].lead(of: lesson, countingAs: lead * pow(Self.fading, Double(trips)))
+        isFirst = evidence[tier].pickups(since: lesson) < Self.dragHold
         weighed[tier][min(lesson.first, lesson.second) * size + max(lesson.first, lesson.second)] =
           true
       }
-      if lead > 0 { order.settle(lesson.first, before: lesson.second) }
-      if lead < 0 { order.settle(lesson.second, before: lesson.first) }
+      if lead == 0 { continue }
+      let pair =
+        lead > 0
+        ? Pair(first: lesson.first, second: lesson.second, lead: lead)
+        : Pair(first: lesson.second, second: lesson.first, lead: -lead)
+      taught.settle(pair.first, before: pair.second)
+      if isFirst, taught.puts(pair.first, before: pair.second) {
+        order.settle(pair.first, before: pair.second)
+      } else if tier >= 0 {
+        if !lessons.isBeforeDrag(lesson) {
+          recent[tier].append(pair)
+        } else if let pair = evidence[tier].recentPair(pair.first, before: pair.second) {
+          recent[tier].append(pair)
+        } else {
+          older[tier].append(pair)
+        }
+      }
     }
-    for (evidence, weighed) in zip(evidence, weighed) {
-      order.settle(evidence.recentPairs(leavingOut: weighed).sorted { $0.lead > $1.lead })
-      order.settle(evidence.olderPairs.sorted { $0.lead > $1.lead })
+    for (tier, evidence) in evidence.enumerated() {
+      let (counted, followed) = evidence.recentPairs(leavingOut: weighed[tier])
+      order.settle(counted, with: recent[tier])
+      order.settle(followed, with: [])
+      order.settle(evidence.olderPairs(leavingOut: weighed[tier]), with: older[tier])
     }
     // What a drag's order shows of the other items keeps those that nothing else places.
     for drag in drags.reversed() { order.fill(drag, whole: false, lessons) }
@@ -156,10 +188,18 @@ private struct Lessons {
     }
   }
 
+  func isDragged(_ item: Int) -> Bool { dragged[item] != nil }
+
   // Whether a pickup came after the item was last dragged.
   func isSinceDrag(of item: Int, _ time: Int) -> Bool {
     guard let clock = dragged[item] else { return true }
     return time > clock.time
+  }
+
+  // Whether one of a lesson's items was dragged since, in a view that didn't show the other.
+  func isBeforeDrag(_ lesson: LearnedOrder.Lesson) -> Bool {
+    (dragged[lesson.first] ?? lesson.clock) > lesson.clock
+      || (dragged[lesson.second] ?? lesson.clock) > lesson.clock
   }
 
   // Whether the item was dragged since a drag showed it.
@@ -194,10 +234,14 @@ private struct Evidence {
   private let size: Int
   private let met: [Bool]
   // By the first's number, then the second's: from trips since both were last dragged, and from
-  // earlier ones. Any since the drag that a lesson comes from are recent, whatever was dragged later,
-  // for the lesson to weigh them all.
+  // earlier ones. Of two items that a lesson is about, only those since its drag count.
   private var recent: [Double]
   private var older: [Double]
+  // How much of `recent` comes from trips that don't count against the drag of one of the two, once it no
+  // longer comes first.
+  private var followed: [Double]
+  // When each item was picked up, by its number, on the trips that would count against its drag.
+  private let pickups: [[Int]]
 
   init(
     _ trips: [Trip],
@@ -209,8 +253,22 @@ private struct Evidence {
     var met = Array(repeating: false, count: size)
     var recent = Array(repeating: 0.0, count: size * size)
     var older = recent
+    var followed = recent
+    var pickups: [[Int]] = Array(repeating: [], count: size)
+    for trip in trips {
+      for pickup in trip.pickups {
+        for item in pickup.items where counts(trip, item) { pickups[item].append(pickup.time) }
+      }
+    }
+    // The items whose drags no longer come first.
+    let settling = pickups.indices.filter { item in
+      lessons.isDragged(item)
+        && pickups[item].count { lessons.isSinceDrag(of: item, $0) } >= LearnedOrder.dragHold
+    }
     for (later, trip) in trips.reversed().enumerated() {
       let count = pow(LearnedOrder.fading, Double(later))
+      var isFollowed = Array(repeating: false, count: size)
+      for item in settling where !counts(trip, item) { isFollowed[item] = true }
       for (index, pickup) in trip.pickups.enumerated() {
         for item in pickup.items {
           met[item] = true
@@ -223,11 +281,16 @@ private struct Evidence {
                   continue
                 }
               }
-              if lesson != nil
-                || lessons.isSinceDrag(of: item, next.time)
-                  && lessons.isSinceDrag(of: other, next.time)
+              if lessons.isSinceDrag(of: item, next.time)
+                && lessons.isSinceDrag(of: other, next.time)
               {
                 recent[item * size + other] += count
+                // One that agrees with a lesson does count for its drag.
+                if isFollowed[item] && lesson?.dragged != item
+                  || isFollowed[other] && lesson?.dragged != other
+                {
+                  followed[item * size + other] += count
+                }
               } else {
                 older[item * size + other] += count
               }
@@ -239,33 +302,60 @@ private struct Evidence {
     self.met = met
     self.recent = recent
     self.older = older
+    self.followed = followed
+    self.pickups = pickups
     items = met.indices.filter { met[$0] }
   }
 
   func has(_ item: Int) -> Bool { met[item] }
 
-  func recentPairs(leavingOut weighed: [Bool]) -> [Pair] {
-    pairs(recent)
-      .filter { pair in
-        !weighed[min(pair.first, pair.second) * size + max(pair.first, pair.second)]
-      }
+  // How many trips have picked the dragged item up since the drag that a lesson comes from.
+  func pickups(since lesson: LearnedOrder.Lesson) -> Int {
+    pickups[lesson.dragged].count { $0 > lesson.clock.time }
   }
 
-  var olderPairs: [Pair] { pairs(older) }
+  // Those as sure as the trips that count against the drags of their items make them, and those that
+  // only the other trips make sure.
+  func recentPairs(leavingOut weighed: [Bool]) -> (counted: [Pair], followed: [Pair]) {
+    var result: (counted: [Pair], followed: [Pair]) = ([], [])
+    for pair in pairs(recent, leavingOut: weighed) {
+      let lead = pair.lead - followed[pair.first * size + pair.second]
+      if lead > 0 {
+        result.counted.append(Pair(first: pair.first, second: pair.second, lead: lead))
+      } else {
+        result.followed.append(pair)
+      }
+    }
+    return result
+  }
+
+  func olderPairs(leavingOut weighed: [Bool]) -> [Pair] { pairs(older, leavingOut: weighed) }
+
+  // Two items in the order given, as sure as the trips since both were last dragged make it, or nil when
+  // none of those that count against the later drag went that way.
+  func recentPair(_ first: Int, before second: Int) -> Pair? {
+    let count = recent[first * size + second] - followed[first * size + second]
+    return count > 0 ? Pair(first: first, second: second, lead: count) : nil
+  }
 
   // How sure a lesson is among the trips since, when its drag counts as `count`: below zero when they
-  // turned it around, and zero when they leave it open.
+  // turned it around, and zero when they leave it open. It is as sure as all that speaks for the way it
+  // goes now, whatever speaks against that. So one odd trip through other items is less sure than the
+  // drag it contradicts, and the trips that turn a drag around are surer than what else it says.
   func lead(of lesson: LearnedOrder.Lesson, countingAs count: Double) -> Double {
-    Self.lead(
-      recent[lesson.first * size + lesson.second] + count,
-      recent[lesson.second * size + lesson.first]
-    )
+    let forward = lesson.first * size + lesson.second
+    let backward = lesson.second * size + lesson.first
+    let before = recent[forward] + older[forward] + count
+    let after = recent[backward] + older[backward]
+    let lead = Self.lead(before, after)
+    if lead == 0 { return 0 }
+    return lead > 0 ? before : -after
   }
 
-  private func pairs(_ counts: [Double]) -> [Pair] {
+  private func pairs(_ counts: [Double], leavingOut weighed: [Bool]) -> [Pair] {
     var pairs: [Pair] = []
     for (index, one) in items.enumerated() {
-      for other in items[(index + 1)...] {
+      for other in items[(index + 1)...] where !weighed[one * size + other] {
         let lead = Self.lead(counts[one * size + other], counts[other * size + one])
         if lead > 0 { pairs.append(Pair(first: one, second: other, lead: lead)) }
         if lead < 0 { pairs.append(Pair(first: other, second: one, lead: -lead)) }
@@ -302,9 +392,23 @@ private struct Precedence: Equatable, Sendable {
     if !puts(second, before: first) { put(first, before: second) }
   }
 
-  // Takes pairs from the surest to the least sure, leaving out each that contradicts the surer ones,
-  // or that contradicts others just as sure.
-  mutating func settle(_ pairs: [Pair]) {
+  // Takes the trips' own pairs from the surest to the least sure, with those of lessons among them.
+  mutating func settle(_ pairs: [Pair], with taught: [Pair]) {
+    var pairs = pairs.sorted { $0.lead > $1.lead }[...]
+    // One at a time, since those of a drag are often as sure as each other, and contradict each other
+    // once trips have reordered the items around it.
+    for pair in taught.sorted(by: { $0.lead > $1.lead }) {
+      let surer = pairs.prefix { $0.lead > pair.lead }
+      settle(surer)
+      settle(pair.first, before: pair.second)
+      pairs = pairs.dropFirst(surer.count)
+    }
+    settle(pairs)
+  }
+
+  // Takes sorted pairs, leaving out each that contradicts the surer ones, or that contradicts others
+  // just as sure.
+  private mutating func settle(_ pairs: ArraySlice<Pair>) {
     var index = pairs.startIndex
     var new: [Pair] = []
     while index < pairs.endIndex {
