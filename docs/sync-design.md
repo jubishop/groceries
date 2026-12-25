@@ -169,9 +169,10 @@ Every record has a type and a UUID, and fields that follow these rules:
   Dragging the item there again replaces both. A drag is never deleted.
 
 Field values are JSON: strings, booleans, integers, numbers, `null`, arrays of
-UUID or clock strings, and, for `renamedTo`, an object with each rename's clock as the
-key of an item ID, such as
-`{"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718": "3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C"}`.
+UUID or clock strings, and, for `renamedTo`, an object with each rename's clock
+as the key of an item ID, such as
+`{"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718":
+"3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C"}`.
 
 ### IDs
 

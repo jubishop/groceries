@@ -211,13 +211,12 @@ The rest is the agent's:
 
 **Why:** The order entries were added in matches no store's layout, and the
 owner chose learning it over arranging items by hand, which now only corrects
-it. At first, only taps made
-in the store counted, and those within two seconds of each other had no order,
-since items were often checked off afterward in no useful order. The household
-now means to check them off in the order it picked them up, sometimes all at
-once while in line to leave, and sometimes afterward. The accepted cost is that
-a batch checked off in no useful order teaches a wrong one until later trips
-outweigh it.
+it. At first, only taps made in the store counted, and those within two seconds
+of each other had no order, since items were often checked off afterward in no
+useful order. The household now means to check them off in the order it picked
+them up, sometimes all at once while in line to leave, and sometimes afterward.
+The accepted cost is that a batch checked off in no useful order teaches a
+wrong one until later trips outweigh it.
 
 A tap in All away from a store first named none, so most of those made at home
 after a trip taught nothing. Someone may also open the app in the store only to
