@@ -86,6 +86,7 @@ extension Household {
     let takesDrags = opening || store == nil
     var order = last ?? ViewOrder(entries: [], drags: [])
     var outcomes: [String: TripOutcome]?
+    var sorting: EventDetails?
     order.entries.removeAll { !ids.contains($0) }
     let isHeld = last != nil && !(opening && contents.inCart.isEmpty)
     if !isHeld || order.entries.count < ids.count
@@ -105,19 +106,20 @@ extension Household {
       // One that another edit has taken off the list since shows until the contents say so.
       order.entries += ids.subtracting(order.entries)
       let isNew = order.entries != shown
-      events.record(
-        .order,
-        [
-          "view": store.map(JSONValue.id), "afresh": .bool(!isHeld), "took": watch.elapsed,
-          "count": .integer(order.entries.count), "items": isNew ? .ids(order.entries) : nil,
-        ]
-      )
+      sorting = [
+        "view": store.map(JSONValue.id), "afresh": .bool(!isHeld), "took": watch.elapsed,
+        "count": .integer(order.entries.count), "items": isNew ? .ids(order.entries) : nil,
+      ]
     }
     if order != last || outcomes != nil {
-      try database.writer.write { [order, outcomes] db in
+      try database.writer.write { [order, outcomes, sorting] db in
         try order.save(store, db)
         if let outcomes { try TripOutcome.save(outcomes, db) }
+        // Recorded on its own, it would hold this write up.
+        if let sorting { events.write(.order, sorting, in: db) }
       }
+    } else if let sorting {
+      events.record(.order, sorting)
     }
     let byID = Dictionary(
       contents.onList.map { ($0.id, $0) },
