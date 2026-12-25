@@ -137,6 +137,21 @@ struct LastStoreTests {
     look: Look,
     inTime: Bool
   ) async throws {
+    try await expectTheStoreOfATap(before: look, inTime: inTime, relaunches: false)
+  }
+
+  // It counts for the same store when iOS ends the app before the look, which comes only once the
+  // person opens the app again.
+  @Test(arguments: Look.allCases, [false, true])
+  func aTapThatWaitsForALookOutlastsTheApp(look: Look, inTime: Bool) async throws {
+    try await expectTheStoreOfATap(before: look, inTime: inTime, relaunches: true)
+  }
+
+  private func expectTheStoreOfATap(
+    before look: Look,
+    inTime: Bool,
+    relaunches: Bool
+  ) async throws {
     try await withShoppers { alex, _ in
       let market = try #require(alex.storeID(alex.market))
       let bakery = try #require(alex.storeID(alex.bakery))
@@ -148,8 +163,9 @@ struct LastStoreTests {
       alex.finder.open()
       try alex.tap("Milk")
       #expect(alex.finder.whereabouts == .unknown)
+      if relaunches { alex.startAgain() }
       switch look {
-      case .inNoStore: alex.time.advance(by: 11)
+      case .inNoStore: alex.time.advance(by: relaunches ? 7 * 86_400 : 11)
       case .inAnotherStoreAtOnce: alex.location.move(to: alex.bakery)
       case .inAnotherStoreLater:
         alex.time.advance(by: 11)
@@ -163,8 +179,59 @@ struct LastStoreTests {
       }
       let expected = look == .inAnotherStoreAtOnce ? bakery : inTime ? market : nil
       #expect(try alex.household.record(.entry, Self.milk)?.cartedIn == expected)
+      // The look settled it, so no later one changes it.
+      alex.location.move(to: alex.bakery)
+      for _ in 1...2 { try await alex.relaunch() }
+      #expect(try alex.household.record(.entry, Self.milk)?.cartedIn == expected)
       try await alex.clearCart()
       #expect(try alex.household.purchases().map { $0.id(.boughtIn) } == [expected])
+    }
+  }
+
+  enum Change: CaseIterable {
+    case movedBack
+    // Moved back, then into the cart again once the time for the store just left had ended.
+    case madeAgainTooLate
+    // Moved back, then into the cart again in the view of another store.
+    case madeAgainInAStoresView
+    // Cleared from the cart, then added and made again once the time had ended.
+    case boughtThenMadeAgainTooLate
+  }
+
+  // A tap undone or made again before iOS ends the app gives its store to nothing but its own
+  // purchase.
+  @Test(arguments: Change.allCases)
+  func aTapReplacedBeforeTheAppEndsNamesOnlyItsPurchase(change: Change) async throws {
+    try await withShoppers { alex, _ in
+      let market = try #require(alex.storeID(alex.market))
+      let bakery = try #require(alex.storeID(alex.bakery))
+      try alex.add(["Milk"])
+      try await alex.enter(alex.market)
+      try await alex.leave()
+      try alex.wait(untilEndOf: 1)
+      alex.finder.close()
+      alex.finder.open()
+      try alex.tap("Milk")
+      if change == .boughtThenMadeAgainTooLate {
+        try alex.household.clearCart([Self.milk])
+        try alex.add(["Milk"])
+      } else {
+        try alex.household.setInCart(Self.milk, false)
+      }
+      alex.time.advance(by: 2)
+      switch change {
+      case .movedBack: break
+      case .madeAgainTooLate, .boughtThenMadeAgainTooLate: try alex.tap("Milk")
+      case .madeAgainInAStoresView: try alex.finder.moveToCart(Self.milk, viewing: bakery)
+      }
+      #expect(alex.finder.whereabouts == .unknown)
+      try await alex.relaunch()
+
+      let entry = try #require(try alex.household.record(.entry, Self.milk))
+      #expect(entry.bool(.checked) == (change != .movedBack))
+      #expect(entry.cartedIn == (change == .madeAgainInAStoresView ? bakery : nil))
+      let bought = change == .boughtThenMadeAgainTooLate ? [market] : []
+      #expect(try alex.household.purchases().map { $0.id(.boughtIn) } == bought)
     }
   }
 

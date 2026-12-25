@@ -227,6 +227,19 @@ public struct AppDatabase: Sendable {
       )
       try fillInSightings(db)
     }
+    // The moves into the cart that wait for the app to find the phone, each with its clock and its time
+    // in milliseconds since the Unix epoch, which never sync.
+    migrator.registerMigration("waitingMoves") { db in
+      try db.execute(
+        sql: """
+          CREATE TABLE "waitingMove" (
+            "clock" TEXT PRIMARY KEY NOT NULL,
+            "entry" TEXT NOT NULL,
+            "time" INTEGER NOT NULL
+          );
+          """
+      )
+    }
     return migrator
   }
 

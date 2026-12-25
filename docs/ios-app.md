@@ -140,7 +140,10 @@ migration adds the drags that rearranged the list, has the phone reconcile once,
 and adds to `viewOrder` which drags a view had taken up. The `sightings`
 migration adds the [stores that phones were found in](#visits-to-a-store), fills
 in this phone's own from its member's first check-off in each store each day,
-and has the phone reconcile once.
+and has the phone reconcile once. The `waitingMoves` migration adds
+`waitingMove`, the moves into the cart that
+[wait for the app to find the phone](#the-route-through-a-store), each with its
+clock and time, which never sync.
 
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,
@@ -282,17 +285,21 @@ decided.
   by the phone's calendar, and for none after that or once the store is deleted.
 - **Taps in All before the phone is found:** people often open the app, tap an
   item, and put the phone away before the app has found it. So a tap made in All
-  while the app doesn't know where the phone is waits, in memory, for the next
-  look that finds it, even if the app left the screen meanwhile. Someone can
+  while the app doesn't know where the phone is waits, in `waitingMove`, for the
+  next look that finds it, even if iOS ends the app meanwhile. Someone can
   also tap at home or in the car and then arrive, so the tap takes the store
   found only when it was so soon before the look that nobody driving 35 miles an
   hour could have come from outside the store's region since. That is at most 10
   seconds, and less the nearer the phone is to the region's edge or the rougher
   its location, which can be up to 100 meters off. Any other such tap counts for
-  the store the phone was last in before that look, if made in time. Once the
-  app has found the phone, a tap in All goes by the last look, up to half a
-  minute old, or longer while looks fail, so one just after coming to a store
-  can still count for the one before.
+  the store the phone was last in before that look, if made in time. The look
+  settles the waiting taps before it saves the store it found, so when the app
+  ends in between, the next look can't take that store for the one before. A look
+  that can't find the phone settles the taps more than 10 seconds old the same
+  way, since no store found later can be theirs. So does leaving the app, which
+  cuts a look short, so none pile up. Once the app has found the phone, a tap in
+  All goes by the last look, up to half a minute old, or longer while looks
+  fail, so one just after coming to a store can still count for the one before.
 - **Trips:** a store's route learns from the purchases that name the store,
   whoever made them. A trip is the purchases there without a pause of
   more than 2 hours, in the order of the times the phones recorded, however
