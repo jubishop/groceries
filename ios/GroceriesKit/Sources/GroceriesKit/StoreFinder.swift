@@ -20,7 +20,7 @@ public final class StoreFinder {
   }
 
   // What a look found: where the phone is, or nil when no store has an address to be at.
-  private struct Sighting {
+  private struct Finding {
     let fix: PhoneFix?
     // Milliseconds since the Unix epoch.
     let time: Int
@@ -57,7 +57,7 @@ public final class StoreFinder {
   private let logger = Logger(subsystem: "com.artisanalsoftware.Groceries", category: "stores")
   @ObservationIgnored private var isOpen = false
   // What the last look found, until the list can show it.
-  @ObservationIgnored private var sighting: Sighting?
+  @ObservationIgnored private var finding: Finding?
   @ObservationIgnored private var listUse = ListUse.none
   // The moves into the cart, made in All, that wait for a look to find the phone.
   @ObservationIgnored private var waitingMoves: [CartMove] = []
@@ -97,7 +97,7 @@ public final class StoreFinder {
   // Shows the list in the view the person picked: a store's, or All for nil.
   func show(_ store: UUID?) throws {
     // What the last look found is from before the pick, so it must not count as found since.
-    if let sighting { try settle(sighting) }
+    if let finding { try settle(finding) }
     try household.showStore(store)
     // Where stores are close together, the view picked says which one the phone is in.
     if case .found = whereabouts { look() }
@@ -170,7 +170,7 @@ public final class StoreFinder {
     work?.cancel()
     work = nil
     whereabouts = .unknown
-    sighting = nil
+    finding = nil
   }
 
   private func look() {
@@ -198,7 +198,7 @@ public final class StoreFinder {
       let addresses = try household.read(Household.stores).compactMap(\.address?.coordinate)
       let fix = addresses.isEmpty ? nil : try await fix()
       guard !Task.isCancelled else { return }
-      sighting = Sighting(fix: fix, time: household.time.milliseconds)
+      finding = Finding(fix: fix, time: household.time.milliseconds)
       place()
     } catch {
       guard !Task.isCancelled else { return }
@@ -210,38 +210,50 @@ public final class StoreFinder {
   // Places the phone where the last look found it. The list shows it once the person isn't using
   // the list.
   private func place() {
-    guard let sighting else { return }
+    guard let finding else { return }
     do {
       guard case .none = listUse else {
-        try find(household.store(at: sighting.fix), sighting)
+        try find(household.store(at: finding.fix), finding)
         return
       }
-      try settle(sighting)
+      try settle(finding)
     } catch {
       log(error)
     }
   }
 
   // Keeps where the look found the phone, and has the list show it.
-  private func settle(_ sighting: Sighting) throws {
-    self.sighting = nil
-    try find(household.place(at: sighting.fix), sighting)
+  private func settle(_ finding: Finding) throws {
+    self.finding = nil
+    try find(household.place(at: finding.fix), finding)
   }
 
   // Takes the store the phone is in, or nil for none, and gives it to the moves that waited for it and
   // must have been made there. Someone can tap at home or on the way and then arrive, so that takes a
   // move so recent that the phone, this far inside the store's region, can't have been outside it
   // then. The others count for the store the phone was in before.
-  private func find(_ store: UUID?, _ sighting: Sighting) throws {
+  private func find(_ store: UUID?, _ finding: Finding) throws {
     let last = try household.lastStay()
     var depth = -1.0
-    if let store, let fix = sighting.fix {
+    if let store, let fix = finding.fix {
       depth = try household.depth(of: fix, in: store)
-      try household.keepStay(Stay(store: store, time: sighting.time))
+      let stay = Stay(store: store, time: finding.time)
+      try household.keepStay(stay)
+      recordSighting(stay)
     }
     whereabouts = .found(store)
     try nameMoves(last) { move in
-      Double(sighting.time - move.time) / 1000 * Self.arrivalSpeed <= depth ? store : nil
+      Double(finding.time - move.time) / 1000 * Self.arrivalSpeed <= depth ? store : nil
+    }
+  }
+
+  // Tells the household that the phone was in the store. The list needs only where the phone is, so it
+  // goes on without this, which the next look tries again.
+  private func recordSighting(_ stay: Stay) {
+    do {
+      try household.recordSighting(stay)
+    } catch {
+      log(error)
     }
   }
 
@@ -257,7 +269,7 @@ public final class StoreFinder {
   // Without the permission, the phone counts as in no store.
   private func lose() {
     whereabouts = .unknown
-    sighting = nil
+    finding = nil
     do {
       try nameMoves(household.lastStay()) { _ in nil }
     } catch {

@@ -54,7 +54,8 @@ extension SyncRecord {
 
   // Checks a pushed record against the server's copy, or nil when it has none. The record may not
   // change an immutable field, an item's ID must derive from its name, both as pushed and once
-  // merged, a purchase's from its item, member, and time, and a drag's from its item and view.
+  // merged, a purchase's from its item, member, and time, a drag's from its item and view, and a
+  // sighting's from its store, member, and time.
   public func validate(against current: SyncRecord?) throws(RejectionReason) {
     let schema = type.schema
     for (name, field) in fields where schema[name]?.immutable == true {
@@ -84,6 +85,12 @@ extension SyncRecord {
       }
       guard case .id(let itemID)? = merged.fields[.itemID]?.value,
         RecordID.drag(of: itemID, in: store) == id
+      else { throw .idNotDerived }
+    case .sighting:
+      guard case .id(let store)? = merged.fields[.storeID]?.value,
+        case .id(let member)? = merged.fields[.memberID]?.value,
+        case .integer(let time)? = merged.fields[.foundAt]?.value,
+        RecordID.sighting(of: member, in: store, at: time) == id
       else { throw .idNotDerived }
     case .member, .store, .entry:
       break
@@ -281,6 +288,12 @@ extension RecordType {
         .draggedIn: .immutable(.idOrNull),
         .order: .mutable(.idList),
         .seen: .mutable(.clocks),
+      ]
+    case .sighting:
+      [
+        .storeID: .immutable(.id),
+        .memberID: .immutable(.id),
+        .foundAt: .immutable(.integer),
       ]
     }
   }

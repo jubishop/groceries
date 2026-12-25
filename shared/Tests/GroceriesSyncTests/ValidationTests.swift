@@ -72,6 +72,12 @@ struct ValidationTests {
       clock(5),
       [.draggedIn: .null, .seen: .clocks([])]
     ),
+    record(
+      .sighting,
+      RecordID.sighting(of: memberA, in: store, at: 1_765),
+      .zero(member: memberA),
+      [.storeID: .id(store), .memberID: .id(memberA), .foundAt: .integer(1_765)]
+    ),
   ]
 
   private static func wire(_ type: String, _ id: String, _ fields: [String: JSONValue])
@@ -394,6 +400,32 @@ struct ValidationTests {
     let again = record(.drag, id, clock(9), [.order: .ids([Self.milk])])
     #expect(Self.reason(again, against: nil) == .idNotDerived)
     #expect(Self.reason(again, against: current) == nil)
+  }
+
+  // A sighting names its store, member, and time for good, and its ID derives from all three.
+  @Test func refusesASightingWhoseIDDoesNotDerive() {
+    let zero = SyncClock.zero(member: memberA)
+    let id = RecordID.sighting(of: memberA, in: Self.store, at: 1_765)
+    let fields: [FieldName: FieldValue] = [
+      .storeID: .id(Self.store), .memberID: .id(memberA), .foundAt: .integer(1_765),
+    ]
+    let current = record(.sighting, id, zero, fields)
+    #expect(Self.reason(current, against: nil) == nil)
+    #expect(Self.reason(current, against: current) == nil)
+    #expect(Self.reason(record(.sighting, UUID(), zero, fields), against: nil) == .idNotDerived)
+    let changes: [(FieldName, FieldValue)] = [
+      (.storeID, .id(Self.otherStore)), (.memberID, .id(memberB)), (.foundAt, .integer(1_766)),
+    ]
+    for (field, value) in changes {
+      var changed = fields
+      changed[field] = value
+      let write = record(.sighting, id, clock(9), changed)
+      #expect(Self.reason(write, against: nil) == .idNotDerived, "\(field)")
+      #expect(Self.reason(write, against: current) == .immutableChanged, "\(field)")
+      changed[field] = nil
+      let partial = record(.sighting, id, zero, changed)
+      #expect(Self.reason(partial, against: nil) == .idNotDerived, "\(field)")
+    }
   }
 
   @Test func pulledSkipsATypeThisBuildDoesNotKnow() throws {

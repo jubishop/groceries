@@ -56,6 +56,8 @@ enum RecordColumns {
       ]
     case .drag:
       [.itemID: .id, .draggedIn: .idOrNull, .order: .ids, .seen: .clocks]
+    case .sighting:
+      [.storeID: .id, .memberID: .id, .foundAt: .integer]
     }
   }
 
@@ -68,6 +70,23 @@ enum RecordColumns {
   static func fetchAll(_ type: RecordType, in db: Database) throws -> [SyncRecord] {
     let sql = "SELECT * FROM \(table(type).quotedDatabaseIdentifier)"
     return try Row.fetchAll(db, sql: sql).map { try record(type, from: $0) }
+  }
+
+  // The records of a type whose field holds this ID, such as the purchases made in a store.
+  static func fetchAll(
+    _ type: RecordType,
+    where field: FieldName,
+    is id: UUID,
+    in db: Database
+  ) throws -> [SyncRecord] {
+    let sql = """
+      SELECT * FROM \(table(type).quotedDatabaseIdentifier)
+      WHERE \(field.rawValue.quotedDatabaseIdentifier) = ?
+      """
+    return try Row.fetchAll(db, sql: sql, arguments: [id.uuidString])
+      .map {
+        try record(type, from: $0)
+      }
   }
 
   // The purchases of the items with these IDs.

@@ -78,7 +78,7 @@ struct StoreDetailsView: View {
 }
 
 // A store's form: its name, its address from Apple Maps, whether its view shows items with no
-// store, and for an existing store, deleting it.
+// store, and for an existing store, the household's visits to it and deleting it.
 struct StoreFormView: View {
   @Bindable var model: StoreFormModel
   @State private var deleting: String?
@@ -106,6 +106,7 @@ struct StoreFormView: View {
       .onChange(of: model.state) { _, state in
         if state == .done { dismiss() }
       }
+      .onAppear { model.start() }
   }
 
   @ViewBuilder private var content: some View {
@@ -146,11 +147,15 @@ struct StoreFormView: View {
           endEditing()
           model.chooseAddress()
         } label: {
-          Label {
+          // A `Label` flows a long title around its icon at the largest text sizes, which the
+          // accessibility audit takes for clipped.
+          HStack(spacing: 16) {
+            Image(systemName: "mappin.and.ellipse")
+              .imageScale(.large)
+              // Keeps the row as tall as its text.
+              .padding(.vertical, -4)
             Text(model.address?.text ?? "Choose Address")
               .foregroundStyle(model.address == nil ? Color.accentColor : .primary)
-          } icon: {
-            Image(systemName: "mappin.and.ellipse")
           }
         }
         .accessibilityLabel(model.address == nil ? "Choose Address" : "Change Address")
@@ -171,6 +176,9 @@ struct StoreFormView: View {
       } footer: {
         Text("This also has the store and All learn the order of items from each other.")
           .foregroundStyle(.muted)
+      }
+      if let storeID = model.storeID, let visits = model.visits {
+        VisitsSection(storeID: storeID, history: visits) { model.day(of: $0) }
       }
       if !model.isNew {
         Section {

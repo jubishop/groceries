@@ -221,7 +221,8 @@ extension Household {
     return PurchaseHistory(purchases: purchases)
   }
 
-  private static func memberNames(_ db: Database) throws -> [UUID: String] {
+  // The current name of each member this phone knows.
+  static func memberNames(_ db: Database) throws -> [UUID: String] {
     var names: [UUID: String] = [:]
     for member in try RecordColumns.fetchAll(.member, in: db) {
       names[member.id] = member.string(.name)
@@ -282,6 +283,7 @@ enum Reach: Comparable {
 struct Renames {
   private struct Link {
     let source: UUID
+    let target: UUID
     let clock: SyncClock
     // Whether the source hasn't come back since this rename, as its `deleted` still holds the
     // rename's write. A phone that missed the rename may still record purchases of the source,
@@ -289,13 +291,18 @@ struct Renames {
     let current: Bool
   }
 
+  // By the item each leads to.
   private var links: [UUID: [Link]] = [:]
+  // By the item each leads from, the earliest first.
+  private var moves: [UUID: [Link]] = [:]
 
   init(_ items: [SyncRecord]) {
     for item in items {
-      for (clock, target) in item.renames(.renamedTo) {
+      for (clock, target) in item.renames(.renamedTo).sorted(by: { $0.key < $1.key }) {
         let current = item.fields[.deleted] == SyncField(.bool(true), clock: clock)
-        links[target, default: []].append(Link(source: item.id, clock: clock, current: current))
+        let link = Link(source: item.id, target: target, clock: clock, current: current)
+        links[target, default: []].append(link)
+        moves[item.id, default: []].append(link)
       }
     }
   }
@@ -316,6 +323,24 @@ struct Renames {
       }
     }
     return sources
+  }
+
+  // The one item that a purchase of `id` is of now: where the first rename since moved it, and each
+  // later one from there. Its history holds the purchase, though others' can too, as that of an old name
+  // added again.
+  func present(_ id: UUID, boughtAt time: Int) -> UUID {
+    var present = id
+    var last: SyncClock?
+    while let move = moves[present]?
+      .first(where: { move in
+        if let last, move.clock <= last { return false }
+        return move.current || Reach.upTo(move.clock).includes(purchasedAt: time)
+      })
+    {
+      present = move.target
+      last = move.clock
+    }
+    return present
   }
 }
 

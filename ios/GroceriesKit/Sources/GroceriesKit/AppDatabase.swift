@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import GroceriesSync
 
 // The phone's local database, which keeps the household's list so the app works offline. The
 // schema changes only through migrations that `migrator` registers in order: once a build that
@@ -210,6 +211,58 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // The stores that members' phones were found in. Earlier builds skipped them in what they pulled,
+    // so the phone reconciles once, which pushes what this fills in and pulls every record again.
+    migrator.registerMigration("sightings") { db in
+      try db.execute(
+        sql: """
+          CREATE TABLE "sighting" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "storeID" TEXT, "storeIDClock" TEXT,
+            "memberID" TEXT, "memberIDClock" TEXT,
+            "foundAt" INTEGER, "foundAtClock" TEXT
+          );
+          UPDATE "syncState" SET "cursor" = NULL, "reconciling" = 1;
+          """
+      )
+      try fillInSightings(db)
+    }
     return migrator
+  }
+
+  // Fills in this phone's own earlier trips. Before phones recorded where they were found, a check-off
+  // named a store because the phone was in it, so the member's first one in a store each day tells of a
+  // sighting then. Another member's phone fills in its own, since only it knows which it made there.
+  private static func fillInSightings(_ db: Database) throws {
+    let checkOffs = try Row.fetchAll(
+      db,
+      sql: """
+        SELECT "memberID", "boughtIn", "boughtAt" FROM "purchase"
+        JOIN "syncState" ON "boughtBy" = "memberID"
+        WHERE "boughtIn" IS NOT NULL AND "boughtAt" IS NOT NULL ORDER BY "boughtAt"
+        """
+    )
+    // The days filled in for each store.
+    var days: [UUID: Set<Date>] = [:]
+    for checkOff in checkOffs {
+      let time: Int = checkOff["boughtAt"]
+      let day = Calendar.current.startOfDay(for: Date(milliseconds: time))
+      guard let store = UUID(uuidString: checkOff["boughtIn"]),
+        let member = UUID(uuidString: checkOff["memberID"])
+      else { throw RecordColumns.Failure.malformedColumn(type: .purchase, column: "boughtIn") }
+      guard days[store, default: []].insert(day).inserted else { continue }
+      try db.execute(
+        sql: """
+          INSERT INTO "sighting" ("id", "storeID", "storeIDClock", "memberID", "memberIDClock",
+            "foundAt", "foundAtClock")
+          VALUES (:id, :store, :zero, :member, :zero, :time, :zero)
+          """,
+        arguments: [
+          "id": RecordID.sighting(of: member, in: store, at: time).uuidString,
+          "store": store.uuidString, "member": member.uuidString, "time": time,
+          "zero": SyncClock.zero(member: member).description,
+        ]
+      )
+    }
   }
 }

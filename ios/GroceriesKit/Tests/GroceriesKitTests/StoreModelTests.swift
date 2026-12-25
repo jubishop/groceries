@@ -176,6 +176,63 @@ struct StoreModelTests {
     }
   }
 
+  // An existing store's form lists the visits there, each with its day, and follows new ones while it
+  // keeps what the person has changed. A new store's has none.
+  @Test func aStoresFormShowsItsVisits() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let time = FakeTime()
+      let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+      try household.setName("Alex")
+      let new = StoreFormModel(household: household, placeSearch: .fake(), storeID: nil)
+      new.start()
+      #expect(new.visits == nil)
+
+      let id = try household.addStore("Corner Market")
+      let form = StoreFormModel(household: household, placeSearch: .fake(), storeID: id)
+      #expect(form.visits == nil)
+      form.start()
+      #expect(form.visits == VisitHistory(visits: []))
+      form.name = "Corner Grocer"
+      try household.recordSighting(Stay(store: id, time: milliseconds(time.now)))
+      await until { form.visits?.visits.count == 1 }
+      try time.wait(until: 9, on: 1)
+      try household.recordSighting(Stay(store: id, time: milliseconds(time.now)))
+      await until { form.visits?.visits.count == 2 }
+      #expect(form.visits?.visits.map { form.day(of: $0) } == [.today, .yesterday])
+      #expect(form.name == "Corner Grocer")
+      #expect(form.canSave)
+    }
+  }
+
+  // An opened visit is titled with its day, as of now, and follows its items until the store is
+  // deleted.
+  @Test func anOpenedVisitFollowsItsItems() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let time = FakeTime()
+      let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+      try household.setName("Alex")
+      let store = try household.addStore("Corner Market")
+      try household.recordSighting(Stay(store: store, time: milliseconds(time.now)))
+      try household.add("Milk")
+      let milk = RecordID.item(name: "Milk")
+      try household.setInCart(milk, true, in: store)
+      try household.clearCart([milk])
+      let day = try #require(try household.visits(to: store).first).day
+      let model = VisitModel(household: household, storeID: store, day: day)
+      #expect(model.state == .loading)
+      model.start()
+      #expect(model.items == ["Milk"])
+      #expect(model.title == "Today")
+      try time.wait(until: 9, on: 1)
+      #expect(model.title == "Yesterday")
+      _ = try household.editItem(milk, name: "Oat Milk")
+      await until { model.items == ["Oat Milk"] }
+      try household.deleteStore(store)
+      await until { model.state == .missing }
+      #expect(model.failure == nil)
+    }
+  }
+
   // Another phone deleted the store while its form was open.
   @Test func savingADeletedStoreSaysItIsMissing() throws {
     try withHousehold { household, _ in
@@ -437,5 +494,13 @@ struct PlaceSearchTests {
       #expect(launch.placeSearch.maps is MapsPlaceSearch)
       #expect(launch.placeSearch.location is SystemLocation)
     }
+  }
+}
+
+extension VisitModel {
+  // The names of the items shown, or nil while there are none to show.
+  fileprivate var items: [String]? {
+    guard case .shown(let visit) = state else { return nil }
+    return visit.items.map(\.name)
   }
 }

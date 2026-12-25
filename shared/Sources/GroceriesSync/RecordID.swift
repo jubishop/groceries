@@ -22,6 +22,11 @@ public enum RecordID {
     derived(key: "drag:\(store?.uuidString ?? "all"):\(itemID.uuidString)")
   }
 
+  // A sighting's ID, from the store a member's phone was found in, the member, and when.
+  public static func sighting(of member: UUID, in store: UUID, at time: Int) -> UUID {
+    derived(key: "sighting:\(store.uuidString):\(member.uuidString):\(time)")
+  }
+
   private static func derived(key: String) -> UUID {
     let hash = SHA256.hash(key.utf8)
     return UUID(

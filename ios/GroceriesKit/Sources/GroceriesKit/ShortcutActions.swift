@@ -78,16 +78,19 @@ public struct AddedItems: Equatable, Sendable {
   // What Siri says, such as "Added Milk and Eggs. Bread was already on the list."
   public var message: String {
     var sentences: [String] = []
-    if !added.isEmpty { sentences.append("Added \(Self.list(added)).") }
+    if !added.isEmpty { sentences.append("Added \(added.listed).") }
     if !alreadyOnList.isEmpty {
       let verb = alreadyOnList.count == 1 ? "was" : "were"
-      sentences.append("\(Self.list(alreadyOnList)) \(verb) already on the list.")
+      sentences.append("\(alreadyOnList.listed) \(verb) already on the list.")
     }
     return sentences.joined(separator: " ")
   }
+}
 
-  // In English whatever the phone's language, like the rest of the sentence.
-  private static func list(_ names: [String]) -> String {
-    names.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+extension [String] {
+  // The names as a sentence lists them, such as "Milk and Eggs", in English whatever the phone's
+  // language, like the rest of the app.
+  var listed: String {
+    formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
   }
 }
