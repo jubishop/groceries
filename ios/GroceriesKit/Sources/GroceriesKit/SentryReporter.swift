@@ -2,6 +2,10 @@ import AppTelemetry
 import Foundation
 import Sentry
 
+#if canImport(UIKit)
+import UIKit
+#endif
+
 // What the app tells Sentry: crashes and hangs, which the SDK catches itself, a launch that can't
 // open the database, sync's problems, and people's feedback. Only a Release build on a phone
 // reports; Dev and the Simulator never start Sentry. Nothing it sends names a person or anything on
@@ -14,13 +18,21 @@ public struct SentryReporter: SyncReporter {
   private let telemetry: Telemetry
   private let log = LoggingSyncReporter()
 
-  // Starts Sentry for a build that reports. Call it once, first in launch, so Sentry can catch a
-  // crash in the rest of it.
-  public static func start(_ configuration: AppConfiguration) -> SentryReporter {
+  // Starts Sentry for a build that reports. Call it once, as soon as UIApplication exists, so Sentry
+  // can catch a crash in the rest of launch. Any sooner, as in App.init, Sentry takes an app that iOS
+  // launched in the background for one on screen, and reports fatal hangs that never happened.
+  @MainActor public static func start(_ configuration: AppConfiguration) -> SentryReporter {
+    #if canImport(UIKit)
+    assert(
+      // UIApplication.shared claims never to be nil, so only its Objective-C value can tell.
+      UIApplication.value(forKey: "sharedApplication") is UIApplication,
+      "Start Sentry from the app delegate, once UIApplication exists."
+    )
+    #endif
     #if targetEnvironment(simulator)
-    start(configuration, dsn: dsn, inSimulator: true)
+    return start(configuration, dsn: dsn, inSimulator: true)
     #else
-    start(configuration, dsn: dsn, inSimulator: false)
+    return start(configuration, dsn: dsn, inSimulator: false)
     #endif
   }
 

@@ -508,9 +508,9 @@ failure Siri says.
   to the Action button, which ask what to add. An app with a tool has no App
   Shortcuts in Siri.
 - **In the app's process:** iOS launches the app without a scene when it isn't
-  running. `GroceriesApp` registers `ShortcutActions` with
-  `AppDependencyManager` as it starts, even when the database didn't open,
-  which the action then says.
+  running. `AppDelegate` registers `ShortcutActions` with
+  `AppDependencyManager` as the app launches, even when the database didn't
+  open, which the action then says.
 - **Sync:** the views start sync, so in an app that iOS launched for Siri nothing
   else would. After adding, `SyncModel.pushWhileInactive()` pushes the outbox
   with the background time iOS allows, and the answer doesn't wait for it. Art
@@ -519,8 +519,10 @@ failure Siri says.
   about a request goes to Sentry or the app's own logs.
 - **Tests:** GroceriesKit's tests cover what is added, said, and pushed. The UI
   tests' `SiriTests` run the intent through `AppIntentsTesting`, which calls it
-  from outside the app's process as Siri does, on an app that is already
-  running, since one that iOS launches doesn't get the tests' fake server.
+  from outside the app's process as Siri does. They add items in an app that is
+  already running, since one that iOS launches doesn't get the tests' fake
+  server. One test has iOS launch the app, before a name has been entered, so
+  the intent answers without syncing.
 - **Not tested:** what Siri makes of a spoken request, which Apple's Siri
   Evaluations can check only on a phone with iOS 27.3, and how Spotlight and the
   Action button ask what to add. On 2026-12-23, a new iOS 27.3 Simulator offered
@@ -532,6 +534,14 @@ GroceriesKit's `SentryReporter` starts Sentry through
 [AppTelemetry](../Packages/AppTelemetry/README.md) as the app launches, in the
 `groceries-ios` project. Only a Release build on a phone reports: Dev, and any
 build in the Simulator, never starts Sentry.
+
+The app starts, Sentry first, in `AppDelegate`'s
+`application(_:willFinishLaunchingWithOptions:)`, not in `GroceriesApp.init`,
+where `UIApplication` doesn't exist yet. Sentry started there takes an app that
+iOS launched in the background, as for Siri, for one on screen, and
+[reports fatal hangs that never happened](sentry-triage.md#false-fatal-hangs).
+Dev never starts Sentry, but stops at launch when it would start that early, so
+the UI tests catch a move back.
 
 - **What it reports:** crashes, fatal hangs, and MetricKit's diagnostics, which
   AppTelemetry sets up; a launch that couldn't open the database; and each
