@@ -499,4 +499,40 @@ extension TestPhone {
     try household.add(name)
     return RecordID.item(name: name)
   }
+
+  // Opens the app at a place until its first look ends, and returns its finder, still open.
+  @MainActor
+  func open(at place: String) async -> StoreFinder {
+    let finder = StoreFinder(household: household, location: SampleLocation(place)) { duration in
+      // The rest after a look ends the looking.
+      if duration == StoreFinder.interval { throw CancellationError() }
+      try await Task.sleep(for: duration)
+    }
+    finder.open()
+    await finder.work?.value
+    return finder
+  }
+
+  // What the event about the phone's last cycle that moved something or failed holds, before it is
+  // sent.
+  func lastSync() throws -> [String: JSONValue] {
+    // A write waits its turn behind the events recorded so far.
+    let payload = try household.database.writer.write { db in
+      try String.fetchOne(
+        db,
+        sql: "SELECT payload FROM waitingEvent WHERE kind = 'sync' ORDER BY seq DESC"
+      )
+    }
+    return try SyncJSON.decode(
+      [String: JSONValue].self,
+      from: Data(try #require(payload).utf8)
+    )
+  }
+}
+
+// What a `sync` event holds of one record that took this many seconds to arrive, as its only one.
+func arrival(_ type: RecordType, _ id: UUID, took seconds: Int) -> JSONValue {
+  .array([
+    .details(["type": .string(type.rawValue), "id": .id(id), "took": .integer(seconds * 1_000)])
+  ])
 }

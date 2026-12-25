@@ -78,15 +78,15 @@ struct VisitTests {
     try await converge(ann, ben, on: server)
     ann.time.set(60)
     ben.time.set(90)
-    #expect(try await ann.look(from: Self.there) == store)
+    #expect(await ann.look(from: Self.there) == store)
     ben.link.goOffline()
-    if benIsThere { #expect(try await ben.look(from: Self.there) == store) }
+    if benIsThere { #expect(await ben.look(from: Self.there) == store) }
     for (step, name) in Self.names.enumerated() {
       ann.time.set(120 + 60 * step)
       try ann.tap(name, in: store)
     }
     try ann.household.clearCart(Self.names.map { RecordID.item(name: $0) })
-    for phone in [ann, ben] { #expect(try await phone.look(from: Self.home) == nil) }
+    for phone in [ann, ben] { #expect(await phone.look(from: Self.home) == nil) }
     #expect(await ann.sync() == .synced)
     ben.link.reconnect()
     return store
@@ -96,21 +96,14 @@ struct VisitTests {
 extension TestPhone {
   // Opens the app at a place until its first look ends, and returns the store that found, if any.
   @MainActor
-  fileprivate func look(from place: String) async throws -> UUID? {
-    let finder = StoreFinder(household: household, location: SampleLocation(place)) {
-      duration in
-      // The rest after a look ends the looking.
-      if duration == StoreFinder.interval { throw CancellationError() }
-      try await Task.sleep(for: duration)
-    }
-    finder.open()
-    await finder.work?.value
+  fileprivate func look(from place: String) async -> UUID? {
+    let finder = await open(at: place)
     let store = finder.store
     finder.close()
     return store
   }
 
-  fileprivate func visits(to store: UUID) throws -> [Visit] {
+  func visits(to store: UUID) throws -> [Visit] {
     try #require(try household.read { db in try Household.visits(to: store, in: db) }).visits
   }
 }

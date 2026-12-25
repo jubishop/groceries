@@ -22,7 +22,8 @@ enum Outbox {
   }
 
   // Appends one edit's writes. Those that no person made, such as a guess at an item's art, are edit
-  // 0, which the app leaves out of the count and syncs with less urgency.
+  // 0, which the app leaves out of the count and syncs with less urgency. The other phone still needs
+  // them, so they go with everything else as the person leaves the app.
   static func append(
     _ writes: [SyncRecord],
     byPerson: Bool = true,
@@ -89,7 +90,7 @@ enum Outbox {
 
   // The oldest writes, through the row `newest`, that wait for no photo and fit in one push, with the
   // rows they come from and when the person made the oldest edit among them, in milliseconds since the
-  // Unix epoch, or nil when there are none.
+  // Unix epoch, or nil when none tells. It returns nil when there are no writes.
   static func nextBatch(
     _ db: Database,
     through newest: Int64,
@@ -116,8 +117,8 @@ enum Outbox {
       }
       guard try batch.add(write) else { break }
       rows.append(seq)
-      if row["edit"] != 0, let time = write.fields.values.map(\.clock.time).max(), time > 0 {
-        oldestEdit = min(oldestEdit ?? time, time)
+      if row["edit"] != 0, let edit = write.latestEdit {
+        oldestEdit = min(oldestEdit ?? edit.time, edit.time)
       }
     }
     return rows.isEmpty ? nil : (batch, rows, oldestEdit)

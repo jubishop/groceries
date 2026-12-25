@@ -398,7 +398,7 @@ as events, and the server keeps them in a table of its own.
   of their own of up to 64 KiB, so a weak signal carries the edits first. The
   phone deletes them once the server answers, even those it rejects. A push that
   fails changes nothing the app shows, and the events wait for the next cycle
-  that syncs. On leaving the app, they go only after edits that waited.
+  that syncs. On leaving the app, they go only after writes that waited.
 - **On the server,** `events` keeps each one once, by `session` and `number`, with
   when it arrived. `head` stays as it was, so no pull carries them or wakes for
   them.
@@ -431,7 +431,7 @@ as events, and the server keeps them in a table of its own.
 | `screenLeft` | A screen closed | `screen`, `subject`, how long it `took`; for a form, its `result`, `saved`, `deleted`, or `closed`, and the fields `changed` |
 | `addressSearch` | A search for a store's address finished | What was `typed`, how many places it `found`, `took`, `failure` |
 | `addressPick` | A person picked a place | `typed`, `found`, and the place's `rank` from 0 |
-| `sync` | A cycle moved something or failed | `cause`, such as `opened`, `edit`, or `retry`; `took`; the records `pushed` and `pulled`; how long the `oldestEditWaited`; `arrivals`: the `type`, `id`, and `took`, from the other phone's edit to this one, of up to 100 records; `failure` |
+| `sync` | A cycle moved something or failed | Its [`cause`](#sync-events); `took`; the records `pushed` and `pulled`; how long the `oldestEditWaited`; `arrivals`: the `type`, `id`, and `took`, from the other phone's edit to this one, of up to 100 records; `failure` |
 | `photo` | A photo's transfer ended | `direction`, `took`, `bytes`, `failure` |
 | `listShown` | The list first showed | `sinceLaunch` |
 | `artGuess` | The app guessed an item's clip art, for the first time or [again](ios-app.md#item-images) | `item`, `took`, and the `art` with whether anything `matched` and the guess it replaced, `from`, or the `failure` |
@@ -439,6 +439,38 @@ as events, and the server keeps them in a table of its own.
 | `error` | A person was shown an error | `domain`, `code`, `screen` |
 
 The [workflow](development-workflow.md#reading-events) says how to read them.
+
+#### Sync events
+
+`oldestEditWaited` and each arrival's `took` count from when a person made the
+edit, by the clock it gave its writes. An arrival counts from the latest edit
+among the fields it changed on this phone, so a photo that follows the rest of
+its edit counts from that edit too. What can't say when it was made is left out
+of both:
+
+- **Writes no person made:** guesses at an item's art and sightings, whose clocks
+  hold no time, and the store settled for a check-off that waited, which has the
+  check-off's clock.
+- **Purchases,** which keep the clocks of the adds they record. The entries that
+  the same Clear cart removed say when it ran.
+
+`arrivals` also leaves out what a pull from the beginning brings, as on a new
+phone or after [reconciling](#reconciling), however many pages it takes. Only
+when the app ends between two pages does the next launch time the rest as
+arrivals. `pushed` and `pulled` count every record.
+
+`cause` is what the cycle ran for. The cycle carries whatever else waits too.
+
+| Cause | The cycle ran |
+| --- | --- |
+| `opened` | As the app came to the front |
+| `edit` | After a person's edit |
+| `guess` | After a write no person made: a guess at an item's art, a sighting, or a settled store |
+| `change` | When the server said that something changed, or to poll a server that can't hold a request |
+| `network` | When the network path came back or went |
+| `photo` | Once a photo uploaded, for the write that waited for it |
+| `retry` | After the wait that follows a failure |
+| `background` | As the app left the front, or after an edit made while it wasn't there |
 
 ### References and deletion
 
@@ -735,6 +767,11 @@ builds this in the app's package:
 - **Local edits:** one transaction stamps the clock, merges the writes into
   the tables with the shared merge, appends them to the outbox, and raises
   `latest`.
+- **Writes no person made:** a guess at an item's art, a sighting, and the store
+  settled for a check-off that waited go through the outbox too, since the other
+  phone needs them. But nobody waits for them, so they aren't counted among the
+  edits that wait, never cut a backoff short, and
+  [have no time in events](#sync-events).
 - **Sync cycle:** one at a time, it registers if needed, pushes its whole copy
   while reconciling, then pushes the outbox oldest first in batches, merging
   rows for the same record into one. Once a push succeeds, it deletes exactly
@@ -763,11 +800,12 @@ builds this in the app's package:
   active, when the server says that something changed. Writes made during an
   edit's half second share its cycle rather than start the wait over, so steady
   ones, such as guesses at several items' art, hold nothing back. On leaving the
-  foreground the phone asks for background time to push its outbox, uploading
-  the photos that its writes wait for. A cycle follows the last upload it
-  tries, since one that ends during a cycle can ready its write after that
-  cycle's push. An edit through Siri while the app isn't active does the same
-  at once, even when iOS launched the app without showing it.
+  foreground the phone asks for background time to push whatever its outbox
+  holds, whoever made it, uploading the photos that its writes wait for. A cycle
+  follows the last upload it tries, since one that ends during a cycle can ready
+  its write after that cycle's push. An edit through Siri while the app isn't
+  active does the same at once, even when iOS launched the app without showing
+  it.
 - **Waiting for changes:** while the app is active, a cycle that syncs is
   followed by a [held pull](#held-pulls--2026-12-22) of 25 seconds, outside any
   cycle. An answer that something is new starts a cycle at once, which pulls it,
@@ -786,8 +824,8 @@ builds this in the app's package:
   slowly but steadily finishes, even 1 MiB at 5 KB/s, while a stalled one soon
   gives way to the next. Without a network path the engine waits for one; after
   a server error or timeout it backs off from 3 seconds, doubling to 60. An edit
-  cuts that short, going half a second later, but a guess, which nobody made and
-  nobody waits for, goes with the cycle that ends the wait. Steady guesses would
+  cuts that short, going half a second later, but a write no person made goes
+  with the cycle that ends the wait, or on leaving the app. Steady guesses would
   otherwise keep retrying a failing server, and each failure doubles the wait
   left once they end.
   Uploads and downloads back off the same way, each on its own count, so one
@@ -796,10 +834,10 @@ builds this in the app's package:
   Returning to the foreground or regaining a network path tries them again at
   once, or as soon as a try already under way fails.
 - **State shown:** the app shows when the phone is offline or can't reach the
-  server and how many edits wait to sync, leaving out guesses, which nobody
-  made. While records sync but a photo's upload has failed, it shows how many
-  photos wait to upload instead, since the other phone can't see them yet. A
-  photo on its first try shows nothing, like any edit on its way.
+  server and how many edits wait to sync, leaving out writes no person made.
+  While records sync but a photo's upload has failed, it shows how many photos
+  wait to upload instead, since the other phone can't see them yet. A photo on
+  its first try shows nothing, like any edit on its way.
 
 ### Reconciling
 

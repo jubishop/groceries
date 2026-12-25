@@ -84,6 +84,54 @@ struct OpenPhoneTests {
     }
   }
 
+  // Ann checks Milk off in All where no look finds her phone, and puts it away 20 seconds later, which
+  // settles the check-off for the store the phone was last in. Ben clears the cart before she opens the
+  // app again.
+  @Test func aStoreSettledOnLeavingReachesThePurchase() async throws {
+    try await withOpenPhones { ann, ben, _ in
+      let market = try ann.phone.household.addStore(Self.market)
+      await ann.phone.open(at: Self.there).close()
+      let milk = try ann.phone.add("Milk")
+      let finder = await ann.phone.open(at: "lost")
+      try finder.moveToCart(milk, viewing: nil)
+      #expect(await ann.phone.sync() == .synced)
+
+      ann.phone.time.set(20)
+      await ann.leave(finder)
+      let push = try #require(try ann.phone.sentSyncs().last)
+      #expect(push["cause"] == .string("background"))
+      #expect(push["pushed"] == .integer(1))
+      #expect(push["oldestEditWaited"] == nil)
+
+      #expect(await ben.phone.sync() == .synced)
+      try ben.phone.household.clearCart([milk])
+      for phone in [ben.phone, ann.phone] {
+        #expect(await phone.sync() == .synced)
+        let purchases = try phone.records().filter { $0.type == .purchase }
+        #expect(purchases.map { $0.id(.boughtIn) } == [market])
+      }
+    }
+  }
+
+  // Ann puts the phone away just as a look finds it in a store.
+  @Test func aVisitFoundJustBeforeLeavingReachesTheOtherPhone() async throws {
+    try await withOpenPhones { ann, ben, _ in
+      let market = try ann.phone.household.addStore(Self.market)
+      #expect(await ann.phone.sync() == .synced)
+      let finder = await ann.phone.open(at: Self.there)
+      await ann.leave(finder)
+      #expect(await ben.phone.sync() == .synced)
+      #expect(try ben.phone.visits(to: market).map(\.who) == ["Ann"])
+    }
+  }
+
+  private static let there = "40,-100"
+  private static let market = StoreDraft(
+    name: "Market",
+    address: StoreAddress(text: "1 Main Street", latitude: 40, longitude: -100),
+    includesItemsWithoutStores: true
+  )
+
   // Ann's events go behind her edit, whose change is all that Ben's phone hears of.
   @Test func aPhonesEventsWakeNoOther() async throws {
     try await withOpenPhones { ann, ben, clock in
@@ -116,6 +164,14 @@ struct OpenPhoneTests {
   private struct OpenPhone {
     let phone: TestPhone
     let app: SyncModel
+
+    // Puts the phone away, as the app does, and waits for what that pushes.
+    @MainActor
+    func leave(_ finder: StoreFinder) async {
+      finder.close()
+      app.enterBackground()
+      await app.background?.value
+    }
   }
 
   // Runs `body` with two named phones that hold the same list and have the app open, once the server
@@ -167,6 +223,20 @@ extension TestPhone {
       network: SteadyNetwork(),
       activity: ProcessActivity()
     )
+  }
+
+  // What the `sync` events that the phone has sent hold, oldest first.
+  fileprivate func sentSyncs() throws -> [[String: JSONValue]] {
+    try link.made.filter { $0.httpMethod == "POST" }
+      .flatMap { push in
+        try SyncJSON.decode(PushRequest.self, from: try #require(push.httpBody)).records
+      }
+      .compactMap { wire in
+        guard let event = try SyncRecord(pulled: wire), event.string(.kind) == "sync",
+          case .object(let payload) = event.value(.payload)
+        else { return nil }
+        return payload
+      }
   }
 
   // Returns once the phone's list shows an item by this name.

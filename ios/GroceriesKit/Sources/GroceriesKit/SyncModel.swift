@@ -25,7 +25,7 @@ public final class SyncModel {
   }
 
   public private(set) var status = Status.current
-  // The local edits that haven't reached the server yet.
+  // The local edits that haven't reached the server yet, without the writes that no person made.
   public private(set) var pendingEdits = 0
   // The photos those edits wait to upload.
   private var waitingPhotos = 0
@@ -218,10 +218,20 @@ public final class SyncModel {
     }
   }
 
-  // Pushes the outbox as the app goes to the background, with the time iOS allows.
+  // Pushes the outbox as the app goes to the background, with the time iOS allows. That includes what no
+  // person made, such as a store settled or a visit found as the app left the screen, which the other
+  // phone needs before this one is next opened.
   public func enterBackground() {
     setActive(false)
-    guard pendingEdits > 0, !schedule.stopped else { return }
+    guard !schedule.stopped else { return }
+    do {
+      let newest = try household.read(Outbox.newest)
+      guard newest > 0 else { return }
+      // The push carries every write so far, so following the outbox needs no cycle for them.
+      newestWrite = newest
+    } catch {
+      // The push then runs into what is wrong, and shows and reports it.
+    }
     pushInBackground()
   }
 
@@ -286,8 +296,8 @@ public final class SyncModel {
     guard summary.newest > seen else { return }
     newestWrite = summary.newest
     // Nobody waits for a write that no person made, such as a guess at an item's art, so it never hurries
-    // a server that can't be reached. The cycle that ends the backoff, or that a network path starts,
-    // carries it.
+    // a server that can't be reached. The cycle that ends the backoff, that a network path starts, or
+    // that runs as the person leaves the app carries it.
     if summary.newestEdit <= seen {
       if running {
         if case .no = rerun { rerun = .onceSynced }

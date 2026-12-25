@@ -104,15 +104,20 @@ enum RecordColumns {
       }
   }
 
-  // Merges a write, or a whole record, into its table with the shared merge rule, and returns
-  // whether anything changed.
+  // Merges a write, or a whole record, into its table with the shared merge rule, and returns the
+  // fields that changed, or nil when none did.
   @discardableResult
-  static func merge(_ write: SyncRecord, in db: Database) throws -> Bool {
-    var record =
+  static func merge(_ write: SyncRecord, in db: Database) throws -> SyncRecord? {
+    let held =
       try fetch(write.type, id: write.id, in: db) ?? SyncRecord(type: write.type, id: write.id)
-    guard record.merge(write.fields) else { return false }
+    var record = held
+    guard record.merge(write.fields) else { return nil }
     try save(record, in: db)
-    return true
+    // A clock names a single write, so a field with the clock it had is as it was.
+    record.fields = record.fields.filter { name, field in
+      held.fields[name]?.clock != field.clock
+    }
+    return record
   }
 
   static func delete(_ type: RecordType, id: UUID, in db: Database) throws {

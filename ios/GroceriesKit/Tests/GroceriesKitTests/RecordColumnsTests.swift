@@ -147,7 +147,16 @@ struct RecordColumnsTests {
       let unchanged = try household.database.writer.write { db in
         try RecordColumns.merge(record(.store, storeID, clock, [.name: .string("Earlier")]), in: db)
       }
-      #expect(!unchanged)
+      #expect(unchanged == nil)
+      let renamed = SyncClock(time: later.time + 1, counter: 0, member: otherMember)
+      let name = [FieldName.name: SyncField(.string("Latest"), clock: renamed)]
+      let changed = try household.database.writer.write { db in
+        try RecordColumns.merge(
+          SyncRecord(type: .store, id: storeID, fields: store.fields.merging(name) { $1 }),
+          in: db
+        )
+      }
+      #expect(changed?.fields == name)
     }
   }
 
