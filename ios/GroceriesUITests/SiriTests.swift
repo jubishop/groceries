@@ -1,8 +1,8 @@
 import AppIntentsTesting
 import XCTest
 
-// Runs the app's intent from outside its process, as Siri does. The app is running already, so the
-// intent reaches the fakes it launched with.
+// Runs the app's intent from outside its process, as Siri does. In an app that is running already, it
+// reaches the fakes the app launched with.
 final class SiriTests: XCTestCase {
   override func setUp() {
     continueAfterFailure = false
@@ -29,6 +29,21 @@ final class SiriTests: XCTestCase {
   func testAsksForANameFirst() async throws {
     let app = XCUIApplication.groceries()
     XCTAssertTrue(app.navigationBars["Welcome to Groceries"].waitForExistence(timeout: 10))
+    await assertAsksForAName()
+  }
+
+  // iOS launches the app for the intent, without the fake server. With no name entered, the intent
+  // answers before anything could sync.
+  @MainActor
+  func testAnswersFromAnAppThatIOSLaunchesInTheBackground() async throws {
+    let app = XCUIApplication.groceries()
+    XCTAssertTrue(app.navigationBars["Welcome to Groceries"].waitForExistence(timeout: 10))
+    app.terminate()
+    await assertAsksForAName()
+    XCTAssertEqual(app.state, .runningBackground)
+  }
+
+  private func assertAsksForAName() async {
     do {
       try await addItems(["Milk"])
       XCTFail("The intent added an item before a name was entered.")
