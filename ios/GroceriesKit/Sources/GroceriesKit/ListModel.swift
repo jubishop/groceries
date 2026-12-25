@@ -255,8 +255,12 @@ public final class ListModel {
 
   // Opens the details form for the draft, which adds the item with its details.
   public func openDetails() {
-    details = AddItemModel(household: household, name: draft, viewing: store) {
-      [weak self] outcome in
+    details = AddItemModel(
+      household: household,
+      name: draft,
+      suggestions: suggestions.map(\.id),
+      viewing: store
+    ) { [weak self] outcome in
       self?.details = nil
       self?.finishAdding(outcome)
     }
@@ -364,18 +368,22 @@ public final class AddItemModel: Identifiable {
   private var kept: Details
   // The name the form opened with.
   private let givenName: String
+  // The items the add field suggested as the form opened.
+  private let suggestions: [UUID]
   private var isAdded = false
   private let onAdd: @MainActor (AddOutcome) -> Void
 
   init(
     household: Household,
     name: String,
+    suggestions: [UUID] = [],
     viewing viewed: Store?,
     onAdd: @escaping @MainActor (AddOutcome) -> Void
   ) {
     self.household = household
     self.name = name
     givenName = name
+    self.suggestions = suggestions
     self.viewed = viewed
     self.onAdd = onAdd
     var allStores: [Store] = []
@@ -420,7 +428,7 @@ public final class AddItemModel: Identifiable {
         stores: stores == kept.stores ? nil : stores,
         image: image.edit,
         viewing: viewed?.id,
-        from: AddSource(method: .details, typed: givenName)
+        from: AddSource(method: .details, typed: givenName, suggestions: suggestions)
       )
       isAdded = true
       onAdd(outcome)

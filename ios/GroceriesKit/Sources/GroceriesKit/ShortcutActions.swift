@@ -47,10 +47,10 @@ public final class ShortcutActions {
   // wait for the server, which gets them in the background.
   public func addItems(_ names: [String]) throws(Failure) -> AddedItems {
     guard case .ready(let household, let sync) = launch else { throw .unopened }
-    guard !names.isEmpty else { throw .noItems }
     let watch = Stopwatch()
     let passed: EventDetails = ["names": .strings(names)]
     do {
+      guard !names.isEmpty else { throw Failure.noItems }
       let result = try household.add(names.map(Self.capitalized))
       household.events.record(
         .siri,
@@ -67,6 +67,7 @@ public final class ShortcutActions {
         passed.adding(["failure": .failure(error), "took": watch.elapsed])
       )
       switch error {
+      case let failure as Failure: throw failure
       case Household.Failure.unnamed: throw .unnamed
       case Household.Failure.invalidName: throw .invalidName
       default: throw .failed

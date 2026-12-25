@@ -100,6 +100,25 @@ struct StoreEventTests {
     }
   }
 
+  // iOS often ends the app between stores, so a launch's first look tells of a move since the last one.
+  @Test func movesWhileTheAppWasClosedAreRecorded() async throws {
+    try await withTown { town in
+      town.finder.open()
+      try await town.expect(in: nil, showing: nil)
+      for place in [townMarket, townHome] {
+        town.phone.place = .at(place)
+        town.relaunch()
+        town.finder.open()
+        let store = place == townMarket ? town.market : nil
+        try await town.expect(in: store, showing: store)
+      }
+
+      let moves = try town.household.recorded(.whereabouts)
+      #expect(moves.map { $0["from"] } == [nil, .id(town.market)])
+      #expect(moves.map { $0["to"] } == [.id(town.market), nil])
+    }
+  }
+
   // The phone comes to the store while someone uses the list, and the view changes once they stop.
   @Test func aViewHeldBackTellsForHowLong() async throws {
     let time = FakeTime()

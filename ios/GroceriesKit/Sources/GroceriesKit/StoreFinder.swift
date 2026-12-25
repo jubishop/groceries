@@ -78,7 +78,8 @@ public final class StoreFinder {
   // What the last look found, until the list can show it.
   @ObservationIgnored private var finding: Finding?
   @ObservationIgnored private var heldView: HeldView?
-  // Where the app last found the phone, this launch or before, as the event about it moving needs.
+  // Where the app last found the phone, this launch or before, as the event about it moving needs. It
+  // is unknown until the launch's first look.
   @ObservationIgnored private var lastFound = Whereabouts.unknown
   @ObservationIgnored private var listUse = ListUse.none
   // The looking under way. It doesn't keep the finder, whose end stops it.
@@ -260,6 +261,7 @@ public final class StoreFinder {
   private func place() {
     guard let finding else { return }
     do {
+      if lastFound == .unknown { lastFound = .found(try household.storeLastFoundIn()) }
       guard case .none = listUse else {
         let store = try household.store(at: finding.fix)
         if heldView == nil || heldView?.store != store {
@@ -375,6 +377,11 @@ extension Household {
       else { return nil }
       return stay
     }
+  }
+
+  // The store the app last found the phone in, even in an earlier launch, or nil for none.
+  func storeLastFoundIn() throws -> UUID? {
+    try read { db in try PhoneSettings.fetch(db).atStore }
   }
 
   func keepStay(_ stay: Stay) throws {
