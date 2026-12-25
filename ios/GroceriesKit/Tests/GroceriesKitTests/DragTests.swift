@@ -296,6 +296,26 @@ struct DragTests {
     }
   }
 
+  // A drag that trips have turned around stays that way once the other item is dragged while the first
+  // isn't on the list.
+  @Test(arguments: [nil, Aisles.Place.market, .hardware], ["CA", "AC"])
+  func aLaterDragDoesNotBringBackOneTurnedAround(view: Aisles.Place?, last: String) throws {
+    try withAisles { aisles in
+      let store = view ?? .market
+      for _ in 0..<5 { try aisles.trip(store, "AB") }
+      try aisles.add("AB")
+      try aisles.drag("B", to: "BA", in: view)
+      for _ in 0..<3 { try aisles.trip(store, "AB") }
+      try aisles.add("AB")
+      #expect(try aisles.order(view) == "AB")
+      try aisles.trip(nil, "AB")
+      try aisles.add("AC")
+      for order in [String(last.reversed()), last] { try aisles.drag("A", to: order, in: view) }
+      try aisles.add("B")
+      #expect(try aisles.order(view).filter { $0 != "C" } == "AB")
+    }
+  }
+
   // A drag next to an item that All placed doesn't move that one back.
   @Test func aDragInAStoresViewKeepsWhatAllPlaced() throws {
     try withAisles { aisles in

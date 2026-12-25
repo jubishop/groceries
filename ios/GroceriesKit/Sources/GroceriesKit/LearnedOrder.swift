@@ -194,7 +194,8 @@ private struct Evidence {
   private let size: Int
   private let met: [Bool]
   // By the first's number, then the second's: from trips since both were last dragged, and from
-  // earlier ones.
+  // earlier ones. Any since the drag that a lesson comes from are recent, whatever was dragged later,
+  // for the lesson to weigh them all.
   private var recent: [Double]
   private var older: [Double]
 
@@ -215,13 +216,16 @@ private struct Evidence {
           met[item] = true
           for next in trip.pickups[(index + 1)...] {
             for other in next.items {
-              if let lesson = lessons[item, other] {
+              let lesson = lessons[item, other]
+              if let lesson {
                 if next.time <= lesson.clock.time { continue }
                 if lesson.first == other, lesson.source != .trip, !counts(trip, lesson.dragged) {
                   continue
                 }
               }
-              if lessons.isSinceDrag(of: item, next.time), lessons.isSinceDrag(of: other, next.time)
+              if lesson != nil
+                || lessons.isSinceDrag(of: item, next.time)
+                  && lessons.isSinceDrag(of: other, next.time)
               {
                 recent[item * size + other] += count
               } else {
