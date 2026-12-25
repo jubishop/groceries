@@ -455,8 +455,9 @@ of both:
   the same Clear cart removed say when it ran.
 
 `arrivals` also leaves out what a pull from the beginning brings, as on a new
-phone or after [reconciling](#reconciling), however many pages it takes. `pushed`
-and `pulled` count every record.
+phone or after [reconciling](#reconciling), however many pages it takes. Only
+when the app ends between two pages does the next launch time the rest as
+arrivals. `pushed` and `pulled` count every record.
 
 `cause` is what the cycle ran for. The cycle carries whatever else waits too.
 
