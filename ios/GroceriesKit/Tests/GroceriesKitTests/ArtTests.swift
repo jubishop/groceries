@@ -1,6 +1,8 @@
 import ClipArt
 import Foundation
+import GRDB
 import GroceriesSync
+import Synchronization
 import Testing
 
 @testable import GroceriesKit
@@ -298,19 +300,28 @@ struct ArtGuesserTests {
     }
   }
 
-  // A new set can have every item picked for at once, even while the person uses the list.
-  @Test func givesTheAppATurnBetweenItems() async throws {
+  // A new set can write a guess for every item at once, even while the person uses the list, whose
+  // contents are read again within each write.
+  @Test func readsTheListAgainOffTheMainThread() async throws {
     try await withGuesser { household, guesser, _ throws in
       for name in ["Milk", "Eggs", "Bread"] { try household.add(name) }
-      let revision = try clipArt().revision
+      let readsOnMain = ReadsOnMain()
+      let list = household.observe(
+        { db in
+          readsOnMain.add(Thread.isMainThread)
+          return try Household.contents(db)
+        },
+        onError: { Issue.record($0) },
+        onChange: { _ in }
+      )
+      // The list reads its contents at once as it opens.
+      #expect(readsOnMain.take().first == true)
       guesser.setActive(true)
-      // Waits its turn behind the first pick, as a tap would.
-      let left = try await Task {
-        try household.read { db in try Household.itemsToGuess(db, from: revision) }.count
-      }
-      .value
-      #expect(left == 2)
       await guesser.settled()
+      list.cancel()
+      let reads = readsOnMain.take()
+      #expect(reads.count >= 3)
+      #expect(!reads.contains(true))
       #expect(try household.recorded(.artGuess).count == 3)
     }
   }
@@ -407,6 +418,20 @@ struct ArtGuesserTests {
       let household = Household(database: try AppDatabase(directory: directory), time: time.source)
       try household.setName("Alex")
       try await body(household, time)
+    }
+  }
+}
+
+// Whether each read of the list was on the main thread.
+private final class ReadsOnMain: Sendable {
+  private let reads = Mutex<[Bool]>([])
+
+  func add(_ onMain: Bool) { reads.withLock { $0.append(onMain) } }
+
+  func take() -> [Bool] {
+    reads.withLock { reads in
+      defer { reads = [] }
+      return reads
     }
   }
 }

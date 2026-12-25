@@ -71,9 +71,6 @@ public final class ArtGuesser {
       do {
         while let self, let item = try next() {
           await pick(for: item)
-          // A name the catalog lists is picked without a wait, and a new set picks for them all, so
-          // this lets the app answer the person between items.
-          await Task.yield()
         }
       } catch {
         self?.log(error)
@@ -101,7 +98,7 @@ public final class ArtGuesser {
       let took = watch.elapsed
       // A name the catalog lists says nothing of the model.
       if picker.catalog.named(item.name) == nil { limits = 0 }
-      try household.guessArt(match, from: picker.catalog, for: item.id, took: took)
+      try await Self.write(match, from: picker.catalog, for: item.id, took: took, in: household)
     } catch {
       household.events.record(
         .artGuess,
@@ -115,6 +112,20 @@ public final class ArtGuesser {
       }
       log(error)
     }
+  }
+
+  // Writes a guess off the main thread. What the app shows is read again within each write, which a
+  // long history slows, and a new set writes a guess for every item at once, so this lets the app
+  // answer the person meanwhile.
+  @concurrent
+  private nonisolated static func write(
+    _ match: ClipArtCatalog.Drawing?,
+    from catalog: ClipArtCatalog,
+    for id: UUID,
+    took: JSONValue,
+    in household: Household
+  ) async throws {
+    try household.guessArt(match, from: catalog, for: id, took: took)
   }
 
   // Goes on with the items that need the model after the wait that `limits` calls for, or at the time
