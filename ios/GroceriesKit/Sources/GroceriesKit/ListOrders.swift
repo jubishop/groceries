@@ -523,7 +523,7 @@ private struct Digest {
 
   // Goes up with any change to how trips are followed or orders learned, so none that an earlier build
   // kept stands.
-  private static let version = 1
+  private static let version = 2
 
   init(_ items: [UUID]) {
     self.items = items.map { Data($0.uuidString.utf8) }
