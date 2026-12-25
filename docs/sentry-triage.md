@@ -78,9 +78,8 @@ The server posts its own reports, without a Sentry SDK, as the
 The app sends the message, up to three screenshots named `screenshot-<n>.jpg`,
 and breadcrumbs from before it, including screens and taps without their titles
 and labels, moves to and from the foreground, and changes in the phone's
-connection, which can show it was offline. The app's own requests leave none, so
-a summary's `0 failed requests` says nothing about sync. It attaches no logs,
-since it keeps no log file, so their absence is no defect.
+connection, which can show it was offline. The app's own requests leave none. It
+attaches no logs, since it keeps no log file, so their absence is no defect.
 
 `search_related_errors.py --bundle` finds only the same member's errors from
 the minutes before the report. When sync, a freeze, or a crash could be
