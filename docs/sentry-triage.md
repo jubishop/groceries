@@ -67,10 +67,9 @@ The server posts its own reports, without a Sentry SDK, as the
 [sync server](development-workflow.md#sync-server) describes:
 
 - An event's exception type is the error's Swift type and its value the
-  failure's event name, which is the type when there is no error. Its `event`
-  and `request_id` tags name the failure and the request, and its `failure`
-  context holds a failed request's `method` and `route`, the error's type and
-  `code`, and `folded`.
+  failure's event name, which is the type when there is no error. Its `failure`
+  context, which the fetch's summary prints, holds the rest: the `requestId`, a
+  failed request's `method` and `route`, the error's `code`, and `folded`.
 - Each kind of failure makes one Sentry issue: its events share an event name,
   `method`, `route`, error type, and `code`. Issues of different kinds can have
   the same title, such as two routes' SQLite errors: tell them apart by their
@@ -81,8 +80,7 @@ The server posts its own reports, without a Sentry SDK, as the
   drops a pending count.
 - Every failure also prints one JSON line, which `knight` keeps for 30 days:
   read them as `root` at its tailnet address with
-  `journalctl --namespace=groceries`, and find a report's by its `request_id`
-  tag, `requestId` in the line.
+  `journalctl --namespace=groceries`, and find a report's by its `requestId`.
 
 ## Phone events
 
