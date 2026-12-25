@@ -5,10 +5,31 @@ import SwiftUI
 
 @main
 struct GroceriesApp: App {
-  private let configuration: AppConfiguration
-  private let launch: Launch
+  @UIApplicationDelegateAdaptor private var delegate: AppDelegate
 
-  init() {
+  var body: some Scene {
+    WindowGroup {
+      RootView(launch: delegate.launch)
+    }
+  }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+  // What the app shows, made as it launches, before any scene reads it.
+  private(set) lazy var launch = Self.start()
+
+  // The app starts here rather than in GroceriesApp.init, where UIApplication doesn't exist yet and
+  // Sentry can't tell that iOS launched the app in the background.
+  func application(
+    _ application: UIApplication,
+    willFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
+  ) -> Bool {
+    _ = launch
+    return true
+  }
+
+  private static func start() -> Launch {
+    let configuration: AppConfiguration
     do {
       configuration = try AppConfiguration(infoDictionary: Bundle.main.infoDictionary ?? [:])
     } catch {
@@ -30,6 +51,7 @@ struct GroceriesApp: App {
       variant: configuration.variant
     )
     if !test.animates { UIView.setAnimationsEnabled(false) }
+    let launch: Launch
     let shortcuts: ShortcutActions
     do {
       let directory = URL.applicationSupportDirectory.appending(path: "Database")
@@ -65,12 +87,7 @@ struct GroceriesApp: App {
     }
     // Siri can launch the app without a scene, so its intents' actions are ready here.
     unsafe AppDependencyManager.shared.add(dependency: shortcuts)
-  }
-
-  var body: some Scene {
-    WindowGroup {
-      RootView(launch: launch)
-    }
+    return launch
   }
 }
 

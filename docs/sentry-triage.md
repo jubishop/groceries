@@ -50,6 +50,20 @@ reports of an earlier run carry none. A sync that fails because the phone is
 offline or its build is too old for the server, or on a timeout or a 5xx,
 reports nothing from the app; look for a 5xx in the server's reports.
 
+### False fatal hangs
+
+A `Fatal App Hang` from a build without jubishop/groceries#142's fix, such as
+1.0.1 (9), is a false report when its main thread is idle in its run loop and it
+has no `app.lifecycle` breadcrumb. iOS launched the app in the background, as
+for Siri, and sentry-cocoa 9, started before `UIApplication` existed, took it
+for one on screen
+([getsentry/sentry-cocoa#10161](https://github.com/getsentry/sentry-cocoa/issues/10161)).
+On 2026-12-25, in the iOS 27.3 Simulator, a Release build launched in the
+background, stopped for 3 seconds, resumed, and ended 0.7 seconds later sent one
+on its next launch in 9 of 10 tries, and in none of 10 with the fix. Later
+builds start Sentry from the app delegate, so such a report from one has another
+cause.
+
 ## Server reports
 
 The server posts its own reports, without a Sentry SDK, as the
