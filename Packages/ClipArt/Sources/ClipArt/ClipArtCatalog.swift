@@ -28,6 +28,9 @@ public struct ClipArtCatalog: Equatable, Sendable {
     case missingFallback(String)
   }
 
+  // Goes up with each release that changes the set, so of two picks for an item, the one from the
+  // higher revision is from the newer set.
+  public let revision: Int
   public let categories: [Category]
   // The grocery bag, for an item without a drawing or with one this build lacks.
   public let fallback: Drawing
@@ -68,10 +71,21 @@ public struct ClipArtCatalog: Equatable, Sendable {
     guard let fallback = drawings[file.fallback] else {
       throw Failure.missingFallback(file.fallback)
     }
-    self.init(categories: categories, fallback: fallback, drawings: drawings)
+    self.init(
+      revision: file.revision,
+      categories: categories,
+      fallback: fallback,
+      drawings: drawings
+    )
   }
 
-  private init(categories: [Category], fallback: Drawing, drawings: [String: Drawing]) {
+  private init(
+    revision: Int,
+    categories: [Category],
+    fallback: Drawing,
+    drawings: [String: Drawing]
+  ) {
+    self.revision = revision
     self.categories = categories
     self.fallback = fallback
     self.drawings = drawings
@@ -90,7 +104,12 @@ public struct ClipArtCatalog: Equatable, Sendable {
       guard !drawings.isEmpty else { return nil }
       return Category(key: category.key, name: category.name, drawings: drawings)
     }
-    return ClipArtCatalog(categories: kept, fallback: fallback, drawings: drawings)
+    return ClipArtCatalog(
+      revision: revision,
+      categories: kept,
+      fallback: fallback,
+      drawings: drawings
+    )
   }
 
   // The drawing with the key an item stores.
@@ -220,6 +239,7 @@ public struct ClipArtCatalog: Equatable, Sendable {
       let synonyms: [String]
     }
 
+    let revision: Int
     let fallback: String
     let categories: [Category]
     let items: [Item]
