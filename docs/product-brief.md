@@ -92,9 +92,10 @@ name typed with a neighborhood, such as "Trader Joe's Ballard", lists the store
 there first instead, as
 [jubishop/groceries#67](https://github.com/jubishop/groceries/issues/67) asked.
 When the phone can't tell where it is, the search centers on the household's
-stores that have addresses, or else on nowhere in particular (agent). For this
-the location goes only to Apple Maps, as the area to search: Groceries never
-stores, syncs, logs, or reports it (agent). The app needs
+stores that have addresses, or else on nowhere in particular (agent). The
+location this finds goes only to Apple Maps, as the area to search (agent). The
+[record of use](#a-record-of-use--2026-12-24) holds what was typed, and where the
+app last found the phone while looking for its store. The app needs
 [the permission for it](#precise-location-is-required--2026-12-24) before the
 search can open.
 
@@ -119,12 +120,12 @@ view, and once the phone leaves, All. This is
 - **Neighbors:** where two stores' regions overlap, the phone is in the nearer,
   unless the person picked the other's view.
 - **Privacy:** the phone compares its location with the stores' addresses
-  itself and keeps only which store it is in, and which it was last in and
-  when. None of it is logged or reported, and the location itself never syncs.
-  All that does is the store that a check-off names, for the
+  itself. The other phone gets only the store that a check-off names, for the
   [route](#the-route-through-each-store--2026-12-21), and once a day for each
   store, that the phone was found there and when, for the
-  [visits](#visits-to-each-store--2026-12-24).
+  [visits](#visits-to-each-store--2026-12-24). The household's server keeps the
+  location itself with [what people do](#a-record-of-use--2026-12-24). None of it
+  is logged or reported to Sentry.
 
 **Why:** The owner wanted this eventually (2026-12-16), and
 [jubishop/groceries#26](https://github.com/jubishop/groceries/issues/26)
@@ -461,7 +462,9 @@ The rest is the agent's:
 
 **Why:** The owner wants to see when the household visited each store, who went,
 and what it bought each time. For that, phones now sync which store they were
-found in, which the owner chose over tracking them in the background. Someone may
+found in, which the owner chose over tracking them in the background. Visits read
+only that, not the locations in the
+[record of use](#a-record-of-use--2026-12-24). Someone may
 open the app in the store only to read the list, and check everything off at
 home, so neither depends on the other.
 
@@ -548,6 +551,43 @@ with Reminders for the same requests, and SiriKit's, which iOS 27 deprecates.
 [jubishop/groceries#106](https://github.com/jubishop/groceries/issues/106)
 records the decisions, and the
 [app guide](ios-app.md#siri-and-shortcuts) says how it works.
+
+### A record of use — 2026-12-24
+
+**Decision:** Each phone records what people do in the app, where the phone was,
+and why the app did what it did, and the household's server keeps it for
+analysis. The owner decided two things:
+
+- **Everything that might be useful,** as long as it is cheap and nobody using
+  the app sees or feels it.
+- **Locations with it,** for both members' phones, as long as that is cheap. This
+  replaced the agent's rule that the location never syncs.
+
+The rest is the agent's:
+
+- **Locations come from the looks for a store** that the app
+  [already takes](#the-store-the-phone-is-in--2026-12-22). Recording never asks
+  the phone where it is, so there is none from the background.
+- **Nothing waits for it:** no edit, sync, or screen is held up, made to fail, or
+  started by what is recorded about it.
+- **Only the household's server has it:** the other phone, Sentry, every log, and
+  this public repository never do.
+- **It ends:** the server drops what is older than 400 days, enough to compare a
+  season with the year before, and a phone keeps at most the newest 20,000 events
+  that wait to be sent.
+- **No switch and no screen:** the question iOS asks for the location says that
+  the household's server keeps it.
+- **Left out:** the location in the background, looks that are more frequent or
+  more precise, motion data, screen recordings, and every scroll and touch. Each
+  would cost battery, another permission, or more than it could tell.
+
+**Why:** The owner wants to tune Groceries from real use, first how it orders
+items and decides on store visits. The synced records hold only how things ended
+up: not how often an item was dragged, whether the phone was in the store a
+check-off names, or that someone picked a view because the app showed the wrong
+one. [jubishop/groceries#136](https://github.com/jubishop/groceries/issues/136)
+records the decisions, and the
+[sync design](sync-design.md#events--2026-12-24) lists what is recorded.
 
 ### Core list only in v1 — 2026-12-16
 

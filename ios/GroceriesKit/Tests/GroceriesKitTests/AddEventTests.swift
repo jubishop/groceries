@@ -1,0 +1,90 @@
+import Foundation
+import GroceriesSync
+import Testing
+
+@testable import GroceriesKit
+
+// What the app records of items as they are added.
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct AddEventTests {
+  private func id(_ name: String) -> JSONValue { .id(RecordID.item(name: name)) }
+
+  @Test func anAddTellsHowItWasMadeAndWhatWasSuggested() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      try household.setName("Alex")
+      for name in ["Milk", "Oat Milk", "Milkshake"] {
+        try household.add(name)
+        try household.removeEntry(RecordID.item(name: name))
+      }
+      let market = try household.addStore(.new.named("Market"))
+      try household.showStore(market)
+      let list = ListModel(household: household)
+      list.start()
+
+      list.draft = "Mil"
+      let shown = list.suggestions
+      #expect(shown.map(\.name) == ["Milk", "Milkshake", "Oat Milk"])
+      list.add(shown[1])
+      list.draft = "Eggs"
+      list.add()
+      await until { list.contents?.onList.count == 2 }
+      list.draft = " milkshake"
+      list.add()
+      list.draft = "Brea"
+      list.openDetails()
+      let form = try #require(list.details)
+      form.name = "Bread"
+      form.add()
+      #expect(list.failure == nil)
+
+      let events = try household.recorded(.add)
+      #expect(events.map { $0["item"] } == ["Milkshake", "Eggs", "Milkshake", "Bread"].map(id))
+      #expect(events.map { $0["how"]?.text } == ["suggested", "typed", "typed", "details"])
+      #expect(events.map { $0["typed"]?.text } == ["Mil", "Eggs", " milkshake", "Brea"])
+      #expect(events.map { $0["picked"] } == [.integer(1), nil, nil, nil])
+      #expect(
+        events.map { $0["suggestions"] }
+          == [.ids(shown.map(\.id)), nil, nil, nil]
+      )
+      #expect(events.map { $0["remembered"] } == [true, false, true, false].map(JSONValue.bool))
+      #expect(
+        events.map { $0["alreadyOnList"] } == [false, false, true, false].map(JSONValue.bool)
+      )
+      #expect(events.allSatisfy { $0["view"] == .id(market) })
+    }
+  }
+
+  // Siri's request gives an event of its own, beside each add's, and so does one that fails.
+  @Test func whatSiriPassedAndWhatCameOfIt() async throws {
+    let offline = ScriptedTransport { _ in throw URLError(.notConnectedToInternet) }
+    try await withEngine(transport: offline) {
+      @MainActor household, engine, _ throws in
+      let sync = SyncModel(household: household, engine: engine)
+      defer { sync.stop() }
+      try household.add("Bread")
+      let actions = ShortcutActions(household: household, sync: sync)
+      _ = try actions.addItems(["milk", "bread"])
+      #expect(throws: ShortcutActions.Failure.invalidName) { try actions.addItems(["milk", " "]) }
+      await sync.background?.value
+
+      let adds = try household.recorded(.add)
+      let siri = try household.recorded(.siri)
+      #expect(adds.map { $0["how"]?.text } == ["siri", "siri"])
+      #expect(siri.map { $0["names"] } == [.strings(["milk", "bread"]), .strings(["milk", " "])])
+      #expect(siri.first?["added"] == .strings(["Milk"]))
+      #expect(siri.first?["alreadyOnList"] == .strings(["Bread"]))
+      #expect(siri.last?["added"] == nil)
+      #expect(siri.last?["failure"]?.text?.contains("Household.Failure") == true)
+    }
+  }
+}
+
+extension StoreDraft {
+  fileprivate func named(_ name: String) -> StoreDraft {
+    var draft = self
+    draft.name = name
+    return draft
+  }
+}

@@ -44,6 +44,9 @@ struct ListView: View {
       .keyboardSafeSheet(item: $model.details) { details in
         NavigationStack {
           AddItemView(model: details)
+            .recordsScreen(.addItem, in: details.screens, isOpen: { model.details != nil }) {
+              details.outcome
+            }
         }
       }
       .failureAlert($model.failure)
@@ -93,7 +96,8 @@ struct ListView: View {
       }
       .onDragSessionUpdated { session in
         switch session.phase {
-        case .initial, .active, .ending: model.setDragging(true)
+        case .initial, .active, .ending:
+          model.setDragging(true, session.draggedItemIDs(for: Entry.ID.self).first)
         case .ended, .dataTransferCompleted: model.setDragging(false)
         @unknown default: break
         }

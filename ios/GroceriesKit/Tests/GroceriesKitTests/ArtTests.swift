@@ -229,6 +229,31 @@ struct ArtGuesserTests {
 
   // Runs `body` with a household and a guesser whose catalog is the app's own, and whose waits end
   // only when the test says.
+  // A guess tells how long it took and what it came to, and so does a person's choice in its place.
+  @Test func guessesAndThePicksThatReplaceThemAreRecorded() async throws {
+    try await withGuesser(model: FakeArtModel(products: ["Acme Fizz": "soda"])) {
+      household,
+      guesser,
+      _ throws in
+      guesser.setActive(true)
+      let fizz = try household.added("Acme Fizz")
+      await guesser.settled()
+      let tool = try household.added("Screwdriver")
+      await guesser.settled()
+      for art in ["milk", "eggs"] { _ = try household.editItem(fizz, image: ImageEdit(art: art)) }
+
+      let guesses = try household.recorded(.artGuess)
+      #expect(guesses.map { $0["item"] } == [.id(fizz), .id(tool)])
+      #expect(guesses.map { $0["art"]?.text } == ["soda", "grocery-bag"])
+      #expect(guesses.map { $0["matched"] } == [.bool(true), .bool(false)])
+      #expect(guesses.allSatisfy { $0["took"]?.milliseconds != nil })
+      let picks = try household.recorded(.artPick)
+      #expect(picks.map { $0["from"]?.text } == ["soda", "milk"])
+      #expect(picks.map { $0["to"]?.text } == ["milk", "eggs"])
+      #expect(picks.map { $0["wasGuess"] } == [.bool(true), .bool(false)])
+    }
+  }
+
   private func withGuesser(
     model: FakeArtModel = FakeArtModel(),
     sleeper: ManualSleeper = ManualSleeper(),

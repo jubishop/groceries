@@ -116,7 +116,7 @@ Every record has a type and a UUID, and fields that follow these rules:
 - **Deletion:** `deleted` is an ordinary field. Deleting writes `true`, and
   the record stays as a tombstone. Stores are never undeleted. Items and
   entries, whose IDs derive from what they are, come back when a later write
-  sets `deleted` to `false`. Purchases and sightings are never deleted.
+  sets `deleted` to `false`. Purchases, sightings, and events are never deleted.
 
 | Type | ID | Fields |
 | --- | --- | --- |
@@ -127,6 +127,7 @@ Every record has a type and a UUID, and fields that follow these rules:
 | `purchase` | Derived from its first three fields | `itemID`, `boughtBy`, `boughtAt`, `boughtIn` (all immutable), `addedBy`, `addedAt` |
 | `drag` | Derived from its first two fields | `itemID`, `draggedIn` (both immutable), `order`, `seen` |
 | `sighting` | Derived from its fields | `storeID`, `memberID`, `foundAt` (all immutable) |
+| `event` | Derived from its first two fields | `session`, `number`, `memberID`, `happenedAt`, `kind`, `location`, `payload` (all immutable) |
 
 - **Member:** one per app install, as the brief's
   [no sign-in decision](product-brief.md#one-household-no-sign-in--2026-12-16)
@@ -172,12 +173,14 @@ Every record has a type and a UUID, and fields that follow these rules:
   [visits](#visits). `storeID` is the store's ID, `memberID` the member's, and
   `foundAt` milliseconds since the epoch on that phone. Each phone writes only
   its own member's, the first time each day that it finds itself in the store.
-  Nothing else about where a phone is ever syncs.
+- **Event:** something that happened in the app, as [Events](#events--2026-12-24)
+  describes. Unlike the others, it goes only to the server, which keeps it out of
+  the change feed.
 
 Field values are JSON: strings, booleans, integers, numbers, `null`, arrays of
-UUID or clock strings, and, for `renamedTo`, an object with each rename's clock
-as the key of an item ID, such as
-`{"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718":
+UUID or clock strings, for an event's `location` and `payload`, any object, and,
+for `renamedTo`, an object with each rename's clock as the key of an item ID,
+such as `{"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718":
 "3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C"}`.
 
 ### IDs
@@ -189,9 +192,10 @@ Phones make every ID:
   hash: the first 16 bytes of the SHA-256 of a UTF-8 key, with the version
   and variant bits set. An item's key is `item:<normalized name>`, a
   purchase's is `purchase:<itemID>:<boughtBy>:<boughtAt>`, a drag's is
-  `drag:<draggedIn>:<itemID>`, with `all` for All, and a sighting's is
-  `sighting:<storeID>:<memberID>:<foundAt>`, with UUIDs in uppercase and times
-  in decimal digits.
+  `drag:<draggedIn>:<itemID>`, with `all` for All, a sighting's is
+  `sighting:<storeID>:<memberID>:<foundAt>`, and an event's is
+  `event:<session>:<number>`, with UUIDs in uppercase and numbers and times in
+  decimal digits.
 
 Derived IDs give two phones that make the same thing offline the same record.
 A derived item ID doesn't spell out its name, but anyone can confirm a guessed
@@ -352,6 +356,72 @@ made after the last rename follows it too, until the old name comes back, as in
 the histories. So a buy that a racing rename recorded under both the old item and
 the new counts once, even after the old name is added again.
 
+### Events — 2026-12-24
+
+**Decision:** Each phone records [how it is used](product-brief.md#a-record-of-use--2026-12-24)
+as events, and the server keeps them in a table of its own.
+
+- **Every event** holds `session`, a random UUID for each stretch the app is in
+  front, `number`, its place in that session from 1, the member, `happenedAt`, in
+  milliseconds since the epoch on the phone, and its `kind`. `location` is where
+  the app last found the phone while looking for its store: `latitude`,
+  `longitude`, `accuracy` in meters, and `age` in milliseconds. It is absent
+  before a launch's first look, and nothing is asked of Core Location for it.
+- **Details** are in `payload`, which the server stores without reading, so a new
+  kind of event, or a new detail, needs no server change. A detail that doesn't
+  apply is left out. Durations are in milliseconds, IDs are the records', and a
+  `view` is the ID of the store whose view the list showed, or absent for All.
+- **On the phone,** an event about an edit is written in the edit's transaction,
+  and any other off the calling thread. One that can't be written is dropped, and
+  only the error's domain and code are logged. They wait in `waitingEvent`, a
+  table beside the outbox, so they never start a cycle, count among the edits that
+  wait, or join a reconcile. Past 20,000, the oldest go first.
+- **On the way,** they follow a cycle that synced, whatever started it, in pushes
+  of their own of up to 64 KiB, so a weak signal carries the edits first. The
+  phone deletes them once the server answers, even those it rejects. A push that
+  fails changes nothing the app shows, and the events wait for the next cycle
+  that syncs. On leaving the app, they go only after edits that waited.
+- **On the server,** `events` keeps each one once, by `session` and `number`, with
+  when it arrived. `head` stays as it was, so no pull carries them or wakes for
+  them.
+- **Merged writes:** the server also keeps each write that changed a record, in
+  `writes`, as it arrived: when, from which member and build, and its fields with
+  their clocks. That covers edits that have no event, such as a rename, and
+  phones on older builds.
+- **Bound:** the daily sweep deletes the events and writes that arrived more than
+  400 days ago.
+
+| Kind | When | Details |
+| --- | --- | --- |
+| `look` | The app looked for the phone to find its store | `took`, and the `store` it found the phone in, or the `failure` |
+| `whereabouts` | The phone came to a store or left one | `from` and `to`, stores |
+| `permission` | The location permission differs from the last look's | `from` and `to`: `notAsked`, `declined`, `approximate`, or `allowed` |
+| `view` | The list changed view, or a person picked one | `from` and `to`, views; `why`: `picked`, `arrived`, or `left`; for the last two, how long it `waited` for the list to be left alone |
+| `checkOff` | An entry went into the cart | `item`; `view`, `place` from 0, and `count` of entries shown; the `store` it names; the `rule` that named it: `view`, `inStore`, `lastStore`, `waiting` until the app finds the phone, or `none` |
+| `checkOffSettled` | A check-off stopped waiting | `item`, `madeAt`, how long it `waited`, `store`, `rule`, and `takenBy`, the records it named the store in: `entry`, `purchase`, both, or none |
+| `moveBack` | An entry went back to the list | `item`; `view`, `place`, and `count` in the cart |
+| `drag` | An entry was moved, or let go where it began | `item`, `view`, `count`; places `from` and `to`; `by`: `drag`, or VoiceOver's `up`, `down`, `toTop`, or `toBottom` |
+| `remove` | An entry was removed | `item`, `inCart`; `view`, `place`, and `count` |
+| `clearCart` | Clear cart ran | `view`; the items `cleared` and those `left` on the list |
+| `order` | A view sorted | `view`; whether `afresh`, rather than holding its order during a trip; `took`, `count`; the `items` in order, when it isn't the last one shown |
+| `add` | An item was added | `item`, `view`; `how`: `typed`, `suggested`, `details` for the form, or `siri`; what was `typed`; the `suggestions` shown and the place `picked`; whether it was `remembered` and `alreadyOnList` |
+| `siri` | Siri or a shortcut passed names | `names`, `took`, and those `added` and `alreadyOnList`, or the `failure` |
+| `launch` | The app launched, even in the background | `version`, `build`, `system`, `phone`, `timeZone`, `textSize`, `voiceOver`, `lowPower`, `inBackground`; entries `onList` and `inCart` |
+| `open` | The app came to the front | What `launch` holds, `locationPermission`, and `sinceLaunch` |
+| `leave` | The app left the front | How long it `took` there; `onList` and `inCart` |
+| `screenOpened` | A screen opened | `screen`, and the `subject`, an item or a store |
+| `screenLeft` | A screen closed | `screen`, `subject`, how long it `took`; for a form, its `result`, `saved`, `deleted`, or `closed`, and the fields `changed` |
+| `addressSearch` | A search for a store's address finished | What was `typed`, how many places it `found`, `took`, `failure` |
+| `addressPick` | A person picked a place | `typed`, `found`, and the place's `rank` from 0 |
+| `sync` | A cycle moved something or failed | `cause`, such as `opened`, `edit`, or `retry`; `took`; the records `pushed` and `pulled`; how long the `oldestEditWaited`; `arrivals`: the `type`, `id`, and `took`, from the other phone's edit to this one, of up to 100 records; `failure` |
+| `photo` | A photo's transfer ended | `direction`, `took`, `bytes`, `failure` |
+| `listShown` | The list first showed | `sinceLaunch` |
+| `artGuess` | The app guessed an item's clip art | `item`, `took`, and the `art` with whether anything `matched`, or the `failure` |
+| `artPick` | A person chose clip art | `item`, `from`, `to`, and whether the last `wasGuess` |
+| `error` | A person was shown an error | `domain`, `code`, `screen` |
+
+The [workflow](development-workflow.md#reading-events) says how to read them.
+
 ### References and deletion
 
 Deleting writes only the deleted record. Instead of the delete rewriting what
@@ -461,7 +531,7 @@ echoes it, and the server's logs and Sentry reports carry it.
 | --- | --- | --- |
 | `GET /health` | Uptime check; needs no headers | 200 `ok` |
 | `PUT /v1/members/<member ID>` | Registration | 200 `{}` |
-| `POST /v1/records` | Push | 200 with rejections |
+| `POST /v1/records` | Push, of records or [events](#events--2026-12-24) | 200 with rejections |
 | `GET /v1/changes?after=<cursor>&wait=<seconds>` | Pull, [held](#held-pulls--2026-12-22) when it has a wait | 200, or 304 |
 | `PUT /v1/photos/<address>` | Photo upload | 204 |
 | `GET /v1/photos/<address>` | Photo download | 200 |
@@ -497,8 +567,9 @@ A record on the wire:
   outside the [limits](#limits), a changed immutable field, an item ID that
   doesn't derive from its name, a purchase ID that doesn't derive from its
   item, member, and time, a drag ID that doesn't derive from its item and view,
-  a sighting ID that doesn't derive from its store, member, and time, or a photo
-  it doesn't hold, with reason `PHOTO_MISSING`. The response lists each
+  a sighting ID that doesn't derive from its store, member, and time, an event ID
+  that doesn't derive from its session and number, or a photo it doesn't hold,
+  with reason `PHOTO_MISSING`. The response lists each
   rejection as `{"type", "id", "reason", "current"}`, where `current` is the
   server's copy or `null`.
 - **Pull:** without `after`, the pull starts from the beginning. The response
@@ -661,6 +732,9 @@ builds this in the app's package:
   where sending is harder than receiving, the photos of what to buy still
   arrive while an upload can't get through. Each upload starts a cycle at once,
   which pushes the write that waited for it.
+- **Events:** a cycle that syncs is followed by pushes of the
+  [events](#events--2026-12-24) that wait, in a task of their own, until none is
+  left or one fails.
 - **Rejections:** the server's current copy replaces the phone's, or removes
   it when there is none, and the phone reports the type and reason to Sentry,
   never the content. A `PHOTO_MISSING` rejection is retried as
@@ -726,7 +800,8 @@ lacked return to the server, and nothing newer is overwritten.
   fields with their clocks as JSON and its `seq`, indexed for the feed, and a
   metadata table with the feed ID and `head`. The server reads records by key
   and queries a field only for the photo sweep, so new fields need no
-  migration.
+  migration. `events` and `writes` hold the
+  [record of use](#events--2026-12-24), which nothing but the owner reads.
 - **Application:** the server package makes its Hummingbird application from a
   configuration of database path, photos directory, app key, minimum build,
   and time source, so tests run it in process on a temporary directory.
@@ -820,6 +895,9 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - The [orders](#order) both phones work out after a drag in All, one in a store's
   view, and one on each phone while offline, and beside an older build that
   doesn't know drags, before and after that build is updated.
+- One phone's [events](#events--2026-12-24) reaching the server, two drags of one
+  item made offline as two, and the other phone's pulls neither carrying them nor
+  waking for them.
 - The [visits](#visits) both phones show when one member checks everything off
   and the other's phone is only found in the store while offline, and beside an
   older build that doesn't know sightings, before and after that build is
@@ -834,6 +912,10 @@ checks, and storage.
 | Limit | Value |
 | --- | --- |
 | Push | 500 records and 1 MiB |
+| Push of events | 500 events and 64 KiB |
+| Events waiting on a phone | 20,000, dropping the oldest |
+| Events and merged writes on the server | 400 days |
+| Event kind | 60 characters |
 | Pull page | 500 records |
 | Pull wait | 25 seconds |
 | Photo | JPEG, 1 MiB, 1,600 pixels on the long edge |

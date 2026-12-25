@@ -275,6 +275,49 @@ It prints the feed's new ID. Without it, a phone that pulled past the
 restored `head` gets 410 only until new writes pass its cursor, and then
 silently skips the writes that reuse sequence numbers it already passed.
 
+### Reading events
+
+Production's database holds [what each phone recorded](sync-design.md#events--2026-12-24)
+in `events`, and each write the server merged in `writes`. Copy it to read them,
+which changes nothing on `knight` and leaves the server its database:
+
+```sh
+ssh root@<knight's tailnet address> runuser -u groceries -- python3 - \
+  >build/production.sqlite <<'PY'
+import sqlite3, sys
+live = sqlite3.connect("file:/var/lib/groceries/groceries.sqlite?mode=ro", uri=True)
+sys.stdout.buffer.write(live.serialize())
+PY
+```
+
+This counts each kind of event by member. Reinstalling the app makes a new
+member, so one person can have several.
+
+```sql
+SELECT member, kind, COUNT(*) AS events,
+  datetime(MAX(time) / 1000, 'unixepoch', 'localtime') AS latest
+FROM events GROUP BY member, kind ORDER BY member, kind;
+```
+
+`location` and `payload` are JSON, which SQLite reads with `->>`. IDs in them
+join `records`, whose fields are JSON too. This gives the check-offs with the
+rule that named their store and where the app last found the phone:
+
+```sql
+SELECT datetime(events.time / 1000, 'unixepoch', 'localtime') AS at,
+  item.fields ->> '$.name.value' AS item, payload ->> 'rule' AS rule,
+  store.fields ->> '$.name.value' AS store, payload ->> 'place' AS place,
+  location ->> 'latitude' AS latitude, location ->> 'longitude' AS longitude
+FROM events
+LEFT JOIN records AS item ON item.type = 'item' AND item.id = payload ->> 'item'
+LEFT JOIN records AS store ON store.type = 'store' AND store.id = payload ->> 'store'
+WHERE kind = 'checkOff' ORDER BY events.time;
+```
+
+Delete the copy when done. It holds where people were, so keep it, and anything
+worked out from one person's movements, out of this public repository, its
+issues, and Sentry.
+
 ## Sentry intake and triage
 
 The `ios-app` bundle's

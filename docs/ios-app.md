@@ -143,7 +143,8 @@ in this phone's own from its member's first check-off in each store each day,
 and has the phone reconcile once. The `waitingMoves` migration adds
 `waitingMove`, the moves into the cart that
 [wait for the app to find the phone](#the-route-through-a-store), each with its
-clock and time, which never sync.
+clock and time, which never sync. The `waitingEvents` migration adds
+`waitingEvent`, the [events](#events) that wait to reach the server.
 
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,
@@ -177,6 +178,28 @@ Groceries Dev syncs with the [local server](development-workflow.md#sync-server)
 at `http://localhost:8080`, which the Simulator reaches on the Mac. The
 [two-phone harness](development-workflow.md#two-phone-harness) tests two
 engines against the server in process.
+
+## Events
+
+The app records [how it is used](product-brief.md#a-record-of-use--2026-12-24)
+for the household's server. The
+[sync design](sync-design.md#events--2026-12-24) lists each kind of event and how
+they travel.
+
+- **`EventLog`:** `Household.events` stamps each event with its session, number,
+  time, and where the last look found the phone. Inside an edit, record with
+  `Edit.record`, which writes the event in the edit's transaction. Anywhere else,
+  `EventLog.record` queues it behind the writes under way and returns at once.
+  Neither throws, and the caller never waits.
+- **Adding one:** add a case to `EventKind`, record it, and list it in the sync
+  design. The server takes any kind. Hold errors by domain and code, and never
+  ask Core Location for a location to record.
+- **Screens:** a new screen adds a case to `ScreenTrail.Screen` and
+  `.recordsScreen` to its view, with `isOpen` where a navigation path can cover
+  it. A form's model gives its `outcome`. `ScreenTrail.describe` records each
+  error as it is shown, so a model sets its `failure` with that.
+- **Reading them in a test:** `household.recorded(.drag)` gives the events that
+  wait, and `forgetEvents()` drops them.
 
 ## Store address search
 
@@ -511,7 +534,8 @@ build in the Simulator, never starts Sentry.
   AppTelemetry sets up; a launch that couldn't open the database; and each
   problem sync meets, once a launch.
 - **What it leaves out:** anyone's name, anything on the list, and the phone's
-  location. The user is the member's opaque ID. A failed launch goes by its
+  location, and no [event](#events), which can hold all of them. The user is the
+  member's opaque ID. A failed launch goes by its
   error's domain and code, since its description could quote the database. A
   crash keeps its type, signal, and stacks and loses its reason and
   [other text](../Packages/AppTelemetry/README.md#decisions), which can name what

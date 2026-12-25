@@ -316,7 +316,7 @@ struct AppDatabaseTests {
     try withTemporaryDirectory { directory in
       let database = try AppDatabase(directory: directory)
       try database.writer.read { db in
-        for type in RecordType.allCases {
+        for type in RecordType.inFeed {
           let columns = try db.columns(in: RecordColumns.table(type)).map(\.name)
           var expected = ["id"]
           for (field, _) in RecordColumns.fields(type) {

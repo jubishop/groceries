@@ -63,9 +63,11 @@ public final class FeedbackModel: Identifiable {
   // Why screenshots couldn't be attached, in words for the person.
   public var failure: String?
   @ObservationIgnored private let sender: (any FeedbackSender)?
+  @ObservationIgnored private let screens: ScreenTrail?
 
-  public init(sender: (any FeedbackSender)?) {
+  public init(sender: (any FeedbackSender)?, screens: ScreenTrail? = nil) {
     self.sender = sender
+    self.screens = screens
   }
 
   public var isAvailable: Bool { sender != nil }
@@ -107,14 +109,12 @@ public final class FeedbackModel: Identifiable {
     var failed = 0
     for load in loads.prefix(remainingScreenshots) {
       do {
-        guard let image = try await load() else {
-          failed += 1
-          continue
-        }
+        guard let image = try await load() else { throw PhotoPreparation.Failure.unreadable }
         let jpeg = try await ScreenshotPreparation.jpeg(from: image)
         let thumbnail = await ScreenshotPreparation.thumbnail(of: jpeg)
         screenshots.append(Screenshot(id: UUID(), jpeg: jpeg, thumbnail: thumbnail))
       } catch {
+        screens?.record(error)
         failed += 1
       }
     }
@@ -123,6 +123,14 @@ public final class FeedbackModel: Identifiable {
     case 1: failure = "A screenshot couldn't be attached. Try another."
     default: failure = "\(failed) screenshots couldn't be attached. Try others."
     }
+  }
+
+  // How the person leaves the form.
+  public var outcome: FormOutcome {
+    FormOutcome(
+      phase == .sent ? .saved : .closed,
+      ["message": !trimmedMessage.isEmpty, "screenshots": !screenshots.isEmpty]
+    )
   }
 
   public func remove(_ id: Screenshot.ID) {

@@ -27,7 +27,9 @@ public final class RememberedItemsModel {
     guard observation == nil else { return }
     observation = household.observe(
       { db in try Household.contents(db).remembered },
-      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onError: { [weak self, household] error in
+        self?.failure = household.screens.describe(error)
+      },
       onChange: { [weak self] items in self?.state = .shown(items) }
     )
   }
@@ -44,7 +46,7 @@ public final class RememberedItemsModel {
     do {
       try household.forgetItem(item.id)
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 }
@@ -78,11 +80,12 @@ public final class ItemDetailsModel {
   public var pendingMerge: String?
   public var failure: String?
   private let household: Household
-  private let itemID: UUID
+  public let itemID: UUID
   // The note and stores the item had when the details opened, so saving leaves each alone unless
   // the person changed it.
   private let originalNote: String
   private let originalStores: Set<UUID>
+  private var isForgotten = false
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
   @ObservationIgnored private var imageObservation: AnyDatabaseCancellable?
 
@@ -97,13 +100,13 @@ public final class ItemDetailsModel {
         (try Household.item(itemID, in: db), try Household.stores(db))
       }
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
     savedName = item?.name ?? ""
     name = savedName
     originalNote = item?.note ?? ""
     note = originalNote
-    image = ItemImageModel(item?.image ?? ItemImage())
+    image = ItemImageModel(item?.image ?? ItemImage(), screens: household.screens)
     originalStores = item?.stores ?? []
     stores = originalStores
     self.allStores = allStores
@@ -118,14 +121,18 @@ public final class ItemDetailsModel {
     let itemID = itemID
     imageObservation = household.observe(
       { db in try Household.item(itemID, in: db)?.image },
-      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onError: { [weak self, household] error in
+        self?.failure = household.screens.describe(error)
+      },
       onChange: { [weak self] image in
         if let image { self?.image.follow(image) }
       }
     )
     observation = household.observe(
       { db in try Household.history(of: itemID, in: db) },
-      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onError: { [weak self, household] error in
+        self?.failure = household.screens.describe(error)
+      },
       onChange: { [weak self] history in self?.history = history }
     )
   }
@@ -150,6 +157,20 @@ public final class ItemDetailsModel {
       && Names.trimmed(note).count <= SyncLimits.note
   }
 
+  // How the person leaves the details.
+  public var outcome: FormOutcome {
+    var result = FormOutcome.Result.closed
+    if state == .done { result = isForgotten ? .deleted : .saved }
+    return FormOutcome(
+      result,
+      [
+        "name": name != savedName, "note": note != originalNote,
+        "stores": stores != originalStores, "art": image.edit.art != nil,
+        "photo": image.edit.photo != nil,
+      ]
+    )
+  }
+
   // Saves what the person changed. When the new name is another remembered item's, it waits for
   // `merging`.
   public func save(merging: Bool = false) {
@@ -169,18 +190,19 @@ public final class ItemDetailsModel {
     } catch Household.Failure.missing {
       state = .missing
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 
   public func forget() {
     do {
       try household.forgetItem(itemID)
+      isForgotten = true
       state = .done
     } catch Household.Failure.missing {
       state = .missing
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 }

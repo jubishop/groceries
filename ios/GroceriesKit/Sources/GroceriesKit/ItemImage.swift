@@ -40,9 +40,21 @@ public struct ImageEdit: Equatable, Sendable {
 }
 
 extension Edit {
-  // Writes what the person changed of an item's image, and keeps a new photo on this phone.
-  mutating func write(_ image: ImageEdit, to item: UUID) throws {
-    if let art = image.art { write(.item, item, [.art: .string(art)]) }
+  // Writes what the person changed of an item's image, and keeps a new photo on this phone. `last` is
+  // the item as it was, or nil for one never seen.
+  mutating func write(_ image: ImageEdit, to item: UUID, replacing last: SyncRecord?) throws {
+    if let art = image.art {
+      write(.item, item, [.art: .string(art)])
+      // A guess has the zero clock.
+      let replaced = last?.fields[.art]
+      record(
+        .artPick,
+        [
+          "item": .id(item), "from": replaced.map { JSONValue($0.value) }, "to": .string(art),
+          "wasGuess": .bool(replaced?.clock.isZero == true),
+        ]
+      )
+    }
     switch image.photo {
     case .set(let photo):
       try HeldPhotos.keep(photo, in: db)

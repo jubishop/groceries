@@ -97,6 +97,32 @@ struct PhotoSyncTests {
     }
   }
 
+  // Each try at a photo tells how long it took, how large it was, and what stopped it.
+  @Test func eachPhotoTellsHowItsTransferWent() async throws {
+    let photo = try await preparedPhoto()
+    let theirs = try await preparedPhoto(9)
+    try await withServer { household, engine, server, _, _ throws in
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      #expect(await engine.sync() == .synced)
+      server.fail(.timedOut)
+      #expect(await engine.movePhoto(.upload) == .failed)
+      server.fail(nil)
+      #expect(await engine.movePhoto(.upload) == .moved)
+      try household.receive(itemNaming(theirs.address, name: "Eggs"))
+      #expect(await engine.movePhoto(.download) == .idle)
+      #expect(await engine.sync() == .synced)
+
+      let photos = try household.recorded(.photo)
+      #expect(photos.map { $0["direction"]?.text } == ["upload", "upload", "download"])
+      #expect(
+        photos.map { $0["bytes"] } == [.integer(photo.jpeg.count), .integer(photo.jpeg.count), nil]
+      )
+      #expect(photos.map { $0["failure"]?.text } == ["NSURLErrorDomain -1001", nil, "status 404"])
+      #expect(photos.allSatisfy { $0["took"]?.milliseconds != nil })
+    }
+  }
+
   // A photo that can't get through on a weak signal holds up no other edit, and stays on the phone.
   @Test func editsReachTheServerWhileAPhotoCannot() async throws {
     let photo = try await preparedPhoto()
@@ -170,7 +196,7 @@ struct PhotoSyncTests {
       #expect(await sleeper.requests(3).last == .zero)
       sleeper.wake()
       await changes.began(4)
-      #expect(try transport.pushed().last?.string(.photo) == photo.address)
+      #expect(try transport.pushed().last { $0.type != .event }?.string(.photo) == photo.address)
       #expect(try household.outbox().pendingEdits == 0)
     }
   }
@@ -246,7 +272,7 @@ struct PhotoSyncTests {
       #expect(try transport.pushed().allSatisfy { $0.fields[.photo] == nil })
       gate.open()
       #expect(await cycle == .synced)
-      #expect(try transport.pushed().last?.string(.photo) == photo.address)
+      #expect(try transport.pushed().last { $0.type != .event }?.string(.photo) == photo.address)
       #expect(try household.outbox().pendingEdits == 0)
     }
   }
@@ -314,7 +340,7 @@ struct PhotoSyncTests {
       #expect(await engine.movePhoto(.upload) == .moved)
       gate.open()
       await model.backgroundPush()
-      #expect(try transport.pushed().last?.string(.photo) == photo.address)
+      #expect(try transport.pushed().last { $0.type != .event }?.string(.photo) == photo.address)
       #expect(try household.outbox().pendingEdits == 0)
     }
   }
@@ -534,9 +560,10 @@ struct PhotoSyncTests {
   ) -> SyncModel {
     SyncModel(
       household: household,
-      sync: { await engine.sync() },
+      sync: { await engine.sync(for: $0) },
       waitForChange: { await changes.wait() },
       movePhoto: { await engine.movePhoto($0) },
+      pushEvents: { await engine.pushEvents() },
       sleeper: sleeper,
       photoSleeper: ManualSleeper(),
       network: FakeNetwork(),

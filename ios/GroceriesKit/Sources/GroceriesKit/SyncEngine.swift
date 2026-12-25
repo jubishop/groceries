@@ -18,6 +18,25 @@ public enum SyncOutcome: Equatable, Sendable {
   case updateRequired(minimumBuild: Int?)
 }
 
+// What a sync cycle runs for, which the event about it names.
+public enum SyncCause: String, Sendable {
+  // The app came to the front, or launched there.
+  case opened
+  // A person's edit, or a guess at an item's art.
+  case edit
+  case guess
+  // The server said that something changed, or a poll of one that couldn't hold the request was due.
+  case change
+  // The network came back, or went.
+  case network
+  // A photo got through, so the write that waited for it is ready.
+  case photo
+  // The wait after a failure ended.
+  case retry
+  // The app left the front with edits waiting, or made some while it wasn't there.
+  case background
+}
+
 // What waiting on the server for a change came to.
 public enum WaitOutcome: Equatable, Sendable {
   // The server has something for a cycle to act on, such as the other phone's change, or the phone lost
@@ -33,7 +52,7 @@ public enum WaitOutcome: Equatable, Sendable {
 }
 
 // Which way a photo moves.
-public enum PhotoDirection: Hashable, Sendable, CaseIterable {
+public enum PhotoDirection: String, Sendable, CaseIterable {
   // To the server, from the phone that took or picked it.
   case upload
   // To the phone, which lacks a photo one of its items names.
@@ -90,6 +109,7 @@ public actor SyncEngine {
   private let server: SyncServer
   private let transport: any HTTPTransport
   private let reporter: any SyncReporter
+  private let events: EventLog
   // The time that tells how long the server held a request.
   private let now: @Sendable () -> ContinuousClock.Instant
   // Problems already reported, which this launch doesn't report again.
@@ -105,6 +125,8 @@ public actor SyncEngine {
   // through holds up no other going the same way.
   private var photoTries: [String: Int] = [:]
   private var latestCycle: Task<SyncOutcome, Never>?
+  // What the cycle that is running has moved.
+  private var traffic = Traffic()
   // The photos on their way, at most one each way.
   private var transfers: [PhotoDirection: Task<PhotoOutcome, Never>] = [:]
 
@@ -113,32 +135,54 @@ public actor SyncEngine {
     server: SyncServer,
     transport: any HTTPTransport,
     reporter: any SyncReporter = LoggingSyncReporter(),
+    events: EventLog,
     now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
   ) {
     self.database = database
     self.server = server
     self.transport = transport
     self.reporter = reporter
+    self.events = events
     self.now = now
   }
 
   // Runs a cycle once any cycle already running ends, and returns what it came to.
-  public func sync() async -> SyncOutcome {
+  public func sync(for cause: SyncCause = .opened) async -> SyncOutcome {
     let previous = latestCycle
     let cycle = Task {
       _ = await previous?.value
-      return await run()
+      return await recorded(for: cause)
     }
     latestCycle = cycle
     return await cycle.value
   }
 
-  private func run() async -> SyncOutcome {
+  // Runs a cycle, and records one that moved something or failed.
+  private func recorded(for cause: SyncCause) async -> SyncOutcome {
+    traffic = Traffic()
+    let watch = Stopwatch()
+    let (outcome, failure) = await run()
+    guard failure != nil || traffic.pushed > 0 || traffic.pulled > 0 else { return outcome }
+    events.record(
+      .sync,
+      [
+        "cause": .string(cause.rawValue), "took": watch.elapsed,
+        "pushed": .integer(traffic.pushed), "pulled": .integer(traffic.pulled),
+        "oldestEditWaited": traffic.oldestEditWaited.map(JSONValue.integer),
+        "arrivals": traffic.arrivals.isEmpty ? nil : .array(traffic.arrivals),
+        "failure": failure.map(JSONValue.string),
+      ]
+    )
+    return outcome
+  }
+
+  // What a cycle came to, and what stopped it.
+  private func run() async -> (SyncOutcome, failure: String?) {
     // A 403 sends the cycle back to register, and a 410 back to reconcile. A cycle needs at most
     // one of each.
     for _ in 0..<3 {
       do {
-        return try await cycle()
+        return (try await cycle(), nil)
       } catch let interruption as Interruption {
         do {
           switch interruption {
@@ -152,7 +196,7 @@ public actor SyncEngine {
               progress.reconciling = true
             }
           case .offline, .failed, .updateRequired:
-            return interruption.outcome
+            return (interruption.outcome, interruption.failure)
           }
         } catch {
           return fail(error)
@@ -161,7 +205,8 @@ public actor SyncEngine {
         return fail(error)
       }
     }
-    return .failed
+    // The server kept sending the cycle back.
+    return (.failed, "unsettled")
   }
 
   private func cycle() async throws -> SyncOutcome {
@@ -197,7 +242,7 @@ public actor SyncEngine {
   // mark once every batch is through. An interrupted reconcile starts over at the next cycle.
   private func pushEverything(_ member: UUID) async throws {
     let records = try await database.writer.read { db in
-      try RecordType.allCases.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
+      try RecordType.inFeed.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
     }
     var batch = try PushBatch(cursor: nil)
     for record in records {
@@ -220,8 +265,11 @@ public actor SyncEngine {
       let next = try await database.writer.read { [newest] db in
         try Outbox.nextBatch(db, through: newest, cursor: try SyncProgress.fetch(db)?.cursor)
       }
-      guard let (batch, rows) = next else { return }
+      guard let (batch, rows, oldestEdit) = next else { return }
       if let retry = try await push(batch, rows: rows, member: member) { newest = retry }
+      if let oldestEdit, traffic.oldestEditWaited == nil {
+        traffic.oldestEditWaited = events.milliseconds(since: oldestEdit)
+      }
     }
   }
 
@@ -234,6 +282,7 @@ public actor SyncEngine {
       server.request("POST", SyncAPI.Path.records, member: member, body: body)
     )
     let rejections = try decode(PushResponse.self, data, path: SyncAPI.Path.records).rejections
+    traffic.pushed += batch.count
     let (lost, retry) = try await database.writer.write { db in
       try Outbox.remove(rows, in: db)
       let (lost, retried) = try Self.settle(rejections, of: batch, in: db)
@@ -350,22 +399,77 @@ public actor SyncEngine {
         }
       } catch {
         report(.unreadable(path: SyncAPI.Path.changes))
-        throw Interruption.failed
+        throw Interruption.failed("unreadable")
       }
       let next = page.cursor
-      try await database.writer.write { [records] db in
+      let news = try await database.writer.write { [records] db in
         var state = try SyncState.fetch(db)
+        var news: [SyncRecord] = []
         for record in records {
-          try RecordColumns.merge(record, in: db)
+          if try RecordColumns.merge(record, in: db) { news.append(record) }
           state?.latest.observe(record)
         }
         try state?.save(db)
-        guard var progress = try SyncProgress.fetch(db) else { return }
+        guard var progress = try SyncProgress.fetch(db) else { return news }
         progress.cursor = next
         try progress.save(db)
+        return news
       }
       if !records.isEmpty { changes += 1 }
+      traffic.pulled += records.count
+      // A pull of everything, as after reconciling, says nothing of how long the news in it took.
+      if cursor != nil { noteArrivals(news, at: member) }
       if !page.more { return }
+    }
+  }
+
+  // Notes how long the other phone's edits took to get here, by when it made the latest in each record.
+  private func noteArrivals(_ records: [SyncRecord], at member: UUID) {
+    for record in records where traffic.arrivals.count < Traffic.mostArrivals {
+      let latest = record.fields.values.map(\.clock).max()
+      guard let latest, latest.member != member, latest.time > 0 else { continue }
+      traffic.arrivals.append(
+        .details([
+          "type": .string(record.type.rawValue), "id": .id(record.id),
+          "took": .integer(events.milliseconds(since: latest.time)),
+        ])
+      )
+    }
+  }
+
+  // Pushes the oldest events that wait, in a push of their own, and returns whether more are ready to
+  // go. Nothing else hangs on them, so whatever stops this says nothing of whether the phone syncs, and
+  // is left for the push after a later cycle.
+  public func pushEvents() async -> Bool {
+    do {
+      // A write waits its turn behind the events recorded so far, which a read would miss.
+      let next = try await database.writer.write { db in
+        guard let member = try SyncState.fetch(db)?.memberID,
+          try SyncProgress.fetch(db)?.registered == true
+        else { return nil as (member: UUID, batch: PushBatch, rows: [Int64], more: Bool)? }
+        return try WaitingEvents.nextBatch(db, from: member)
+          .map { next in
+            (member, next.batch, next.rows, next.more)
+          }
+      }
+      guard let next else { return false }
+      if !next.batch.isEmpty {
+        let body = try SyncJSON.encode(next.batch.request)
+        let (data, _) = try await send(
+          server.request("POST", SyncAPI.Path.records, member: next.member, body: body)
+        )
+        let answer = try decode(PushResponse.self, data, path: SyncAPI.Path.records)
+        for rejection in answer.rejections {
+          report(.rejected(type: rejection.type, reason: rejection.reason.rawValue))
+        }
+      }
+      try await database.writer.write { db in try WaitingEvents.remove(next.rows, in: db) }
+      return next.more
+    } catch is Interruption {
+      return false
+    } catch {
+      if !Task.isCancelled { report(.failure(String(reflecting: type(of: error)))) }
+      return false
     }
   }
 
@@ -427,6 +531,7 @@ public actor SyncEngine {
   private func upload(_ address: String, member: UUID) async throws -> Bool {
     let jpeg = try await database.writer.read { db in try HeldPhotos.jpeg(address, in: db) }
     guard let jpeg else { return false }
+    let transfer = Transfer(.upload)
     photoTries[address, default: 0] += 1
     let request = server.request(
       "PUT",
@@ -436,12 +541,14 @@ public actor SyncEngine {
       contentType: "image/jpeg",
       timeout: SyncServer.photoTimeout
     )
-    let (data, response) = try await send(request, allowing: [400, 413])
+    let (data, response) = try await sendPhoto(request, transfer, allowing: [400, 413])
     guard response.statusCode < 400 else {
+      record(transfer, bytes: jpeg.count, failure: "status \(response.statusCode)")
       refusedPhotos.insert(address)
       reportRefusal(response, data)
       return false
     }
+    record(transfer, bytes: jpeg.count)
     try await database.writer.write { db in try HeldPhotos.markUploaded(address, in: db) }
     return true
   }
@@ -449,6 +556,7 @@ public actor SyncEngine {
   // Fetches a photo the phone lacks, and returns whether the server had it.
   private func fetch(_ address: String, member: UUID) async throws -> Bool {
     let asked = changes
+    let transfer = Transfer(.download)
     photoTries[address, default: 0] += 1
     let request = server.request(
       "GET",
@@ -456,20 +564,47 @@ public actor SyncEngine {
       member: member,
       timeout: SyncServer.photoTimeout
     )
-    let (jpeg, response) = try await send(request, allowing: [404])
+    let (jpeg, response) = try await sendPhoto(request, transfer, allowing: [404])
     if response.statusCode == 404 {
+      record(transfer, failure: "status 404")
       unavailablePhotos[address] = asked
       return false
     }
     guard PhotoAddress.of(jpeg) == address else {
+      record(transfer, bytes: jpeg.count, failure: "unreadable")
       unavailablePhotos[address] = asked
       report(.unreadable(path: SyncAPI.Path.photos))
       return false
     }
+    record(transfer, bytes: jpeg.count)
     try await database.writer.write { db in
       try HeldPhotos.save(downloaded: jpeg, address: address, in: db)
     }
     return true
+  }
+
+  // Sends a photo's request, and records one that never got an answer to act on.
+  private func sendPhoto(
+    _ request: URLRequest,
+    _ transfer: Transfer,
+    allowing allowed: Set<Int>
+  ) async throws -> (Data, HTTPURLResponse) {
+    do {
+      return try await send(request, allowing: allowed)
+    } catch let interruption as Interruption {
+      record(transfer, bytes: request.httpBody?.count, failure: interruption.failure)
+      throw interruption
+    }
+  }
+
+  private func record(_ transfer: Transfer, bytes: Int? = nil, failure: String? = nil) {
+    events.record(
+      .photo,
+      [
+        "direction": .string(transfer.direction.rawValue), "took": transfer.watch.elapsed,
+        "bytes": bytes.map(JSONValue.integer), "failure": failure.map(JSONValue.string),
+      ]
+    )
   }
 
   // Sends a request, turning a failure to reach the server and every status but success, 304, and
@@ -483,7 +618,8 @@ public actor SyncEngine {
     do {
       (data, response) = try await transport.send(request)
     } catch let error as URLError {
-      throw Self.offline.contains(error.code) ? Interruption.offline : Interruption.failed
+      let name = "\(URLError.errorDomain) \(error.errorCode)"
+      throw Self.offline.contains(error.code) ? Interruption.offline(name) : .failed(name)
     }
     switch response.statusCode {
     case 200..<300, 304:
@@ -496,11 +632,9 @@ public actor SyncEngine {
       throw Interruption.feedReset
     case 426:
       throw Interruption.updateRequired(minimumBuild: Self.errorBody(data)?.minimumBuild)
-    case 400..<500:
-      reportRefusal(response, data)
-      throw Interruption.failed
-    default:
-      throw Interruption.failed
+    case let status:
+      if (400..<500).contains(status) { reportRefusal(response, data) }
+      throw Interruption.failed("status \(status)")
     }
   }
 
@@ -532,7 +666,7 @@ public actor SyncEngine {
       return try SyncJSON.decode(type, from: data)
     } catch {
       report(.unreadable(path: path))
-      throw Interruption.failed
+      throw Interruption.failed("unreadable")
     }
   }
 
@@ -546,9 +680,10 @@ public actor SyncEngine {
     }
   }
 
-  private func fail(_ error: any Error) -> SyncOutcome {
-    report(.failure(String(reflecting: type(of: error))))
-    return .failed
+  private func fail(_ error: any Error) -> (SyncOutcome, failure: String?) {
+    let type = String(reflecting: type(of: error))
+    report(.failure(type))
+    return (.failed, type)
   }
 
   // Reports each problem once per launch, so a failure that repeats each cycle is reported once.
@@ -557,9 +692,32 @@ public actor SyncEngine {
     reporter.report(problem)
   }
 
+  // What one cycle moved.
+  private struct Traffic {
+    // How many arrivals the event about a cycle lists.
+    static let mostArrivals = 100
+
+    var pushed = 0
+    var pulled = 0
+    // How long the oldest edit had waited once it was through, in milliseconds.
+    var oldestEditWaited: Int?
+    var arrivals: [JSONValue] = []
+  }
+
+  // One photo on its way.
+  private struct Transfer {
+    let direction: PhotoDirection
+    let watch = Stopwatch()
+
+    init(_ direction: PhotoDirection) {
+      self.direction = direction
+    }
+  }
+
+  // What stopped a cycle or a photo. The first two name the kind of error, without its content.
   private enum Interruption: Error {
-    case offline
-    case failed
+    case offline(String)
+    case failed(String)
     case unregistered
     case feedReset
     case updateRequired(minimumBuild: Int?)
@@ -569,6 +727,15 @@ public actor SyncEngine {
       case .offline: .offline
       case .failed, .unregistered, .feedReset: .failed
       case .updateRequired(let minimumBuild): .updateRequired(minimumBuild: minimumBuild)
+      }
+    }
+
+    var failure: String {
+      switch self {
+      case .offline(let name), .failed(let name): name
+      case .unregistered: "status 403"
+      case .feedReset: "status 410"
+      case .updateRequired: "status 426"
       }
     }
   }

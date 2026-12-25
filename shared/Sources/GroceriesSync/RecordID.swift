@@ -27,6 +27,11 @@ public enum RecordID {
     derived(key: "sighting:\(store.uuidString):\(member.uuidString):\(time)")
   }
 
+  // An event's ID, from the session it happened in and its place there, so a push made again adds none.
+  public static func event(in session: UUID, number: Int) -> UUID {
+    derived(key: "event:\(session.uuidString):\(number)")
+  }
+
   private static func derived(key: String) -> UUID {
     let hash = SHA256.hash(key.utf8)
     return UUID(

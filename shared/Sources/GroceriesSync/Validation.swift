@@ -54,8 +54,9 @@ extension SyncRecord {
 
   // Checks a pushed record against the server's copy, or nil when it has none. The record may not
   // change an immutable field, an item's ID must derive from its name, both as pushed and once
-  // merged, a purchase's from its item, member, and time, a drag's from its item and view, and a
-  // sighting's from its store, member, and time.
+  // merged, a purchase's from its item, member, and time, a drag's from its item and view, a
+  // sighting's from its store, member, and time, and an event's from its session and place there. An
+  // event also needs every field but its location.
   public func validate(against current: SyncRecord?) throws(RejectionReason) {
     let schema = type.schema
     for (name, field) in fields where schema[name]?.immutable == true {
@@ -92,6 +93,15 @@ extension SyncRecord {
         case .integer(let time)? = merged.fields[.foundAt]?.value,
         RecordID.sighting(of: member, in: store, at: time) == id
       else { throw .idNotDerived }
+    case .event:
+      guard case .id(let session)? = merged.fields[.session]?.value,
+        case .integer(let number)? = merged.fields[.number]?.value,
+        RecordID.event(in: session, number: number) == id
+      else { throw .idNotDerived }
+      for name in [FieldName.memberID, .happenedAt, .kind, .payload]
+      where merged.fields[name] == nil {
+        throw .invalidValue
+      }
     case .member, .store, .entry:
       break
     }
@@ -138,6 +148,8 @@ enum FieldKind {
   case clocks
   // A photo address or null.
   case photo
+  // Any JSON object.
+  case object
 
   func read(_ json: JSONValue) -> FieldValue? {
     switch (self, json) {
@@ -171,6 +183,8 @@ enum FieldKind {
       return Self.clocks(items)
     case (.renames, .object(let members)):
       return Self.renames(members)
+    case (.object, .object(let members)):
+      return .object(members)
     default:
       return nil
     }
@@ -294,6 +308,19 @@ extension RecordType {
         .storeID: .immutable(.id),
         .memberID: .immutable(.id),
         .foundAt: .immutable(.integer),
+      ]
+    case .event:
+      [
+        .session: .immutable(.id),
+        // Its place in the session.
+        .number: .immutable(.integer),
+        .memberID: .immutable(.id),
+        .happenedAt: .immutable(.integer),
+        // The server takes any kind, with any payload, so a new kind needs no server change.
+        .kind: .immutable(.text(SyncLimits.eventKind)),
+        .payload: .immutable(.object),
+        // Where the phone last was, absent before the app has found it.
+        .location: .immutable(.object),
       ]
     }
   }

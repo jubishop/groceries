@@ -48,8 +48,7 @@ struct OpenPhoneTests {
 
   @Test func aQuietMinuteCostsEachPhoneThreeRequests() async throws {
     try await withOpenPhones { ann, ben, clock in
-      // The minute starts with the request that the server holds for each.
-      let before = [ann, ben].map { $0.phone.link.made.count - 1 }
+      let before = [ann, ben].map { $0.phone.link.made.count }
       for _ in 0..<2 {
         clock.advance(by: .seconds(25))
         await clock.sleeping(for: .seconds(25), by: 2)
@@ -57,7 +56,8 @@ struct OpenPhoneTests {
       clock.advance(by: .seconds(10))
       for (open, before) in zip([ann, ben], before) {
         let minute = open.phone.link.made.dropFirst(before)
-        #expect(minute.count == 3)
+        // The minute started with the request that the server held for each.
+        #expect(minute.count + 1 == 3)
         #expect(minute.allSatisfy { $0.url?.path() == SyncAPI.Path.changes })
       }
     }
@@ -80,6 +80,34 @@ struct OpenPhoneTests {
       ann.app.setActive(true)
       try await ann.phone.shows("Milk")
       await clock.sleeping(for: .seconds(25), by: 2)
+    }
+  }
+
+  // Ann's events go behind her edit, whose change is all that Ben's phone hears of.
+  @Test func aPhonesEventsWakeNoOther() async throws {
+    try await withOpenPhones { ann, ben, clock in
+      try ann.phone.household.add("Milk")
+      await clock.sleeping(for: .milliseconds(500), by: 1)
+      clock.advance(by: .milliseconds(500))
+      try await ben.phone.shows("Milk")
+      await clock.sleeping(for: .seconds(25), by: 2)
+      await ann.app.events?.value
+      let pushes = ann.phone.link.made.filter { $0.httpMethod == "POST" }
+      let last = try pushes.suffix(2)
+        .map { push in
+          let body = try #require(push.httpBody)
+          let records = try SyncJSON.decode(PushRequest.self, from: body).records
+          return Set(records.map { $0.type == RecordType.event.rawValue })
+        }
+      #expect(last == [[false], [true]])
+
+      let made = ben.phone.link.made.count
+      ann.phone.household.events.record(.listShown)
+      #expect(await ann.phone.engine.pushEvents() == false)
+      #expect(ann.phone.link.made.filter { $0.httpMethod == "POST" }.count == pushes.count + 1)
+      // Ben's phone would hear of a change before time moves on.
+      for _ in 0..<1_000 { await Task.yield() }
+      #expect(ben.phone.link.made.count == made)
     }
   }
 
@@ -113,6 +141,7 @@ struct OpenPhoneTests {
         phone.app.setActive(true)
       }
       await clock.sleeping(for: .seconds(25), by: 2)
+      for phone in open { await phone.app.events?.value }
       try await body(open[0], open[1], clock)
       #expect(open.allSatisfy { $0.app.status == .current })
       #expect(ann.reporter.reported.isEmpty)
@@ -128,9 +157,10 @@ extension TestPhone {
     let engine = engine
     return SyncModel(
       household: household,
-      sync: { await engine.sync() },
+      sync: { await engine.sync(for: $0) },
       waitForChange: { await engine.waitForChange() },
       movePhoto: { await engine.movePhoto($0) },
+      pushEvents: { await engine.pushEvents() },
       sleeper: clock,
       photoSleeper: clock,
       network: SteadyNetwork(),

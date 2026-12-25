@@ -50,6 +50,8 @@ public final class ListModel {
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
   @ObservationIgnored private var isTouching = false
   @ObservationIgnored private var isDragging = false
+  // The entry the person is dragging, until it moves.
+  @ObservationIgnored private var dragged: UUID?
   // What changed while the person was dragging an entry, which waits until they let go.
   @ObservationIgnored private var waiting: ListContents?
 
@@ -63,7 +65,9 @@ public final class ListModel {
     guard observation == nil else { return }
     observation = household.observe(
       Household.contents,
-      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onError: { [weak self, household] error in
+        self?.failure = household.screens.describe(error)
+      },
       onChange: { [weak self] contents in self?.update(contents) }
     )
   }
@@ -102,7 +106,10 @@ public final class ListModel {
     do {
       contents.onList = try household.arranged(contents, opening: opening)
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
+    }
+    if state == .loading {
+      household.events.record(.listShown, ["sinceLaunch": household.events.sinceLaunch.elapsed])
     }
     state = .shown(contents)
   }
@@ -127,10 +134,22 @@ public final class ListModel {
   }
 
   // Follows whether the person is dragging an entry, during which nothing else changes the list. The
-  // system can take the finger's touches over for that, so this keeps the view as it is too.
-  public func setDragging(_ dragging: Bool) {
+  // system can take the finger's touches over for that, so this keeps the view as it is too. A drag
+  // that ends before its entry moves ended where it began.
+  public func setDragging(_ dragging: Bool, _ entry: UUID? = nil) {
     guard dragging != isDragging else { return }
     isDragging = dragging
+    if !dragging, let dragged, case .shown(let contents) = state,
+      let index = contents.onList.firstIndex(where: { $0.id == dragged })
+    {
+      household.dragEndedWhereItBegan(
+        dragged,
+        in: contents.store?.id,
+        at: index,
+        of: contents.onList.count
+      )
+    }
+    dragged = entry
     storeFinder.setTouching(isTouching || isDragging)
     guard !dragging, let contents = waiting else { return }
     waiting = nil
@@ -139,7 +158,9 @@ public final class ListModel {
 
   // Moves an entry on the list to just before another, or to the end for nil, and has the view keep
   // it there.
-  public func move(_ id: UUID, before next: UUID?) {
+  public func move(_ id: UUID, before next: UUID?) { move(id, before: next, by: .drag) }
+
+  private func move(_ id: UUID, before next: UUID?, by way: DragWay) {
     guard case .shown(var contents) = state, id != next,
       let index = contents.onList.firstIndex(where: { $0.id == id })
     else { return }
@@ -148,8 +169,15 @@ public final class ListModel {
     let place = contents.onList.firstIndex { $0.id == next } ?? contents.onList.endIndex
     contents.onList.insert(entry, at: place)
     guard contents.onList != last else { return }
+    dragged = nil
     perform {
-      try household.drag(id, in: contents.store?.id, showing: contents.onList.map(\.id))
+      try household.drag(
+        id,
+        in: contents.store?.id,
+        showing: contents.onList.map(\.id),
+        from: index,
+        by: way
+      )
       state = .shown(contents)
     }
   }
@@ -173,10 +201,10 @@ public final class ListModel {
     else { return }
     let ids = contents.onList.map(\.id)
     switch move {
-    case .up: self.move(entry.id, before: ids[..<index].last)
-    case .down: self.move(entry.id, before: ids.dropFirst(index + 2).first)
-    case .toTop: self.move(entry.id, before: ids.first)
-    case .toBottom: self.move(entry.id, before: nil)
+    case .up: self.move(entry.id, before: ids[..<index].last, by: .up)
+    case .down: self.move(entry.id, before: ids.dropFirst(index + 2).first, by: .down)
+    case .toTop: self.move(entry.id, before: ids.first, by: .toTop)
+    case .toBottom: self.move(entry.id, before: nil, by: .toBottom)
     }
   }
 
@@ -203,17 +231,25 @@ public final class ListModel {
   public func add() {
     guard canAdd else { return }
     do {
-      finishAdding(try household.add(draft, viewing: store?.id))
+      let source = AddSource(method: .typed, typed: draft, suggestions: suggestions.map(\.id))
+      finishAdding(try household.add(draft, viewing: store?.id, from: source))
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 
   public func add(_ suggestion: RememberedItem) {
     do {
-      finishAdding(try household.add(suggestion.name, viewing: store?.id))
+      let shown = suggestions.map(\.id)
+      let source = AddSource(
+        method: .suggested,
+        typed: draft,
+        suggestions: shown,
+        picked: shown.firstIndex(of: suggestion.id)
+      )
+      finishAdding(try household.add(suggestion.name, viewing: store?.id, from: source))
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 
@@ -229,22 +265,38 @@ public final class ListModel {
   public func setInCart(_ entry: Entry, _ inCart: Bool) {
     perform {
       if inCart {
-        try storeFinder.moveToCart(entry.id, viewing: store?.id)
+        try storeFinder.moveToCart(entry.id, viewing: store?.id, from: shown(entry))
       } else {
-        try household.setInCart(entry.id, false)
+        try household.setInCart(entry.id, false, from: shown(entry))
       }
     }
   }
 
+  // Where the list shows an entry.
+  private func shown(_ entry: Entry) -> ShownEntry? {
+    guard case .shown(let contents) = state else { return nil }
+    for section in [contents.onList, contents.inCart] {
+      guard let place = section.firstIndex(where: { $0.id == entry.id }) else { continue }
+      return ShownEntry(view: contents.store?.id, place: place, count: section.count)
+    }
+    return nil
+  }
+
   // Takes an entry off the list or out of the cart without recording a purchase.
   public func remove(_ entry: Entry) {
-    perform { try household.removeEntry(entry.id) }
+    perform { try household.removeEntry(entry.id, from: shown(entry)) }
   }
 
   // Removes the entries the cart shows, recording their purchases.
   public func clearCart() {
     guard case .shown(let contents) = state else { return }
-    perform { try household.clearCart(contents.inCart.map(\.id)) }
+    perform {
+      try household.clearCart(
+        contents.inCart.map(\.id),
+        viewing: contents.store?.id,
+        leaving: contents.onList.map(\.id)
+      )
+    }
   }
 
   // The day an entry was added, as of now.
@@ -271,7 +323,7 @@ public final class ListModel {
       else { return nil }
       return .outsideView(item.name, store: store.name)
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
       return nil
     }
   }
@@ -280,7 +332,7 @@ public final class ListModel {
     do {
       try change()
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 }
@@ -303,12 +355,16 @@ public final class AddItemModel: Identifiable {
   // The household's stores, by name.
   public let allStores: [Store]
   public var failure: String?
+  public var screens: ScreenTrail { household.screens }
   private let household: Household
   // The store whose view the list shows, or nil for All.
   private let viewed: Store?
   // What the add keeps unless the person edits it: the remembered item's note, stores, and image, or
   // for any other name, no note, the viewed store, and the art of an item forgotten by that name.
   private var kept: Details
+  // The name the form opened with.
+  private let givenName: String
+  private var isAdded = false
   private let onAdd: @MainActor (AddOutcome) -> Void
 
   init(
@@ -319,6 +375,7 @@ public final class AddItemModel: Identifiable {
   ) {
     self.household = household
     self.name = name
+    givenName = name
     self.viewed = viewed
     self.onAdd = onAdd
     var allStores: [Store] = []
@@ -328,12 +385,12 @@ public final class AddItemModel: Identifiable {
       allStores = try household.read(Household.stores)
       kept = try Self.kept(name, viewing: viewed, in: household)
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
     self.allStores = allStores
     self.kept = kept
     note = kept.note
-    image = ItemImageModel(kept.image)
+    image = ItemImageModel(kept.image, screens: household.screens)
     stores = kept.stores
     self.failure = failure
   }
@@ -343,20 +400,32 @@ public final class AddItemModel: Identifiable {
       && Names.trimmed(note).count <= SyncLimits.note
   }
 
+  // How the person leaves the form.
+  public var outcome: FormOutcome {
+    FormOutcome(
+      isAdded ? .saved : .closed,
+      [
+        "name": name != givenName, "note": note != kept.note, "stores": stores != kept.stores,
+        "art": image.edit.art != nil, "photo": image.edit.photo != nil,
+      ]
+    )
+  }
+
   public func add() {
     guard canAdd else { return }
     do {
-      onAdd(
-        try household.add(
-          name,
-          note: note == kept.note ? nil : note,
-          stores: stores == kept.stores ? nil : stores,
-          image: image.edit,
-          viewing: viewed?.id
-        )
+      let outcome = try household.add(
+        name,
+        note: note == kept.note ? nil : note,
+        stores: stores == kept.stores ? nil : stores,
+        image: image.edit,
+        viewing: viewed?.id,
+        from: AddSource(method: .details, typed: givenName)
       )
+      isAdded = true
+      onAdd(outcome)
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 
@@ -369,7 +438,7 @@ public final class AddItemModel: Identifiable {
       image.follow(new.image)
       kept = new
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 

@@ -19,6 +19,7 @@ struct SyncModelTests {
     let sync = FakeSync()
     let server = FakeServerWait()
     let photos = FakePhotos()
+    let events = FakeEventPush()
     let network = FakeNetwork()
     let activity = RecordingActivity()
 
@@ -34,12 +35,13 @@ struct SyncModelTests {
         let id = try household.added("Milk")
         if let photo { _ = try household.editItem(id, image: ImageEdit(photo: .set(photo))) }
       }
-      let (sync, server, photos) = (sync, server, photos)
+      let (sync, server, photos, events) = (sync, server, photos, events)
       model = SyncModel(
         household: household,
-        sync: { await sync.sync() },
+        sync: { _ in await sync.sync() },
         waitForChange: { await server.wait() },
         movePhoto: { await photos.move($0) },
+        pushEvents: { events.push(after: sync.cycles) },
         sleeper: sleeper,
         photoSleeper: photoSleeper,
         network: network,
@@ -493,6 +495,54 @@ struct SyncModelTests {
       fixture.sleeper.wake()
       await fixture.server.began(2)
       #expect(fixture.model.status == .current)
+    }
+  }
+
+  // Events go after a cycle that synced, one push after another, and none starts a cycle of its own or
+  // counts among the edits that wait.
+  @Test func eventsFollowACycleThatSyncedAndStartNone() async throws {
+    try await withFixture { fixture in
+      fixture.events.leaveSome(2)
+      await fixture.activate()
+      await end(of: fixture.model.events)
+      #expect(fixture.events.cycles == [1, 1, 1])
+      let sleeps = fixture.sleeper.requestedCount
+
+      fixture.household.events.record(.launch)
+      _ = try fixture.household.recorded()
+      // An edit seen after the event shows that the model has had the chance to act on both.
+      try fixture.household.add("Milk")
+      await until { fixture.model.pendingEdits == 2 }
+      #expect(await fixture.sleeper.requests(sleeps + 1).last == .milliseconds(500))
+      #expect(fixture.sleeper.requestedCount == sleeps + 1)
+      #expect(fixture.server.count == 1)
+
+      // One that fails sends none.
+      fixture.sync.answer(.failed)
+      fixture.sleeper.wake()
+      await fixture.model.runsEnded(2)
+      #expect(fixture.model.events == nil)
+      #expect(fixture.events.cycles == [1, 1, 1])
+    }
+  }
+
+  // Leaving sends events only behind waiting edits.
+  @Test func eventsGoLastInTheBackground() async throws {
+    try await withFixture(photo: try await preparedPhoto()) { fixture in
+      fixture.photos.answer(.upload, .moved, .idle)
+      fixture.model.enterBackground()
+      await fixture.model.backgroundPush()
+      #expect(fixture.sync.cycles == 3)
+      #expect(fixture.events.cycles == [3])
+    }
+    try await withFixture { fixture in
+      try await fixture.guessArt()
+      fixture.household.events.record(.leave)
+      _ = try fixture.household.recorded()
+      fixture.model.enterBackground()
+      await fixture.model.backgroundPush()
+      #expect(fixture.sync.cycles == 0)
+      #expect(fixture.events.cycles.isEmpty)
     }
   }
 

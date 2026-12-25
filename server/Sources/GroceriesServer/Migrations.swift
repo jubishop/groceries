@@ -22,6 +22,34 @@ enum Migrations {
       ) WITHOUT ROWID
       """,
       "CREATE UNIQUE INDEX records_by_seq ON records (seq)",
-    ]
+    ],
+    // What happened in the app, for the owner to analyze: `events` as phones recorded them, and
+    // `writes`, each write that a merge took, as it arrived. Times are in milliseconds since the Unix
+    // epoch, and `received` is the server's. Nothing here is in the change feed.
+    [
+      """
+      CREATE TABLE events (
+        session TEXT NOT NULL,
+        number INTEGER NOT NULL,
+        member TEXT NOT NULL,
+        time INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        location TEXT,
+        payload TEXT NOT NULL,
+        received INTEGER NOT NULL,
+        PRIMARY KEY (session, number)
+      ) WITHOUT ROWID
+      """,
+      """
+      CREATE TABLE writes (
+        received INTEGER NOT NULL,
+        member TEXT NOT NULL,
+        client TEXT NOT NULL,
+        type TEXT NOT NULL,
+        id TEXT NOT NULL,
+        fields TEXT NOT NULL
+      )
+      """,
+    ],
   ]
 }

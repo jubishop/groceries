@@ -30,7 +30,7 @@ struct OutboxTests {
       _ = try household.editItem(milk, name: "Milk", note: "2%")
       time.advance(by: 1)
       _ = try household.editItem(milk, name: "Milk", note: "Whole")
-      let (batch, rows) = try #require(
+      let (batch, rows, _) = try #require(
         try household.read { db in try Outbox.nextBatch(db, through: .max, cursor: "feed:3") }
       )
       #expect(batch.request.cursor == "feed:3")
@@ -93,6 +93,7 @@ struct OutboxTests {
 extension Household {
   fileprivate func batch() throws -> (PushBatch, rows: [Int64])? {
     try read { db in try Outbox.nextBatch(db, through: .max, cursor: nil) }
+      .map { ($0.batch, $0.rows) }
   }
 }
 

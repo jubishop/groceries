@@ -34,7 +34,8 @@ extension Household {
     note noteText: String? = nil,
     stores chosen: Set<UUID>? = nil,
     image: ImageEdit = ImageEdit(),
-    viewing viewed: UUID? = nil
+    viewing viewed: UUID? = nil,
+    from source: AddSource? = nil
   ) throws -> AddOutcome {
     let name = try Self.itemName(text)
     var note: String?
@@ -46,6 +47,7 @@ extension Household {
         stores: chosen,
         image: image,
         viewing: viewed,
+        from: source,
         at: edit.now,
         &edit
       )
@@ -67,7 +69,8 @@ extension Household {
       for (position, name) in names.enumerated() {
         let item = try edit.fetch(.item, RecordID.item(name: name))
         // A millisecond apart, so the list shows them in the order they were given.
-        switch try Self.add(name, at: edit.now + position, &edit) {
+        let source = AddSource(method: .siri)
+        switch try Self.add(name, from: source, at: edit.now + position, &edit) {
         case .added:
           // An item the household remembers keeps its own name.
           if let item, !item.deleted {
@@ -90,6 +93,7 @@ extension Household {
     stores chosen: Set<UUID>? = nil,
     image: ImageEdit = ImageEdit(),
     viewing viewed: UUID? = nil,
+    from source: AddSource?,
     at time: Int,
     _ edit: inout Edit
   ) throws -> AddOutcome {
@@ -101,10 +105,20 @@ extension Household {
     let current = live ? Set(item?.ids(.stores) ?? []) : []
     var stores: Set<UUID>?
     if let chosen { stores = try Self.storesToWrite(chosen, for: live ? item : nil, in: edit.db) }
-    if live, let item, let entry, !entry.deleted, !entry.bool(.checked) {
+    let onList = live && entry?.deleted == false && entry?.bool(.checked) == false
+    if let source {
+      edit.record(
+        .add,
+        source.details.adding([
+          "item": .id(id), "view": viewed.map(JSONValue.id), "remembered": .bool(live),
+          "alreadyOnList": .bool(onList),
+        ])
+      )
+    }
+    if onList, let item {
       if let note, note != item.string(.note) { edit.write(.item, id, [.note: .string(note)]) }
       if let stores, stores != current { edit.write(.item, id, [.stores: .idSet(stores)]) }
-      try edit.write(image, to: id)
+      try edit.write(image, to: id, replacing: item)
       return .alreadyOnList(name: item.string(.name))
     }
     if item == nil {
@@ -130,7 +144,7 @@ extension Household {
       // For an item never seen, the store is a guess like its name.
       edit.write(.item, id, [.stores: .idSet([viewed])], clock: item == nil ? edit.zero : nil)
     }
-    try edit.write(image, to: id)
+    try edit.write(image, to: id, replacing: item)
     edit.write(.item, id, [.deleted: .bool(false)])
     edit.write(
       .entry,
@@ -144,18 +158,20 @@ extension Household {
   }
 
   // Moves an entry to the cart, crediting this phone's member at this time, or back to the list.
-  // `store` is the one whose route the move teaches, or nil for none or when it isn't known. With
-  // `waits`, a move into the cart waits for `nameWaitingMoves` to settle which store that is.
+  // `store` is the one whose route the move teaches, or nil for none or when it isn't known, and
+  // `rule` what named it. A waiting move into the cart waits for `nameWaitingMoves` to settle that.
   func setInCart(
     _ id: UUID,
     _ inCart: Bool,
     in store: UUID? = nil,
-    waits: Bool = false
+    by rule: StoreRule = .none,
+    from shown: ShownEntry? = nil
   ) throws {
     try edit { edit in
       guard try Self.liveEntry(id, edit) != nil else { throw Failure.missing }
       guard inCart else {
         edit.write(.entry, id, [.checked: .bool(false), .cartedIn: .null])
+        edit.record(.moveBack, (shown?.details ?? [:]).adding(["item": .id(id)]))
         return
       }
       edit.write(
@@ -164,7 +180,16 @@ extension Household {
         [.checked: .bool(true), .cartedBy: .id(edit.member), .cartedAt: .integer(edit.now)]
       )
       if let store { edit.write(.entry, id, [.cartedIn: .id(store)]) }
-      if waits { try CartMove(entry: id, clock: edit.clock, time: edit.now).save(edit.db) }
+      if rule == .waiting {
+        try CartMove(entry: id, clock: edit.clock, time: edit.now).save(edit.db)
+      }
+      edit.record(
+        .checkOff,
+        (shown?.details ?? [:])
+          .adding([
+            "item": .id(id), "store": store.map(JSONValue.id), "rule": .string(rule.rawValue),
+          ])
+      )
     }
   }
 
@@ -179,38 +204,77 @@ extension Household {
     try edit(byPerson: false) { edit in
       for move in waiting {
         try move.delete(edit.db)
-        guard let store = madeIn(move) ?? last?.store(at: move.time) else { continue }
-        if let entry = try edit.fetch(.entry, move.entry), entry.bool(.checked),
-          entry.fields[.cartedAt]?.clock == move.clock
-        {
-          edit.write(.entry, move.entry, [.cartedIn: .id(store)], clock: move.clock)
-        }
-        let purchase = RecordID.purchase(itemID: move.entry, boughtBy: edit.member, at: move.time)
-        if let record = try edit.fetch(.purchase, purchase), record.id(.boughtIn) == nil {
-          edit.write(.purchase, purchase, [.boughtIn: .id(store)], clock: edit.zero)
-        }
+        let found = madeIn(move)
+        let store = found ?? last?.store(at: move.time)
+        var rule = StoreRule.none
+        if store != nil { rule = found == nil ? .lastStore : .inStore }
+        // What took the store. A move undone or made again since gives it to nothing.
+        var takers: [RecordType] = []
+        if let store { takers = try Self.name(store, for: move, &edit) }
+        edit.record(
+          .checkOffSettled,
+          [
+            "item": .id(move.entry), "madeAt": .integer(move.time),
+            "waited": .integer(edit.now - move.time), "store": store.map(JSONValue.id),
+            "rule": .string(rule.rawValue), "takenBy": .strings(takers.map(\.rawValue)),
+          ]
+        )
       }
     }
   }
 
+  // Gives a move's store to its entry, while that still holds the move, and to its purchase, and
+  // returns which of them took it.
+  private static func name(
+    _ store: UUID,
+    for move: CartMove,
+    _ edit: inout Edit
+  ) throws -> [RecordType] {
+    var takers: [RecordType] = []
+    if let entry = try edit.fetch(.entry, move.entry), entry.bool(.checked),
+      entry.fields[.cartedAt]?.clock == move.clock
+    {
+      edit.write(.entry, move.entry, [.cartedIn: .id(store)], clock: move.clock)
+      takers.append(.entry)
+    }
+    let purchase = RecordID.purchase(itemID: move.entry, boughtBy: edit.member, at: move.time)
+    if let record = try edit.fetch(.purchase, purchase), record.id(.boughtIn) == nil {
+      edit.write(.purchase, purchase, [.boughtIn: .id(store)], clock: edit.zero)
+      takers.append(.purchase)
+    }
+    return takers
+  }
+
   // Takes an entry off the list or out of the cart without recording a purchase. The household still
   // remembers its item. An entry already gone, as when another phone removed it, stays gone.
-  public func removeEntry(_ id: UUID) throws {
+  public func removeEntry(_ id: UUID) throws { try removeEntry(id, from: nil) }
+
+  func removeEntry(_ id: UUID, from shown: ShownEntry?) throws {
     try edit { edit in
-      guard try Self.liveEntry(id, edit) != nil else { return }
+      guard let entry = try Self.liveEntry(id, edit) else { return }
       edit.write(.entry, id, [.deleted: .bool(true)])
+      edit.record(
+        .remove,
+        (shown?.details ?? [:])
+          .adding(["item": .id(id), "inCart": .bool(entry.bool(.checked))])
+      )
     }
   }
 
   // Removes these entries from the cart, as Clear cart does for the ones it shows, and records a
   // purchase of each, crediting whoever moved it into the cart, at the time they did, in the store
   // that move named, and keeping who added it and when. The household still remembers their items. It
-  // ends the trip, so every view takes its order up again.
-  public func clearCart(_ ids: [UUID]) throws {
+  // ends the trip, so every view takes its order up again. `viewed` is the store whose view the list
+  // shows, or nil for All, and `left` the entries it shows on the list.
+  public func clearCart(_ ids: [UUID], viewing viewed: UUID? = nil, leaving left: [UUID] = [])
+    throws
+  {
     try edit { edit in
       try ViewOrder.deleteAll(edit.db)
+      var cleared: [UUID] = []
       for id in ids {
         guard let entry = try Self.liveEntry(id, edit), entry.bool(.checked) else { continue }
+        cleared.append(id)
         edit.write(.entry, id, [.deleted: .bool(true)])
         let member = entry.id(.cartedBy) ?? edit.member
         let time = entry.integer(.cartedAt) ?? edit.now
@@ -233,6 +297,10 @@ extension Household {
           edit.write(.purchase, purchase, [field: added.value], clock: added.clock)
         }
       }
+      edit.record(
+        .clearCart,
+        ["view": viewed.map(JSONValue.id), "cleared": .ids(cleared), "left": .ids(left)]
+      )
     }
   }
 
@@ -269,7 +337,7 @@ extension Household {
         if item.string(.name) != name { edit.write(.item, id, [.name: .string(name)]) }
         if item.string(.note) != note { edit.write(.item, id, [.note: .string(note)]) }
         if let stores { edit.write(.item, id, [.stores: stores]) }
-        try edit.write(image, to: id)
+        try edit.write(image, to: id, replacing: item)
         return .saved(id)
       }
       let target = try edit.fetch(.item, newID)
@@ -287,7 +355,7 @@ extension Household {
       if let art = item.fields[.art], !art.clock.isZero {
         edit.write(.item, newID, [.art: art.value])
       }
-      try edit.write(image, to: newID)
+      try edit.write(image, to: newID, replacing: item)
       var renames = item.renames(.renamedTo)
       renames[edit.clock] = newID
       edit.write(.item, id, [.deleted: .bool(true), .renamedTo: .renames(renames)])

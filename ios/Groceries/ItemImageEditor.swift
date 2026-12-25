@@ -105,7 +105,10 @@ private struct ItemImageScreens: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .navigationDestination(item: $model.chooser) { ArtChooserView(model: $0) }
+      .navigationDestination(item: $model.chooser) { chooser in
+        ArtChooserView(model: chooser)
+          .recordsScreen(.clipArt, in: model.screens)
+      }
       .photosPicker(isPresented: choosingPhoto, selection: $picked, matching: .images)
       .onChange(of: picked) { _, item in
         guard let item else { return }
@@ -120,6 +123,7 @@ private struct ItemImageScreens: ViewModifier {
   @ViewBuilder private var photoScreen: some View {
     if let crop = model.crop {
       PhotoCropView(model: crop) { model.cancelPhoto() }
+        .recordsScreen(.crop, in: model.screens)
     } else if model.source == .camera {
       CameraView { picture in
         guard let picture else {
@@ -129,6 +133,7 @@ private struct ItemImageScreens: ViewModifier {
         Task { await model.open { picture } }
       }
       .ignoresSafeArea()
+      .recordsScreen(.camera, in: model.screens)
     } else {
       // While the last screen closes.
       Color.black

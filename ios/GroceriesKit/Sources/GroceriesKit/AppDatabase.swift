@@ -240,6 +240,23 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // What happened in the app, which waits to be sent. `time` is in milliseconds since the Unix
+    // epoch, and `location` and `payload` are JSON objects.
+    migrator.registerMigration("waitingEvents") { db in
+      try db.execute(
+        sql: """
+          CREATE TABLE "waitingEvent" (
+            "seq" INTEGER PRIMARY KEY AUTOINCREMENT,
+            "session" TEXT NOT NULL,
+            "number" INTEGER NOT NULL,
+            "time" INTEGER NOT NULL,
+            "kind" TEXT NOT NULL,
+            "location" TEXT,
+            "payload" TEXT NOT NULL
+          );
+          """
+      )
+    }
     return migrator
   }
 

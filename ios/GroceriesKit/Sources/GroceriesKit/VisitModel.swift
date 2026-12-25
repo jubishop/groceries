@@ -34,7 +34,9 @@ public final class VisitModel {
       { [storeID, day] db in
         try Household.visits(to: storeID, in: db)?.visits.first { $0.day == day }
       },
-      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onError: { [weak self, household] error in
+        self?.failure = household.screens.describe(error)
+      },
       onChange: { [weak self] visit in
         if let visit { self?.state = .shown(visit) } else { self?.state = .missing }
       }

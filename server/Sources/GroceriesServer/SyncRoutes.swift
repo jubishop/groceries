@@ -21,6 +21,7 @@ struct SyncRoutes: Sendable {
     guard body.fields[FieldName.name.rawValue] != nil else {
       throw APIError.badRequest("A registration needs the member's name.")
     }
+    let arrival = arrival(of: request, member: id.uuidString)
     let record = try await store.write { transaction in
       let record: SyncRecord
       let current = try await transaction.record(.member, id)
@@ -38,7 +39,7 @@ struct SyncRoutes: Sendable {
       }
       let head = try await transaction.feed().head
       var next = head
-      try await merge(record, current: current, head: &next, transaction)
+      try await merge(record, from: arrival, current: current, head: &next, transaction)
       if next != head { try await transaction.setHead(next) }
       return record
     }
@@ -46,8 +47,8 @@ struct SyncRoutes: Sendable {
     return try Response.json(EmptyResponse())
   }
 
-  // POST /v1/records: validates each record and merges the valid ones in one transaction,
-  // answering with the rejections.
+  // POST /v1/records: validates each record and merges the valid ones in one transaction, answering
+  // with the rejections. It keeps events apart from the records, out of the change feed.
   func push(_ request: Request, context: ServerContext) async throws -> Response {
     let body = try await request.json(PushRequest.self, limit: SyncLimits.pushBytes)
     guard body.records.count <= SyncLimits.pushRecords else { throw APIError.tooLarge }
@@ -58,6 +59,7 @@ struct SyncRoutes: Sendable {
       }
       cursor = parsed
     }
+    let arrival = arrival(of: request, member: request.headers[.groceriesMember] ?? "")
     var accepted: [SyncRecord] = []
     let rejections = try await store.write { transaction in
       let feed = try await transaction.feed()
@@ -75,7 +77,11 @@ struct SyncRoutes: Sendable {
           {
             throw RejectionReason.photoMissing
           }
-          try await merge(record, current: current, head: &head, transaction)
+          if record.type == .event {
+            try await transaction.save(record, received: arrival.time)
+          } else {
+            try await merge(record, from: arrival, current: current, head: &head, transaction)
+          }
           accepted.append(record)
         } catch let reason as RejectionReason {
           var current: WireRecord?
@@ -177,10 +183,19 @@ struct SyncRoutes: Sendable {
     }
   }
 
-  // Merges a record into the server's copy, giving it the feed's next sequence number when the
-  // merge changes anything.
+  private func arrival(of request: Request, member: String) -> Arrival {
+    Arrival(
+      member: member,
+      client: request.headers[.groceriesClient] ?? "",
+      time: clock.milliseconds
+    )
+  }
+
+  // Merges a record into the server's copy. When that changes anything, it gives the copy the feed's
+  // next sequence number, and keeps the write.
   private func merge(
     _ record: SyncRecord,
+    from arrival: Arrival,
     current: SyncRecord?,
     head: inout Int,
     _ transaction: Transaction
@@ -189,6 +204,7 @@ struct SyncRoutes: Sendable {
     guard merged.merge(record.fields) else { return }
     head += 1
     try await transaction.save(merged, seq: head)
+    try await transaction.keep(record, from: arrival)
   }
 
   // The server never makes clocks, but reports a phone's clock more than an hour ahead of its

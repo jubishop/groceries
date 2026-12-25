@@ -8,7 +8,8 @@ import Observation
 // the server says that something changed, which it waits on between cycles. After a failure it backs
 // off, and on leaving the foreground, or after an edit through Siri while the app isn't active, it
 // pushes the outbox with the background time iOS allows. Photos move beside the cycles, with a
-// backoff of their own each way.
+// backoff of their own each way. The events that wait go after a cycle that synced, and never start
+// one.
 @MainActor
 @Observable
 public final class SyncModel {
@@ -31,9 +32,10 @@ public final class SyncModel {
   // Photos that failed to move in a row, each way.
   private var photoFailures: [PhotoDirection: Int] = [:]
   private let household: Household
-  private let sync: @Sendable () async -> SyncOutcome
+  private let sync: @Sendable (SyncCause) async -> SyncOutcome
   private let waitForChange: @Sendable () async -> WaitOutcome
   private let movePhoto: @Sendable (PhotoDirection) async -> PhotoOutcome
+  private let pushEvents: @Sendable () async -> Bool
   private let sleeper: any SyncSleeper
   private let photoSleeper: any SyncSleeper
   private let network: any NetworkMonitor
@@ -45,6 +47,8 @@ public final class SyncModel {
   // The last push with the background time iOS allows, which tests wait on.
   @ObservationIgnored private(set) var background: Task<Void, Never>?
   @ObservationIgnored private var photos: [PhotoDirection: Photos] = [:]
+  // Sends events, one push after another, which tests wait on.
+  @ObservationIgnored private(set) var events: Task<Void, Never>?
   // How many times photos have been let off their backoff.
   @ObservationIgnored private var freshStarts = 0
   @ObservationIgnored private var running = false
@@ -77,13 +81,14 @@ public final class SyncModel {
     // Once it syncs, for a write that no person made.
     case onceSynced
     // Whatever it comes to.
-    case always
+    case always(SyncCause)
 
-    func follows(_ outcome: SyncOutcome) -> Bool {
+    // What the cycle that follows one that came to `outcome` runs for, or nil when none does.
+    func cause(after outcome: SyncOutcome) -> SyncCause? {
       switch self {
-      case .no: false
-      case .onceSynced: outcome == .synced
-      case .always: true
+      case .no: nil
+      case .onceSynced: outcome == .synced ? .guess : nil
+      case .always(let cause): cause
       }
     }
   }
@@ -101,9 +106,10 @@ public final class SyncModel {
   public convenience init(household: Household, engine: SyncEngine) {
     self.init(
       household: household,
-      sync: { await engine.sync() },
+      sync: { await engine.sync(for: $0) },
       waitForChange: { await engine.waitForChange() },
       movePhoto: { await engine.movePhoto($0) },
+      pushEvents: { await engine.pushEvents() },
       sleeper: TaskSleeper(),
       photoSleeper: TaskSleeper(),
       network: SystemNetworkMonitor(),
@@ -113,9 +119,10 @@ public final class SyncModel {
 
   init(
     household: Household,
-    sync: @escaping @Sendable () async -> SyncOutcome,
+    sync: @escaping @Sendable (SyncCause) async -> SyncOutcome,
     waitForChange: @escaping @Sendable () async -> WaitOutcome,
     movePhoto: @escaping @Sendable (PhotoDirection) async -> PhotoOutcome,
+    pushEvents: @escaping @Sendable () async -> Bool,
     sleeper: any SyncSleeper,
     photoSleeper: any SyncSleeper,
     network: any NetworkMonitor,
@@ -125,6 +132,7 @@ public final class SyncModel {
     self.sync = sync
     self.waitForChange = waitForChange
     self.movePhoto = movePhoto
+    self.pushEvents = pushEvents
     self.sleeper = sleeper
     self.photoSleeper = photoSleeper
     self.network = network
@@ -196,6 +204,7 @@ public final class SyncModel {
       }
     }
     photos = [:]
+    events?.cancel()
   }
 
   // Syncs at once when the app becomes active, then on each change while it stays active.
@@ -203,7 +212,7 @@ public final class SyncModel {
     schedule.active = active
     dropPhotoBackoff()
     if active {
-      request(after: .zero)
+      request(after: .zero, for: .opened)
     } else {
       cancelUpcoming()
     }
@@ -240,22 +249,28 @@ public final class SyncModel {
 
   // Runs a cycle, then uploads each photo that edits wait for and runs another to push them. A cycle
   // follows the last try too, whatever that came to, since an upload that ends during a cycle may
-  // ready its write too late for that cycle's push.
+  // ready its write too late for that cycle's push. Events go last.
   private func pushWaitingEdits() async {
     let photosWaited = waitingPhotos > 0
-    guard await cycle() == .synced, photosWaited || waitingPhotos > 0 else { return }
-    var photo: PhotoOutcome
-    repeat {
-      photo = await movePhoto(.upload)
-    } while await cycle() == .synced && photo == .moved
-    // Back in the app, which has synced and waits on the server, only another cycle would clear a
-    // failure this shows.
-    if status != .current, case .onChange = upcoming { request(after: .zero) }
+    var outcome = await cycle(for: .background)
+    if outcome == .synced, photosWaited || waitingPhotos > 0 {
+      var photo: PhotoOutcome
+      repeat {
+        photo = await movePhoto(.upload)
+        outcome = await cycle(for: .photo)
+      } while outcome == .synced && photo == .moved
+      // Back in the app, which has synced and waits on the server, only another cycle would clear a
+      // failure this shows.
+      if status != .current, case .onChange = upcoming { request(after: .zero, for: .retry) }
+    }
+    guard outcome == .synced else { return }
+    startEvents()
+    await events?.value
   }
 
   // Runs one cycle and shows what it came to.
-  private func cycle() async -> SyncOutcome {
-    let outcome = await sync()
+  private func cycle(for cause: SyncCause) async -> SyncOutcome {
+    let outcome = await sync(cause)
     apply(outcome)
     return outcome
   }
@@ -283,7 +298,7 @@ public final class SyncModel {
     // A cycle due as soon carries this write too. Were each write to start the delay over, steady ones,
     // such as guesses at several items' art, would hold every cycle back until they ended.
     if case .delayed(_, let delay) = upcoming, delay <= SyncSchedule.afterEdit { return }
-    request(after: SyncSchedule.afterEdit)
+    request(after: SyncSchedule.afterEdit, for: summary.newestEdit > seen ? .edit : .guess)
   }
 
   private func pathChanged(_ available: Bool) {
@@ -292,19 +307,19 @@ public final class SyncModel {
     guard schedule.active else { return }
     if regained {
       dropPhotoBackoff()
-      request(after: .zero)
+      request(after: .zero, for: .network)
     } else if !available, case .onChange = upcoming {
       // No change can arrive, and a cycle tells that the phone is offline.
-      request(after: .zero)
+      request(after: .zero, for: .network)
     }
   }
 
   // Runs a cycle after `delay`, in place of any cycle waiting to run. One asked for while a cycle
   // runs follows it.
-  private func request(after delay: Duration) {
+  private func request(after delay: Duration, for cause: SyncCause) {
     guard !schedule.stopped else { return }
     if running {
-      rerun = .always
+      rerun = .always(cause)
       return
     }
     upcoming.cancel()
@@ -317,7 +332,7 @@ public final class SyncModel {
           // Cancelled, as when another request replaced this one.
           return
         }
-        await self?.runCycles()
+        await self?.runCycles(for: cause)
       },
       delay
     )
@@ -349,7 +364,7 @@ public final class SyncModel {
             }
           }
         } while outcome == .unchanged || outcome == .unchangedEarly
-        await self?.runCycles()
+        await self?.runCycles(for: .change)
       }
     )
   }
@@ -362,23 +377,36 @@ public final class SyncModel {
   // Runs a cycle, and another while requests come in meanwhile, then waits for the next. A wait that
   // ended just as a request replaced it runs none: that request's cycle would lose track of the wait
   // that followed this one, and never cancel it.
-  private func runCycles() async {
+  private func runCycles(for first: SyncCause) async {
     guard !running, !Task.isCancelled else { return }
     running = true
     upcoming = .nothing
     var outcome: SyncOutcome
+    var next: SyncCause? = first
     repeat {
       rerun = .no
-      outcome = await cycle()
+      outcome = await cycle(for: next ?? first)
       if outcome == .synced { startPhotos() }
-    } while rerun.follows(outcome) && !schedule.stopped
+      next = rerun.cause(after: outcome)
+    } while next != nil && !schedule.stopped
+    if outcome == .synced { startEvents() }
     running = false
     switch schedule.next(after: outcome) {
     case .change?: requestOnChange()
-    case .delay(let delay)?: request(after: delay)
+    case .delay(let delay)?: request(after: delay, for: .retry)
     case nil: break
     }
     endedRuns += 1
+  }
+
+  // Sends the events that wait, one push after another until none is left or one fails, unless that is
+  // under way.
+  private func startEvents() {
+    guard events == nil else { return }
+    events = Task { [weak self, pushEvents] in
+      while await pushEvents(), !Task.isCancelled {}
+      self?.events = nil
+    }
   }
 
   private func startPhotos() {
@@ -403,7 +431,9 @@ public final class SyncModel {
       failures = outcome == .failed ? failures + 1 : 0
       photoFailures[direction] = failures
       // The write that waited for the photo goes at once.
-      if outcome == .moved, direction == .upload, schedule.active { request(after: .zero) }
+      if outcome == .moved, direction == .upload, schedule.active {
+        request(after: .zero, for: .photo)
+      }
     } while outcome == .moved && schedule.active
     guard outcome == .failed, schedule.active else {
       photos[direction] = .idle

@@ -78,9 +78,12 @@ struct ItemDetailsView: View {
   @State private var model: ItemDetailsModel
   @State private var forgetting: String?
   @Environment(\.dismiss) private var dismiss
+  // Whether this is still open when another screen covers it.
+  private let isOpen: () -> Bool
 
-  init(household: Household, itemID: UUID) {
+  init(household: Household, itemID: UUID, isOpen: @escaping () -> Bool) {
     _model = State(initialValue: ItemDetailsModel(household: household, itemID: itemID))
+    self.isOpen = isOpen
   }
 
   var body: some View {
@@ -114,6 +117,9 @@ struct ItemDetailsView: View {
         if state == .done { dismiss() }
       }
       .onAppear { model.start() }
+      .recordsScreen(.item, showing: model.itemID, in: model.image.screens, isOpen: isOpen) {
+        model.outcome
+      }
   }
 
   @ViewBuilder private var content: some View {

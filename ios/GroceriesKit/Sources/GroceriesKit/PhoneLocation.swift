@@ -36,7 +36,7 @@ public struct PhoneFix: Hashable, Sendable {
 }
 
 // Whether the person lets the app use the phone's precise location while it is open.
-public enum LocationPermission: Sendable {
+public enum LocationPermission: String, Sendable {
   // Never asked, or allowed only once, a while ago.
   case notAsked
   // Declined, or turned off for the app or the whole phone.
@@ -46,8 +46,9 @@ public enum LocationPermission: Sendable {
   case allowed
 }
 
-// The phone's location, which the app reads only while it is open. Never store, sync, log, or
-// report it. Tests and UI tests use their own.
+// The phone's location, which the app reads only while it is open. Events hold it, for the household's
+// own server, so never log it, report it to Sentry, or send it anywhere else, and never ask for it only
+// to record it. Tests and UI tests use their own.
 public protocol PhoneLocation: Sendable {
   @MainActor var permission: LocationPermission { get }
   // Asks for permission if the person has never been asked, and returns once they have answered.

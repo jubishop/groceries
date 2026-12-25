@@ -20,6 +20,9 @@ struct StoresView: View {
       .keyboardSafeSheet(item: $model.newStore) { form in
         NavigationStack {
           StoreFormView(model: form)
+            .recordsScreen(.newStore, in: form.screens, isOpen: { model.newStore != nil }) {
+              form.outcome
+            }
         }
       }
       .failureAlert($model.failure)
@@ -65,15 +68,26 @@ struct StoresView: View {
 // A store the household has, opened from the Stores screen.
 struct StoreDetailsView: View {
   @State private var model: StoreFormModel
+  // Whether this is still open when another screen covers it.
+  private let isOpen: () -> Bool
 
-  init(household: Household, placeSearch: NearbySearch, storeID: UUID) {
+  init(
+    household: Household,
+    placeSearch: NearbySearch,
+    storeID: UUID,
+    isOpen: @escaping () -> Bool
+  ) {
     _model = State(
       initialValue: StoreFormModel(household: household, placeSearch: placeSearch, storeID: storeID)
     )
+    self.isOpen = isOpen
   }
 
   var body: some View {
     StoreFormView(model: model)
+      .recordsScreen(.store, showing: model.storeID, in: model.screens, isOpen: isOpen) {
+        model.outcome
+      }
   }
 }
 
@@ -90,6 +104,7 @@ struct StoreFormView: View {
       .navigationBarTitleDisplayMode(.inline)
       .navigationDestination(item: $model.addressSearch) { search in
         PlaceSearchView(model: search)
+          .recordsScreen(.addressSearch, showing: model.storeID, in: search.screens)
       }
       .keyboardSafeAlert(item: $deleting) { name in
         "Delete \u{201C}\(name)\u{201D}?"

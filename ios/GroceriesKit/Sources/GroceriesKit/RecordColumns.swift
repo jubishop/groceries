@@ -58,6 +58,9 @@ enum RecordColumns {
       [.itemID: .id, .draggedIn: .idOrNull, .order: .ids, .seen: .clocks]
     case .sighting:
       [.storeID: .id, .memberID: .id, .foundAt: .integer]
+    case .event:
+      // The phone keeps no events once they are sent.
+      [:]
     }
   }
 

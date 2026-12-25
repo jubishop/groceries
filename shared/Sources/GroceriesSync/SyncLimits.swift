@@ -17,4 +17,6 @@ public enum SyncLimits {
   public static let note = 1_000
   // A clip art key's characters.
   public static let art = 60
+  // An event kind's characters.
+  public static let eventKind = 60
 }

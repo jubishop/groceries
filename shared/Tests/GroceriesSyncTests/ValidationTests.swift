@@ -78,7 +78,29 @@ struct ValidationTests {
       .zero(member: memberA),
       [.storeID: .id(store), .memberID: .id(memberA), .foundAt: .integer(1_765)]
     ),
+    event(number: 3, kind: "tap", location: ["latitude": .number(1.5)]),
+    event(number: 4, kind: "tap", location: nil),
   ]
+
+  // An event in a session, as a phone writes it.
+  private static func event(
+    number: Int,
+    kind: String,
+    location: [String: JSONValue]?
+  ) -> SyncRecord {
+    var values: [FieldName: FieldValue] = [
+      .session: .id(store), .number: .integer(number), .memberID: .id(memberA),
+      .happenedAt: .integer(1_765), .kind: .string(kind),
+      .payload: .object(["item": .string("milk"), "nested": .object(["counts": .array([.null])])]),
+    ]
+    if let location { values[.location] = .object(location) }
+    return record(
+      .event,
+      RecordID.event(in: store, number: number),
+      .zero(member: memberA),
+      values
+    )
+  }
 
   private static func wire(_ type: String, _ id: String, _ fields: [String: JSONValue])
     -> WireRecord
@@ -426,6 +448,37 @@ struct ValidationTests {
       let partial = record(.sighting, id, zero, changed)
       #expect(Self.reason(partial, against: nil) == .idNotDerived, "\(field)")
     }
+  }
+
+  // An event's ID derives from its session and place there, and it holds all but its location for
+  // good. Its kind and payload are the phone's to choose.
+  @Test func refusesAnEventThatIsNotWhole() {
+    let whole = Self.event(number: 3, kind: "tap", location: nil)
+    #expect(Self.reason(whole, against: nil) == nil)
+    #expect(Self.reason(whole, against: whole) == nil)
+    for (field, reason) in [
+      (FieldName.session, RejectionReason.idNotDerived), (.number, .idNotDerived),
+      (.memberID, .invalidValue), (.happenedAt, .invalidValue), (.kind, .invalidValue),
+      (.payload, .invalidValue),
+    ] {
+      var partial = whole
+      partial.fields[field] = nil
+      #expect(Self.reason(partial, against: nil) == reason, "\(field)")
+    }
+    let moved = SyncRecord(type: .event, id: UUID(), fields: whole.fields)
+    #expect(Self.reason(moved, against: nil) == .idNotDerived)
+    #expect(
+      Self.reason(Self.event(number: 3, kind: "drag", location: nil), against: whole)
+        == .immutableChanged
+    )
+    let long = Self.event(number: 3, kind: String(repeating: "a", count: 61), location: nil)
+    #expect(Self.reason(WireRecord(long)) == .outsideLimits)
+    var listed = WireRecord(whole)
+    listed.fields["payload"] = WireField(
+      value: .array([]),
+      clock: SyncClock.zero(member: memberA).description
+    )
+    #expect(Self.reason(listed) == .invalidValue)
   }
 
   @Test func pulledSkipsATypeThisBuildDoesNotKnow() throws {

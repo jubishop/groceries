@@ -88,16 +88,17 @@ enum Outbox {
   }
 
   // The oldest writes, through the row `newest`, that wait for no photo and fit in one push, with the
-  // rows they come from, or nil when there are none.
+  // rows they come from and when the person made the oldest edit among them, in milliseconds since the
+  // Unix epoch, or nil when there are none.
   static func nextBatch(
     _ db: Database,
     through newest: Int64,
     cursor: String?
-  ) throws -> (PushBatch, rows: [Int64])? {
+  ) throws -> (batch: PushBatch, rows: [Int64], oldestEdit: Int?)? {
     let ready = try Row.fetchCursor(
       db,
       sql: """
-        SELECT seq, record FROM outbox
+        SELECT seq, edit, record FROM outbox
         WHERE seq <= ? AND (photo IS NULL OR photo NOT IN \(waitingPhotos))
         ORDER BY seq
         """,
@@ -105,6 +106,7 @@ enum Outbox {
     )
     var batch = try PushBatch(cursor: cursor)
     var rows: [Int64] = []
+    var oldestEdit: Int?
     while let row = try ready.next() {
       let seq: Int64 = row["seq"]
       let text: String = row["record"]
@@ -114,8 +116,11 @@ enum Outbox {
       }
       guard try batch.add(write) else { break }
       rows.append(seq)
+      if row["edit"] != 0, let time = write.fields.values.map(\.clock.time).max(), time > 0 {
+        oldestEdit = min(oldestEdit ?? time, time)
+      }
     }
-    return rows.isEmpty ? nil : (batch, rows)
+    return rows.isEmpty ? nil : (batch, rows, oldestEdit)
   }
 
   // Removes the rows a push carried, and no other: a photo that uploads during a push readies older
@@ -135,18 +140,22 @@ enum Outbox {
 // same record merged into one by the shared merge.
 struct PushBatch {
   let cursor: String?
+  private let byteLimit: Int
   private var order: [RecordKey] = []
   private var records: [RecordKey: SyncRecord] = [:]
   private var sizes: [RecordKey: Int] = [:]
   // The encoded request's size so far.
   private var bytes: Int
 
-  init(cursor: String?) throws {
+  init(cursor: String?, bytes byteLimit: Int = SyncLimits.pushBytes) throws {
     self.cursor = cursor
+    self.byteLimit = byteLimit
     bytes = try SyncJSON.encode(PushRequest(cursor: cursor, records: [])).count
   }
 
   var isEmpty: Bool { order.isEmpty }
+
+  var count: Int { order.count }
 
   var request: PushRequest {
     PushRequest(cursor: cursor, records: order.compactMap { records[$0] }.map(WireRecord.init))
@@ -169,7 +178,7 @@ struct PushBatch {
     let added = previous == nil ? size + (order.isEmpty ? 0 : 1) : size - (previous ?? 0)
     let count = order.count + (previous == nil ? 1 : 0)
     if !order.isEmpty,
-      count > SyncLimits.pushRecords || bytes + added > SyncLimits.pushBytes
+      count > SyncLimits.pushRecords || bytes + added > byteLimit
     {
       return false
     }

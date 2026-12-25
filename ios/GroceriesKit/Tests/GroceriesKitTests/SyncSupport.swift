@@ -201,6 +201,7 @@ func withEngine<Result: Sendable>(
           server: testServer,
           transport: transport,
           reporter: reporter,
+          events: household.events,
           now: now
         )
         return try await body(household, engine, reporter)
@@ -360,6 +361,25 @@ final class FakeSync: Sendable {
     }
     if let slow { await slow.pass() }
     return outcome
+  }
+}
+
+// Pushes of events, each of which leaves some waiting while the test says so, with how many cycles had
+// run by each.
+final class FakeEventPush: Sendable {
+  private let state = Mutex((left: 0, cycles: [Int]()))
+
+  var cycles: [Int] { state.withLock { $0.cycles } }
+
+  // Has this many pushes leave events waiting.
+  func leaveSome(_ times: Int) { state.withLock { $0.left = times } }
+
+  func push(after cycles: Int) -> Bool {
+    state.withLock { state in
+      state.cycles.append(cycles)
+      state.left -= 1
+      return state.left >= 0
+    }
   }
 }
 

@@ -48,18 +48,30 @@ public final class ShortcutActions {
   public func addItems(_ names: [String]) throws(Failure) -> AddedItems {
     guard case .ready(let household, let sync) = launch else { throw .unopened }
     guard !names.isEmpty else { throw .noItems }
-    let result: AddedItems
+    let watch = Stopwatch()
+    let passed: EventDetails = ["names": .strings(names)]
     do {
-      result = try household.add(names.map(Self.capitalized))
-    } catch Household.Failure.unnamed {
-      throw .unnamed
-    } catch Household.Failure.invalidName {
-      throw .invalidName
+      let result = try household.add(names.map(Self.capitalized))
+      household.events.record(
+        .siri,
+        passed.adding([
+          "added": .strings(result.added), "alreadyOnList": .strings(result.alreadyOnList),
+          "took": watch.elapsed,
+        ])
+      )
+      sync.pushWhileInactive()
+      return result
     } catch {
-      throw .failed
+      household.events.record(
+        .siri,
+        passed.adding(["failure": .failure(error), "took": watch.elapsed])
+      )
+      switch error {
+      case Household.Failure.unnamed: throw .unnamed
+      case Household.Failure.invalidName: throw .invalidName
+      default: throw .failed
+      }
     }
-    sync.pushWhileInactive()
-    return result
   }
 
   // The name with its first letter capitalized, as the keyboard gives it in the add field.

@@ -3,7 +3,6 @@ import GroceriesSync
 import HTTPTypes
 import Hummingbird
 import NIOCore
-import ServiceLifecycle
 
 // Photos on disk, each at <directory>/<first two hex digits>/<address>.jpg.
 struct PhotoStore: Sendable {
@@ -97,44 +96,6 @@ struct PhotoRoutes: Sendable {
       throw APIError.badRequest("The photo address is malformed.")
     }
     return address
-  }
-}
-
-// At startup and then once a day, deletes the photos that no item record, live or deleted, names
-// and that were last uploaded more than 7 days ago, so a phone that uploaded a photo and then lost
-// its connection has a week to push the record that names it. Sweeping at startup keeps a server
-// that restarts more often than daily, as deploys restart it, sweeping too.
-struct PhotoSweep: Service {
-  let store: Store
-  let photos: PhotoStore
-  let clock: any ServerClock
-  let reporter: FailureReporter
-
-  func run() async {
-    await cancelWhenGracefulShutdown {
-      while true {
-        do {
-          try await sweep()
-        } catch {
-          reporter.report("photo sweep failed", error: error)
-        }
-        do {
-          try await clock.sleep(for: .seconds(86_400))
-        } catch {
-          return
-        }
-      }
-    }
-  }
-
-  private func sweep() async throws {
-    // The write transaction keeps pushes from finding a photo the sweep then deletes.
-    try await store.write { transaction in
-      try photos.delete(
-        keeping: try await transaction.photoAddresses(),
-        uploadedBefore: clock.now.addingTimeInterval(-7 * 86_400)
-      )
-    }
   }
 }
 
