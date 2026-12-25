@@ -430,9 +430,12 @@ The rest is the agent's:
   store on one day are one visit.
 - **Which visit a purchase joins:** of the purchases naming the store, each
   joins the store's last visit before its check-off, if that was the same day or
-  the day before. Otherwise it joins one later the same day, since a tap can
-  come moments before the app finds the phone. One with neither joins no visit,
-  and still shows in its item's history.
+  the day before. Otherwise it joins one later the same day. One with neither
+  joins no visit, and still shows in its item's history.
+- **A tap just before the app finds the phone** joins the visit that then
+  starts, even after one the day before: a check-off up to five minutes before
+  its member's phone is first found there that day. Otherwise, someone who shops
+  two days in a row would see the second day's first items under the first.
 - **Items appear once Clear cart runs,** since that records the purchases. Until
   then, and when nothing was bought, the visit says "No items" and doesn't open.
 - **An opened visit** is titled with its day. It lists each item's image and

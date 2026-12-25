@@ -92,11 +92,20 @@ struct VisitTests {
     }
   }
 
-  // A tap can come moments before the app finds the phone, which starts the day's visit.
-  @Test func aCheckOffJustBeforeTheVisitJoinsIt() async throws {
+  // A tap can come moments before the app finds the phone, which starts the day's visit. It joins that
+  // one even after a visit the day before, whose items it then can't hide among.
+  @Test(arguments: [false, true])
+  func aCheckOffJustBeforeTheVisitJoinsIt(wentTheDayBefore: Bool) async throws {
     try await withShoppers { alex, _ in
       let market = try #require(alex.storeID(alex.market))
       try alex.time.wait(until: 10, on: 1)
+      if wentTheDayBefore {
+        try await alex.enter(alex.market)
+        try alex.shop(["Milk"], apart: 60)
+        try await alex.clearCart()
+        alex.finder.close()
+        try alex.time.wait(until: 10, on: 1)
+      }
       try alex.add(["Milk"])
       alex.location.move(to: alex.market)
       alex.finder.open()
@@ -106,9 +115,40 @@ struct VisitTests {
       alex.time.advance(by: 2)
       await until { alex.finder.store == market }
       try await alex.clearCart()
-      #expect(try alex.household.sightings().map { $0.integer(.foundAt) } == [tapped + 2_000])
+      let found = try alex.household.sightings().compactMap { $0.integer(.foundAt) }
+      #expect(found.max() == tapped + 2_000)
       let visits = try alex.household.visits(to: market)
-      #expect(visits.map { $0.items.map(\.name) } == [["Milk"]])
+      let expected = wentTheDayBefore ? [["Milk"], ["Milk"]] : [["Milk"]]
+      #expect(visits.map { $0.items.map(\.name) } == expected)
+    }
+  }
+
+  // Only the last taps of the member the app then finds were made there. An earlier one, and the other
+  // member's, are of what the household bought the day before.
+  @Test func otherCheckOffsBeforeTheVisitJoinTheDayBefore() throws {
+    try withTwoPhones { alex, sam in
+      let market = try alex.household.addStore("Market")
+      try alex.time.wait(until: 10, on: 1)
+      try alex.household.recordSighting(Stay(store: market, time: milliseconds(alex.time.now)))
+      let names = ["Milk", "Bread", "Eggs"]
+      let ids = try names.map(alex.add)
+      try sync(alex, sam)
+
+      try alex.time.wait(until: 10, on: 1)
+      try alex.household.setInCart(ids[0], true, in: market)
+      alex.time.advance(by: 1)
+      try alex.household.setInCart(ids[1], true, in: market)
+      sam.time.advance(by: alex.time.now.timeIntervalSince(sam.time.now) + 60)
+      try sam.household.setInCart(ids[2], true, in: market)
+      alex.time.advance(by: 300)
+      try alex.household.recordSighting(Stay(store: market, time: milliseconds(alex.time.now)))
+      try sync(alex, sam)
+      try alex.household.clearCart(ids)
+      try sync(alex, sam)
+      for phone in [alex, sam] {
+        let visits = try phone.household.visits(to: market)
+        #expect(visits.map { $0.items.map(\.name) } == [["Bread"], ["Milk", "Eggs"]])
+      }
     }
   }
 

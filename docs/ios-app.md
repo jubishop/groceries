@@ -335,7 +335,9 @@ A store's page lists the days the household was there, as the
   but recorded no sightings, count as visits too.
 - **Joining a visit:** a purchase joins the last visit that began before it by
   the rule for [the store the phone was last in](#the-route-through-a-store),
-  through the end of the next day.
+  through the end of the next day. One made while the app was still finding its
+  member's phone, up to five minutes before it did, joins the visit that began
+  then.
 - **The gap** is between days, whatever the times on them, so visits on two days
   in a row are a day apart.
 - **Screens:** `StoreFormModel` follows the visits beside the form's fields,

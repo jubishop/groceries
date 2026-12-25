@@ -65,6 +65,10 @@ public struct VisitHistory: Equatable, Sendable {
 }
 
 extension Household {
+  // How long a member can be tapping in a store before a look first finds their phone there that day,
+  // in milliseconds. Looks can fail, or end as they put the phone away, so it can take a few.
+  private static let findingTime = 5 * 60 * 1000
+
   // Records that a look found this phone in a store, unless one already did that day.
   func recordSighting(_ stay: Stay, calendar: Calendar = .current) throws {
     try edit(byPerson: false) { edit in
@@ -110,7 +114,7 @@ extension Household {
       guard let member = sighting.id(.memberID) else { continue }
       let day = calendar.startOfDay(for: Date(milliseconds: time))
       if days.last?.day != day { days.append(VisitDay(day: day, start: time)) }
-      days[days.count - 1].members.insert(member)
+      days[days.count - 1].see(member, at: time)
     }
 
     let items = try RecordColumns.fetchAll(.item, in: db)
@@ -124,15 +128,20 @@ extension Household {
       by: .boughtAt
     ) {
       while next < days.count, days[next].start <= time { next += 1 }
+      let member = purchase.id(.boughtBy)
       let visit: Int
-      if next > 0,
+      if next < days.count, let member, let found = days[next].found[member],
+        found - time <= findingTime
+      {
+        // The app was still finding the phone there, whatever visit came the day before.
+        visit = next
+      } else if next > 0,
         Stay(store: store, time: days[next - 1].start).store(at: time, calendar: calendar) != nil
       {
         visit = next - 1
       } else if next < days.count,
         calendar.isDate(days[next].day, inSameDayAs: Date(milliseconds: time))
       {
-        // A tap can come moments before the app finds the phone.
         visit = next
       } else {
         continue
@@ -141,7 +150,7 @@ extension Household {
         let item = itemsByID[renames.present(bought, boughtAt: time)]
       else { continue }
       var buyer: String?
-      if let member = purchase.id(.boughtBy) { buyer = names[member] }
+      if let member { buyer = names[member] }
       days[visit].add(VisitItem(item, checkedOffBy: buyer, holding: photos), at: time)
     }
     return VisitHistory(visits: days.reversed().map { $0.visit(names) })
@@ -168,12 +177,18 @@ private struct VisitDay {
   let day: Date
   // When a phone was first found in the store that day, in milliseconds since the Unix epoch.
   let start: Int
-  var members: Set<UUID> = []
+  // When each member's phone was first found there that day.
+  private(set) var found: [UUID: Int] = [:]
   private var items: [(item: VisitItem, time: Int)] = []
 
   init(day: Date, start: Int) {
     self.day = day
     self.start = start
+  }
+
+  // Adds a sighting, which come from first to last.
+  mutating func see(_ member: UUID, at time: Int) {
+    if found[member] == nil { found[member] = time }
   }
 
   // Adds an item, which counts once, by whoever checked it off first.
@@ -185,7 +200,7 @@ private struct VisitDay {
   func visit(_ names: [UUID: String]) -> Visit {
     Visit(
       day: day,
-      members: Self.members(members, names),
+      members: Self.members(found.keys, names),
       items: items.sorted { $0.time == $1.time ? byName($0.item, $1.item) : $0.time < $1.time }
         .map(\.item)
     )
@@ -193,7 +208,10 @@ private struct VisitDay {
 
   // The members' names, each once, since reinstalling the app makes a person a new member. Those this
   // phone doesn't know come last, as one.
-  private static func members(_ members: Set<UUID>, _ names: [UUID: String]) -> [String] {
+  private static func members(
+    _ members: some Collection<UUID>,
+    _ names: [UUID: String]
+  ) -> [String] {
     let known = Set(members.compactMap { names[$0] }).sorted().sorted(using: .localizedStandard)
     return members.allSatisfy { names[$0] != nil } ? known : known + ["Someone"]
   }
