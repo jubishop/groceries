@@ -236,7 +236,12 @@ package owns it, and its tests show the same results on macOS and Linux.
   the drawing the older guess named, or the grocery bag's key when there is none
   or the set no longer has it, so the item isn't tried again until the set next
   changes. A phone still on an older set leaves the pick alone, and between two
-  from one set the higher member ID wins.
+  from one set the higher member ID wins. Builds from before sets had revisions
+  take only the zero clock for a guess, so they take a later pick for a choice.
+  Their `artPick` events say so, and a rename on one moves the drawing to the new
+  name's item with a real clock, even over a drawing someone chose for that name,
+  where it stays until someone changes it. This is accepted (agent, 2026-12-25):
+  it ends once both phones update, and production held no chosen drawing then.
 - **Adding:** an add, unless the item is already on the list unchecked,
   writes the item's `deleted: false` and the entry's `deleted: false`,
   `checked: false`, `addedBy`, and `addedAt`, so an add later than a forget

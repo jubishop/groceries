@@ -71,6 +71,9 @@ public final class ArtGuesser {
       do {
         while let self, let item = try next() {
           await pick(for: item)
+          // A name the catalog lists is picked without a wait, and a new set picks for them all, so
+          // this lets the app answer the person between items.
+          await Task.yield()
         }
       } catch {
         self?.log(error)

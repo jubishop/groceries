@@ -298,6 +298,23 @@ struct ArtGuesserTests {
     }
   }
 
+  // A new set can have every item picked for at once, even while the person uses the list.
+  @Test func givesTheAppATurnBetweenItems() async throws {
+    try await withGuesser { household, guesser, _ throws in
+      for name in ["Milk", "Eggs", "Bread"] { try household.add(name) }
+      let revision = try clipArt().revision
+      guesser.setActive(true)
+      // Waits its turn behind the first pick, as a tap would.
+      let left = try await Task {
+        try household.read { db in try Household.itemsToGuess(db, from: revision) }.count
+      }
+      .value
+      #expect(left == 2)
+      await guesser.settled()
+      #expect(try household.recorded(.artGuess).count == 3)
+    }
+  }
+
   // Without the model, only what the new set lists changes, and the rest waits with its old guess.
   @Test func withoutAppleIntelligenceItPicksAgainOnlyForListedNames() async throws {
     let old = try clipArt(revision: 1, ["milk": ["Milk", "Oat milk"], "soda": ["Acme Fizz"]])
