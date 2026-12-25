@@ -330,22 +330,27 @@ All and each store's view show the list in an order of their own, as the
 - **What a drag counts for:** a drag sets aside earlier trips' order of the
   dragged item and each other one shown, and counts as two trips, fading as they
   do. So one contrary trip leaves it standing, two leave the pair open, and three
-  turn it around. Its pairs settle before the trips' own, the way the trips since
-  leave them and the latest drag's first, so trips through a third item can't
-  leave a drag out. Trips therefore can't swap the items on either side of a
-  dragged one until they turn it around with one of them. What earlier trips say
-  of the dragged item and items the view didn't show comes only after that. Until
-  another trip, the last drag's whole order stands, so sorting again changes
-  nothing. After that, the rest of its order settles only what nothing else does.
-  Of two items dragged on phones that hadn't seen each other's drags, what each
-  drag says of the others comes first.
+  turn it around. What earlier trips say of the dragged item and items the view
+  didn't show comes only after what later ones say. Until another trip, the last
+  drag's whole order stands, so sorting again changes nothing. After that, the
+  rest of its order settles only what nothing else does.
+- **How long a drag comes first:** its pairs settle before the trips' own, the
+  latest drag's first, until three trips since have picked the dragged item up.
+  So trips through a third item can't leave a new drag out, though they can't
+  swap the items on either side of the dragged one yet either. After that, its
+  pairs settle among the trips' own by how sure each is, so trips correct the
+  order around the item too, though a pair that surer ones contradict can take
+  more than three trips to turn around. A pair that contradicts a later drag's
+  never comes first, or a drag of an item nobody has bought since could undo one
+  that trips have confirmed. Of two items dragged on phones that hadn't seen each
+  other's drags, what each drag says of the others comes first.
 - **All:** `ListOrders` replays the trips to the stores that show the items with
   no store, and All follows the one whose trips count the most, until another's
   count 1.5 times as much. Its trips settle the order first, and the other
   stores' trips what is left open. They decide a drag's pair only when All's
-  store has never sold one of the two. A trip counts against a drag in All only
-  once one in that store has picked the item up out of its place on the store's
-  list.
+  store has never sold one of the two. A trip counts against a drag in All, and
+  toward the three that it comes first for, only once one in that store has
+  picked the item up out of its place on the store's list.
 - **A store that is part of All:** where its own trips and drags leave two items
   open, All's order decides, and an item it has never sold goes after the nearest
   one above it in All that its view shows, or else before the nearest below. Each

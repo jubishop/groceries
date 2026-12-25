@@ -127,6 +127,21 @@ struct DragTests {
     }
   }
 
+  // Nor do they let the trips' order of the items around the dragged one come before the drag in All.
+  @Test func tripsThatFollowAStoresListKeepItsItemsApartInAll() throws {
+    try withAisles { aisles in
+      try aisles.add("ABC")
+      try aisles.drag("C", to: "ACB")
+      try aisles.drag("B", to: "BAC", in: .market)
+      for _ in 0..<5 {
+        try aisles.trip(.market, "BAC")
+        try aisles.add("ABC")
+        #expect(try aisles.order() == "ACB")
+        #expect(try aisles.order(.market) == "BAC")
+      }
+    }
+  }
+
   // One trip that picks the item up out of its place ends the drag there, and in no other store. All
   // keeps it until three have.
   @Test func aTripAgainstTheListEndsADragInThatStoreOnly() throws {
@@ -293,6 +308,21 @@ struct DragTests {
         try aisles.add("AB")
         if trips != 2 { #expect(try aisles.order(view) == (trips == 1 ? "BA" : "AB")) }
       }
+    }
+  }
+
+  // Trips that leave a dragged item out reorder the items on either side of it once three trips have
+  // picked it up, the first of them out of its place, which ends a drag in All there.
+  @Test(arguments: [nil, Aisles.Place.market, .hardware], [2, 3])
+  func tripsReorderTheItemsAroundADraggedOne(view: Aisles.Place?, pickups: Int) throws {
+    try withAisles { aisles in
+      let store = view ?? .market
+      try aisles.add("ABC")
+      try aisles.drag("C", to: "ACB", in: view)
+      for trip in ["CAB", "ACB", "ACB"].prefix(pickups) { try aisles.trip(store, trip) }
+      for _ in 0..<6 { try aisles.trip(store, "BA") }
+      try aisles.add("ABC")
+      #expect(try aisles.order(view).filter { $0 != "C" } == (pickups == 3 ? "BA" : "AB"))
     }
   }
 

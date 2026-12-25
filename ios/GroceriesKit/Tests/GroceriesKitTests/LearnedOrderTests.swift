@@ -215,9 +215,9 @@ struct LearnedOrderTests {
     #expect(Self.order("ABCDE", by: route) == "DEACB")
   }
 
-  // Trips turn around the items on either side of one that was dragged between them only once they have
-  // turned the dragged one around with either.
-  @Test(arguments: [("BA", "ACB"), ("BAC", "BAC"), ("BC", "BAC")])
+  // Trips turn around the items on either side of one that was dragged between them only once three have
+  // picked that one up, whatever they say of it.
+  @Test(arguments: [("BA", "ACB"), ("BAC", "BAC"), ("BC", "BAC"), ("AC", "BAC"), ("C", "BAC")])
   func aDragHoldsTheItemsAroundItApart(trip: String, expected: String) {
     let drag = Self.drag("C", to: "ACB", before: 0)
     let trips = Self.trips(Array(repeating: "BA", count: 3) + Array(repeating: trip, count: 3))
@@ -225,13 +225,36 @@ struct LearnedOrderTests {
     #expect(Self.order("ABC", by: route) == expected)
   }
 
+  // Once three trips have picked the dragged item up, even just where it was put, trips without it
+  // reorder the items on either side. Until then, no number of them does.
+  @Test(arguments: [(0, "ACB"), (2, "ACB"), (3, "BAC")])
+  func tripsReorderTheItemsAroundADraggedOne(pickups: Int, expected: String) {
+    let drag = Self.drag("C", to: "ACB", before: 0)
+    let trips = Self.trips(
+      Array(repeating: "ACB", count: pickups) + Array(repeating: "BA", count: 10)
+    )
+    let route = LearnedOrder(of: 26, tiers: [trips], drags: [drag])
+    #expect(Self.order("ABC", by: route) == expected)
+  }
+
   // Three trips turn a drag around for the items they picked up, though it stands for another that it
   // was dragged past, which trips had put first.
   @Test func tripsWithoutAnItemTurnADragAroundForTheRest() {
-    let trips = Self.trips(Array(repeating: "ABC", count: 10) + Array(repeating: "BC", count: 3))
+    let earlier = Array(repeating: ["AC", "BC"], count: 5).flatMap(\.self)
+    let trips = Self.trips(earlier + Array(repeating: "BC", count: 3))
     let route = LearnedOrder(of: 26, tiers: [trips], drags: [Self.drag("C", to: "CAB", before: 10)])
     #expect(Self.order("BC", by: route) == "BC")
     #expect(Self.order("AC", by: route) == "CA")
+  }
+
+  // Where trips are surer still that the other comes before the rest, what they say of the dragged item
+  // has to get surer than the drag is of the other, which takes a fourth.
+  @Test(arguments: [(3, "CAB"), (4, "ABC")])
+  func theLeastSurePairInContradictionGivesWay(contrary: (trips: Int, order: String)) {
+    let earlier = Array(repeating: "ABC", count: 10)
+    let trips = Self.trips(earlier + Array(repeating: "BC", count: contrary.trips))
+    let route = LearnedOrder(of: 26, tiers: [trips], drags: [Self.drag("C", to: "CAB", before: 10)])
+    #expect(Self.order("ABC", by: route) == contrary.order)
   }
 
   // An earlier drag that trips have confirmed doesn't keep a later one from holding.
@@ -240,6 +263,17 @@ struct LearnedOrderTests {
     let later = Self.drag("B", to: "BA", before: 5)
     for contrary in 0...1 {
       let trips = Self.trips(Array(repeating: "ADB", count: 5 + contrary))
+      let route = LearnedOrder(of: 26, tiers: [trips], drags: [earlier, later])
+      #expect(Self.order("AB", by: route) == "BA")
+    }
+  }
+
+  // Nor does one whose item no trip has picked up since, once trips have confirmed the later one.
+  @Test func aConfirmedDragHoldsAgainstAnEarlierOne() {
+    let earlier = Self.drag("C", to: "ACB", before: 0)
+    let later = Self.drag("B", to: "BA", before: 1)
+    for count in 0...5 {
+      let trips = Self.trips(Array(repeating: "BA", count: count), from: 1)
       let route = LearnedOrder(of: 26, tiers: [trips], drags: [earlier, later])
       #expect(Self.order("AB", by: route) == "BA")
     }
