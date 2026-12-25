@@ -242,6 +242,9 @@ package owns it, and its tests show the same results on macOS and Linux.
   name's item with a real clock, even over a drawing someone chose for that name,
   where it stays until someone changes it. This is accepted (agent, 2026-12-25):
   it ends once both phones update, and production held no chosen drawing then.
+  Raising the [minimum build](#minimum-build) would end it sooner, but would shut
+  the other phone out of its list until it updates, which costs more than a wrong
+  drawing.
 - **Adding:** an add, unless the item is already on the list unchecked,
   writes the item's `deleted: false` and the entry's `deleted: false`,
   `checked: false`, `addedBy`, and `addedAt`, so an add later than a forget
