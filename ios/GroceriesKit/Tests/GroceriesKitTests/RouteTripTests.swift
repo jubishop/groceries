@@ -33,8 +33,9 @@ struct RouteTripTests {
       try await alex.expect(["Eggs", "Bread", "Jam"])
       alex.list.reopen()
       try await alex.expect(["Eggs", "Bread", "Jam"])
+      // All, which hasn't shown anything since the last trip, follows what it has learned.
       alex.list.show(nil)
-      try await alex.expect(["Bread", "Jam", "Eggs"])
+      try await alex.expect(["Jam", "Bread", "Eggs"])
       alex.list.show(try #require(alex.list.contents?.stores.first { $0.name == "Market" }))
       try await alex.expect(["Eggs", "Bread", "Jam"])
 

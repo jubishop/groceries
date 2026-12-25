@@ -101,15 +101,16 @@ struct RouteTests {
 
 extension TestPhone {
   // Moves an entry into the cart in a store.
-  fileprivate func tap(_ name: String, in store: UUID) throws {
+  func tap(_ name: String, in store: UUID) throws {
     try household.setInCart(RecordID.item(name: name), true, in: store)
   }
 
-  // The names of the entries on the list, as the store's view orders them.
-  fileprivate func view(of store: UUID) throws -> [String] {
-    try household.read { db in
-      let route = try Household.route(through: store, db)
-      return route.sorted(try Household.contents(db).onList).map(\.name)
-    }
+  // Opens a store's view, or All for nil, and gives the names of the entries on the list as it shows
+  // them.
+  func view(of store: UUID?) throws -> [String] {
+    try household.showStore(store)
+    let shown = try household.arranged(try visible(), opening: true)
+    try household.showStore(nil)
+    return shown.map(\.name)
   }
 }

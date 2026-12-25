@@ -21,6 +21,14 @@ public final class ListModel {
     case outsideView(String, store: String)
   }
 
+  // A way to move an entry without dragging it, as VoiceOver offers.
+  public enum Move: CaseIterable, Sendable {
+    case up
+    case down
+    case toTop
+    case toBottom
+  }
+
   // The most suggestions the add field shows.
   static let suggestionLimit = 5
 
@@ -40,6 +48,10 @@ public final class ListModel {
   private let household: Household
   private let storeFinder: StoreFinder
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
+  @ObservationIgnored private var isTouching = false
+  @ObservationIgnored private var isDragging = false
+  // What changed while the person was dragging an entry, which waits until they let go.
+  @ObservationIgnored private var waiting: ListContents?
 
   public init(household: Household, storeFinder: StoreFinder) {
     self.household = household
@@ -59,7 +71,11 @@ public final class ListModel {
   // Shows new contents. A notice goes once it stops being true, as when the person marks an item the
   // view left out with the store, or removes one already on the list.
   private func update(_ contents: ListContents) {
-    show(contents, opening: contents.store?.id != store?.id)
+    if isDragging {
+      waiting = contents
+      return
+    }
+    show(contents, opening: state == .loading || contents.store?.id != store?.id)
     switch notice {
     case .alreadyOnList(let name):
       let id = RecordID.item(name: name)
@@ -73,25 +89,20 @@ public final class ListModel {
 
   // Takes the app coming back to the screen as opening the view the list shows.
   public func reopen() {
+    setDragging(false)
     guard case .shown(let contents) = state else { return }
     show(contents, opening: true)
   }
 
-  // Shows contents, with the entries on the list along the route when they are a store's view. They
-  // stay as they are during a trip, whatever is tapped or synced, and take the route up again as the
-  // view opens with nothing in the cart, or after Clear cart.
+  // Shows contents, with the entries on the list in the view's own order. They stay as they are during
+  // a trip, whatever is tapped or synced, but for a drag, and take the order up again as the view opens
+  // with nothing in the cart, or after Clear cart.
   private func show(_ contents: ListContents, opening: Bool) {
     var contents = contents
-    if let store = contents.store?.id {
-      do {
-        contents.onList = try household.arranged(
-          contents,
-          in: store,
-          afresh: opening && contents.inCart.isEmpty
-        )
-      } catch {
-        failure = error.localizedDescription
-      }
+    do {
+      contents.onList = try household.arranged(contents, opening: opening)
+    } catch {
+      failure = error.localizedDescription
     }
     state = .shown(contents)
   }
@@ -111,7 +122,62 @@ public final class ListModel {
 
   // Follows whether the person's finger is on the list, so its view doesn't change under it.
   public func setTouching(_ touching: Bool) {
-    storeFinder.setTouching(touching)
+    isTouching = touching
+    storeFinder.setTouching(isTouching || isDragging)
+  }
+
+  // Follows whether the person is dragging an entry, during which nothing else changes the list. The
+  // system can take the finger's touches over for that, so this keeps the view as it is too.
+  public func setDragging(_ dragging: Bool) {
+    guard dragging != isDragging else { return }
+    isDragging = dragging
+    storeFinder.setTouching(isTouching || isDragging)
+    guard !dragging, let contents = waiting else { return }
+    waiting = nil
+    update(contents)
+  }
+
+  // Moves an entry on the list to just before another, or to the end for nil, and has the view keep
+  // it there.
+  public func move(_ id: UUID, before next: UUID?) {
+    guard case .shown(var contents) = state, id != next,
+      let index = contents.onList.firstIndex(where: { $0.id == id })
+    else { return }
+    let last = contents.onList
+    let entry = contents.onList.remove(at: index)
+    let place = contents.onList.firstIndex { $0.id == next } ?? contents.onList.endIndex
+    contents.onList.insert(entry, at: place)
+    guard contents.onList != last else { return }
+    perform {
+      try household.drag(id, in: contents.store?.id, showing: contents.onList.map(\.id))
+      state = .shown(contents)
+    }
+  }
+
+  // The ways an entry on the list can move from where it is.
+  public func moves(of entry: Entry) -> [Move] {
+    guard case .shown(let contents) = state,
+      let index = contents.onList.firstIndex(where: { $0.id == entry.id })
+    else { return [] }
+    return Move.allCases.filter { move in
+      switch move {
+      case .up, .toTop: index > 0
+      case .down, .toBottom: index < contents.onList.count - 1
+      }
+    }
+  }
+
+  public func move(_ entry: Entry, _ move: Move) {
+    guard case .shown(let contents) = state,
+      let index = contents.onList.firstIndex(where: { $0.id == entry.id })
+    else { return }
+    let ids = contents.onList.map(\.id)
+    switch move {
+    case .up: self.move(entry.id, before: ids[..<index].last)
+    case .down: self.move(entry.id, before: ids.dropFirst(index + 2).first)
+    case .toTop: self.move(entry.id, before: ids.first)
+    case .toBottom: self.move(entry.id, before: nil)
+    }
   }
 
   public var canAdd: Bool {

@@ -186,6 +186,30 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // The drags that rearranged All and the stores' views. Earlier builds skipped them in what they
+    // pulled, so the phone reconciles once, which pulls every record again. `viewOrder` holds All's
+    // order too, under `all`, and the latest drag of each member that a view had taken up, a JSON array
+    // of their clocks. `tripOutcome` holds what following each trip found of the drags in All, as JSON,
+    // by a digest of what it depended on, which this phone can always work out again.
+    migrator.registerMigration("drags") { db in
+      try db.execute(
+        sql: """
+          CREATE TABLE "drag" (
+            "id" TEXT PRIMARY KEY NOT NULL,
+            "itemID" TEXT, "itemIDClock" TEXT,
+            "draggedIn" TEXT, "draggedInClock" TEXT,
+            "order" TEXT, "orderClock" TEXT,
+            "seen" TEXT, "seenClock" TEXT
+          );
+          ALTER TABLE "viewOrder" ADD COLUMN "drags" TEXT NOT NULL DEFAULT '[]';
+          CREATE TABLE "tripOutcome" (
+            "digest" TEXT PRIMARY KEY NOT NULL,
+            "outcome" TEXT NOT NULL
+          );
+          UPDATE "syncState" SET "cursor" = NULL, "reconciling" = 1;
+          """
+      )
+    }
     return migrator
   }
 }

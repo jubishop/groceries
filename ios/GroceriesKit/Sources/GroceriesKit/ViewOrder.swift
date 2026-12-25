@@ -2,62 +2,145 @@ import Foundation
 import GRDB
 import GroceriesSync
 
-// The order each store's view last showed its entries in, those in the cart included. Only this phone
-// keeps it, in the database, so a view holds still through a trip even if the app is closed.
-enum ViewOrder {
-  static func fetch(_ store: UUID, _ db: Database) throws -> [UUID]? {
-    let sql = "SELECT entries FROM viewOrder WHERE store = ?"
-    guard let text = try String.fetchOne(db, sql: sql, arguments: [store.uuidString]) else {
-      return nil
-    }
-    return try JSONDecoder().decode([UUID].self, from: Data(text.utf8))
+// The order All or a store's view last showed its entries in, those in the cart included, and which
+// drags it had taken up. Only this phone keeps it, in the database, so a view holds still through a
+// trip even if the app is closed.
+struct ViewOrder: Equatable {
+  var entries: [UUID]
+  // The latest drag of each member that the view had taken up.
+  var drags: [SyncClock]
+
+  // Whether the view had taken up the drag with this clock.
+  private func hasTaken(_ clock: SyncClock) -> Bool {
+    drags.contains { $0.member == clock.member && $0 >= clock }
   }
 
-  static func save(_ entries: [UUID], of store: UUID, _ db: Database) throws {
+  // `store` is nil for All.
+  static func fetch(_ store: UUID?, _ db: Database) throws -> ViewOrder? {
+    let sql = "SELECT entries, drags FROM viewOrder WHERE store = ?"
+    guard let row = try Row.fetchOne(db, sql: sql, arguments: [key(store)]) else { return nil }
+    let entries: String = row["entries"]
+    let drags: String = row["drags"]
+    let decoder = JSONDecoder()
+    return ViewOrder(
+      entries: try decoder.decode([UUID].self, from: Data(entries.utf8)),
+      drags: try decoder.decode([String].self, from: Data(drags.utf8)).compactMap(SyncClock.init)
+    )
+  }
+
+  func save(_ store: UUID?, _ db: Database) throws {
+    let encoder = JSONEncoder()
     try db.execute(
       sql: """
-        INSERT INTO viewOrder (store, entries) VALUES (?, ?)
-        ON CONFLICT (store) DO UPDATE SET entries = excluded.entries
+        INSERT INTO viewOrder (store, entries, drags) VALUES (?, ?, ?)
+        ON CONFLICT (store) DO UPDATE SET entries = excluded.entries, drags = excluded.drags
         """,
       arguments: [
-        store.uuidString, String(decoding: try JSONEncoder().encode(entries), as: UTF8.self),
+        Self.key(store), String(decoding: try encoder.encode(entries), as: UTF8.self),
+        String(decoding: try encoder.encode(drags.map(\.description)), as: UTF8.self),
       ]
     )
   }
 
-  // Has every view take its route up again.
+  // Has every view take its order up again.
   static func deleteAll(_ db: Database) throws {
     try db.execute(sql: "DELETE FROM viewOrder")
+  }
+
+  private static func key(_ store: UUID?) -> String { store?.uuidString ?? "all" }
+
+  // Takes up the drags made since, and the entries that weren't there, without moving any others.
+  // Each goes next to the entry it follows as the view would open now.
+  fileprivate mutating func follow(
+    _ arrangement: ListOrders.Arrangement,
+    dragged: [(item: UUID, clock: SyncClock)]
+  ) {
+    let kept = Set(entries)
+    let moved = Set(dragged.filter { !hasTaken($0.clock) }.map(\.item))
+    let moving = arrangement.order.filter { !kept.contains($0) || moved.contains($0) }
+    entries.removeAll(where: moving.contains)
+    for entry in moving {
+      let index = arrangement.order.firstIndex(of: entry) ?? 0
+      if arrangement.unplaced.contains(entry)
+        || !entries.place(
+          entry,
+          after: arrangement.order[..<index].reversed(),
+          orBefore: arrangement.order[(index + 1)...]
+        )
+      {
+        entries.append(entry)
+      }
+    }
   }
 }
 
 extension Household {
-  // The entries on the list in the order a store's view shows them, which it keeps for the next time.
-  // Those it showed last time stay in that order, whatever else comes or goes, and each new one joins
-  // them where the route puts it. `afresh` puts them all in the route's order instead.
-  func arranged(_ contents: ListContents, in store: UUID, afresh: Bool) throws -> [Entry] {
-    let entries = contents.onList + contents.inCart
+  // The entries on the list in the order the view of the contents shows them, which it keeps for the
+  // next time. As the view opens with nothing in the cart, it takes its order up afresh. Otherwise the
+  // entries it showed last time stay in that order, whatever else comes or goes, except for the items
+  // dragged since: All shows those at once, and a store's view as it opens.
+  func arranged(_ contents: ListContents, opening: Bool) throws -> [Entry] {
+    let store = contents.store?.id
+    let ids = Set((contents.onList + contents.inCart).map(\.id))
     let last = try read { db in try ViewOrder.fetch(store, db) }
-    var order: [Entry] = []
-    var new = entries
-    if let last, !afresh {
-      let kept = Set(last)
-      let byID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-      order = last.compactMap { byID[$0] }
-      new.removeAll { kept.contains($0.id) }
-    }
-    if !new.isEmpty {
-      let route = try read { db in try Self.route(through: store, db) }
-      let sorted = route.sorted(new)
-      if order.isEmpty {
-        order = sorted
+    let takesDrags = opening || store == nil
+    var order = last ?? ViewOrder(entries: [], drags: [])
+    var outcomes: [String: TripOutcome]?
+    order.entries.removeAll { !ids.contains($0) }
+    let isHeld = last != nil && !(opening && contents.inCart.isEmpty)
+    if !isHeld || order.entries.count < ids.count
+      || (takesDrags && order.drags != contents.latestDrags)
+    {
+      let orders = try read(ListOrders.init)
+      outcomes = orders.newOutcomes
+      let arrangement = orders.arrangement(of: ids, in: store)
+      if isHeld {
+        order.follow(arrangement, dragged: takesDrags ? orders.dragged(in: store) : [])
       } else {
-        for entry in sorted { route.insert(entry, into: &order) }
+        order.entries = arrangement.order
+      }
+      if takesDrags || !isHeld { order.drags = orders.latestDrags }
+      // One that another edit has taken off the list since shows until the contents say so.
+      order.entries += ids.subtracting(order.entries)
+    }
+    if order != last || outcomes != nil {
+      try database.writer.write { [order, outcomes] db in
+        try order.save(store, db)
+        if let outcomes { try TripOutcome.save(outcomes, db) }
       }
     }
-    let ids = order.map(\.id)
-    if ids != last { try database.writer.write { db in try ViewOrder.save(ids, of: store, db) } }
-    let onList = Set(contents.onList.map(\.id))
-    return order.filter { onList.contains($0.id) }
+    let byID = Dictionary(
+      contents.onList.map { ($0.id, $0) },
+      uniquingKeysWith: { first, _ in first }
+    )
+    return order.entries.compactMap { byID[$0] }
+  }
+
+  // Moves an entry on the list to where the person dragged it in a view, All for nil, and records the
+  // drag, which teaches the view the order it shows now. `order` has every entry it shows on the list.
+  // One already gone from the list, as when another phone cleared it, stays gone.
+  func drag(_ id: UUID, in store: UUID?, showing order: [UUID]) throws {
+    try edit { edit in
+      guard let entry = try Self.liveEntry(id, edit), !entry.bool(.checked),
+        let index = order.firstIndex(of: id)
+      else { return }
+      var view = try ViewOrder.fetch(store, edit.db) ?? ViewOrder(entries: order, drags: [])
+      let drag = RecordID.drag(of: id, in: store)
+      var draggedIn = FieldValue.null
+      if let store { draggedIn = .id(store) }
+      edit.write(.drag, drag, [.itemID: .id(id), .draggedIn: draggedIn], clock: edit.zero)
+      edit.write(.drag, drag, [.order: .ids(order), .seen: .clocks(view.drags)])
+      if !view.entries.place(
+        id,
+        after: order[..<index].reversed(),
+        orBefore: order[(index + 1)...]
+      ) {
+        view.entries = order
+      }
+      view.drags.removeAll { $0.member == edit.member }
+      view.drags.append(edit.clock)
+      view.drags.sort { $0.member.uuidString < $1.member.uuidString }
+      try view.save(store, edit.db)
+    }
   }
 }

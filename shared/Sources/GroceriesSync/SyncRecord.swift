@@ -6,6 +6,7 @@ public enum RecordType: String, CaseIterable, Hashable, Sendable {
   case item
   case entry
   case purchase
+  case drag
 }
 
 public enum FieldName: String, CaseIterable, Hashable, Sendable {
@@ -30,10 +31,14 @@ public enum FieldName: String, CaseIterable, Hashable, Sendable {
   case boughtBy
   case boughtAt
   case boughtIn
+  case draggedIn
+  case order
+  case seen
 }
 
 // A field's value. IDs are UUIDs on the phone and server, and uppercase UUID strings on the wire.
-// `renames` are the renames that moved an item, each one's clock with the item it moved to.
+// `renames` are the renames that moved an item, each one's clock with the item it moved to, and
+// `clocks` are the latest writes seen of several members, one each.
 public enum FieldValue: Hashable, Sendable {
   case null
   case bool(Bool)
@@ -43,6 +48,7 @@ public enum FieldValue: Hashable, Sendable {
   case id(UUID)
   case ids([UUID])
   case renames([SyncClock: UUID])
+  case clocks([SyncClock])
 }
 
 // A field's value and the clock of the write that set it.
@@ -96,11 +102,12 @@ extension FieldName {
   var empty: FieldValue {
     switch self {
     case .name, .address, .note, .art: .string("")
-    case .stores: .ids([])
+    case .stores, .order: .ids([])
+    case .seen: .clocks([])
     case .renamedTo: .renames([:])
     case .deleted, .includesItemsWithoutStores, .checked: .bool(false)
     case .latitude, .longitude, .photo, .addedBy, .addedAt, .cartedBy, .cartedAt, .cartedIn,
-      .itemID, .boughtBy, .boughtAt, .boughtIn:
+      .itemID, .boughtBy, .boughtAt, .boughtIn, .draggedIn:
       .null
     }
   }

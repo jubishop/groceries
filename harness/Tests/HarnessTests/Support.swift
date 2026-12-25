@@ -40,7 +40,8 @@ final class ServerLink: HTTPTransport {
     var made: [URLRequest] = []
     // "<method> <path>" of each request the server handled.
     var handled: [String] = []
-    // Fields that the phone's build doesn't know, so it neither sends nor reads them.
+    // Fields that the phone's build doesn't know, so it neither sends nor reads them. It skips every
+    // record of a type without any it knows.
     var unknown: [RecordType: Set<FieldName>] = [:]
   }
 
@@ -63,6 +64,11 @@ final class ServerLink: HTTPTransport {
   // Makes the phone one of a build that doesn't know these fields, or knows them all again.
   func hide(_ fields: [RecordType: Set<FieldName>]) {
     state.withLock { $0.unknown = fields }
+  }
+
+  // Makes the phone one of a build that doesn't know a type of record.
+  func hide(_ type: RecordType) {
+    hide([type: Set(FieldName.allCases)])
   }
 
   func reconnect() {
@@ -161,7 +167,8 @@ extension WireRecord {
       return self
     }
     let known = fields.filter { name, _ in !hidden.contains { $0.rawValue == name } }
-    return WireRecord(type: type, id: id, fields: known)
+    // The phone knows every type the server does, so another name stands for one it doesn't.
+    return WireRecord(type: known.isEmpty ? "unknown" : type, id: id, fields: known)
   }
 }
 

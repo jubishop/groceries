@@ -19,7 +19,8 @@ struct RouteViewTests {
   }
 
   // Taps teach the order they are made in, however quickly they follow each other. New items come
-  // last.
+  // last. All learns it too, and so does another store that is part of All, until it has a route of its
+  // own.
   @Test(arguments: CheckingOff.allCases)
   func aViewFollowsTheRouteOneMemberWalks(checkingOff: CheckingOff) async throws {
     try await withShoppers { alex, _ in
@@ -35,12 +36,17 @@ struct RouteViewTests {
       try await alex.pick(nil)
 
       try alex.add(["Tea", "Bread", "Milk", "Jam", "Eggs"])
-      try await alex.expect(["Tea", "Bread", "Milk", "Jam", "Eggs"])
+      try await alex.expect(["Eggs", "Milk", "Bread", "Tea", "Jam"])
+      for store in [alex.market, alex.bakery] {
+        try await alex.enter(store)
+        try await alex.expect(["Eggs", "Milk", "Bread", "Tea", "Jam"])
+      }
+      try alex.shop(["Bread", "Milk", "Eggs"], apart: 0.3)
+      try await alex.clearCart()
+      try alex.add(["Eggs", "Milk", "Bread"])
+      try await alex.expect(["Bread", "Milk", "Eggs", "Tea", "Jam"])
       try await alex.enter(alex.market)
       try await alex.expect(["Eggs", "Milk", "Bread", "Tea", "Jam"])
-      // Another store has a route of its own.
-      try await alex.enter(alex.bakery)
-      try await alex.expect(["Tea", "Bread", "Milk", "Jam", "Eggs"])
     }
   }
 
@@ -87,8 +93,6 @@ struct RouteViewTests {
       try alex.add(["Bread", "Milk", "Eggs"])
       try sync(alex.phone, sam.phone)
       for shopper in [alex, sam] {
-        try await shopper.enter(shopper.bakery)
-        try await shopper.expect(["Bread", "Milk", "Eggs"])
         try await shopper.enter(shopper.market)
         try await shopper.expect(["Eggs", "Milk", "Bread"])
       }
