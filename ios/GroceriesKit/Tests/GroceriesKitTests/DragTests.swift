@@ -274,6 +274,28 @@ struct DragTests {
     }
   }
 
+  // A drag wins at once over many trips that took both items through a third one, which wasn't on the
+  // list, and opening the view again changes nothing. It holds after one such trip more, and three turn
+  // it around.
+  @Test(arguments: [nil, Aisles.Place.market, .hardware])
+  func aDragOutweighsTripsThroughAnItemOffTheList(view: Aisles.Place?) throws {
+    try withAisles { aisles in
+      let store = view ?? .market
+      for _ in 0..<20 { try aisles.trip(store, "AXYB") }
+      try aisles.add("AB")
+      #expect(try aisles.order(view) == "AB")
+      try aisles.drag("B", to: "BA", in: view)
+      for _ in 0..<2 { #expect(try aisles.order(view) == "BA") }
+      try aisles.add("X")
+      #expect(["BAX", "XBA"].contains(try aisles.order(view)))
+      for trips in 1...3 {
+        try aisles.trip(store, "AXYB")
+        try aisles.add("AB")
+        if trips != 2 { #expect(try aisles.order(view) == (trips == 1 ? "BA" : "AB")) }
+      }
+    }
+  }
+
   // A drag next to an item that All placed doesn't move that one back.
   @Test func aDragInAStoresViewKeepsWhatAllPlaced() throws {
     try withAisles { aisles in

@@ -40,9 +40,11 @@ struct LearnedOrder: Equatable, Sendable {
   // drags in the view, and from what trips confirmed of the drags made in All. A trip that takes two
   // items against a drag counts against it only where `counts` says so.
   //
-  // A drag sets aside what earlier trips say of the dragged item and each item the view showed, and
-  // competes with later trips by how sure each is. Surest first, each order of two items is taken
-  // unless it contradicts surer ones.
+  // A drag sets aside what earlier trips say of the dragged item and each item the view showed. Those
+  // pairs come first, the latest drag's before the rest, each the way that the drag and the trips since
+  // leave it. So neither trips through a third item nor other drags keep the latest drag from holding,
+  // or enough trips from turning it around. The trips' own pairs follow, surest first, each unless it
+  // contradicts what came before.
   init(
     of size: Int,
     tiers: [[Trip]],
@@ -70,15 +72,12 @@ struct LearnedOrder: Equatable, Sendable {
       order.fill(last, whole: true, lessons)
     }
 
-    var taught: [(lesson: Lesson, lead: Double)] = []
-    // What each tier's trips say of the items whose lessons they turned around.
-    var turned: [[Pair]] = Array(repeating: [], count: tiers.count)
     // Which pairs each tier's own say of was weighed against a lesson, by their items' numbers.
     var weighed = Array(
       repeating: Array(repeating: false, count: size * size),
       count: tiers.count
     )
-    for lesson in lessons.all {
+    for lesson in lessons.latestFirst {
       // The first tier decides, unless it says nothing of one of the items.
       let tier =
         evidence.firstIndex { $0.has(lesson.first) && $0.has(lesson.second) } ?? evidence.count - 1
@@ -89,40 +88,12 @@ struct LearnedOrder: Equatable, Sendable {
         weighed[tier][min(lesson.first, lesson.second) * size + max(lesson.first, lesson.second)] =
           true
       }
-      if lead > 0 {
-        taught.append((lesson, lead))
-      } else if lead < 0 {
-        turned[tier].append(Pair(first: lesson.second, second: lesson.first, lead: -lead))
-      }
+      if lead > 0 { order.settle(lesson.first, before: lesson.second) }
+      if lead < 0 { order.settle(lesson.second, before: lesson.first) }
     }
-    taught.sort { lhs, rhs in
-      let isOutdated = lhs.lesson.source == .outdatedDrag
-      if isOutdated != (rhs.lesson.source == .outdatedDrag) { return !isOutdated }
-      if lhs.lead != rhs.lead { return lhs.lead > rhs.lead }
-      if lhs.lesson.clock != rhs.lesson.clock { return lhs.lesson.clock > rhs.lesson.clock }
-      if case .drag(let left) = lhs.lesson.source, case .drag(let right) = rhs.lesson.source,
-        left != right
-      {
-        return left < right
-      }
-      return (lhs.lesson.first, lhs.lesson.second) < (rhs.lesson.first, rhs.lesson.second)
-    }
-
-    let pairs = evidence.indices.map { tier in
-      (evidence[tier].recentPairs(leavingOut: weighed[tier]) + turned[tier])
-        .sorted { $0.lead > $1.lead }
-    }
-    var rest = (pairs.first ?? [])[...]
-    for (lesson, lead) in taught {
-      let surer = rest.prefix { $0.lead > lead }
-      order.settle(surer)
-      rest = rest.dropFirst(surer.count)
-      order.settle(lesson.first, before: lesson.second)
-    }
-    order.settle(rest)
-    for (tier, evidence) in evidence.enumerated() {
-      if tier > 0 { order.settle(pairs[tier][...]) }
-      order.settle(evidence.olderPairs.sorted { $0.lead > $1.lead }[...])
+    for (evidence, weighed) in zip(evidence, weighed) {
+      order.settle(evidence.recentPairs(leavingOut: weighed).sorted { $0.lead > $1.lead })
+      order.settle(evidence.olderPairs.sorted { $0.lead > $1.lead })
     }
     // What a drag's order shows of the other items keeps those that nothing else places.
     for drag in drags.reversed() { order.fill(drag, whole: false, lessons) }
@@ -197,7 +168,19 @@ private struct Lessons {
     return !drag.reflects(clock)
   }
 
-  var all: [LearnedOrder.Lesson] { lessons.compactMap(\.self) }
+  // The latest drag's first, and of one drag's, the nearest items'. Outdated ones come after the rest.
+  var latestFirst: [LearnedOrder.Lesson] {
+    lessons.compactMap(\.self)
+      .sorted { lhs, rhs in
+        let isOutdated = lhs.source == .outdatedDrag
+        if isOutdated != (rhs.source == .outdatedDrag) { return !isOutdated }
+        if lhs.clock != rhs.clock { return lhs.clock > rhs.clock }
+        if case .drag(let left) = lhs.source, case .drag(let right) = rhs.source, left != right {
+          return left < right
+        }
+        return (lhs.first, lhs.second) < (rhs.first, rhs.second)
+      }
+  }
 
   subscript(one: Int, other: Int) -> LearnedOrder.Lesson? { lessons[key(one, other)] }
 
@@ -317,7 +300,7 @@ private struct Precedence: Equatable, Sendable {
 
   // Takes pairs from the surest to the least sure, leaving out each that contradicts the surer ones,
   // or that contradicts others just as sure.
-  mutating func settle(_ pairs: ArraySlice<Pair>) {
+  mutating func settle(_ pairs: [Pair]) {
     var index = pairs.startIndex
     var new: [Pair] = []
     while index < pairs.endIndex {

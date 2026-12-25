@@ -189,6 +189,24 @@ struct LearnedOrderTests {
     #expect(Self.order("AB", by: route) == "BA")
   }
 
+  // Nor does a later trip through it turn the drag around before three have.
+  @Test(arguments: [(0, "BA"), (1, "BA"), (3, "AB")])
+  func aLaterTripThroughAnotherItemCountsOnce(contrary: (trips: Int, order: String)) {
+    let trips = Self.trips(Array(repeating: "AXB", count: 10 + contrary.trips))
+    let drag = Self.drag("B", to: "BA", before: 10)
+    let route = LearnedOrder(of: 26, tiers: [trips], drags: [drag])
+    #expect(Self.order("AB", by: route) == contrary.order)
+    #expect(Self.order("BA", by: route) == contrary.order)
+  }
+
+  // Nor does one that says how the items around the dragged one go, which nothing had placed.
+  @Test(arguments: [(1, "ACB"), (3, "BAC")])
+  func aLaterTripAroundADraggedItemCountsOnce(contrary: (trips: Int, order: String)) {
+    let trips = Self.trips(Array(repeating: "BAC", count: contrary.trips))
+    let route = LearnedOrder(of: 26, tiers: [trips], drags: [Self.drag("C", to: "ACB", before: 0)])
+    #expect(Self.order("ABC", by: route) == contrary.order)
+  }
+
   // The items that nothing else places stay where they were when one was dragged, though others are
   // picked up in between.
   @Test func aDragKeepsTheOrderOfTheItemsAroundIt() {
@@ -197,11 +215,63 @@ struct LearnedOrderTests {
     #expect(Self.order("ABCDE", by: route) == "DEACB")
   }
 
-  // Trips go on teaching the order of the items around one that was dragged between them.
-  @Test func tripsAroundADraggedItemStillTeach() {
+  // Trips turn around the items on either side of one that was dragged between them only once they have
+  // turned the dragged one around with either.
+  @Test(arguments: [("BA", "ACB"), ("BAC", "BAC"), ("BC", "BAC")])
+  func aDragHoldsTheItemsAroundItApart(trip: String, expected: String) {
     let drag = Self.drag("C", to: "ACB", before: 0)
-    let route = LearnedOrder(of: 26, tiers: [Self.trips(["BA", "BA"])], drags: [drag])
-    #expect(["BAC", "CBA"].contains(Self.order("ABC", by: route)))
+    let trips = Self.trips(Array(repeating: "BA", count: 3) + Array(repeating: trip, count: 3))
+    let route = LearnedOrder(of: 26, tiers: [trips], drags: [drag])
+    #expect(Self.order("ABC", by: route) == expected)
+  }
+
+  // Three trips turn a drag around for the items they picked up, though it stands for another that it
+  // was dragged past, which trips had put first.
+  @Test func tripsWithoutAnItemTurnADragAroundForTheRest() {
+    let trips = Self.trips(Array(repeating: "ABC", count: 10) + Array(repeating: "BC", count: 3))
+    let route = LearnedOrder(of: 26, tiers: [trips], drags: [Self.drag("C", to: "CAB", before: 10)])
+    #expect(Self.order("BC", by: route) == "BC")
+    #expect(Self.order("AC", by: route) == "CA")
+  }
+
+  // An earlier drag that trips have confirmed doesn't keep a later one from holding.
+  @Test func aLaterDragHoldsAgainstAnEarlierOne() {
+    let earlier = Self.drag("D", to: "ADB", before: 0)
+    let later = Self.drag("B", to: "BA", before: 5)
+    for contrary in 0...1 {
+      let trips = Self.trips(Array(repeating: "ADB", count: 5 + contrary))
+      let route = LearnedOrder(of: 26, tiers: [trips], drags: [earlier, later])
+      #expect(Self.order("AB", by: route) == "BA")
+    }
+  }
+
+  // Whatever came before a drag, one trip that goes the old way through every item leaves the dragged
+  // one where it was put among the items shown, and three put it back.
+  @Test func aDragHoldsForOneContraryTripAndTurnsAroundAfterThree() throws {
+    var generator = SplitMix64(seed: 132)
+    let items = Array("ABCDEFGHIJ")
+    for _ in 0..<200 {
+      var trips: [Trip] = []
+      var drags: [Character: Drag] = [:]
+      for day in 0..<8 {
+        let picked = items.shuffled(using: &generator)
+          .prefix(Int.random(in: 2...8, using: &generator))
+        trips += Self.trips([String(picked)], from: day)
+        let before = LearnedOrder(of: 26, tiers: [trips], drags: Array(drags.values))
+        let walk = Self.order(String(items), by: before)
+        let shown = Array(walk.filter { _ in Bool.random(using: &generator) })
+        guard shown.count > 1, let item = shown.randomElement(using: &generator) else { continue }
+        var left = shown.filter { $0 != item }
+        left.insert(item, at: Int.random(in: 0...left.count, using: &generator))
+        drags[item] = Self.drag(item, to: String(left), before: day + 1)
+        for (count, expected) in [(1, left), (3, shown)] {
+          let contrary = Self.trips(Array(repeating: walk, count: count), from: day + 1)
+          let after = LearnedOrder(of: 26, tiers: [trips + contrary], drags: Array(drags.values))
+          let order = Array(Self.order(String(items), by: after)).filter(shown.contains)
+          #expect(order.prefix { $0 != item }.sorted() == expected.prefix { $0 != item }.sorted())
+        }
+      }
+    }
   }
 
   // Sorting again right after a drag gives the order it left, whatever came before it.

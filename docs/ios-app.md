@@ -329,14 +329,16 @@ All and each store's view show the list in an order of their own, as the
   was kept back. VoiceOver moves an entry with the row's actions instead.
 - **What a drag counts for:** a drag sets aside earlier trips' order of the
   dragged item and each other one shown, and counts as two trips, fading as they
-  do. Its pairs then compete with later trips' by how sure each is. So one
-  contrary trip leaves it standing, two leave the pair open, and three turn it
-  around, while trips go on teaching the order of the items around it. What
-  earlier trips say of the dragged item and items the view didn't show comes only
-  after that. Until another trip, the last drag's whole order stands, so sorting
-  again changes nothing. After that, the rest of its order settles only what
-  nothing else does. Of two items dragged on phones that hadn't seen each other's
-  drags, what each drag says of the others comes first.
+  do. So one contrary trip leaves it standing, two leave the pair open, and three
+  turn it around. Its pairs settle before the trips' own, the way the trips since
+  leave them and the latest drag's first, so trips through a third item can't
+  leave a drag out. Trips therefore can't swap the items on either side of a
+  dragged one until they turn it around with one of them. What earlier trips say
+  of the dragged item and items the view didn't show comes only after that. Until
+  another trip, the last drag's whole order stands, so sorting again changes
+  nothing. After that, the rest of its order settles only what nothing else does.
+  Of two items dragged on phones that hadn't seen each other's drags, what each
+  drag says of the others comes first.
 - **All:** `ListOrders` replays the trips to the stores that show the items with
   no store, and All follows the one whose trips count the most, until another's
   count 1.5 times as much. Its trips settle the order first, and the other
