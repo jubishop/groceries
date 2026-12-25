@@ -191,7 +191,7 @@ struct ListMoveTests {
 
 extension Shopper {
   // Drags an entry on the list to just before another, or to the end for nil.
-  fileprivate func drag(_ name: String, before next: String?) throws {
+  func drag(_ name: String, before next: String?) throws {
     let id = RecordID.item(name: name)
     if let next {
       list.move(id, before: RecordID.item(name: next))

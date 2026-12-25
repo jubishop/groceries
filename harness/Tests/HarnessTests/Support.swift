@@ -250,6 +250,7 @@ final class TestPhone: Sendable {
       server: SyncServer(url: url, appKey: appKey, client: client),
       transport: link,
       reporter: reporter,
+      events: household.events,
       now: now
     )
   }
@@ -299,7 +300,7 @@ final class TestPhone: Sendable {
   // Every record the phone holds, by type and ID.
   func records() throws -> [SyncRecord] {
     try household.read { db in
-      try RecordType.allCases.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
+      try RecordType.inFeed.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
     }
     .sorted(by: byKey)
   }

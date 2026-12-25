@@ -39,14 +39,16 @@ public final class ItemImageModel {
   private var kept: ItemImage
   private var art: String?
   private var photo: PhotoChange?
+  public let screens: ScreenTrail?
 
   private enum PhotoChange {
     case set(PreparedPhoto, preview: CGImage)
     case removed
   }
 
-  init(_ kept: ItemImage) {
+  init(_ kept: ItemImage, screens: ScreenTrail? = nil) {
     self.kept = kept
+    self.screens = screens
   }
 
   public var shown: Shown {
@@ -104,12 +106,13 @@ public final class ItemImageModel {
     do {
       guard let picture = try await load() else { throw PhotoPreparation.Failure.unreadable }
       let image = try await PhotoPreparation.open(picture)
-      crop = PhotoCropModel(image: image) { [weak self] photo, preview in
+      crop = PhotoCropModel(image: image, screens: screens) { [weak self] photo, preview in
         self?.photo = .set(photo, preview: preview)
         self?.cancelPhoto()
       }
     } catch {
       source = nil
+      screens?.record(error)
       failure = "That photo couldn't be opened. Try another."
     }
   }
@@ -137,10 +140,16 @@ public final class PhotoCropModel: Identifiable {
   public private(set) var crop: SquareCrop
   public private(set) var isFinishing = false
   public var failure: String?
+  private let screens: ScreenTrail?
   private let onDone: @MainActor (PreparedPhoto, CGImage) -> Void
 
-  init(image: CGImage, onDone: @escaping @MainActor (PreparedPhoto, CGImage) -> Void) {
+  init(
+    image: CGImage,
+    screens: ScreenTrail? = nil,
+    onDone: @escaping @MainActor (PreparedPhoto, CGImage) -> Void
+  ) {
     self.image = image
+    self.screens = screens
     self.onDone = onDone
     let whole = SquareCrop(width: image.width, height: image.height)
     settled = whole
@@ -179,6 +188,7 @@ public final class PhotoCropModel: Identifiable {
       else { throw PhotoPreparation.Failure.unreadable }
       onDone(photo, preview)
     } catch {
+      screens?.record(error)
       failure = "That photo couldn't be cropped. Try another."
     }
   }

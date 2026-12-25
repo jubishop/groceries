@@ -49,10 +49,12 @@ struct SettingsView: View {
   // The feedback form's model while its sheet shows.
   @State private var feedback: FeedbackModel?
   private let sender: (any FeedbackSender)?
+  private let screens: ScreenTrail
 
   init(household: Household, memberName: String, feedback sender: (any FeedbackSender)?) {
     _model = State(initialValue: NameModel(household: household, current: memberName))
     self.sender = sender
+    screens = household.screens
   }
 
   var body: some View {
@@ -69,7 +71,7 @@ struct SettingsView: View {
       Section {
         // Text alone, like Clear Cart, since an icon beside it can clip at the largest text sizes.
         Button("Send Feedback") {
-          feedback = FeedbackModel(sender: sender)
+          feedback = FeedbackModel(sender: sender, screens: screens)
         }
       } footer: {
         Text("Tell us what works, what doesn't, and what you'd like Groceries to do.")
@@ -83,7 +85,10 @@ struct SettingsView: View {
           .disabled(!model.canSave)
       }
     }
-    .keyboardSafeSheet(item: $feedback) { FeedbackView(model: $0) }
+    .keyboardSafeSheet(item: $feedback) { form in
+      FeedbackView(model: form)
+        .recordsScreen(.feedback, in: screens, outcome: { form.outcome })
+    }
     .failureAlert($model.failure)
   }
 

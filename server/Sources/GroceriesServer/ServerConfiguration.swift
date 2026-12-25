@@ -34,8 +34,8 @@ public struct ServerConfiguration: Sendable {
   }
 }
 
-// The server's time source: the wall-clock time, and waits such as the photo sweep's day and a
-// failure kind's hour.
+// The server's time source: the wall-clock time, and waits such as the daily sweep's and a failure
+// kind's hour.
 public protocol ServerClock: Sendable {
   var now: Date { get }
   func sleep(for duration: Duration) async throws

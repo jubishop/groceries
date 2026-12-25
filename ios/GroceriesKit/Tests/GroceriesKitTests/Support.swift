@@ -106,7 +106,7 @@ struct TestPhone {
   // Merges every record the other phone holds, as both phones syncing through the server would.
   func sync(with other: TestPhone) throws {
     let records = try other.household.read { db in
-      try RecordType.allCases.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
+      try RecordType.inFeed.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
     }
     try household.receive(records)
   }

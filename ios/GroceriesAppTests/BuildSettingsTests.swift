@@ -34,7 +34,8 @@ struct BuildSettingsTests {
     #expect(
       info["NSLocationWhenInUseUsageDescription"] as? String
         == "Groceries uses your location to find nearby stores, to show the list for the store you "
-        + "are in, and to show your household who visited each store."
+        + "are in, and to show your household who visited each store. Your household's server keeps "
+        + "where the phone was while you used the app."
     )
     #expect(info["NSLocationAlwaysAndWhenInUseUsageDescription"] == nil)
   }

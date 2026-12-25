@@ -51,7 +51,7 @@ public func buildApplication(
     ),
     services: [
       StoreService(store: store),
-      PhotoSweep(
+      DailySweep(
         store: store,
         photos: photos,
         clock: configuration.clock,

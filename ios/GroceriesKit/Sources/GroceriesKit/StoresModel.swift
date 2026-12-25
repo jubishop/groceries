@@ -30,7 +30,9 @@ public final class StoresModel {
     guard observation == nil else { return }
     observation = household.observe(
       Household.stores,
-      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onError: { [weak self, household] error in
+        self?.failure = household.screens.describe(error)
+      },
       onChange: { [weak self] stores in self?.state = .shown(stores) }
     )
   }
@@ -65,9 +67,11 @@ public final class StoreFormModel: Identifiable {
   public private(set) var visits: VisitHistory?
   // The store's ID, or nil for a new store.
   public let storeID: UUID?
+  public var screens: ScreenTrail { household.screens }
   private let household: Household
   private let placeSearch: NearbySearch
   private let original: StoreDraft
+  private var isDeleted = false
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
   public init(household: Household, placeSearch: NearbySearch, storeID: UUID?) {
@@ -85,7 +89,7 @@ public final class StoreFormModel: Identifiable {
         if let store { original = store.draft } else { state = .missing }
       } catch {
         state = .missing
-        failure = error.localizedDescription
+        failure = household.screens.describe(error)
       }
     }
     self.original = original
@@ -101,7 +105,9 @@ public final class StoreFormModel: Identifiable {
     guard observation == nil, let storeID else { return }
     observation = household.observe(
       { db in try Household.visits(to: storeID, in: db) },
-      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onError: { [weak self, household] error in
+        self?.failure = household.screens.describe(error)
+      },
       onChange: { [weak self] visits in self?.visits = visits }
     )
   }
@@ -112,6 +118,20 @@ public final class StoreFormModel: Identifiable {
   }
 
   public var isNew: Bool { storeID == nil }
+
+  // How the person leaves the form.
+  public var outcome: FormOutcome {
+    var result = FormOutcome.Result.closed
+    if state == .done { result = isDeleted ? .deleted : .saved }
+    return FormOutcome(
+      result,
+      [
+        "name": Names.trimmed(name) != original.name, "address": address != original.address,
+        "includesItemsWithoutStores": includesItemsWithoutStores
+          != original.includesItemsWithoutStores,
+      ]
+    )
+  }
 
   // The store's name as the household has it, whatever the form's name field holds.
   public var savedName: String { original.name }
@@ -143,7 +163,7 @@ public final class StoreFormModel: Identifiable {
     } catch Household.Failure.storeMissing {
       state = .missing
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 
@@ -151,11 +171,12 @@ public final class StoreFormModel: Identifiable {
     guard let storeID else { return }
     do {
       try household.deleteStore(storeID)
+      isDeleted = true
       state = .done
     } catch Household.Failure.storeMissing {
       state = .missing
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
     }
   }
 
@@ -165,11 +186,12 @@ public final class StoreFormModel: Identifiable {
     do {
       stores = try household.read(Household.stores).compactMap(\.address?.coordinate)
     } catch {
-      failure = error.localizedDescription
+      failure = household.screens.describe(error)
       return
     }
     let search = PlaceSearchModel(
       search: placeSearch,
+      screens: household.screens,
       stores: stores,
       query: Names.trimmed(name)
     ) { [weak self] place in
@@ -209,20 +231,25 @@ public final class PlaceSearchModel: Identifiable, Hashable {
   public var query: String
   public private(set) var state = State.idle
   public var failure: String?
+  public let screens: ScreenTrail?
   private let placeSearch: NearbySearch
   // Where the household's stores are.
   private let stores: [Coordinate]
   private let onChoose: @MainActor (Place) -> Void
+  // What the last search was for.
+  private var searched = ""
   // The search under way, which a new search replaces.
   @ObservationIgnored private(set) var task: Task<Void, Never>?
 
   init(
     search: NearbySearch,
+    screens: ScreenTrail? = nil,
     stores: [Coordinate],
     query: String,
     onChoose: @escaping @MainActor (Place) -> Void
   ) {
     placeSearch = search
+    self.screens = screens
     self.stores = stores
     self.query = query
     self.onChoose = onChoose
@@ -239,8 +266,21 @@ public final class PlaceSearchModel: Identifiable, Hashable {
     guard canSearch else { return }
     task?.cancel()
     state = .searching
-    task = Task { [weak self, placeSearch, stores, query = Names.trimmed(query)] in
-      await placeSearch.search(for: query, stores: stores) { self?.show($0) }
+    searched = Names.trimmed(query)
+    task = Task { [weak self, placeSearch, screens, stores, query = searched] in
+      let watch = Stopwatch()
+      await placeSearch.search(for: query, stores: stores) { progress in
+        self?.show(progress)
+        guard progress.isComplete else { return }
+        screens?.events
+          .record(
+            .addressSearch,
+            [
+              "typed": .string(query), "found": .integer(progress.places.count),
+              "took": watch.elapsed, "failure": progress.failure.map(JSONValue.failure),
+            ]
+          )
+      }
     }
   }
 
@@ -251,6 +291,7 @@ public final class PlaceSearchModel: Identifiable, Hashable {
       state = .searching
     } else if let error = progress.failure {
       state = .idle
+      screens?.record(error)
       failure = "Apple Maps couldn't search: \(error.localizedDescription)"
     } else {
       state = .found([], searching: false)
@@ -259,6 +300,16 @@ public final class PlaceSearchModel: Identifiable, Hashable {
 
   public func choose(_ place: Place) {
     task?.cancel()
+    if case .found(let places, _) = state {
+      screens?.events
+        .record(
+          .addressPick,
+          [
+            "typed": .string(searched), "found": .integer(places.count),
+            "rank": places.firstIndex { $0.place == place }.map(JSONValue.integer),
+          ]
+        )
+    }
     onChoose(place)
   }
 

@@ -13,7 +13,7 @@ import Testing
 // while it stands still didn't wait, and one that misses its change never answers.
 @Suite(.timeLimit(.minutes(1)))
 struct HeldPullTests {
-  // A phone that has caught up, on a server whose photo sweep is the only other thing to sleep.
+  // A phone that has caught up, on a server whose daily sweep is the only other thing to sleep.
   private struct CaughtUp {
     let phone: Phone
     let clock: ManualClock
@@ -136,12 +136,7 @@ struct HeldPullTests {
     let server = try TestServer()
     defer { server.remove() }
     let store = try await Store.open(path: server.databasePath)
-    let routes = SyncRoutes(
-      store: store,
-      photos: PhotoStore(directory: server.photosDirectory, clock: server.clock),
-      clock: server.clock,
-      reporter: server.configuration.reporter
-    )
+    let routes = Self.routes(server, store)
     var heads: [Int] = []
     let response = try await routes.hold(for: .seconds(25)) {
       heads.append(try await store.read { try await $0.feed().head })
@@ -151,6 +146,38 @@ struct HeldPullTests {
     #expect(response.status == .ok)
     #expect(heads == [0, 1])
     try await store.close()
+  }
+
+  // A commit that leaves `head` where it was, as one of events does, has the pull read nothing again.
+  @Test func aPushOfEventsWakesNoPull() async throws {
+    let server = try TestServer()
+    defer { server.remove() }
+    let store = try await Store.open(path: server.databasePath)
+    let routes = Self.routes(server, store)
+    let event = Records.event(1, in: UUID(), by: UUID())
+    let ending = Task {
+      await server.clock.waitForSleepers(1)
+      server.clock.advance(by: .seconds(25))
+    }
+    var pages = 0
+    let response = try await routes.hold(for: .seconds(25)) {
+      pages += 1
+      try await store.write { try await $0.save(event, received: 1) }
+      return Response(status: .notModified)
+    }
+    await ending.value
+    #expect(response.status == .notModified)
+    #expect(pages == 1)
+    try await store.close()
+  }
+
+  private static func routes(_ server: TestServer, _ store: Store) -> SyncRoutes {
+    SyncRoutes(
+      store: store,
+      photos: PhotoStore(directory: server.photosDirectory, clock: server.clock),
+      clock: server.clock,
+      reporter: server.configuration.reporter
+    )
   }
 
   // Cancelling a request here cancels its work on the server too, wherever it has got to.

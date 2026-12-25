@@ -214,6 +214,28 @@ enum Records {
       ]
     )
   }
+
+  // An event as a phone records it, at a made-up place unless `location` is nil.
+  static func event(
+    _ number: Int,
+    in session: UUID,
+    by member: UUID,
+    kind: String = "drag",
+    location: [String: JSONValue]? = ["latitude": .number(12.345678), "longitude": .number(-65.5)],
+    payload: [String: JSONValue] = ["from": .integer(4), "to": .integer(1)]
+  ) -> SyncRecord {
+    var values: [FieldName: FieldValue] = [
+      .session: .id(session), .number: .integer(number), .memberID: .id(member),
+      .happenedAt: .integer(1_765_931_000_000 + number), .kind: .string(kind),
+      .payload: .object(payload),
+    ]
+    if let location { values[.location] = .object(location) }
+    return SyncRecord(
+      type: .event,
+      id: RecordID.event(in: session, number: number),
+      fields: values.mapValues { SyncField($0, clock: .zero(member: member)) }
+    )
+  }
 }
 
 // A JPEG's markers up to its frame header, which is all the server reads, followed by `padding`

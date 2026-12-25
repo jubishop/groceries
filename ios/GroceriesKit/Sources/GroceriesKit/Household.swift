@@ -32,10 +32,15 @@ public struct Household: Sendable {
 
   let database: AppDatabase
   let time: TimeSource
+  // What happens in the app from its launch on.
+  public let events: EventLog
+  public let screens: ScreenTrail
 
   public init(database: AppDatabase, time: TimeSource) {
     self.database = database
     self.time = time
+    events = EventLog(writer: database.writer, time: time)
+    screens = ScreenTrail(events: events)
   }
 
   // Observes a value the app reads from the database, sending it at once and again whenever it
@@ -74,9 +79,9 @@ public struct Household: Sendable {
 
   // Runs one user action in one transaction: it stamps a new clock, lets `body` read the database
   // and make the action's writes, merges them into the record tables, appends them to the outbox
-  // for sync to push, and raises `latest`. Every local edit, of any record type, goes through here,
-  // so each reaches the server. One no person made, such as a guess at an item's art, isn't counted
-  // among the edits that wait to sync.
+  // for sync to push, raises `latest`, and writes the events `body` recorded. Every local edit, of any
+  // record type, goes through here, so each reaches the server. One no person made, such as a guess at
+  // an item's art, isn't counted among the edits that wait to sync.
   @discardableResult
   func edit<Result>(
     makingMember: Bool = false,
@@ -103,6 +108,7 @@ public struct Household: Sendable {
       }
       if !writes.isEmpty { try state.save(db) }
       try Outbox.append(writes, byPerson: byPerson, in: db)
+      for event in edit.events { events.write(event.kind, event.details, in: db) }
       return result
     }
   }
@@ -122,6 +128,8 @@ struct Edit {
   let member: UUID
   // Milliseconds since the Unix epoch when the action began, as `addedAt` holds.
   let now: Int
+  // What to record of the action, in the order it happened.
+  private(set) var events: [(kind: EventKind, details: EventDetails)] = []
   private var order: [RecordKey] = []
   private var records: [RecordKey: SyncRecord] = [:]
 
@@ -153,6 +161,10 @@ struct Edit {
       record.fields[field] = SyncField(value, clock: stamp)
     }
     records[key] = record
+  }
+
+  mutating func record(_ kind: EventKind, _ details: EventDetails) {
+    events.append((kind, details))
   }
 
   func fetch(_ type: RecordType, _ id: UUID) throws -> SyncRecord? {

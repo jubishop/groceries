@@ -39,7 +39,8 @@ struct GroceriesApp: App {
         database: database,
         server: server,
         transport: test.transport,
-        reporter: reporter
+        reporter: reporter,
+        events: household.events
       )
       let sync = SyncModel(household: household, engine: engine)
       launch = .ready(

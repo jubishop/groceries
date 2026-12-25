@@ -144,6 +144,14 @@ extension Household {
   public func showStore(_ id: UUID?) throws {
     try database.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
+      events.write(
+        .view,
+        [
+          "from": settings.listStore.map(JSONValue.id), "to": id.map(JSONValue.id),
+          "why": .string("picked"),
+        ],
+        in: db
+      )
       settings.listStore = id
       settings.viewPick = .new
       try settings.save(db)

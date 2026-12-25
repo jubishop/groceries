@@ -86,11 +86,14 @@ extension Household {
     let takesDrags = opening || store == nil
     var order = last ?? ViewOrder(entries: [], drags: [])
     var outcomes: [String: TripOutcome]?
+    var sorting: EventDetails?
     order.entries.removeAll { !ids.contains($0) }
     let isHeld = last != nil && !(opening && contents.inCart.isEmpty)
     if !isHeld || order.entries.count < ids.count
       || (takesDrags && order.drags != contents.latestDrags)
     {
+      let watch = Stopwatch()
+      let shown = order.entries
       let orders = try read(ListOrders.init)
       outcomes = orders.newOutcomes
       let arrangement = orders.arrangement(of: ids, in: store)
@@ -102,12 +105,21 @@ extension Household {
       if takesDrags || !isHeld { order.drags = orders.latestDrags }
       // One that another edit has taken off the list since shows until the contents say so.
       order.entries += ids.subtracting(order.entries)
+      let isNew = order.entries != shown
+      sorting = [
+        "view": store.map(JSONValue.id), "afresh": .bool(!isHeld), "took": watch.elapsed,
+        "count": .integer(order.entries.count), "items": isNew ? .ids(order.entries) : nil,
+      ]
     }
     if order != last || outcomes != nil {
-      try database.writer.write { [order, outcomes] db in
+      try database.writer.write { [order, outcomes, sorting] db in
         try order.save(store, db)
         if let outcomes { try TripOutcome.save(outcomes, db) }
+        // Recorded on its own, it would hold this write up.
+        if let sorting { events.write(.order, sorting, in: db) }
       }
+    } else if let sorting {
+      events.record(.order, sorting)
     }
     let byID = Dictionary(
       contents.onList.map { ($0.id, $0) },
@@ -119,7 +131,13 @@ extension Household {
   // Moves an entry on the list to where the person dragged it in a view, All for nil, and records the
   // drag, which teaches the view the order it shows now. `order` has every entry it shows on the list.
   // One already gone from the list, as when another phone cleared it, stays gone.
-  func drag(_ id: UUID, in store: UUID?, showing order: [UUID]) throws {
+  func drag(
+    _ id: UUID,
+    in store: UUID?,
+    showing order: [UUID],
+    from place: Int? = nil,
+    by way: DragWay = .drag
+  ) throws {
     try edit { edit in
       guard let entry = try Self.liveEntry(id, edit), !entry.bool(.checked),
         let index = order.firstIndex(of: id)
@@ -141,6 +159,37 @@ extension Household {
       view.drags.append(edit.clock)
       view.drags.sort { $0.member.uuidString < $1.member.uuidString }
       try view.save(store, edit.db)
+      edit.record(
+        .drag,
+        Self.dragDetails(id, in: store, from: place, to: index, of: order.count, by: way)
+      )
     }
   }
+
+  // Records a drag that ended where it began, which moves and teaches nothing.
+  func dragEndedWhereItBegan(_ id: UUID, in store: UUID?, at place: Int, of count: Int) {
+    events.record(
+      .drag,
+      Self.dragDetails(id, in: store, from: place, to: place, of: count, by: .drag)
+    )
+  }
+
+  private static func dragDetails(
+    _ id: UUID,
+    in store: UUID?,
+    from: Int?,
+    to: Int,
+    of count: Int,
+    by way: DragWay
+  ) -> EventDetails {
+    [
+      "item": .id(id), "view": store.map(JSONValue.id), "from": from.map(JSONValue.integer),
+      "to": .integer(to), "count": .integer(count), "by": .string(way.rawValue),
+    ]
+  }
+}
+
+// How a person moved an entry on the list: by dragging it, or as VoiceOver offers.
+enum DragWay: String {
+  case drag, up, down, toTop, toBottom
 }

@@ -8,6 +8,11 @@ public enum RecordType: String, CaseIterable, Hashable, Sendable {
   case purchase
   case drag
   case sighting
+  // Something that happened in the app, which phones send and the server keeps apart from the rest.
+  case event
+
+  // The types the change feed carries, which every phone holds. An event reaches no phone.
+  public static let inFeed = allCases.filter { $0 != .event }
 }
 
 public enum FieldName: String, CaseIterable, Hashable, Sendable {
@@ -38,11 +43,18 @@ public enum FieldName: String, CaseIterable, Hashable, Sendable {
   case storeID
   case memberID
   case foundAt
+  case session
+  case number
+  case happenedAt
+  case kind
+  case location
+  case payload
 }
 
 // A field's value. IDs are UUIDs on the phone and server, and uppercase UUID strings on the wire.
-// `renames` are the renames that moved an item, each one's clock with the item it moved to, and
-// `clocks` are the latest writes seen of several members, one each.
+// `renames` are the renames that moved an item, each one's clock with the item it moved to, `clocks`
+// are the latest writes seen of several members, one each, and `object` is any JSON object, which
+// nothing here interprets.
 public enum FieldValue: Hashable, Sendable {
   case null
   case bool(Bool)
@@ -53,6 +65,7 @@ public enum FieldValue: Hashable, Sendable {
   case ids([UUID])
   case renames([SyncClock: UUID])
   case clocks([SyncClock])
+  case object([String: JSONValue])
 }
 
 // A field's value and the clock of the write that set it.
@@ -105,13 +118,15 @@ public struct SyncRecord: Hashable, Sendable {
 extension FieldName {
   var empty: FieldValue {
     switch self {
-    case .name, .address, .note, .art: .string("")
+    case .name, .address, .note, .art, .kind: .string("")
     case .stores, .order: .ids([])
     case .seen: .clocks([])
     case .renamedTo: .renames([:])
+    case .payload: .object([:])
     case .deleted, .includesItemsWithoutStores, .checked: .bool(false)
     case .latitude, .longitude, .photo, .addedBy, .addedAt, .cartedBy, .cartedAt, .cartedIn,
-      .itemID, .boughtBy, .boughtAt, .boughtIn, .draggedIn, .storeID, .memberID, .foundAt:
+      .itemID, .boughtBy, .boughtAt, .boughtIn, .draggedIn, .storeID, .memberID, .foundAt, .session,
+      .number, .happenedAt, .location:
       .null
     }
   }

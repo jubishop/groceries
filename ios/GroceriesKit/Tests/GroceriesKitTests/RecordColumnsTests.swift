@@ -14,7 +14,7 @@ struct RecordColumnsTests {
 
   // Each type's columns are the shared schema's fields: a pushed field the schema doesn't know is
   // refused as unknown, and any other is read or refused for its value.
-  @Test(arguments: RecordType.allCases)
+  @Test(arguments: RecordType.inFeed)
   func coverTheSharedSchema(type: RecordType) {
     let columns = Set(RecordColumns.fields(type).map(\.key))
     for field in FieldName.allCases {

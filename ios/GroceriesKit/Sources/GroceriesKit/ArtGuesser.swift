@@ -88,12 +88,22 @@ public final class ArtGuesser {
   }
 
   private func pick(for item: ItemWithoutArt) async {
+    let watch = Stopwatch()
     do {
       let match = try await picker.picks(for: item.name).match
+      let took = watch.elapsed
       // A name the catalog lists says nothing of the model.
       if picker.catalog.named(item.name) == nil { limits = 0 }
-      try household.guessArt((match ?? picker.catalog.fallback).key, for: item.id)
+      try household.guessArt(
+        (match ?? picker.catalog.fallback).key,
+        for: item.id,
+        recording: ["took": took, "matched": .bool(match != nil)]
+      )
     } catch {
+      household.events.record(
+        .artGuess,
+        ["item": .id(item.id), "took": watch.elapsed, "failure": .failure(error)]
+      )
       if case LanguageModelError.rateLimited(let limit) = error {
         limits += 1
         leaveModelAlone(until: limit.resetDate)
@@ -157,13 +167,14 @@ extension Household {
 
   // Writes the drawing the model picked for an item, with the zero clock, so a drawing that anyone
   // chooses, on any phone, replaces it. An item that was forgotten or given art meanwhile stays as
-  // it is.
-  func guessArt(_ key: String, for id: UUID) throws {
+  // it is. `details` are what the event about the guess holds besides.
+  func guessArt(_ key: String, for id: UUID, recording details: EventDetails = [:]) throws {
     try edit(byPerson: false) { edit in
       guard let item = try edit.fetch(.item, id), !item.deleted, item.fields[.art] == nil else {
         return
       }
       edit.write(.item, id, [.art: .string(key)], clock: edit.zero)
+      edit.record(.artGuess, details.adding(["item": .id(id), "art": .string(key)]))
     }
   }
 }

@@ -57,10 +57,11 @@ hand-written pages to bypass failed checks.
   product decisions.
 - [Architecture](architecture.md): the stack, the API gate, and parity with
   PodHaven and Screenr.
-- [Sync design](sync-design.md): records, clocks, merge rules, the change
-  feed, requests, photos, the repository layout, and the two-phone harness.
-- [iPhone app guide](ios-app.md): the app's layout, variants, app key, store
-  address search, Sentry reports, and commands.
+- [Sync design](sync-design.md): records, events, clocks, merge rules, the
+  change feed, requests, photos, the repository layout, and the two-phone
+  harness.
+- [iPhone app guide](ios-app.md): the app's layout, variants, app key, events,
+  store address search, Sentry reports, and commands.
 - [Clip art](clip-art/README.md): Project Starter's `clip-art` bundle, the
   drawings Groceries shares with Pantry Dates and how items match them.
 - [iOS app tooling](ios-app/README.md): Project Starter's `ios-app` bundle,
@@ -71,7 +72,7 @@ hand-written pages to bypass failed checks.
 - [Project Starter foundation](foundation/README.md): shared engineering
   and knowledge search policy.
 - [Development workflow](development-workflow.md): this project's setup,
-  checks, versions, app releases, and deployment.
+  checks, versions, app releases, deployment, and reading events.
 - [Shared VPS deployment](vps-service/README.md): Project Starter's
   `vps-service` bundle, which deploys the server to `knight`.
 - [Git remotes](git-remotes.md): the primary remote and fresh-clone setup.

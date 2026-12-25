@@ -2,12 +2,13 @@ import Foundation
 import GroceriesSync
 import Logging
 import SQLiteNIO
+import Synchronization
 
 // The server's SQLite database: every record, keyed by type and ID, with its fields and clocks as
-// JSON and its feed sequence number, and a metadata row with the feed ID and `head`. One
-// connection serves every request, one transaction at a time.
+// JSON and its feed sequence number, a metadata row with the feed ID and `head`, and what happened in
+// the app, for analysis. One connection serves every request, one transaction at a time.
 final class Store: Sendable {
-  // Sent once each write transaction has committed.
+  // Sent once each transaction that moved the feed's `head` has committed.
   let commits = CommitSignal()
   private let connection: SQLiteConnection
   private let lock = AsyncLock()
@@ -40,8 +41,10 @@ final class Store: Sendable {
   // Runs `body` in a write transaction, which no other transaction overlaps, and commits it, or
   // rolls it back when `body` throws.
   func write<Value>(_ body: (Transaction) async throws -> Value) async throws -> Value {
-    let value = try await transaction(begin: "BEGIN IMMEDIATE", body)
-    commits.send()
+    let (value, movedHead) = try await transaction(begin: "BEGIN IMMEDIATE") { transaction in
+      (try await body(transaction), transaction.movedHead)
+    }
+    if movedHead { commits.send() }
     return value
   }
 
@@ -147,9 +150,25 @@ struct FeedRecord {
   let seq: Int
 }
 
+// Who sent a request, by the member and build its headers name, and when it arrived, in milliseconds
+// since the Unix epoch.
+struct Arrival {
+  let member: String
+  let client: String
+  let time: Int
+}
+
 // The statements a store transaction runs.
-struct Transaction: Sendable {
-  let connection: SQLiteConnection
+final class Transaction: Sendable {
+  private let connection: SQLiteConnection
+  private let setsHead = Mutex(false)
+
+  init(connection: SQLiteConnection) {
+    self.connection = connection
+  }
+
+  // Whether the transaction has moved the feed's `head`.
+  var movedHead: Bool { setsHead.withLock { $0 } }
 
   func execute(_ statement: String, _ binds: [SQLiteData] = []) async throws {
     _ = try await connection.query(statement, binds)
@@ -169,6 +188,7 @@ struct Transaction: Sendable {
 
   func setHead(_ head: Int) async throws {
     try await execute("UPDATE metadata SET head = ? WHERE singleton = 1", [.integer(head)])
+    setsHead.withLock { $0 = true }
   }
 
   func record(_ type: RecordType, _ id: UUID) async throws -> SyncRecord? {
@@ -241,6 +261,53 @@ struct Transaction: Sendable {
       [.text(RecordType.item.rawValue)]
     )
     return Set(rows.compactMap { $0.column("photo")?.string })
+  }
+
+  // Keeps an event a phone recorded, once, however often it is pushed.
+  func save(_ event: SyncRecord, received: Int) async throws {
+    guard case .id(let session) = event.value(.session),
+      case .integer(let number) = event.value(.number),
+      case .id(let member) = event.value(.memberID),
+      case .integer(let time) = event.value(.happenedAt),
+      case .string(let kind) = event.value(.kind)
+    else { throw StoreError.unreadableRecord }
+    var location = SQLiteData.null
+    if let known = event.fields[.location] { location = try Self.json(known.value) }
+    try await execute(
+      """
+      INSERT OR IGNORE INTO events
+        (session, number, member, time, kind, location, payload, received)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      """,
+      [
+        .text(session.uuidString), .integer(number), .text(member.uuidString), .integer(time),
+        .text(kind), location, try Self.json(event.value(.payload)), .integer(received),
+      ]
+    )
+  }
+
+  // Keeps a write that a merge took, as it arrived.
+  func keep(_ write: SyncRecord, from arrival: Arrival) async throws {
+    let fields = try JSONEncoder.sorted.encode(WireRecord(write).fields)
+    try await execute(
+      "INSERT INTO writes (received, member, client, type, id, fields) VALUES (?, ?, ?, ?, ?, ?)",
+      [
+        .integer(arrival.time), .text(arrival.member), .text(arrival.client),
+        .text(write.type.rawValue), .text(write.id.uuidString),
+        .text(String(decoding: fields, as: UTF8.self)),
+      ]
+    )
+  }
+
+  // Drops the events and writes received before `cutoff`, in milliseconds since the Unix epoch.
+  func dropHistory(receivedBefore cutoff: Int) async throws {
+    for table in ["events", "writes"] {
+      try await execute("DELETE FROM \(table) WHERE received < ?", [.integer(cutoff)])
+    }
+  }
+
+  private static func json(_ value: FieldValue) throws -> SQLiteData {
+    .text(String(decoding: try JSONEncoder.sorted.encode(JSONValue(value)), as: UTF8.self))
   }
 
   private static func wire(type: String, id: String, fields: SQLiteData?) throws -> WireRecord {

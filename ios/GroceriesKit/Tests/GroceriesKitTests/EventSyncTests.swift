@@ -1,0 +1,224 @@
+import Foundation
+import GRDB
+import GroceriesSync
+import Synchronization
+import Testing
+
+@testable import GroceriesKit
+
+// How events wait on the phone and reach the server, without the app or its sync noticing.
+@Suite(.timeLimit(.minutes(1)))
+struct EventLogTests {
+  // An event that can't be written, as when the phone's storage fails, costs the edit nothing.
+  @Test func anEventThatCannotBeWrittenFailsNoEdit() throws {
+    try withHousehold { household, _ in
+      try household.database.writer.write { db in try db.execute(sql: "DROP TABLE waitingEvent") }
+      let edits = try household.outbox().pendingEdits
+      let milk = try household.added("Milk")
+      try household.setInCart(milk, true)
+      household.events.record(.listShown)
+      try household.clearCart([milk])
+      #expect(try household.purchases().count == 1)
+      #expect(try household.outbox().pendingEdits == edits + 3)
+    }
+  }
+
+  // An edit that fails records nothing of itself.
+  @Test func anEditThatFailsLeavesNoEvent() throws {
+    try withHousehold { household, _ throws in
+      #expect(throws: Household.Failure.missing) { try household.setInCart(UUID(), true) }
+      #expect(try household.recorded().isEmpty)
+    }
+  }
+
+  @Test func eventsAreNoWaitingEdits() throws {
+    try withHousehold { household, _ in
+      let milk = try household.added("Milk")
+      let before = try household.outbox()
+      household.events.record(.listShown)
+      household.dragEndedWhereItBegan(milk, in: nil, at: 0, of: 1)
+      #expect(try household.recorded(.listShown, .drag).count == 2)
+      #expect(try household.outbox() == before)
+    }
+  }
+
+  // Past its limit, the phone drops the oldest first.
+  @Test func thePhoneKeepsOnlySoMany() throws {
+    try withHousehold { household, _ in
+      household.events.record(.launch)
+      household.events.record(.open)
+      _ = try household.recorded()
+      try household.database.writer.write { db in
+        try db.execute(
+          sql: "UPDATE waitingEvent SET seq = seq + ? WHERE kind = 'open'",
+          arguments: [WaitingEvents.limit - 3]
+        )
+      }
+      household.events.record(.leave)
+      #expect(try household.recorded().map(\.kind) == ["launch", "open", "leave"])
+      household.events.record(.leave)
+      #expect(try household.recorded().map(\.kind) == ["open", "leave", "leave"])
+    }
+  }
+}
+
+@Suite(.timeLimit(.minutes(1)))
+struct EventPushTests {
+  // Events go in pushes of their own, oldest first, a batch at a time, and leave the phone once sent.
+  @Test func eventsGoInBatchesOldestFirst() async throws {
+    let transport = ScriptedTransport()
+    try await withEngine(transport: transport) { household, engine, reporter throws in
+      household.events.record(.launch)
+      // Until the server knows the member, it would refuse them.
+      #expect(await engine.pushEvents() == false)
+      #expect(transport.requests.isEmpty)
+      #expect(await engine.sync() == .synced)
+      try household.forgetEvents()
+
+      household.events.found(
+        PhoneFix(coordinate: Coordinate(latitude: 40, longitude: -100), error: 5)
+      )
+      for index in 0...SyncLimits.pushRecords {
+        household.events.record(.look, ["n": .integer(index)])
+      }
+      let recorded = try household.recorded()
+      let calls = transport.requests.count
+      var pushes = 1
+      while await engine.pushEvents() { pushes += 1 }
+      #expect(pushes > 1)
+      let sent = try transport.requests.dropFirst(calls)
+        .flatMap { try ScriptedTransport.pushed($0) }
+      let member = try household.member()
+      #expect(sent.map(\.type) == recorded.map { _ in .event })
+      #expect(sent.map { $0.value(.payload) } == recorded.map { .object($0.details) })
+      #expect(sent.map { $0.value(.location) } == recorded.map { .object($0.location ?? [:]) })
+      #expect(sent.map { $0.value(.memberID) } == recorded.map { _ in .id(member) })
+      for event in sent { #expect(throws: Never.self) { try event.validate(against: nil) } }
+      #expect(try household.recorded().isEmpty)
+      #expect(await engine.pushEvents() == false)
+      #expect(transport.requests.count == calls + pushes)
+      #expect(reporter.reported.isEmpty)
+    }
+  }
+
+  @Test func aBatchStaysSmall() async throws {
+    let transport = ScriptedTransport()
+    try await withEngine(transport: transport) { household, engine, _ throws in
+      #expect(await engine.sync() == .synced)
+      let text = String(repeating: "a", count: 10_000)
+      for _ in 0..<13 { household.events.record(.siri, ["names": .string(text)]) }
+      let calls = transport.requests.count
+      while await engine.pushEvents() {}
+      let sizes = transport.requests.dropFirst(calls).map { $0.httpBody?.count ?? 0 }
+      #expect(sizes.count == 3)
+      #expect(sizes.allSatisfy { $0 <= WaitingEvents.pushBytes })
+      #expect(try household.recorded(.siri).isEmpty)
+    }
+  }
+
+  // A push that fails leaves its events for the next, and one the server refuses drops them. Neither
+  // says anything of where the phone was.
+  @Test func aFailedOrRefusedPushReportsNoLocation() async throws {
+    let transport = ScriptedTransport()
+    try await withEngine(transport: transport) { household, engine, reporter throws in
+      #expect(await engine.sync() == .synced)
+      try household.forgetEvents()
+      household.events.found(
+        PhoneFix(coordinate: Coordinate(latitude: 12.345678, longitude: -65.4321), error: 5)
+      )
+      household.events.record(.launch)
+      for failure in [URLError.Code.timedOut, .notConnectedToInternet] {
+        transport.answer { _ in throw URLError(failure) }
+        #expect(await engine.pushEvents() == false)
+      }
+      transport.answer { _ in (500, Data()) }
+      #expect(await engine.pushEvents() == false)
+      #expect(try household.recorded().count == 1)
+      #expect(reporter.reported.isEmpty)
+
+      transport.answer { request in
+        let rejections = try ScriptedTransport.pushed(request)
+          .map { event in
+            Rejection(
+              type: event.type.rawValue,
+              id: event.id.uuidString,
+              reason: .invalidValue,
+              current: nil
+            )
+          }
+        return (200, try SyncJSON.encode(PushResponse(rejections: rejections)))
+      }
+      #expect(await engine.pushEvents() == false)
+      #expect(try household.recorded().isEmpty)
+      #expect(reporter.reported == [.rejected(type: "event", reason: "INVALID_VALUE")])
+    }
+  }
+
+  // An edit's cycle leaves the events for a push of their own, whose failure isn't sync's.
+  @Test func aCycleSendsNoEvents() async throws {
+    let transport = ScriptedTransport()
+    try await withEngine(transport: transport) { household, engine, _ throws in
+      try household.add("Milk")
+      household.events.record(.launch)
+      #expect(await engine.sync() == .synced)
+      #expect(try transport.pushed().allSatisfy { $0.type != .event })
+      #expect(try !household.recorded(.launch).isEmpty)
+    }
+  }
+
+  // Each cycle that moved something or failed tells what it did, and a quiet one leaves nothing.
+  @Test func cyclesThatMovedSomethingOrFailedAreRecorded() async throws {
+    let transport = ScriptedTransport()
+    try await withEngine(transport: transport) { household, engine, _ throws in
+      let item = RecordID.item(name: "Bread")
+      let now = household.time.milliseconds
+      let theirs = SyncClock(time: now - 4_000, counter: 0, member: otherMember)
+      let bread = record(.item, item, theirs, [.name: .string("Bread")])
+      let feed = ScriptedTransport.feed
+      transport.answer { request in
+        guard request.httpMethod == "GET" else { return try ScriptedTransport.accepting(request) }
+        let first = request.url?.query() == nil
+        let page = PullResponse(
+          changes: first ? [] : [WireRecord(bread)],
+          cursor: FeedCursor(feedID: feed, seq: first ? 1 : 2).description,
+          more: false
+        )
+        return (200, try SyncJSON.encode(page))
+      }
+      try household.add("Milk")
+      #expect(await engine.sync(for: .opened) == .synced)
+      #expect(await engine.sync(for: .change) == .synced)
+      transport.answer(ScriptedTransport.accepting)
+      #expect(await engine.sync(for: .change) == .synced)
+      let quiet = try household.recorded(.sync).count
+      transport.answer { _ in (304, Data()) }
+      #expect(await engine.sync(for: .change) == .synced)
+      #expect(try household.recorded(.sync).count == quiet)
+      transport.answer { _ in throw URLError(.timedOut) }
+      #expect(await engine.sync(for: .retry) == .failed)
+      transport.answer { _ in (503, Data()) }
+      #expect(await engine.sync(for: .network) == .failed)
+
+      let syncs = try household.recorded(.sync)
+      #expect(syncs.map { $0["cause"]?.text }.prefix(2) == ["opened", "change"])
+      let push = syncs[0]
+      // The member, the item, and its entry.
+      #expect(push["pushed"] == .integer(3))
+      #expect(push["pulled"] == .integer(0))
+      #expect(push["oldestEditWaited"] == .integer(0))
+      #expect(push["failure"] == nil)
+      let pull = syncs[1]
+      #expect(pull["pushed"] == .integer(0))
+      #expect(pull["pulled"] == .integer(1))
+      #expect(
+        pull["arrivals"]
+          == .array([.details(["type": .string("item"), "id": .id(item), "took": .integer(4_000)])])
+      )
+      #expect(
+        syncs.suffix(2).map { $0["failure"]?.text } == ["NSURLErrorDomain -1001", "status 503"]
+      )
+      #expect(syncs.suffix(2).map { $0["cause"]?.text } == ["retry", "network"])
+      #expect(syncs.allSatisfy { $0["took"]?.milliseconds != nil })
+    }
+  }
+}

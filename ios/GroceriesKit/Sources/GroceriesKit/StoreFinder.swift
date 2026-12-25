@@ -51,8 +51,24 @@ public final class StoreFinder {
   // milliseconds: as long as coming from the region's edge to its middle takes.
   nonisolated static let longestWait = Int(regionRadius / arrivalSpeed * 1000)
 
+  // A view that the person's use of the list holds back.
+  struct HeldView {
+    // The store whose view it is, or nil for All.
+    let store: UUID?
+    // When a look first found it, in milliseconds since the Unix epoch.
+    let since: Int
+  }
+
   // As of the last look, or of the launch before the first.
-  public private(set) var permission: LocationPermission
+  public private(set) var permission: LocationPermission {
+    didSet {
+      guard permission != oldValue else { return }
+      household.events.record(
+        .permission,
+        ["from": .string(oldValue.rawValue), "to": .string(permission.rawValue)]
+      )
+    }
+  }
   private(set) var whereabouts = Whereabouts.unknown
   private let household: Household
   private let location: any PhoneLocation
@@ -61,6 +77,10 @@ public final class StoreFinder {
   @ObservationIgnored private var isOpen = false
   // What the last look found, until the list can show it.
   @ObservationIgnored private var finding: Finding?
+  @ObservationIgnored private var heldView: HeldView?
+  // Where the app last found the phone, this launch or before, as the event about it moving needs. It
+  // is unknown until the launch's first look.
+  @ObservationIgnored private var lastFound = Whereabouts.unknown
   @ObservationIgnored private var listUse = ListUse.none
   // The looking under way. It doesn't keep the finder, whose end stops it.
   @ObservationIgnored private(set) var work: Task<Void, Never>?
@@ -110,14 +130,20 @@ public final class StoreFinder {
   // before the app has found it, so a move made in All meanwhile waits for the next look that finds
   // the phone, which can be in another store by now, or until the move is too old to have been made
   // where a later one finds it, once a look fails or the app leaves the screen.
-  func moveToCart(_ entry: UUID, viewing viewed: UUID?) throws {
+  func moveToCart(
+    _ entry: UUID,
+    viewing viewed: UUID?,
+    from shown: ShownEntry? = nil
+  ) throws {
     if let viewed {
-      try household.setInCart(entry, true, in: viewed)
+      try household.setInCart(entry, true, in: viewed, by: .view, from: shown)
     } else if whereabouts == .unknown {
-      try household.setInCart(entry, true, waits: true)
+      try household.setInCart(entry, true, by: .waiting, from: shown)
     } else {
       let last = try household.lastStay()?.store(at: household.time.milliseconds)
-      try household.setInCart(entry, true, in: last)
+      var rule = StoreRule.none
+      if last != nil { rule = last == store ? .inStore : .lastStore }
+      try household.setInCart(entry, true, in: last, by: rule, from: shown)
     }
   }
 
@@ -175,6 +201,7 @@ public final class StoreFinder {
     work = nil
     whereabouts = .unknown
     finding = nil
+    heldView = nil
   }
 
   private func look() {
@@ -198,13 +225,19 @@ public final class StoreFinder {
       lose()
       return
     }
+    let watch = Stopwatch()
     do {
       let addresses = try household.read(Household.stores).compactMap(\.address?.coordinate)
       let fix = addresses.isEmpty ? nil : try await fix()
-      guard !Task.isCancelled else { return }
+      try Task.checkCancellation()
       finding = Finding(fix: fix, time: household.time.milliseconds)
+      let took = watch.elapsed
+      if let fix { household.events.found(fix) }
       place()
+      guard fix != nil else { return }
+      household.events.record(.look, ["took": took, "store": store.map(JSONValue.id)])
     } catch {
+      household.events.record(.look, ["took": watch.elapsed, "failure": .failure(error)])
       guard !Task.isCancelled else { return }
       // The phone is where it last was until a later look finds it.
       log(error)
@@ -228,8 +261,13 @@ public final class StoreFinder {
   private func place() {
     guard let finding else { return }
     do {
+      if lastFound == .unknown { lastFound = .found(try household.storeLastFoundIn()) }
       guard case .none = listUse else {
-        try find(household.store(at: finding.fix), finding)
+        let store = try household.store(at: finding.fix)
+        if heldView == nil || heldView?.store != store {
+          heldView = HeldView(store: store, since: finding.time)
+        }
+        try find(store, finding)
         return
       }
       try settle(finding)
@@ -241,7 +279,9 @@ public final class StoreFinder {
   // Keeps where the look found the phone, and has the list show it.
   private func settle(_ finding: Finding) throws {
     self.finding = nil
-    try find(household.place(at: finding.fix), finding)
+    let held = heldView
+    heldView = nil
+    try find(household.place(at: finding.fix, held: held), finding)
   }
 
   // Takes the store the phone is in, or nil for none, and gives it to the moves that waited for it and
@@ -261,6 +301,17 @@ public final class StoreFinder {
       recordSighting(stay)
     }
     whereabouts = .found(store)
+    noteMove(to: store)
+  }
+
+  // Records the phone coming to a store or leaving one.
+  private func noteMove(to store: UUID?) {
+    defer { lastFound = .found(store) }
+    guard case .found(let last) = lastFound, last != store else { return }
+    household.events.record(
+      .whereabouts,
+      ["from": last.map(JSONValue.id), "to": store.map(JSONValue.id)]
+    )
   }
 
   // Tells the household that the phone was in the store. The list needs only where the phone is, so it
@@ -328,6 +379,11 @@ extension Household {
     }
   }
 
+  // The store the app last found the phone in, even in an earlier launch, or nil for none.
+  func storeLastFoundIn() throws -> UUID? {
+    try read { db in try PhoneSettings.fetch(db).atStore }
+  }
+
   func keepStay(_ stay: Stay) throws {
     try database.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
@@ -344,8 +400,10 @@ extension Household {
   // Takes where the phone is, and returns the store it is in. Coming to a store shows its view, and
   // leaving for none shows All, unless the person has picked a view since the app last found the
   // phone. While the phone stays in one store, the view stays as it is.
-  func place(at fix: PhoneFix?) throws -> UUID? {
-    try database.writer.write { db in
+  // The event about a view that changes tells how long the person's use of the list held it back.
+  func place(at fix: PhoneFix?, held: StoreFinder.HeldView? = nil) throws -> UUID? {
+    let now = time.milliseconds
+    return try database.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
       let found = try Self.store(at: fix, settings, db)
       guard found != settings.atStore || settings.viewPick == .new else { return found }
@@ -353,6 +411,16 @@ extension Household {
       if settings.viewPick == .new {
         settings.viewPick = .kept
       } else if settings.listStore != found {
+        var waited = 0
+        if let held, held.store == found { waited = now - held.since }
+        events.write(
+          .view,
+          [
+            "from": settings.listStore.map(JSONValue.id), "to": found.map(JSONValue.id),
+            "why": .string(found == nil ? "left" : "arrived"), "waited": .integer(waited),
+          ],
+          in: db
+        )
         settings.listStore = found
         settings.viewPick = .none
       }
