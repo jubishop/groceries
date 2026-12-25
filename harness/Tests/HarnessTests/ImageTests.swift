@@ -138,6 +138,29 @@ struct ImageTests {
     }
   }
 
+  // The rest of an edit goes ahead of its photo, and each is timed from when the edit was made.
+  @Test func aPhotoThatArrivesLaterIsTimedFromItsEdit() async throws {
+    let photo = try await photo(red: 0.5)
+    try await withPhones { server, ann, ben in
+      try await server.session([ann, ben]) {
+        let milk = try ann.add("Milk")
+        try await converge(ann, ben, on: server)
+        for phone in [ann, ben] { phone.time.set(86_400) }
+        _ = try ann.household.editItem(milk, note: "2%", image: ImageEdit(photo: .set(photo)))
+        #expect(await ann.engine.sync() == .synced)
+        #expect(await ben.sync() == .synced)
+        #expect(try ann.lastSync()["oldestEditWaited"] == .integer(0))
+        #expect(try ben.lastSync()["arrivals"] == arrival(.item, milk, took: 0))
+
+        for phone in [ann, ben] { phone.time.set(86_400 + 600) }
+        for phone in [ann, ben] { #expect(await phone.sync() == .synced) }
+        #expect(try ben.image(milk)?.photo == photo.address)
+        #expect(try ann.lastSync()["oldestEditWaited"] == .integer(600_000))
+        #expect(try ben.lastSync()["arrivals"] == arrival(.item, milk, took: 600))
+      }
+    }
+  }
+
   // Both phones change the photo offline, so the later one shows on both.
   @Test func theLaterOfTwoPhotosWins() async throws {
     let first = try await photo(red: 0.2)

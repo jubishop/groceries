@@ -22,8 +22,10 @@ public enum SyncOutcome: Equatable, Sendable {
 public enum SyncCause: String, Sendable {
   // The app came to the front, or launched there.
   case opened
-  // A person's edit, or a guess at an item's art.
+  // A person's edit.
   case edit
+  // A write that no person made: a guess at an item's art, a store settled for a check-off that waited,
+  // or a visit found.
   case guess
   // The server said that something changed, or a poll of one that couldn't hold the request was due.
   case change
@@ -116,6 +118,8 @@ public actor SyncEngine {
   private var reported: Set<SyncProblem> = []
   // How many pulled pages have brought changes.
   private var changes = 0
+  // Whether the phone is pulling everything, from the beginning, until the last page of it.
+  private var pullsEverything = false
   // Photos the server didn't have or sent damaged, each with `changes` as the phone asked for it. They
   // wait for the next change it sends, or the next launch.
   private var unavailablePhotos: [String: Int] = [:]
@@ -388,6 +392,7 @@ public actor SyncEngine {
   private func pull(_ member: UUID) async throws {
     while true {
       let cursor = try await database.writer.read { db in try SyncProgress.fetch(db)?.cursor }
+      if cursor == nil { pullsEverything = true }
       let (data, response) = try await send(changesRequest(member, after: cursor))
       if response.statusCode == 304 { return }
       let page = try decode(PullResponse.self, data, path: SyncAPI.Path.changes)
@@ -406,7 +411,7 @@ public actor SyncEngine {
         var state = try SyncState.fetch(db)
         var news: [SyncRecord] = []
         for record in records {
-          if try RecordColumns.merge(record, in: db) { news.append(record) }
+          if let changed = try RecordColumns.merge(record, in: db) { news.append(changed) }
           state?.latest.observe(record)
         }
         try state?.save(db)
@@ -418,16 +423,19 @@ public actor SyncEngine {
       if !records.isEmpty { changes += 1 }
       traffic.pulled += records.count
       // A pull of everything, as after reconciling, says nothing of how long the news in it took.
-      if cursor != nil { noteArrivals(news, at: member) }
-      if !page.more { return }
+      if !pullsEverything { noteArrivals(news, at: member) }
+      if !page.more {
+        pullsEverything = false
+        return
+      }
     }
   }
 
-  // Notes how long the other phone's edits took to get here, by when it made the latest in each record.
-  private func noteArrivals(_ records: [SyncRecord], at member: UUID) {
-    for record in records where traffic.arrivals.count < Traffic.mostArrivals {
-      let latest = record.fields.values.map(\.clock).max()
-      guard let latest, latest.member != member, latest.time > 0 else { continue }
+  // Notes how long the other phone's edits took to get here, by when it made the latest among what
+  // changed in each record. News that no clock can time is left out.
+  private func noteArrivals(_ news: [SyncRecord], at member: UUID) {
+    for record in news where traffic.arrivals.count < Traffic.mostArrivals {
+      guard let latest = record.latestEdit, latest.member != member else { continue }
       traffic.arrivals.append(
         .details([
           "type": .string(record.type.rawValue), "id": .id(record.id),

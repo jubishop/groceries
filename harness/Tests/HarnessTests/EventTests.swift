@@ -65,6 +65,105 @@ struct EventTests {
     }
   }
 
+  // Clear cart's purchases keep the clocks of the adds they record, days old by the time it runs. Without
+  // signal, both phones tell how long the edits really waited.
+  @Test(arguments: [false, true])
+  func clearingTheCartIsTimedFromWhenItRan(offline: Bool) async throws {
+    try await withPhones { server, ann, ben in
+      try await server.session([ann, ben]) {
+        let milk = try ann.add("Milk")
+        try await converge(ann, ben, on: server)
+        ann.time.set(Self.later)
+        if offline { ann.link.goOffline() }
+        try ann.household.setInCart(milk, true)
+        if !offline { for phone in [ann, ben] { #expect(await phone.sync() == .synced) } }
+        ann.time.set(Self.later + 60)
+        try ann.household.clearCart([milk])
+        ann.link.reconnect()
+        let signal = Self.later + (offline ? 3_600 : 60)
+        for phone in [ann, ben] {
+          phone.time.set(signal)
+          #expect(await phone.sync() == .synced)
+        }
+        #expect(try ann.lastSync()["oldestEditWaited"] == .integer(offline ? 3_600_000 : 0))
+        #expect(
+          try ben.lastSync()["arrivals"] == arrival(.entry, milk, took: offline ? 3_540 : 0)
+        )
+        #expect(try ben.records().filter { $0.type == .purchase }.count == 1)
+      }
+    }
+  }
+
+  // A newer set's guess outranks only older guesses, so its clock tells of no time.
+  @Test func clipArtPickedAgainIsNoArrival() async throws {
+    try await withPhones { server, ann, ben in
+      try await server.session([ann, ben]) {
+        let item = try ann.add("Oat milk")
+        try await ann.guess(from: .older)
+        try await converge(ann, ben, on: server)
+        for phone in [ann, ben] { phone.time.set(Self.later) }
+        try await ann.guess(from: .newer)
+        for phone in [ann, ben] { #expect(await phone.sync() == .synced) }
+        #expect(try ben.remembered(item)?.image == ItemImage(art: "oat-milk"))
+        #expect(try ben.lastSync()["pulled"] == .integer(1))
+        #expect(try ben.lastSync()["arrivals"] == nil)
+        #expect(try ann.lastSync()["pushed"] == .integer(1))
+        #expect(try ann.lastSync()["oldestEditWaited"] == nil)
+      }
+    }
+  }
+
+  // What the other phone did between a check-off and the settling of its store.
+  enum Meanwhile: CaseIterable {
+    case nothing
+    case clearedTheCart
+    // Before hearing of the first check-off, whose store then arrives alone.
+    case checkedItOffToo
+  }
+
+  // A store settled for a check-off keeps the check-off's clock, on the entry, and tells of no time on
+  // the purchase.
+  @Test(arguments: Meanwhile.allCases)
+  func aStoreSettledLaterIsNoArrival(meanwhile: Meanwhile) async throws {
+    try await withPhones { server, ann, ben in
+      try await server.session([ann, ben]) {
+        let store = try ann.addStore("Costco")
+        let milk = try ann.add("Milk")
+        try await converge(ann, ben, on: server)
+        for phone in [ann, ben] { phone.time.set(Self.later) }
+        try ann.household.setInCart(milk, true, by: .waiting)
+        #expect(await ann.sync() == .synced)
+
+        ben.time.set(Self.later + 60)
+        switch meanwhile {
+        case .nothing:
+          #expect(await ben.sync() == .synced)
+        case .clearedTheCart:
+          #expect(await ben.sync() == .synced)
+          try ben.household.clearCart([milk])
+          for phone in [ben, ann] { #expect(await phone.sync() == .synced) }
+        case .checkedItOffToo:
+          try ben.household.setInCart(milk, true)
+          #expect(await ben.sync() == .synced)
+        }
+
+        for phone in [ann, ben] { phone.time.set(Self.later + 3_600) }
+        try ann.household.nameWaitingMoves { _ in store }
+        for phone in [ann, ben] { #expect(await phone.sync() == .synced) }
+        #expect(try ben.record(.entry, milk)?.id(.cartedIn) == store)
+        if meanwhile == .clearedTheCart {
+          let purchases = try ben.records().filter { $0.type == .purchase }
+          #expect(purchases.map { $0.id(.boughtIn) } == [store])
+        }
+        #expect(try ben.lastSync()["arrivals"] == nil)
+        #expect(try ann.lastSync()["oldestEditWaited"] == nil)
+      }
+    }
+  }
+
+  // Three days after the phones' start, in seconds.
+  private static let later = 3 * 86_400
+
   // A phone whose link drops the answer sends its events again, and the server keeps each once.
   @Test func eventsSentTwiceAreKeptOnce() async throws {
     try await withPhones { server, ann, ben in

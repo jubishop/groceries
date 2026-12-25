@@ -431,7 +431,7 @@ as events, and the server keeps them in a table of its own.
 | `screenLeft` | A screen closed | `screen`, `subject`, how long it `took`; for a form, its `result`, `saved`, `deleted`, or `closed`, and the fields `changed` |
 | `addressSearch` | A search for a store's address finished | What was `typed`, how many places it `found`, `took`, `failure` |
 | `addressPick` | A person picked a place | `typed`, `found`, and the place's `rank` from 0 |
-| `sync` | A cycle moved something or failed | `cause`, such as `opened`, `edit`, or `retry`; `took`; the records `pushed` and `pulled`; how long the `oldestEditWaited`; `arrivals`: the `type`, `id`, and `took`, from the other phone's edit to this one, of up to 100 records; `failure` |
+| `sync` | A cycle moved something or failed | Its [`cause`](#sync-events); `took`; the records `pushed` and `pulled`; how long the `oldestEditWaited`; `arrivals`: the `type`, `id`, and `took`, from the other phone's edit to this one, of up to 100 records; `failure` |
 | `photo` | A photo's transfer ended | `direction`, `took`, `bytes`, `failure` |
 | `listShown` | The list first showed | `sinceLaunch` |
 | `artGuess` | The app guessed an item's clip art, for the first time or [again](ios-app.md#item-images) | `item`, `took`, and the `art` with whether anything `matched` and the guess it replaced, `from`, or the `failure` |
@@ -439,6 +439,37 @@ as events, and the server keeps them in a table of its own.
 | `error` | A person was shown an error | `domain`, `code`, `screen` |
 
 The [workflow](development-workflow.md#reading-events) says how to read them.
+
+#### Sync events
+
+`oldestEditWaited` and each arrival's `took` count from when a person made the
+edit, by the clock it gave its writes. An arrival counts from the latest edit
+among the fields it changed on this phone, so a photo that follows the rest of
+its edit counts from that edit too. What can't say when it was made is left out
+of both:
+
+- **Writes no person made:** guesses at an item's art and sightings, whose clocks
+  hold no time, and the store settled for a check-off that waited, which has the
+  check-off's clock.
+- **Purchases,** which keep the clocks of the adds they record. The entries that
+  the same Clear cart removed say when it ran.
+
+`arrivals` also leaves out what a pull from the beginning brings, as on a new
+phone or after [reconciling](#reconciling), however many pages it takes. `pushed`
+and `pulled` count every record.
+
+`cause` is what the cycle ran for. The cycle carries whatever else waits too.
+
+| Cause | The cycle ran |
+| --- | --- |
+| `opened` | As the app came to the front |
+| `edit` | After a person's edit |
+| `guess` | After a write no person made: a guess at an item's art, a sighting, or a settled store |
+| `change` | When the server said that something changed, or to poll a server that can't hold a request |
+| `network` | When the network path came back or went |
+| `photo` | Once a photo uploaded, for the write that waited for it |
+| `retry` | After the wait that follows a failure |
+| `background` | As the app left the front, or after an edit made while it wasn't there |
 
 ### References and deletion
 

@@ -221,4 +221,48 @@ struct EventPushTests {
       #expect(syncs.allSatisfy { $0["took"]?.milliseconds != nil })
     }
   }
+
+  // Everything the household has is news to a new phone, however old it is, through the last page, even
+  // when a request between two of them fails.
+  @Test func aPullOfEverythingTimesNoArrival() async throws {
+    let refusals = Refusals(count: 1)
+    let names = ["Apples", "Bread", "Cheese"]
+    let transport = ScriptedTransport()
+    try await withEngine(transport: transport) { household, engine, _ throws in
+      let theirs = SyncClock(
+        time: household.time.milliseconds - 9_000,
+        counter: 0,
+        member: otherMember
+      )
+      transport.answer { request in
+        guard request.httpMethod == "GET" else { return try ScriptedTransport.accepting(request) }
+        // Each page holds one item, and only the first tells of more.
+        let seen = names.indices.first { index in
+          request.url?.query()
+            == "after=\(FeedCursor(feedID: ScriptedTransport.feed, seq: index + 1))"
+        }
+        let index = seen.map { $0 + 1 } ?? 0
+        if index == 1, refusals.take() { return (503, Data()) }
+        guard index < names.count else { return (304, Data()) }
+        let item = record(
+          .item,
+          RecordID.item(name: names[index]),
+          theirs,
+          [.name: .string(names[index])]
+        )
+        let page = PullResponse(
+          changes: [WireRecord(item)],
+          cursor: FeedCursor(feedID: ScriptedTransport.feed, seq: index + 1).description,
+          more: index == 0
+        )
+        return (200, try SyncJSON.encode(page))
+      }
+      #expect(await engine.sync() == .failed)
+      #expect(await engine.sync() == .synced)
+      #expect(await engine.sync() == .synced)
+      let syncs = try household.recorded(.sync)
+      #expect(syncs.map { $0["pulled"] } == [.integer(1), .integer(1), .integer(1)])
+      #expect(syncs.map { $0["arrivals"] == nil } == [true, true, false])
+    }
+  }
 }
