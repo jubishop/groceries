@@ -120,8 +120,9 @@ struct Member: Equatable {
   let name: String
 }
 
-// One user action's writes, all stamped with its clock except those it writes with the zero
-// clock, immutable fields and first-seen guesses, and those that keep an earlier write's clock.
+// One user action's writes, all stamped with its clock except those it writes with the zero clock,
+// immutable fields and first-seen guesses, guesses at an item's art, and those that keep an earlier
+// write's clock.
 struct Edit {
   let db: Database
   let clock: SyncClock

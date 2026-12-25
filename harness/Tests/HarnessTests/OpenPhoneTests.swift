@@ -32,10 +32,11 @@ struct OpenPhoneTests {
       try await ben.phone.shows("Bread")
       await clock.sleeping(for: .seconds(25), by: 2)
 
+      let set = try DrawingSet.newer.catalog()
       let start = clock.instant
       try ben.phone.household.add("Milk")
-      for (item, art) in zip(items, ["apples", "bread"]) {
-        try ann.phone.household.guessArt(art, for: item)
+      for item in items {
+        try ann.phone.household.guessArt(nil, from: set, for: item)
         await clock.sleeping(for: .milliseconds(500), by: 2)
         // Ann's app sees the guess before time moves on.
         for _ in 0..<1_000 { await Task.yield() }

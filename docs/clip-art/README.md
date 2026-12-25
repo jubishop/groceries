@@ -80,6 +80,9 @@ app's other production code does.
   closest few to choose from. When `isAvailable` is false, as on a phone
   without Apple Intelligence, `catalog.named(_:)` still matches the names and
   synonyms the catalog lists.
+- **Pick again from a newer set** by keeping `catalog.revision` with each pick:
+  it goes up with each release that changes the set or how matching works, and
+  never down. Leave a drawing that a person chose.
 - **Test with a model of the app's own:** `ArtModel` is a protocol, and the
   on-device model's answers aren't fixed. A model without its own `isKind`
   trusts every [ending](#how-matching-works), and nothing else in a name.

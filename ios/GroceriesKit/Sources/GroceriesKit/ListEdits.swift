@@ -352,7 +352,7 @@ extension Household {
           .photo: item.value(.photo), .deleted: .bool(false),
         ]
       )
-      if let art = item.fields[.art], !art.clock.isZero {
+      if let art = item.fields[.art], !art.clock.isGuess {
         edit.write(.item, newID, [.art: art.value])
       }
       try edit.write(image, to: newID, replacing: item)

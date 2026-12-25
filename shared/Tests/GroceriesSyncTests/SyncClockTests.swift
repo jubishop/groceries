@@ -50,9 +50,19 @@ struct SyncClockTests {
     #expect(zero.description == "0:0:3C000000-0000-4000-8000-000000000000")
     #expect(zero < clock(1, 0, memberA))
     #expect(SyncClock.zero(member: memberA) < zero)
-    #expect(zero.isZero)
-    #expect(!clock(0, 1, memberA).isZero)
-    #expect(!clock(1, 0, memberA).isZero)
+  }
+
+  // The set's revision counts for more than who guessed, and any real clock for more than both.
+  @Test func ranksAGuessByItsRevisionBelowEveryRealClock() {
+    let guess = SyncClock.guess(from: 2, member: memberA)
+    #expect(guess.description == "0:2:1A000000-0000-4000-8000-000000000000")
+    #expect(.guess(from: 1, member: memberC) < guess)
+    #expect(.zero(member: memberC) < guess)
+    #expect(guess < .guess(from: 2, member: memberC))
+    #expect(guess < clock(1, 0, memberA))
+    #expect(guess.isGuess)
+    #expect(SyncClock.zero(member: memberA).isGuess)
+    #expect(!clock(1, 0, memberA).isGuess)
   }
 
   @Test func stampsANewClockFromTheTime() {

@@ -6,14 +6,23 @@ import Testing
 @testable import GroceriesKit
 
 // Items' clip art and photos on two phones.
+@Suite(.timeLimit(.minutes(1)))
 struct ImageTests {
+  // Which phones take the release with the newer set.
+  enum Updated {
+    // The one that guessed from the older set.
+    case guesser
+    case other
+    case both
+  }
+
   // The phone that adds an item guesses its art, and a drawing the other phone chooses replaces the
   // guess on both, even one the first phone makes later.
   @Test func aChosenDrawingReplacesTheGuessOnBothPhones() async throws {
     try await withPhones { server, ann, ben in
       try await server.session([ann, ben]) {
         let milk = try ann.add("Milk")
-        try ann.household.guessArt("milk", for: milk)
+        try await ann.guess(from: .older)
         try await converge(ann, ben, on: server)
         #expect(try ben.image(milk) == ItemImage(art: "milk"))
 
@@ -33,10 +42,74 @@ struct ImageTests {
         _ = try ann.household.editItem(milk, image: ImageEdit(art: "oat-milk"))
         ben.time.set(100)
         _ = try ben.add("Milk")
-        try ben.household.guessArt("milk", for: milk)
+        try await ben.guess(from: .newer)
+        #expect(try ben.image(milk) == ItemImage(art: "milk"))
         try await converge(ann, ben, on: server)
         #expect(try ben.image(milk) == ItemImage(art: "oat-milk"))
         #expect(try ann.image(milk) == ItemImage(art: "oat-milk"))
+      }
+    }
+  }
+
+  // Both phones hold a guess from an older set, the build before sets had revisions included, when a
+  // release brings one that draws the item better. They settle on its drawing, whichever phone's
+  // guess it was, whichever takes the release, and whichever syncs first, and then leave it.
+  @Test(
+    arguments: [DrawingSet.unnumbered, .older],
+    [Updated.guesser, .other, .both]
+  )
+  func theNewerSetsPickReplacesAnOlderGuess(set: DrawingSet, updated: Updated) async throws {
+    for (higherGuesses, updatedSyncsFirst) in [
+      (true, true), (true, false), (false, true), (false, false),
+    ] {
+      try await withPhones { server, ann, ben in
+        try await server.session([ann, ben]) {
+          let (lower, higher) =
+            try ann.member.uuidString < ben.member.uuidString
+            ? (ann, ben) : (ben, ann)
+          let (guesser, other) = higherGuesses ? (higher, lower) : (lower, higher)
+          let item = try guesser.add("Oat milk")
+          try await guesser.guess(from: set)
+          try await converge(guesser, other, on: server)
+          #expect(try other.image(item) == ItemImage(art: "milk"))
+
+          let newer = updated == .other ? other : guesser
+          let last = updated == .other ? guesser : other
+          try await newer.guess(from: .newer)
+          try await last.guess(from: updated == .both ? .newer : set)
+          let (first, second) = updatedSyncsFirst ? (newer, last) : (last, newer)
+          try await converge(first, second, on: server)
+          #expect(try ann.image(item) == ItemImage(art: "oat-milk"))
+
+          let settled = try ann.record(.item, item)
+          try await newer.guess(from: .newer)
+          try await last.guess(from: updated == .both ? .newer : set)
+          try await converge(first, second, on: server)
+          #expect(try ann.record(.item, item) == settled)
+        }
+      }
+    }
+  }
+
+  // Offline, both phones add an item and guess for it, one from the older set.
+  @Test(arguments: [true, false], [true, false])
+  func aGuessFromTheOlderSetNeverReplacesTheNewerOnes(
+    higherIsOlder: Bool,
+    olderSyncsFirst: Bool
+  ) async throws {
+    try await withPhones { server, ann, ben in
+      try await server.session([ann, ben]) {
+        let (lower, higher) =
+          try ann.member.uuidString < ben.member.uuidString
+          ? (ann, ben) : (ben, ann)
+        let (older, newer) = higherIsOlder ? (higher, lower) : (lower, higher)
+        let item = try older.add("Oat milk")
+        try await older.guess(from: .older)
+        _ = try newer.add("Oat milk")
+        try await newer.guess(from: .newer)
+        let (first, second) = olderSyncsFirst ? (older, newer) : (newer, older)
+        try await converge(first, second, on: server)
+        #expect(try ann.image(item) == ItemImage(art: "oat-milk"))
       }
     }
   }

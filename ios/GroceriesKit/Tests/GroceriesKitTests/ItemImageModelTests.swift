@@ -27,7 +27,7 @@ struct ItemImageModelTests {
       details.save()
       let art = try #require(try household.record(.item, id)?.fields[.art])
       #expect(art.value == .string("oat-milk"))
-      #expect(!art.clock.isZero)
+      #expect(!art.clock.isGuess)
     }
   }
 
@@ -261,7 +261,8 @@ struct ItemImageEditTests {
       try household.guessArt("grocery-bag", for: typo)
       _ = try household.editItem(typo, name: "Apples")
       #expect(try household.contents().onList.map(\.image) == [ItemImage()])
-      let waiting = try household.read(Household.itemsWithoutArt)
+      let revision = try clipArt().revision
+      let waiting = try household.read { db in try Household.itemsToGuess(db, from: revision) }
       #expect(waiting.map(\.name) == ["Apples"])
 
       let apples = RecordID.item(name: "Apples")
