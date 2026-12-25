@@ -52,9 +52,9 @@ reports nothing from the app; look for a 5xx in the server's reports.
 
 ### False fatal hangs
 
-A `Fatal App Hang` from a build without jubishop/groceries#142's fix, such as
-1.0.1 (9), is a false report when its main thread is idle in its run loop and it
-has no `app.lifecycle` breadcrumb. iOS launched the app in the background, as
+A `Fatal App Hang` from a build without jubishop/groceries#142's fix, as 1.0.1
+(20) and every earlier one is, is a false report when its main thread is idle in
+its run loop and it has no `app.lifecycle` breadcrumb. iOS launched the app in the background, as
 for Siri, and sentry-cocoa 9, started before `UIApplication` existed, took it
 for one on screen
 ([getsentry/sentry-cocoa#10161](https://github.com/getsentry/sentry-cocoa/issues/10161)).
