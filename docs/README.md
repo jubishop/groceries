@@ -68,7 +68,8 @@ hand-written pages to bypass failed checks.
   with its Swift checks, release commands, Sentry intake and triage, and
   AppTelemetry.
 - [Sentry triage](sentry-triage.md): what the Sentry analysis skills need to
-  know about Groceries' releases, server reports, feedback, and privacy.
+  know about Groceries' releases, reports, phone events, feedback, and
+  privacy.
 - [Project Starter foundation](foundation/README.md): shared engineering
   and knowledge search policy.
 - [Development workflow](development-workflow.md): this project's setup,

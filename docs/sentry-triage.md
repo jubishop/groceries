@@ -48,21 +48,18 @@ understate how often it happened. The user is the member's ID, which the
 server's `member` records and `Groceries-Member` header use too; MetricKit's
 reports of an earlier run carry none. A sync that fails because the phone is
 offline or its build is too old for the server, or on a timeout or a 5xx,
-reports nothing from the app; look for a 5xx in the server's reports.
+reports nothing from the app; look for it in the phone's
+[events](#phone-events), and for a 5xx in the server's reports too.
 
 ### False fatal hangs
 
-A `Fatal App Hang` from a build without jubishop/groceries#142's fix, as 1.0.1
-(20) and every earlier one is, is a false report when its main thread is idle in
-its run loop and it has no `app.lifecycle` breadcrumb. iOS launched the app in the background, as
-for Siri, and sentry-cocoa 9, started before `UIApplication` existed, took it
-for one on screen
+A `Fatal App Hang` from 1.0.1 (20) or an earlier build is a false report when
+its main thread is idle in its run loop and it has no `app.lifecycle`
+breadcrumb: iOS launched the app in the background, as for Siri, and
+sentry-cocoa took it for one on screen
 ([getsentry/sentry-cocoa#10161](https://github.com/getsentry/sentry-cocoa/issues/10161)).
-On 2026-12-25, in the iOS 27.3 Simulator, a Release build launched in the
-background, stopped for 3 seconds, resumed, and ended 0.7 seconds later sent one
-on its next launch in 9 of 10 tries, and in none of 10 with the fix. Later
-builds start Sentry from the app delegate, so such a report from one has another
-cause.
+Later builds have jubishop/groceries#142's fix, so such a report from one has
+another cause.
 
 ## Server reports
 
@@ -87,6 +84,20 @@ The server posts its own reports, without a Sentry SDK, as the
   `journalctl --namespace=groceries`, and find a report's by its `request_id`
   tag, `requestId` in the line.
 
+## Phone events
+
+From 1.0.1 (20) on, each phone also records its launches, screens, edits, syncs,
+and the errors it shows as [events](sync-design.md#events--2026-12-24), under
+the member ID that a Sentry event's JSON holds as `user.id`. They show what a
+person did before a report, each sync that failed and why, and how long the
+other phone's edits took to arrive. Since 2026-12-25 the server also keeps each
+write it merged, from any build. Read both as
+[reading events](development-workflow.md#reading-events) describes, but copy the
+database into the triage's working directory.
+
+A phone sends its events only after a sync that worked, so the latest can still
+be waiting on it: none from around a report doesn't mean that nothing happened.
+
 ## Feedback
 
 The app sends the message, up to three screenshots named `screenshot-<n>.jpg`,
@@ -96,16 +107,19 @@ connection, which can show it was offline. The app's own requests leave none. It
 attaches no logs, since it keeps no log file, so their absence is no defect.
 
 `search_related_errors.py --bundle` finds only the same member's errors from
-the minutes before the report. When sync, a freeze, or a crash could be
-involved, also search with `--query environment:production` and a `--period`
-that starts a day or more earlier, for what that misses:
+the minutes before the report. When sync could be involved, read both members'
+[events](#phone-events) around it, since the other phone may have failed to send
+the change. Also search everyone's reports, starting a day or more earlier, for
+a problem the app reported earlier in the same launch and for the server's,
+which name no member. Give the times in UTC with `Z`:
 
-- MetricKit's report of a hang or crash, which can arrive days later.
-- A sync problem the app reported earlier in the same launch.
-- Another member's phone, which may have failed to send the change.
-- The server, whose reports and journal lines name no member. Read the journal
-  around the report too, since Sentry folds repeated failures, and match its
-  lines by time and route.
+```sh
+search_related_errors.py --query environment:production \
+  --period <start>..<end> --out <dir>/sync.json
+```
+
+Read the journal around the report too, since Sentry folds repeated failures,
+and match its lines by time and route.
 
 ## Privacy
 
@@ -114,6 +128,8 @@ Beyond the skills' shared rules, keep out of GitHub and committed files:
 - Who added, bought, or changed what.
 - List content: item names, notes, photos, store names and addresses, and
   purchase history. Store addresses can locate the household.
+- Where a phone was, and when.
 
 Server reports carry none of these, and the app leaves them out of the errors
-and breadcrumbs it sends, but feedback's message and screenshots can hold them.
+and breadcrumbs it sends, but feedback's message and screenshots, and the
+phones' events, can hold them.
