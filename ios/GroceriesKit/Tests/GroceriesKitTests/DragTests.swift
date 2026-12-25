@@ -142,6 +142,44 @@ struct DragTests {
     }
   }
 
+  // Nor do they undo the drag through an item off the list once three trips that count have picked the
+  // dragged one up. Three that count do turn it around.
+  @Test(arguments: ["QD", "DB"])
+  func tripsThatFollowAStoresListDoNotUndoADragInAll(odd: String) throws {
+    try withAisles { aisles in
+      for _ in 0..<5 { try aisles.trip(.market, "BXD") }
+      try aisles.add("BD")
+      try aisles.drag("D", to: "DB")
+      try aisles.drag("D", to: "BD", in: .market)
+      for trip in ["BXD", "BXD", "BXD", odd, "D", "D", "D"] {
+        try aisles.trip(.market, trip)
+        try aisles.add("BD")
+        #expect(try aisles.order() == "DB")
+        #expect(try aisles.order(.market) == "BD")
+      }
+      guard odd == "QD" else { return }
+      for _ in 0..<3 { try aisles.trip(.market, "BXD") }
+      try aisles.add("BD")
+      #expect(try aisles.order() == "BD")
+    }
+  }
+
+  // Nor through an item that an earlier drag in All put between the two.
+  @Test func tripsThatFollowAStoresListDoNotUndoADragThroughAnEarlierOne() throws {
+    try withAisles { aisles in
+      try aisles.add("ABC")
+      try aisles.drag("C", to: "ACB")
+      try aisles.trip(nil, "C")
+      try aisles.drag("B", to: "BA")
+      try aisles.drag("B", to: "AB", in: .market)
+      for trip in ["ACB", "ACB", "ACB", "QB", "B", "B"] {
+        try aisles.trip(.market, trip)
+        try aisles.add("AB")
+        #expect(try aisles.order() == "BA")
+      }
+    }
+  }
+
   // One trip that picks the item up out of its place ends the drag there, and in no other store. All
   // keeps it until three have.
   @Test func aTripAgainstTheListEndsADragInThatStoreOnly() throws {

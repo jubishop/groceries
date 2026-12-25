@@ -389,7 +389,9 @@ All and each store's view show the list in an order of their own, as the
   stores' trips what is left open. They decide a drag's pair only when All's
   store has never sold one of the two. A trip counts against a drag in All, and
   toward the three that it comes first for, only once one in that store has
-  picked the item up out of its place on the store's list.
+  picked the item up out of its place on the store's list. Earlier ones can't
+  undo it through a third item either: once it no longer comes first, what only
+  they say of its item settles after what the rest say.
 - **A store that is part of All:** where its own trips and drags leave two items
   open, All's order decides, and an item it has never sold goes after the nearest
   one above it in All that its view shows, or else before the nearest below. Each
