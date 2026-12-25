@@ -92,12 +92,17 @@ seen, whatever its clock says.
   clock takes time `max(now, latest.time)`, with counter `latest.counter + 1`
   when that time equals `latest.time` and 0 otherwise. One user action, such as
   Clear cart clearing several entries, stamps all its writes with one clock,
-  except those that take the zero clock below and those that keep an earlier
+  except those that take one of the clocks below and those that keep an earlier
   write's, as a [purchase](#purchases)'s add does.
 - **Merging:** merging any record raises `latest` to the greatest clock in it.
 - **Zero clock:** `"0:0:<member ID>"` ranks below every real clock. It is used
   only as [Item identity](#item-identity) describes, and for immutable fields,
   such as those of a purchase.
+- **Art guess clock:** `"0:<revision>:<member ID>"` is the clock of a drawing
+  picked from the [clip art](clip-art/README.md) set with that revision, which
+  goes up when a release changes the set. So a pick from a newer set beats one
+  from an older set whichever member made it, and any real clock beats both.
+  Builds from before sets had revisions wrote the zero clock, the oldest.
 - **Server:** the server never makes clocks. It reports to Sentry, at most
   once an hour, a clock more than an hour ahead of its own time.
 
@@ -222,11 +227,16 @@ package owns it, and its tests show the same results on macOS and Linux.
   clock, as by an edit, wins, and the note, stores, and photo, which a
   creation leaves absent, are untouched. A note or stores given with the add
   are the person's edit, so they take a real clock. Added in a store's view,
-  the item's stores holding that store are a guess too, at the zero clock. So
-  is the `art` a phone picks, for any live item whose `art` was never written;
-  without a confident match, it is the grocery bag's key. Between two
-  first-seen guesses the higher member ID wins, even when one was made long
-  before the other.
+  the item's stores holding that store are a guess too, at the zero clock.
+  Between two first-seen guesses the higher member ID wins, even when one was
+  made long before the other.
+- **Art guesses:** a phone picks `art` for any live item whose `art` was never
+  written, or is a guess from an older set than its own, and writes it with the
+  [art guess clock](#clock-rules) of its set. Without a confident match it writes
+  the drawing the older guess named, or the grocery bag's key when there is none
+  or the set no longer has it, so the item isn't tried again until the set next
+  changes. A phone still on an older set leaves the pick alone, and between two
+  from one set the higher member ID wins.
 - **Adding:** an add, unless the item is already on the list unchecked,
   writes the item's `deleted: false` and the entry's `deleted: false`,
   `checked: false`, `addedBy`, and `addedAt`, so an add later than a forget
@@ -416,7 +426,7 @@ as events, and the server keeps them in a table of its own.
 | `sync` | A cycle moved something or failed | `cause`, such as `opened`, `edit`, or `retry`; `took`; the records `pushed` and `pulled`; how long the `oldestEditWaited`; `arrivals`: the `type`, `id`, and `took`, from the other phone's edit to this one, of up to 100 records; `failure` |
 | `photo` | A photo's transfer ended | `direction`, `took`, `bytes`, `failure` |
 | `listShown` | The list first showed | `sinceLaunch` |
-| `artGuess` | The app guessed an item's clip art | `item`, `took`, and the `art` with whether anything `matched`, or the `failure` |
+| `artGuess` | The app guessed an item's clip art, for the first time or [again](ios-app.md#item-images) | `item`, `took`, and the `art` with whether anything `matched` and the guess it replaced, `from`, or the `failure` |
 | `artPick` | A person chose clip art | `item`, `from`, `to`, and whether the last `wasGuess` |
 | `error` | A person was shown an error | `domain`, `code`, `screen` |
 
@@ -466,6 +476,7 @@ apply the same records in any order and converge.
 | Both add the same name offline | One item and one entry, credited to the later add |
 | An item's note or stores edited during a forget | The item stays forgotten, holding the edit |
 | A phone picks art for an item whose art someone chose | The chosen drawing, however late the pick |
+| Two phones with different clip art sets pick art for one item | The newer set's pick, whichever syncs first |
 | An add later than a forget | The item returns with the fields it kept |
 | An uncheck after Clear cart cleared the entry | The entry stays cleared, and its purchase stays |
 | An entry removed while another phone moves it into the cart | The entry stays removed, with no purchase |

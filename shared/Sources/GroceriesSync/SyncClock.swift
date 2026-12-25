@@ -30,8 +30,15 @@ public struct SyncClock: Hashable, Sendable, Comparable, LosslessStringConvertib
     SyncClock(time: 0, counter: 0, member: member)
   }
 
-  // Whether this is a zero clock, as on a guess that no one has edited.
-  public var isZero: Bool { time == 0 && counter == 0 }
+  // The clock of a guess at an item's art from the clip art set with this revision. It ranks below
+  // every real clock and above every guess from an older set. Builds from before sets had revisions
+  // guessed with the zero clock.
+  public static func guess(from revision: Int, member: UUID) -> SyncClock {
+    SyncClock(time: 0, counter: revision, member: member)
+  }
+
+  // Whether an item's art with this clock is a guess, which no person chose.
+  public var isGuess: Bool { time == 0 }
 
   public var description: String { "\(time):\(counter):\(member.uuidString)" }
 

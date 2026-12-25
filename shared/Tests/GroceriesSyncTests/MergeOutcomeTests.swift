@@ -102,11 +102,16 @@ struct MergeOutcomeTests {
     #expect(server[.entry, Self.milk]?.value(.addedBy) == .id(memberC))
   }
 
-  // The art the first phone's model guesses, at the zero clock, never replaces a drawing someone
-  // chose, whichever phone syncs first and however late the guess comes.
+  // The art the first phone's model guesses never replaces a drawing someone chose, whichever phone
+  // syncs first, however late the guess comes, and however new its set.
   @Test(arguments: [true, false])
   func aGuessedDrawingLosesToAChosenOne(firstPushesFirst: Bool) {
-    let guess = record(.item, Self.milk, .zero(member: memberC), [.art: .string("oat-milk")])
+    let guess = record(
+      .item,
+      Self.milk,
+      .guess(from: 99, member: memberC),
+      [.art: .string("oat-milk")]
+    )
     let choice = record(.item, Self.milk, clock(5, 0, memberA), [.art: .string("milk")])
     let server = sync(
       Self.base + [choice],
@@ -114,6 +119,22 @@ struct MergeOutcomeTests {
       firstPushesFirst: firstPushesFirst
     )
     #expect(server[.item, Self.milk]?.value(.art) == .string("milk"))
+  }
+
+  // The second phone's member ID ranks higher, which counts only between guesses from one set.
+  @Test(arguments: [true, false], [(2, 1, "oat-milk"), (1, 2, "milk"), (1, 1, "milk")])
+  func aGuessFromTheNewerSetWins(
+    firstPushesFirst: Bool,
+    guesses: (first: Int, second: Int, art: String)
+  ) {
+    let first = SyncClock.guess(from: guesses.first, member: memberA)
+    let second = SyncClock.guess(from: guesses.second, member: memberC)
+    let server = sync(
+      Self.base + [record(.item, Self.milk, first, [.art: .string("oat-milk")])],
+      Self.base + [record(.item, Self.milk, second, [.art: .string("milk")])],
+      firstPushesFirst: firstPushesFirst
+    )
+    #expect(server[.item, Self.milk]?.value(.art) == .string(guesses.art))
   }
 
   @Test(arguments: [true, false])

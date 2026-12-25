@@ -17,6 +17,35 @@ func clipArt() throws -> ClipArtCatalog {
   return try ClipArtCatalog(contentsOf: catalog)
 }
 
+extension Household {
+  // Guesses an item's art as the app does when its own set gives the drawing with this key.
+  func guessArt(_ key: String, for id: UUID) throws {
+    let catalog = try clipArt()
+    try guessArt(catalog.drawing(key), from: catalog, for: id)
+  }
+}
+
+// The set of a build at this revision: the grocery bag, and drawings by key, each with its names.
+func clipArt(revision: Int, _ drawings: [String: [String]]) throws -> ClipArtCatalog {
+  let items = drawings.merging(["grocery-bag": ["Grocery bag"]]) { drawing, _ in drawing }
+    .map { key, names in
+      [
+        "key": .string(key), "name": .string(names[0]), "category": .string("all"),
+        "expires": .bool(false), "synonyms": .array(names.dropFirst().map(JSONValue.string)),
+      ] as [String: JSONValue]
+    }
+  let set: [String: JSONValue] = [
+    "revision": .integer(revision), "fallback": .string("grocery-bag"),
+    "categories": .array([.object(["key": .string("all"), "name": .string("All")])]),
+    "items": .array(items.map(JSONValue.object)),
+  ]
+  let file = URL.temporaryDirectory.appending(path: "GroceriesClipArt-\(UUID().uuidString).json")
+  try JSONEncoder().encode(set).write(to: file)
+  let catalog = Result { try ClipArtCatalog(contentsOf: file) }
+  try FileManager.default.removeItem(at: file)
+  return try catalog.get()
+}
+
 // A model that knows only the products and choices the test gives it, and records what it is asked.
 final class FakeArtModel: ArtModel {
   struct Failure: Error {}

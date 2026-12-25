@@ -356,7 +356,9 @@ details suggest the model's top few picks and offer the whole set to search. An
 item has at most one photo, from the camera or the photo library, which goes
 through a square crop that opens centered, so Done takes it as it is. Removing
 the photo shows the clip art again. Pantry Dates shares the set, by the owner's
-decision of 2026-12-22.
+decision of 2026-12-22. When a release changes the set, the model picks again for
+every item whose drawing nobody chose (owner, 2026-12-24). One with no match in
+the new set keeps its drawing, as in Pantry Dates (agent).
 
 **Why:** The owner wants every item to have an image, and emoji cover too few
 foods. All art comes from one set so it shares one style (agent), and sharing

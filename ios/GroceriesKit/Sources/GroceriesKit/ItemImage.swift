@@ -45,13 +45,12 @@ extension Edit {
   mutating func write(_ image: ImageEdit, to item: UUID, replacing last: SyncRecord?) throws {
     if let art = image.art {
       write(.item, item, [.art: .string(art)])
-      // A guess has the zero clock.
       let replaced = last?.fields[.art]
       record(
         .artPick,
         [
           "item": .id(item), "from": replaced.map { JSONValue($0.value) }, "to": .string(art),
-          "wasGuess": .bool(replaced?.clock.isZero == true),
+          "wasGuess": .bool(replaced?.clock.isGuess == true),
         ]
       )
     }

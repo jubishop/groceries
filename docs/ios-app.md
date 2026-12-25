@@ -465,15 +465,18 @@ at the size they show.
 
 - **Automatic art:** `ArtGuesser` picks a drawing for each live item without
   one, while the app is active, and writes it as a
-  [guess](sync-design.md#item-identity). The ClipArt package's `ArtPicker`
+  [guess](sync-design.md#item-identity). When a release changes the set, it
+  picks again for each item whose drawing no person chose, and keeps the old
+  guess when nothing in the new set matches. The ClipArt package's `ArtPicker`
   decides which, as [how matching works](clip-art/README.md#how-matching-works)
   describes. While the model is unavailable, `ArtGuesser` picks only for the
-  names the catalog lists and leaves other items without art, which show the
-  grocery bag, so a phone whose model can pick still does. A new Simulator's
-  model can take some minutes to be ready, so Dev does the same until then.
-  Many items without art can be more requests than iOS lets the model take at
-  once, so `ArtGuesser` then leaves the model alone for a while and goes on by
-  itself, and the Clip Art screen suggests drawings by the item's name alone.
+  names the catalog lists and leaves other items as they are, so a phone whose
+  model can pick still does; one without art shows the grocery bag. A new
+  Simulator's model can take some minutes to be ready, so Dev does the same
+  until then. Many items to pick for can be more requests than iOS lets the
+  model take at once, so `ArtGuesser` then leaves the model alone for a while
+  and goes on by itself, and the Clip Art screen suggests drawings by the
+  item's name alone.
 - **Tests:** package tests use a fake model and UI tests `SampleArtModel`, so
   the on-device model's real answers go untested.
 - **Choosing an image:** an item's details and the form for adding one share

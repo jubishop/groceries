@@ -8,10 +8,12 @@ import os
 
 // Gives every item without art the drawing the model picks for its name, or the grocery bag when no
 // drawing is a confident match: an item just added here, one from a phone whose model couldn't pick,
-// and those added before items had art. It runs only while the app is active, one item at a time, the
-// latest added first. While the model is unavailable, or has had too many requests, it picks only for
-// the names the catalog lists and leaves the rest without art, for when the model is back or for a
-// phone whose model can pick. Until an item has art, it shows the grocery bag.
+// and those added before items had art. When a release brings a new set of drawings, it picks again
+// for every item whose art is a guess, and keeps the guess when nothing in the new set matches. It
+// runs only while the app is active, one item at a time, those without art and then the latest added
+// first. While the model is unavailable, or has had too many requests, it picks only for the names
+// the catalog lists and leaves the rest as they are, for when the model is back or for a phone whose
+// model can pick. Until an item has art, it shows the grocery bag.
 @MainActor
 @Observable
 public final class ArtGuesser {
@@ -53,8 +55,9 @@ public final class ArtGuesser {
     guard active else { return }
     failed = []
     if observation == nil {
+      let revision = picker.catalog.revision
       observation = household.observe(
-        Household.itemsWithoutArt,
+        { db in try Household.itemsToGuess(db, from: revision) },
         onError: { [weak self] error in self?.log(error) },
         onChange: { [weak self] _ in self?.resume() }
       )
@@ -78,27 +81,24 @@ public final class ArtGuesser {
 
   // The next item to pick for, read from the database each time, since a list the observation sent
   // can be from before the last guess.
-  func next() throws -> ItemWithoutArt? {
+  func next() throws -> ItemToGuess? {
     guard active else { return nil }
     let canAsk = wait == nil && picker.isAvailable
-    return try household.read(Household.itemsWithoutArt)
-      .first { item in
-        !failed.contains(item.id) && (canAsk || picker.catalog.named(item.name) != nil)
-      }
+    let revision = picker.catalog.revision
+    let items = try household.read { db in try Household.itemsToGuess(db, from: revision) }
+    return items.first { item in
+      !failed.contains(item.id) && (canAsk || picker.catalog.named(item.name) != nil)
+    }
   }
 
-  private func pick(for item: ItemWithoutArt) async {
+  private func pick(for item: ItemToGuess) async {
     let watch = Stopwatch()
     do {
       let match = try await picker.picks(for: item.name).match
       let took = watch.elapsed
       // A name the catalog lists says nothing of the model.
       if picker.catalog.named(item.name) == nil { limits = 0 }
-      try household.guessArt(
-        (match ?? picker.catalog.fallback).key,
-        for: item.id,
-        recording: ["took": took, "matched": .bool(match != nil)]
-      )
+      try household.guessArt(match, from: picker.catalog, for: item.id, took: took)
     } catch {
       household.events.record(
         .artGuess,
@@ -139,42 +139,66 @@ public final class ArtGuesser {
   }
 }
 
-// A live item whose art was never set, by a person or a guess.
-struct ItemWithoutArt: Equatable, Sendable {
+// A live item without art, or whose art is a guess from an older set of drawings.
+struct ItemToGuess: Equatable, Sendable {
   let id: UUID
   let name: String
 }
 
 extension Household {
-  // The live items without art, those on the list first, the latest added first.
-  static func itemsWithoutArt(_ db: Database) throws -> [ItemWithoutArt] {
+  // The live items to guess art for from the set with this revision: those without art first, as
+  // the others show their last guess, and then those on the list, the latest added first.
+  static func itemsToGuess(_ db: Database, from revision: Int) throws -> [ItemToGuess] {
+    // A guess's clock is "0:<revision>:<member ID>", and the cast reads the digits up to the colon.
     let rows = try Row.fetchAll(
       db,
       sql: """
         SELECT item.id, item.name FROM item
         LEFT JOIN entry ON entry.id = item.id AND entry.deleted IS NOT 1
-        WHERE item.artClock IS NULL AND item.name IS NOT NULL AND item.deleted IS NOT 1
-        ORDER BY entry.addedAt IS NULL, entry.addedAt DESC, item.name, item.id
-        """
+        WHERE item.name IS NOT NULL AND item.deleted IS NOT 1
+          AND (item.artClock IS NULL
+            OR item.artClock GLOB '0:*' AND CAST(substr(item.artClock, 3) AS INTEGER) < ?)
+        ORDER BY item.artClock IS NOT NULL, entry.addedAt IS NULL, entry.addedAt DESC, item.name,
+          item.id
+        """,
+      arguments: [revision]
     )
     return try rows.map { row in
       guard let text: String = row["id"], let id = UUID(uuidString: text) else {
         throw RecordColumns.Failure.malformedColumn(type: .item, column: "id")
       }
-      return ItemWithoutArt(id: id, name: row["name"])
+      return ItemToGuess(id: id, name: row["name"])
     }
   }
 
-  // Writes the drawing the model picked for an item, with the zero clock, so a drawing that anyone
-  // chooses, on any phone, replaces it. An item that was forgotten or given art meanwhile stays as
-  // it is. `details` are what the event about the guess holds besides.
-  func guessArt(_ key: String, for id: UUID, recording details: EventDetails = [:]) throws {
+  // Writes the drawing that this set's pick for an item came to, as a guess, so a drawing that anyone
+  // chooses, on any phone, replaces it. Without a match, the item keeps the drawing it has, or gets
+  // the grocery bag when it has none or the set no longer has it. An item that was forgotten, or given
+  // art by a person or from a set as new, meanwhile stays as it is. `took` is how long the pick took.
+  func guessArt(
+    _ match: ClipArtCatalog.Drawing?,
+    from catalog: ClipArtCatalog,
+    for id: UUID,
+    took: JSONValue? = nil
+  ) throws {
     try edit(byPerson: false) { edit in
-      guard let item = try edit.fetch(.item, id), !item.deleted, item.fields[.art] == nil else {
-        return
-      }
-      edit.write(.item, id, [.art: .string(key)], clock: edit.zero)
-      edit.record(.artGuess, details.adding(["item": .id(id), "art": .string(key)]))
+      guard let item = try edit.fetch(.item, id), !item.deleted else { return }
+      let last = item.fields[.art]
+      if let last, !last.clock.isGuess || last.clock.counter >= catalog.revision { return }
+      let art = (match ?? catalog.drawing(item.string(.art))).key
+      edit.write(
+        .item,
+        id,
+        [.art: .string(art)],
+        clock: .guess(from: catalog.revision, member: edit.member)
+      )
+      edit.record(
+        .artGuess,
+        [
+          "item": .id(id), "took": took, "from": last.map { JSONValue($0.value) },
+          "art": .string(art), "matched": .bool(match != nil),
+        ]
+      )
     }
   }
 }
