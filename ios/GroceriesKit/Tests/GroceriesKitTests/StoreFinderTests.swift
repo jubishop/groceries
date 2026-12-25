@@ -664,9 +664,7 @@ struct StoreFinderTests {
       try time.wait(until: 9, on: 1)
       for place in [CarriedPhone.Place.lost, .at(home), .lost] {
         town.phone.place = place
-        let rests = town.waits.rests
-        town.waits.end(StoreFinder.interval)
-        await until { town.waits.rests > rests }
+        await town.look()
       }
       try expect([(town.market, first), (town.farm, second)])
       let third = milliseconds(time.now)
@@ -718,6 +716,48 @@ struct StoreFinderTests {
       try await town.move(to: market)
       try town.expectNow(in: town.market, showing: town.market)
       #expect(try town.household.record(.entry, milk)?.cartedIn == nil)
+    }
+  }
+
+  // While looks can't find the phone, a check-off waits only as long as it can still have been made in
+  // a store that one finds. Then it counts for the store the phone was last in, if made in time, so
+  // none pile up, through launches too.
+  @Test(arguments: [false, true])
+  func checkOffsDoNotPileUpWhileThePhoneIsLost(inTime: Bool) async throws {
+    let time = FakeTime()
+    try await withTown(CarriedPhone(.at(market)), time: time.source) { town in
+      let milk = RecordID.item(name: "Milk")
+      let eggs = RecordID.item(name: "Eggs")
+      try town.household.add("Milk")
+      try town.household.add("Eggs")
+      func waiting() throws -> [UUID] { try town.household.read(CartMove.fetchAll).map(\.entry) }
+      town.finder.open()
+      try await town.expect(in: town.market, showing: town.market)
+      if !inTime { time.advance(by: 3 * 86_400) }
+
+      town.phone.place = .lost
+      town.relaunch()
+      town.finder.open()
+      await until { town.waits.rests == 2 }
+      try town.finder.moveToCart(milk, viewing: nil)
+      time.advance(by: 10)
+      await town.look()
+      #expect(try waiting() == [milk])
+      time.advance(by: 1)
+      try town.finder.moveToCart(eggs, viewing: nil)
+      town.relaunch()
+      town.finder.open()
+      await until { town.waits.rests == 4 }
+      #expect(try waiting() == [eggs])
+      let expected = inTime ? town.market : nil
+      #expect(try town.household.record(.entry, milk)?.cartedIn == expected)
+
+      // The one that waits still takes the store it was made in, and the other keeps its own.
+      try await town.move(to: north(2000))
+      try town.expectNow(in: town.farm, showing: town.farm)
+      #expect(try waiting().isEmpty)
+      #expect(try town.household.record(.entry, eggs)?.cartedIn == town.farm)
+      #expect(try town.household.record(.entry, milk)?.cartedIn == expected)
     }
   }
 
@@ -806,6 +846,11 @@ private final class Town {
   // Carries the phone somewhere, and waits until the app has looked for it there.
   func move(to place: Coordinate, error: Double = 5) async throws {
     phone.place = .at(place, error: error)
+    await look()
+  }
+
+  // Waits until the app has looked for the phone again.
+  func look() async {
     let rests = waits.rests
     waits.end(StoreFinder.interval)
     await until { [waits] in waits.rests > rests }

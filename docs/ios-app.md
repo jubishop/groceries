@@ -294,10 +294,12 @@ decided.
   its location, which can be up to 100 meters off. Any other such tap counts for
   the store the phone was last in before that look, if made in time. The look
   settles the waiting taps before it saves the store it found, so when the app
-  ends in between, the next look can't take that store for the one before. Once
-  the app has found the phone, a tap in All goes by the last look, up to half a
-  minute old, or longer while looks fail, so one just after coming to a store
-  can still count for the one before.
+  ends in between, the next look can't take that store for the one before. A look
+  that can't find the phone settles the taps more than 10 seconds old the same
+  way, since no store found later can be theirs, so none pile up. Once the app
+  has found the phone, a tap in All goes by the last look, up to half a minute
+  old, or longer while looks fail, so one just after coming to a store can still
+  count for the one before.
 - **Trips:** a store's route learns from the purchases that name the store,
   whoever made them. A trip is the purchases there without a pause of
   more than 2 hours, in the order of the times the phones recorded, however

@@ -47,6 +47,9 @@ public final class StoreFinder {
   nonisolated static let calm = Duration.seconds(5)
   // How fast someone can be coming to a store, in meters a second, which is about 35 miles an hour.
   nonisolated static let arrivalSpeed = 15.0
+  // How long before a look a move made in All can have been made in the store it finds, at most, in
+  // milliseconds: as long as coming from the region's edge to its middle takes.
+  nonisolated static let longestWait = Int(regionRadius / arrivalSpeed * 1000)
 
   // As of the last look, or of the launch before the first.
   public private(set) var permission: LocationPermission
@@ -105,7 +108,8 @@ public final class StoreFinder {
   // store, wherever the phone is. In All, for nil, it names the store the phone is in, or was last in
   // until the time for that ends. People often open the app, tap an item, and put the phone away
   // before the app has found it, so a move made in All meanwhile waits for the next look that finds
-  // the phone, which can be in another store by now.
+  // the phone, which can be in another store by now, or for one that fails once the move is too old to
+  // have been made where a later one finds it.
   func moveToCart(_ entry: UUID, viewing viewed: UUID?) throws {
     if let viewed {
       try household.setInCart(entry, true, in: viewed)
@@ -201,6 +205,18 @@ public final class StoreFinder {
     } catch {
       guard !Task.isCancelled else { return }
       // The phone is where it last was until a later look finds it.
+      log(error)
+      endLongWaits()
+    }
+  }
+
+  // Settles the moves too old to have been made in any store that a later look finds, so they don't
+  // pile up while none finds the phone. They count for the store it was last in, as they would then.
+  private func endLongWaits() {
+    do {
+      let oldest = household.time.milliseconds - Self.longestWait
+      try household.nameWaitingMoves(madeBefore: oldest) { _ in nil }
+    } catch {
       log(error)
     }
   }

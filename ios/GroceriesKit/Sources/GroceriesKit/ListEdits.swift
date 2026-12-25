@@ -171,9 +171,9 @@ extension Household {
   // Settles which store each waiting move counts for, which ends its wait: the one it was made in, or
   // for nil, the last one the phone was in before, if in time. It records the store with the move's own
   // clock, as if the move had written it. A move that Clear cart has recorded as a purchase meanwhile
-  // gives that its store.
-  func nameWaitingMoves(madeIn: (CartMove) -> UUID?) throws {
-    let waiting = try read(CartMove.fetchAll)
+  // gives that its store. Those made at `end` or later, in milliseconds since the Unix epoch, wait on.
+  func nameWaitingMoves(madeBefore end: Int = .max, madeIn: (CartMove) -> UUID?) throws {
+    let waiting = try read(CartMove.fetchAll).filter { $0.time < end }
     guard !waiting.isEmpty else { return }
     let last = try lastStay()
     try edit(byPerson: false) { edit in
