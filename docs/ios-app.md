@@ -330,24 +330,30 @@ All and each store's view show the list in an order of their own, as the
 - **What a drag counts for:** a drag sets aside earlier trips' order of the
   dragged item and each other one shown, and counts as two trips, fading as they
   do. So one contrary trip leaves it standing, two leave the pair open, and three
-  turn it around. What earlier trips say of the dragged item and items the view
-  didn't show comes only after what later ones say. Until another trip, the last
-  drag's whole order stands, so sorting again changes nothing. After that, the
-  rest of its order settles only what nothing else does.
+  turn it around. It fades on trips without the pair too: after 7 of those, one
+  contrary trip leaves the pair open, and after 26, turns it around. What earlier
+  trips say of the dragged item and items the view didn't show comes only after
+  what later ones say. Until another trip, the last drag's whole order stands, so
+  sorting again changes nothing. After that, the rest of its order settles only
+  what nothing else does.
 - **How long a drag comes first:** its pairs settle before the trips' own, the
   latest drag's first, until three trips since have picked the dragged item up.
   So trips through a third item can't leave a new drag out, though they can't
   swap the items on either side of the dragged one yet either. After that, its
   pairs settle among the trips' own by how sure each is, so trips correct the
   order around the item too. Each is as sure as all that speaks for the way it
-  goes, without taking off what speaks against it, so one odd trip through other
-  items still can't undo a drag, and the third contrary one still turns it around
-  when the three leave out an item it was dragged past. It takes more only when
-  trips since have also gone the drag's way, even through a third item, or while
-  another drag holds the two apart. A pair that contradicts a later drag's never
-  comes first, or a drag of an item nobody has bought since could undo one that
-  trips have confirmed. Of two items dragged on phones that hadn't seen each
-  other's drags, what each drag says of the others comes first.
+  goes, without taking off what speaks against it. So one odd trip through other
+  items can't undo a drag until 16 trips have passed without the pair, and the
+  third contrary one still turns it around when the three leave out an item it was
+  dragged past. It takes more only when trips since have also gone the drag's way,
+  even through a third item, or while another drag holds the two apart.
+- **An earlier drag against a later one:** a pair that contradicts a later drag's
+  never comes first, or a drag of an item nobody has bought since could undo one
+  that trips have confirmed. Once it no longer comes first, a pair whose other
+  item was dragged later is only as sure as the trips since that drag make it, and
+  without any settles after all that later trips say. So trips from before a drag
+  can't undo it through an earlier one. Of two items dragged on phones that hadn't
+  seen each other's drags, what each drag says of the others comes first.
 - **All:** `ListOrders` replays the trips to the stores that show the items with
   no store, and All follows the one whose trips count the most, until another's
   count 1.5 times as much. Its trips settle the order first, and the other

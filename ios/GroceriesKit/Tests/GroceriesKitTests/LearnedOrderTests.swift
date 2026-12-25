@@ -279,6 +279,23 @@ struct LearnedOrderTests {
     }
   }
 
+  // Nor does one that trips confirmed before the later one, however often trips pick up the later one's
+  // item since without the other. Trips since that order them through the earlier one's item do count.
+  @Test(arguments: [
+    ([], "BA"), (["B", "B", "B"], "BA"), (["B", "B", "B", "B", "B", "B"], "BA"),
+    (["AD", "DB", "AD", "DB", "AD", "DB"], "AB"),
+  ])
+  func anEarlierDragConfirmedBeforeDoesNotUndoALaterOne(since: [String], expected: String) {
+    let earlier = Self.drag("D", to: "ADB", before: 0)
+    for confirming in 1...5 {
+      let later = Self.drag("B", to: "BA", before: confirming)
+      let trips = Self.trips(Array(repeating: "ADB", count: confirming) + since)
+      let route = LearnedOrder(of: 26, tiers: [trips], drags: [earlier, later])
+      #expect(Self.order("AB", by: route) == expected)
+      #expect(Self.order("BA", by: route) == expected)
+    }
+  }
+
   // Whatever came before a drag, one trip that goes the old way through every item leaves the dragged
   // one where it was put among the items shown, and three put it back.
   @Test func aDragHoldsForOneContraryTripAndTurnsAroundAfterThree() throws {

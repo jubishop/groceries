@@ -340,6 +340,23 @@ struct DragTests {
     }
   }
 
+  // An earlier drag between the two items, which trips confirmed before the later one, doesn't undo it
+  // once three trips have picked its item up without the other, the first out of its place.
+  @Test(arguments: [nil, Aisles.Place.market, .hardware])
+  func anEarlierDragDoesNotUndoALaterOne(view: Aisles.Place?) throws {
+    try withAisles { aisles in
+      let store = view ?? .market
+      try aisles.add("ABD")
+      try aisles.drag("D", to: "ADB", in: view)
+      for _ in 0..<3 { try aisles.trip(store, "ADB") }
+      try aisles.add("AB")
+      try aisles.drag("B", to: "BA", in: view)
+      for trip in ["XB", "B", "B"] { try aisles.trip(store, trip) }
+      try aisles.add("B")
+      #expect(try aisles.order(view) == "BA")
+    }
+  }
+
   // Three trips turn a drag around though they leave out another item that it was dragged past, which
   // the trips before had put first.
   @Test(arguments: [nil, Aisles.Place.market, .hardware])
