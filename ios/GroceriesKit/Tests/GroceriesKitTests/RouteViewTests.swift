@@ -293,13 +293,18 @@ final class Shopper {
 
   // Closes the app and starts it again, where the phone is.
   func relaunch() async throws {
+    startAgain()
+    await until { [finder] in finder.whereabouts != .unknown }
+    try await showChanges()
+  }
+
+  // The same, without waiting for the app to find the phone.
+  func startAgain() {
     finder.close()
     finder = StoreFinder(household: household, location: location)
     list = ListModel(household: household, storeFinder: finder)
     list.start()
     finder.open()
-    await until { [finder] in finder.whereabouts != .unknown }
-    try await showChanges()
   }
 
   func declineLocation() {

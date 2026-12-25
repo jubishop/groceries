@@ -21,14 +21,6 @@ public enum ItemEditOutcome: Equatable, Sendable {
   case needsMerge(into: String)
 }
 
-// One move of an entry into the cart, by this phone.
-struct CartMove {
-  let entry: UUID
-  let clock: SyncClock
-  // Milliseconds since the Unix epoch, as `cartedAt` holds.
-  let time: Int
-}
-
 extension Household {
   // Adds an item to the list by name, and sets its note, stores, and image when they are given. An
   // item the household remembers keeps its note, image, and stores; one it has forgotten starts
@@ -152,15 +144,19 @@ extension Household {
   }
 
   // Moves an entry to the cart, crediting this phone's member at this time, or back to the list.
-  // `store` is the one whose route the move teaches, or nil for none or when it isn't known. Returns
-  // the move into the cart.
-  @discardableResult
-  func setInCart(_ id: UUID, _ inCart: Bool, in store: UUID? = nil) throws -> CartMove? {
+  // `store` is the one whose route the move teaches, or nil for none or when it isn't known. With
+  // `waits`, a move into the cart waits for `nameWaitingMoves` to settle which store that is.
+  func setInCart(
+    _ id: UUID,
+    _ inCart: Bool,
+    in store: UUID? = nil,
+    waits: Bool = false
+  ) throws {
     try edit { edit in
       guard try Self.liveEntry(id, edit) != nil else { throw Failure.missing }
       guard inCart else {
         edit.write(.entry, id, [.checked: .bool(false), .cartedIn: .null])
-        return nil
+        return
       }
       edit.write(
         .entry,
@@ -168,16 +164,22 @@ extension Household {
         [.checked: .bool(true), .cartedBy: .id(edit.member), .cartedAt: .integer(edit.now)]
       )
       if let store { edit.write(.entry, id, [.cartedIn: .id(store)]) }
-      return CartMove(entry: id, clock: edit.clock, time: edit.now)
+      if waits { try CartMove(entry: id, clock: edit.clock, time: edit.now).save(edit.db) }
     }
   }
 
-  // Records the store of this phone's moves into the cart that came before it knew the store, with
-  // each move's own clock, as if the move had written it. A move that Clear cart has recorded as a
-  // purchase meanwhile gives that its store.
-  func setStore(_ store: UUID, of moves: [CartMove]) throws {
+  // Settles which store each waiting move counts for, which ends its wait: the one it was made in, or
+  // for nil, the last one the phone was in before, if in time. It records the store with the move's own
+  // clock, as if the move had written it. A move that Clear cart has recorded as a purchase meanwhile
+  // gives that its store.
+  func nameWaitingMoves(madeIn: (CartMove) -> UUID?) throws {
+    let waiting = try read(CartMove.fetchAll)
+    guard !waiting.isEmpty else { return }
+    let last = try lastStay()
     try edit(byPerson: false) { edit in
-      for move in moves {
+      for move in waiting {
+        try move.delete(edit.db)
+        guard let store = madeIn(move) ?? last?.store(at: move.time) else { continue }
         if let entry = try edit.fetch(.entry, move.entry), entry.bool(.checked),
           entry.fields[.cartedAt]?.clock == move.clock
         {

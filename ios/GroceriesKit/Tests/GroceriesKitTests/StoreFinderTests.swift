@@ -689,6 +689,38 @@ struct StoreFinderTests {
     }
   }
 
+  // When a look can't settle which store a check-off made before it counts for, the next one does. The
+  // person tapped at home an hour before coming to the market, so that isn't the store they left.
+  @Test func aCheckOffThatALookFailsToSettleWaitsForTheNext() async throws {
+    let time = FakeTime()
+    try await withTown(CarriedPhone(.searching), time: time.source) { town in
+      let milk = RecordID.item(name: "Milk")
+      try town.household.add("Milk")
+      town.finder.open()
+      try town.finder.moveToCart(milk, viewing: nil)
+      town.finder.close()
+      time.advance(by: 3_600)
+      try await town.household.database.writer.write { db in
+        try db.execute(
+          sql: """
+            CREATE TRIGGER failure BEFORE DELETE ON waitingMove
+            BEGIN SELECT RAISE(ABORT, 'failure'); END
+            """
+        )
+      }
+      town.phone.place = .at(market)
+      town.finder.open()
+      await until { town.waits.rests == 1 }
+      #expect(town.finder.whereabouts == .unknown)
+      try await town.household.database.writer.write { db in
+        try db.execute(sql: "DROP TRIGGER failure")
+      }
+      try await town.move(to: market)
+      try town.expectNow(in: town.market, showing: town.market)
+      #expect(try town.household.record(.entry, milk)?.cartedIn == nil)
+    }
+  }
+
   // A store without coordinates is never found, and with no other the app doesn't ask the phone.
   @Test func storesWithoutCoordinatesAreSkipped() async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
