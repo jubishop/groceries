@@ -292,12 +292,15 @@ private struct Evidence {
   var olderPairs: [Pair] { pairs(older) }
 
   // How sure a lesson is among the trips since, when its drag counts as `count`: below zero when they
-  // turned it around, and zero when they leave it open.
+  // turned it around, and zero when they leave it open. It is as sure as all that speaks for the way it
+  // goes now, whatever speaks against that. So one odd trip through other items is less sure than the
+  // drag it contradicts, and the trips that turn a drag around are surer than what else it says.
   func lead(of lesson: LearnedOrder.Lesson, countingAs count: Double) -> Double {
-    Self.lead(
-      recent[lesson.first * size + lesson.second] + count,
-      recent[lesson.second * size + lesson.first]
-    )
+    let before = recent[lesson.first * size + lesson.second] + count
+    let after = recent[lesson.second * size + lesson.first]
+    let lead = Self.lead(before, after)
+    if lead == 0 { return 0 }
+    return lead > 0 ? before : -after
   }
 
   private func pairs(_ counts: [Double]) -> [Pair] {

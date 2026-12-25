@@ -326,6 +326,35 @@ struct DragTests {
     }
   }
 
+  // One odd trip leaves a drag standing after others that picked the item up, though it goes through
+  // items that weren't on the list.
+  @Test(arguments: [nil, Aisles.Place.market, .hardware])
+  func aDragHoldsForOneOddTripAfterOthers(view: Aisles.Place?) throws {
+    try withAisles { aisles in
+      let store = view ?? .market
+      try aisles.add("CDE")
+      try aisles.drag("D", to: "CED", in: view)
+      for trip in ["DE", "DA", "DFBC"] { try aisles.trip(store, trip) }
+      for list in ["CD", "FBA"] { try aisles.add(list) }
+      #expect(try aisles.order(view).filter("CD".contains) == "CD")
+    }
+  }
+
+  // Three trips turn a drag around though they leave out another item that it was dragged past, which
+  // the trips before had put first.
+  @Test(arguments: [nil, Aisles.Place.market, .hardware])
+  func tripsWithoutAnItemTurnADragAround(view: Aisles.Place?) throws {
+    try withAisles { aisles in
+      let store = view ?? .market
+      for _ in 0..<10 { try aisles.trip(store, "ABC") }
+      try aisles.add("ABC")
+      try aisles.drag("C", to: "CAB", in: view)
+      for _ in 0..<3 { try aisles.trip(store, "BC") }
+      try aisles.add("BC")
+      #expect(try aisles.order(view) == "ABC")
+    }
+  }
+
   // A drag that trips have turned around stays that way once the other item is dragged while the first
   // isn't on the list.
   @Test(arguments: [nil, Aisles.Place.market, .hardware], ["CA", "AC"])

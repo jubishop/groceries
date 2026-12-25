@@ -247,10 +247,10 @@ struct LearnedOrderTests {
     #expect(Self.order("AC", by: route) == "CA")
   }
 
-  // Where trips are surer still that the other comes before the rest, what they say of the dragged item
-  // has to get surer than the drag is of the other, which takes a fourth.
-  @Test(arguments: [(3, "CAB"), (4, "ABC")])
-  func theLeastSurePairInContradictionGivesWay(contrary: (trips: Int, order: String)) {
+  // Three also turn it around where earlier trips are sure that the item they leave out comes before the
+  // rest, which takes the dragged one past that too.
+  @Test(arguments: [(1, "CAB"), (2, "CAB"), (3, "ABC")])
+  func tripsWithoutAnItemTurnADragAroundForIt(contrary: (trips: Int, order: String)) {
     let earlier = Array(repeating: "ABC", count: 10)
     let trips = Self.trips(earlier + Array(repeating: "BC", count: contrary.trips))
     let route = LearnedOrder(of: 26, tiers: [trips], drags: [Self.drag("C", to: "CAB", before: 10)])
@@ -303,6 +303,52 @@ struct LearnedOrderTests {
           let after = LearnedOrder(of: 26, tiers: [trips + contrary], drags: Array(drags.values))
           let order = Array(Self.order(String(items), by: after)).filter(shown.contains)
           #expect(order.prefix { $0 != item }.sorted() == expected.prefix { $0 != item }.sorted())
+        }
+      }
+    }
+  }
+
+  // However many trips have followed the list since a drag, one odd trip doesn't undo it, and trips that
+  // all go against it turn it around by the third.
+  @Test func aDragHoldsForOneOddTripAmongOthers() {
+    var generator = SplitMix64(seed: 135)
+    let items = Array("ABCDEF")
+    for _ in 0..<500 {
+      func some(_ count: ClosedRange<Int>, with needed: String = "") -> [Character] {
+        let picked = items.shuffled(using: &generator)
+          .prefix(Int.random(in: count, using: &generator))
+        return Set(picked).union(needed).sorted().shuffled(using: &generator)
+      }
+      let walk = items.shuffled(using: &generator)
+      func walked(_ picked: [Character]) -> String { String(walk.filter(picked.contains)) }
+      var trips: [String] = []
+      for _ in 0..<Int.random(in: 0...6, using: &generator) { trips.append(walked(some(2...6))) }
+      let day = trips.count
+      var shown = Array(Self.order(String(some(2...6)), by: Self.route(trips)))
+      let item = shown.remove(at: Int.random(in: shown.indices, using: &generator))
+      shown.insert(item, at: Int.random(in: 0...shown.count, using: &generator))
+      let drag = Self.drag(item, to: String(shown), before: day)
+      // The order the dragged item and another go in, whichever was added first.
+      func orders(with other: Character, after trips: [String]) -> Set<String> {
+        let route = LearnedOrder(of: 26, tiers: [Self.trips(trips)], drags: [drag])
+        return Set(["\(item)\(other)", "\(other)\(item)"].map { Self.order($0, by: route) })
+      }
+      var followed = trips
+      for _ in 0..<Int.random(in: 0...5, using: &generator) {
+        let route = LearnedOrder(of: 26, tiers: [Self.trips(followed)], drags: [drag])
+        followed.append(Self.order(String(some(1...3)), by: route))
+      }
+      let odd = String(some(2...6, with: String(item)))
+      let contrary = (0..<3).map { _ in some(0...3) }
+      for other in shown where other != item {
+        let pair = [item, other]
+        let dragged = String(shown.filter(pair.contains))
+        if orders(with: other, after: followed) == [dragged] {
+          #expect(orders(with: other, after: followed + [odd]) == [dragged])
+        }
+        if walked(pair) != dragged {
+          let turned = trips + contrary.map { walked($0 + pair) }
+          #expect(orders(with: other, after: turned) == [walked(pair)])
         }
       }
     }

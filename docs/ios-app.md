@@ -339,10 +339,14 @@ All and each store's view show the list in an order of their own, as the
   So trips through a third item can't leave a new drag out, though they can't
   swap the items on either side of the dragged one yet either. After that, its
   pairs settle among the trips' own by how sure each is, so trips correct the
-  order around the item too, though a pair that surer ones contradict can take
-  more than three trips to turn around. A pair that contradicts a later drag's
-  never comes first, or a drag of an item nobody has bought since could undo one
-  that trips have confirmed. Of two items dragged on phones that hadn't seen each
+  order around the item too. Each is as sure as all that speaks for the way it
+  goes, without taking off what speaks against it, so one odd trip through other
+  items still can't undo a drag, and the third contrary one still turns it around
+  when the three leave out an item it was dragged past. It takes more only when
+  trips since have also gone the drag's way, even through a third item, or while
+  another drag holds the two apart. A pair that contradicts a later drag's never
+  comes first, or a drag of an item nobody has bought since could undo one that
+  trips have confirmed. Of two items dragged on phones that hadn't seen each
   other's drags, what each drag says of the others comes first.
 - **All:** `ListOrders` replays the trips to the stores that show the items with
   no store, and All follows the one whose trips count the most, until another's
