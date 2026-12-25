@@ -108,8 +108,8 @@ public final class StoreFinder {
   // store, wherever the phone is. In All, for nil, it names the store the phone is in, or was last in
   // until the time for that ends. People often open the app, tap an item, and put the phone away
   // before the app has found it, so a move made in All meanwhile waits for the next look that finds
-  // the phone, which can be in another store by now, or for one that fails once the move is too old to
-  // have been made where a later one finds it.
+  // the phone, which can be in another store by now, or until the move is too old to have been made
+  // where a later one finds it, once a look fails or the app leaves the screen.
   func moveToCart(_ entry: UUID, viewing viewed: UUID?) throws {
     if let viewed {
       try household.setInCart(entry, true, in: viewed)
@@ -157,11 +157,13 @@ public final class StoreFinder {
 
   // Stops as the app leaves the screen, showing what the last look found. The phone can be anywhere
   // once the app comes back, so only a view picked while it was still finding the phone stays then
-  // wherever that is.
+  // wherever that is. This cuts a look under way short, so it settles what the look would have if it
+  // had failed.
   func close() {
     isOpen = false
     stopListUse()
     place()
+    endLongWaits()
     if whereabouts != .unknown {
       do {
         try household.keepPickedView()

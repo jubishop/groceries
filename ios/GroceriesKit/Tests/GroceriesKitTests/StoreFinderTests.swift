@@ -745,12 +745,14 @@ struct StoreFinderTests {
       #expect(try waiting() == [milk])
       time.advance(by: 1)
       try town.finder.moveToCart(eggs, viewing: nil)
-      town.relaunch()
-      town.finder.open()
-      await until { town.waits.rests == 4 }
+      await town.look()
       #expect(try waiting() == [eggs])
       let expected = inTime ? town.market : nil
       #expect(try town.household.record(.entry, milk)?.cartedIn == expected)
+      town.relaunch()
+      town.finder.open()
+      await until { town.waits.rests == 5 }
+      #expect(try waiting() == [eggs])
 
       // The one that waits still takes the store it was made in, and the other keeps its own.
       try await town.move(to: north(2000))
@@ -758,6 +760,37 @@ struct StoreFinderTests {
       #expect(try waiting().isEmpty)
       #expect(try town.household.record(.entry, eggs)?.cartedIn == town.farm)
       #expect(try town.household.record(.entry, milk)?.cartedIn == expected)
+    }
+  }
+
+  // Nor do they while the app always leaves the screen before a look ends, as when someone opens it
+  // only to check something off. Leaving settles those too old for a later look to place.
+  @Test func checkOffsDoNotPileUpWhileLooksAreCutShort() async throws {
+    let time = FakeTime()
+    try await withTown(CarriedPhone(.at(market)), time: time.source) { town in
+      func waiting() throws -> [UUID] { try town.household.read(CartMove.fetchAll).map(\.entry) }
+      town.finder.open()
+      try await town.expect(in: town.market, showing: town.market)
+      town.finder.close()
+
+      town.phone.place = .searching
+      var settled: [UUID] = []
+      for name in ["Milk", "Eggs", "Bread"] {
+        time.advance(by: 3_600)
+        try town.household.add(name)
+        let entry = RecordID.item(name: name)
+        let looks = town.phone.looks
+        town.finder.open()
+        await until { town.phone.looks > looks }
+        try town.finder.moveToCart(entry, viewing: nil)
+        time.advance(by: 10)
+        town.finder.close()
+        #expect(try waiting() == [entry])
+        for entry in settled {
+          #expect(try town.household.record(.entry, entry)?.cartedIn == town.market)
+        }
+        settled.append(entry)
+      }
     }
   }
 
