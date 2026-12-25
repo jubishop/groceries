@@ -33,8 +33,8 @@ struct BuildSettingsTests {
     let info = Bundle.main.infoDictionary ?? [:]
     #expect(
       info["NSLocationWhenInUseUsageDescription"] as? String
-        == "Groceries uses your location to find nearby stores and to show the list for the store "
-        + "you are in."
+        == "Groceries uses your location to find nearby stores, to show the list for the store you "
+        + "are in, and to show your household who visited each store."
     )
     #expect(info["NSLocationAlwaysAndWhenInUseUsageDescription"] == nil)
   }

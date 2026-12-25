@@ -243,6 +243,73 @@ struct AppDatabaseTests {
     }
   }
 
+  // An earlier build recorded no sightings, so a phone that updates takes one from its member's first
+  // check-off in each store each day, and pushes them and pulls every record again. It leaves out what
+  // the other member checked off, whose own phone knows, and what named no store.
+  @Test func updatingFillsInThisMembersEarlierTrips() throws {
+    try withTemporaryDirectory { directory in
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
+      let member = UUID()
+      let (market, bakery) = (UUID(), UUID())
+      let time = FakeTime()
+      func hour(_ hour: Int, on days: Int) throws -> Int {
+        try time.wait(until: hour, on: days)
+        return milliseconds(time.now)
+      }
+      let (morning, evening) = (try hour(9, on: 1), try hour(18, on: 0))
+      let (late, nextDay) = (try hour(23, on: 0), try hour(1, on: 1))
+      let checkOffs: [(UUID, UUID?, Int)] = [
+        (member, market, evening), (member, market, morning), (member, market, nextDay),
+        (member, bakery, late), (member, nil, late + 1), (otherMember, market, morning - 1),
+        (otherMember, bakery, nextDay),
+      ]
+      do {
+        let old = try DatabasePool(path: path)
+        try AppDatabase.migrator.migrate(old, upTo: "drags")
+        try old.write { db in
+          try db.execute(
+            sql: """
+              INSERT INTO syncState (id, memberID, latestTime, latestCounter, registered, cursor)
+              VALUES (1, ?, 5, 0, 1, 'feed:7');
+              """,
+            arguments: [member.uuidString]
+          )
+          for (buyer, store, time) in checkOffs {
+            let milk = RecordID.item(name: "Milk")
+            let zero = SyncClock.zero(member: buyer).description
+            try db.execute(
+              sql: """
+                INSERT INTO purchase (id, itemID, itemIDClock, boughtBy, boughtByClock, boughtAt,
+                  boughtAtClock, boughtIn, boughtInClock)
+                VALUES (:id, :milk, :zero, :buyer, :zero, :time, :zero, :store, :storeClock)
+                """,
+              arguments: [
+                "id": RecordID.purchase(itemID: milk, boughtBy: buyer, at: time).uuidString,
+                "milk": milk.uuidString, "zero": zero, "buyer": buyer.uuidString, "time": time,
+                "store": store?.uuidString, "storeClock": store == nil ? nil : zero,
+              ]
+            )
+          }
+        }
+      }
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      #expect(
+        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+      )
+      let expected = [(market, morning), (market, nextDay), (bakery, late)]
+        .map { store, time in
+          record(
+            .sighting,
+            RecordID.sighting(of: member, in: store, at: time),
+            .zero(member: member),
+            [.storeID: .id(store), .memberID: .id(member), .foundAt: .integer(time)]
+          )
+        }
+      #expect(Set(try household.sightings()) == Set(expected))
+    }
+  }
+
   // The migration's tables are frozen SQL, so a field added to the record columns without a
   // migration fails here rather than on a phone.
   @Test func hasATableForEachRecordTypeWithItsColumns() throws {

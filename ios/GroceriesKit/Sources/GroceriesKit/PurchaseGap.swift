@@ -1,13 +1,13 @@
 import Foundation
 
-// The typical time between an item's purchases: the median gap between one purchase and the next,
-// in whole days under two weeks, then in weeks under about two months, then in months.
+// The typical time between an item's purchases, or the visits to a store: the median gap between one
+// and the next, in whole days under two weeks, then in weeks under about two months, then in months.
 public enum PurchaseGap: Hashable, Sendable {
   case days(Int)
   case weeks(Int)
   case months(Int)
 
-  // The gap between these purchases' times, or nil for fewer than two.
+  // The gap between these times, or nil for fewer than two.
   public init?(_ times: [Date]) {
     let sorted = times.sorted()
     let gaps = zip(sorted, sorted.dropFirst()).map { $1.timeIntervalSince($0) }.sorted()

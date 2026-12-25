@@ -7,6 +7,7 @@ public enum RecordType: String, CaseIterable, Hashable, Sendable {
   case entry
   case purchase
   case drag
+  case sighting
 }
 
 public enum FieldName: String, CaseIterable, Hashable, Sendable {
@@ -34,6 +35,9 @@ public enum FieldName: String, CaseIterable, Hashable, Sendable {
   case draggedIn
   case order
   case seen
+  case storeID
+  case memberID
+  case foundAt
 }
 
 // A field's value. IDs are UUIDs on the phone and server, and uppercase UUID strings on the wire.
@@ -107,7 +111,7 @@ extension FieldName {
     case .renamedTo: .renames([:])
     case .deleted, .includesItemsWithoutStores, .checked: .bool(false)
     case .latitude, .longitude, .photo, .addedBy, .addedAt, .cartedBy, .cartedAt, .cartedIn,
-      .itemID, .boughtBy, .boughtAt, .boughtIn, .draggedIn:
+      .itemID, .boughtBy, .boughtAt, .boughtIn, .draggedIn, .storeID, .memberID, .foundAt:
       .null
     }
   }

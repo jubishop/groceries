@@ -21,6 +21,15 @@ final class FakeTime: Sendable {
   func advance(by seconds: TimeInterval) {
     date.withLock { $0 += seconds }
   }
+
+  // Moves to an hour of the day, by the phone's calendar, on the day this many after today.
+  func wait(until hour: Int, on days: Int) throws {
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: now)
+    let day = try #require(calendar.date(byAdding: .day, value: days, to: today))
+    let time = try #require(calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day))
+    date.withLock { $0 = time }
+  }
 }
 
 // Runs `body` with a directory that it removes afterward.
@@ -156,6 +165,15 @@ extension Household {
 
   func purchases() throws -> [SyncRecord] {
     try read { db in try RecordColumns.fetchAll(.purchase, in: db) }
+  }
+
+  func sightings() throws -> [SyncRecord] {
+    try read { db in try RecordColumns.fetchAll(.sighting, in: db) }
+  }
+
+  // The visits to a store, newest first.
+  func visits(to store: UUID) throws -> [Visit] {
+    try #require(try read { db in try Household.visits(to: store, in: db) }).visits
   }
 
   func member() throws -> UUID {

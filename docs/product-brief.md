@@ -120,8 +120,11 @@ view, and once the phone leaves, All. This is
   unless the person picked the other's view.
 - **Privacy:** the phone compares its location with the stores' addresses
   itself and keeps only which store it is in, and which it was last in and
-  when. None of it is logged or reported, and all that syncs is the store that a
-  check-off names, for the [route](#the-route-through-each-store--2026-12-21).
+  when. None of it is logged or reported, and the location itself never syncs.
+  All that does is the store that a check-off names, for the
+  [route](#the-route-through-each-store--2026-12-21), and once a day for each
+  store, that the phone was found there and when, for the
+  [visits](#visits-to-each-store--2026-12-24).
 
 **Why:** The owner wanted this eventually (2026-12-16), and
 [jubishop/groceries#26](https://github.com/jubishop/groceries/issues/26)
@@ -405,6 +408,65 @@ who buys it, and who added it. The typical gap is the median of the gaps
 between purchases (agent), so one long gap doesn't skew it.
 [jubishop/groceries#123](https://github.com/jubishop/groceries/issues/123)
 records the decisions about adds.
+
+### Visits to each store — 2026-12-24
+
+**Decision:** A store's page, which Store Details leads to, lists the
+household's visits there, newest first, below how many there were and how often.
+Each shows its day, who went, and how many items were bought, and opens to list
+them. The owner decided four more things:
+
+- **Opening the app in a store is a visit,** whether or not anything is checked
+  off.
+- **Who went** is whoever's phone the app found in the store that day. Checking
+  items off doesn't show that someone was there, since that also happens at
+  home.
+- **Items checked off later join the visit** through the end of the next day.
+- **The list is on the store's page,** rather than on a screen of its own.
+
+The rest is the agent's:
+
+- **Days** go by the phone's calendar, as an item's history does. Two trips to a
+  store on one day are one visit.
+- **Which visit a purchase joins:** of the purchases naming the store, each
+  joins the store's last visit before its check-off, if that was the same day or
+  the day before. Otherwise it joins one later the same day, since a tap can
+  come moments before the app finds the phone. One with neither joins no visit,
+  and still shows in its item's history.
+- **Items appear once Clear cart runs,** since that records the purchases. Until
+  then, and when nothing was bought, the visit says "No items" and doesn't open.
+- **An opened visit** is titled with its day. It lists each item's image and
+  name, and who checked it off, in the order they were checked off. Tapping an
+  item opens its details. Edits to the store that aren't saved yet stay in its
+  form meanwhile.
+- **Each item shows once,** even if checked off twice for that visit, by whoever
+  did first. A renamed item shows under its present name. A forgotten one keeps
+  its name and clip art, but doesn't open.
+- **Names:** each shows once, in alphabetical order. Two members with the same
+  name count as one person, since reinstalling the app makes a new member.
+  Members the phone doesn't know show last, as one "Someone".
+- **The two lines on top** match an item's: "Not visited yet", "Visited once",
+  or "Visited 14 times", then the median gap between visits, such as "About
+  every 7 days".
+- **Trips from before this shipped** show too, by whoever checked items off,
+  since for most of that time a check-off named a store only when the phone was
+  in it. Purchases from before stores had
+  [routes](#the-route-through-each-store--2026-12-21) name none, so they can't.
+- **Deleting a store** ends its history, since its page goes with it.
+
+**Why:** The owner wants to see when the household visited each store, who went,
+and what it bought each time. For that, phones now sync which store they were
+found in, which the owner chose over tracking them in the background. Someone may
+open the app in the store only to read the list, and check everything off at
+home, so neither depends on the other.
+
+The accepted costs are that opening the app while passing within about 150
+meters of a store counts as a visit, as it already switches the list to the
+store's view, and that someone who doesn't open the app in the store, or closes
+it before it finds the phone, isn't listed.
+[jubishop/groceries#125](https://github.com/jubishop/groceries/issues/125)
+records the decisions, and the [app guide](ios-app.md#visits-to-a-store) says how
+the app works the visits out.
 
 ### Who added each entry, and when — 2026-12-16
 

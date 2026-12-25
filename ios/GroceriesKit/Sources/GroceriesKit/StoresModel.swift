@@ -42,7 +42,7 @@ public final class StoresModel {
 
 // A store's form, for a new store or one the household has: its name, its address from an Apple
 // Maps search, and whether its view includes items with no store. An existing store saves only
-// what the person changed, and can be deleted.
+// what the person changed, shows the household's visits to it, and can be deleted.
 @MainActor
 @Observable
 public final class StoreFormModel: Identifiable {
@@ -61,11 +61,14 @@ public final class StoreFormModel: Identifiable {
   // The address search, while its screen is open.
   public var addressSearch: PlaceSearchModel?
   public var failure: String?
+  // The household's visits, once read. A new store has none.
+  public private(set) var visits: VisitHistory?
+  // The store's ID, or nil for a new store.
+  public let storeID: UUID?
   private let household: Household
   private let placeSearch: NearbySearch
-  // The store's ID, or nil for a new store.
-  private let storeID: UUID?
   private let original: StoreDraft
+  @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
   public init(household: Household, placeSearch: NearbySearch, storeID: UUID?) {
     self.household = household
@@ -91,6 +94,21 @@ public final class StoreFormModel: Identifiable {
     includesItemsWithoutStores = original.includesItemsWithoutStores
     self.state = state
     self.failure = failure
+  }
+
+  // Starts showing an existing store's visits, once.
+  public func start() {
+    guard observation == nil, let storeID else { return }
+    observation = household.observe(
+      { db in try Household.visits(to: storeID, in: db) },
+      onError: { [weak self] error in self?.failure = error.localizedDescription },
+      onChange: { [weak self] visits in self?.visits = visits }
+    )
+  }
+
+  // A visit's day, as of now.
+  public func day(of visit: Visit) -> RelativeDay {
+    RelativeDay(visit.day, now: household.time.now())
   }
 
   public var isNew: Bool { storeID == nil }
