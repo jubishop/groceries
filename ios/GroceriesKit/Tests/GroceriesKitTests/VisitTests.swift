@@ -152,6 +152,25 @@ struct VisitTests {
     }
   }
 
+  // Someone still in the store after midnight is found there again, which starts the next day's visit.
+  // What they checked off before then stays with the day it was bought on.
+  @Test func aCheckOffJustBeforeMidnightStaysWithItsOwnDay() async throws {
+    try await withShoppers { alex, _ in
+      let market = try #require(alex.storeID(alex.market))
+      try alex.time.wait(until: 23, on: 1)
+      alex.time.advance(by: 3_000)
+      try await alex.enter(alex.market)
+      try alex.shop(["Milk"], apart: 480)
+      try alex.wait(untilEndOf: 0, over: true)
+      try await alex.enter(alex.market)
+      try alex.shop(["Eggs"], apart: 60)
+      try await alex.clearCart()
+      #expect(try alex.household.sightings().count == 2)
+      let visits = try alex.household.visits(to: market)
+      #expect(visits.map { $0.items.map(\.name) } == [["Eggs"], ["Milk"]])
+    }
+  }
+
   // Someone at home checks off what the other member bought. Their item joins the visit, but they
   // didn't go.
   @Test func aCheckOffByAMemberWhoWasNotThereAddsOnlyTheItem() async throws {

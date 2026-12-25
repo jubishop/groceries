@@ -435,7 +435,9 @@ The rest is the agent's:
 - **A tap just before the app finds the phone** joins the visit that then
   starts, even after one the day before: a check-off up to five minutes before
   its member's phone is first found there that day. Otherwise, someone who shops
-  two days in a row would see the second day's first items under the first.
+  two days in a row would see the second day's first items under the first. One
+  made on a day that already has a visit stays with it, as when someone shops
+  past midnight.
 - **Items appear once Clear cart runs,** since that records the purchases. Until
   then, and when nothing was bought, the visit says "No items" and doesn't open.
 - **An opened visit** is titled with its day. It lists each item's image and

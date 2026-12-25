@@ -337,7 +337,7 @@ A store's page lists the days the household was there, as the
   the rule for [the store the phone was last in](#the-route-through-a-store),
   through the end of the next day. One made while the app was still finding its
   member's phone, up to five minutes before it did, joins the visit that began
-  then.
+  then, unless its own day already had one, as when someone shops past midnight.
 - **The gap** is between days, whatever the times on them, so visits on two days
   in a row are a day apart.
 - **Screens:** `StoreFormModel` follows the visits beside the form's fields,

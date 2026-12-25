@@ -129,8 +129,10 @@ extension Household {
     ) {
       while next < days.count, days[next].start <= time { next += 1 }
       let member = purchase.id(.boughtBy)
+      let date = Date(milliseconds: time)
+      let isUnderWay = next > 0 && calendar.isDate(days[next - 1].day, inSameDayAs: date)
       let visit: Int
-      if next < days.count, let member, let found = days[next].found[member],
+      if !isUnderWay, next < days.count, let member, let found = days[next].found[member],
         found - time <= findingTime
       {
         // The app was still finding the phone there, whatever visit came the day before.
@@ -140,7 +142,7 @@ extension Household {
       {
         visit = next - 1
       } else if next < days.count,
-        calendar.isDate(days[next].day, inSameDayAs: Date(milliseconds: time))
+        calendar.isDate(days[next].day, inSameDayAs: date)
       {
         visit = next
       } else {
