@@ -89,11 +89,11 @@ The server posts its own reports, without a Sentry SDK, as the
 From 1.0.1 (20) on, each phone also records its launches, screens, edits, syncs,
 and the errors it shows as [events](sync-design.md#events--2026-12-24), under
 the member ID that a Sentry event's JSON holds as `user.id`. They show what a
-person did before a report, each sync that failed and why, and how long the
-other phone's edits took to arrive. Since 2026-12-25 the server also keeps each
-write it merged, from any build. Read both as
-[reading events](development-workflow.md#reading-events) describes, but copy the
-database into the triage's working directory.
+person did before a report, each sync that failed and why, and, timed right only
+from 1.0.1 (23) on, how long the other phone's edits took to arrive. Since
+2026-12-25 the server also keeps each write it merged, from any build. Read both
+as [reading events](development-workflow.md#reading-events) describes, but copy
+the database into the triage's working directory.
 
 A phone sends its events only after a sync that worked, so the latest can still
 be waiting on it: none from around a report doesn't mean that nothing happened.
