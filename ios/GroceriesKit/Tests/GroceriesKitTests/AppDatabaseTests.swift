@@ -163,6 +163,63 @@ struct AppDatabaseTests {
     }
   }
 
+  // An earlier build skipped the drags it pulled, so a phone that updates pulls every record again. A
+  // trip under way goes on as its view showed it.
+  @Test func updatingToDragsReconcilesOnceAndKeepsAView() throws {
+    try withTemporaryDirectory { directory in
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
+      let member = UUID()
+      let store = UUID()
+      let names = ["Apples", "Bread", "Milk"]
+      let ids = names.map { RecordID.item(name: $0) }
+      do {
+        let old = try DatabasePool(path: path)
+        try AppDatabase.migrator.migrate(old, upTo: "lastStore")
+        let clock = SyncClock(time: 5, counter: 0, member: member).description
+        try old.write { db in
+          try db.execute(
+            sql: """
+              INSERT INTO syncState (id, memberID, latestTime, latestCounter, registered, cursor)
+              VALUES (1, :member, 5, 0, 1, 'feed:7');
+              INSERT INTO phoneSettings (id, viewPick, listStore) VALUES (1, 0, :store);
+              INSERT INTO store (id, name, nameClock, includesItemsWithoutStores,
+                includesItemsWithoutStoresClock)
+              VALUES (:store, 'Market', :clock, 1, :clock);
+              INSERT INTO viewOrder (store, entries) VALUES (:store, :entries);
+              """,
+            arguments: [
+              "member": member.uuidString, "store": store.uuidString, "clock": clock,
+              "entries": String(
+                decoding: try JSONEncoder().encode([ids[2], ids[0], ids[1]]),
+                as: UTF8.self
+              ),
+            ]
+          )
+          for (index, (name, id)) in zip(names, ids).enumerated() {
+            try db.execute(
+              sql: """
+                INSERT INTO item (id, name, nameClock) VALUES (:id, :name, :clock);
+                INSERT INTO entry (id, checked, checkedClock, addedAt, addedAtClock)
+                VALUES (:id, :checked, :clock, :added, :clock);
+                """,
+              arguments: [
+                "id": id.uuidString, "name": name, "clock": clock, "checked": name == "Apples",
+                "added": index,
+              ]
+            )
+          }
+        }
+      }
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      #expect(
+        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+      )
+      let shown = try household.arranged(try household.contents(), opening: true)
+      #expect(shown.map(\.name) == ["Milk", "Bread"])
+    }
+  }
+
   // A phone that updates keeps its view and the store it was found in. Nothing tells when that was, so
   // its next look starts the time that check-offs in All count for the store.
   @Test func updatingToTheLastStoreKeepsThePhonesSettings() throws {

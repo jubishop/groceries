@@ -39,6 +39,11 @@ extension SyncRecord {
     return renames
   }
 
+  func clocks(_ field: FieldName) -> [SyncClock] {
+    guard case .clocks(let clocks) = value(field) else { return [] }
+    return clocks
+  }
+
   var deleted: Bool { bool(.deleted) }
 
   // The store an entry's move into the cart named, or nil for none. It counts only with the clock of

@@ -255,23 +255,36 @@ struct StoreFinderTests {
   }
 
   // No view changes under the person's finger or right after it, though the app knows the store.
-  // Then the list shows where the last look found the phone.
-  @Test func theViewWaitsWhileTheListIsTouched() async throws {
+  // Then the list shows where the last look found the phone. A drag counts as a touch, though the system
+  // takes the finger's own touches over for it.
+  @Test(arguments: [false, true])
+  func theViewWaitsWhileTheListIsTouched(dragging: Bool) async throws {
     try await withTown { town in
       let list = ListModel(household: town.household, storeFinder: town.finder)
+      @MainActor func setTouching(_ touching: Bool) {
+        if dragging, touching {
+          list.setTouching(true)
+          list.setDragging(true)
+          list.setTouching(false)
+        } else if dragging {
+          list.setDragging(false)
+        } else {
+          list.setTouching(touching)
+        }
+      }
       list.start()
       town.finder.open()
       try await town.expect(in: nil, showing: nil)
-      list.setTouching(true)
+      setTouching(true)
       try await town.move(to: market)
       try town.expectNow(in: town.market, showing: nil)
-      list.setTouching(false)
+      setTouching(false)
       await until { town.waits.durations.contains(StoreFinder.calm) }
       // Another touch starts the wait over.
-      list.setTouching(true)
+      setTouching(true)
       await until { !town.waits.durations.contains(StoreFinder.calm) }
       try town.expectNow(in: town.market, showing: nil)
-      list.setTouching(false)
+      setTouching(false)
       await until { town.waits.durations.contains(StoreFinder.calm) }
       try await town.move(to: north(2000))
       try town.expectNow(in: town.farm, showing: nil)
@@ -279,10 +292,10 @@ struct StoreFinderTests {
       await until { list.store?.id == town.farm }
 
       // A view picked meanwhile stays.
-      list.setTouching(true)
+      setTouching(true)
       try await town.move(to: market)
       try town.pick(nil)
-      list.setTouching(false)
+      setTouching(false)
       await until { town.waits.durations.contains(StoreFinder.calm) }
       town.waits.end(StoreFinder.calm)
       await until { !town.waits.durations.contains(StoreFinder.calm) }
@@ -290,7 +303,7 @@ struct StoreFinderTests {
       try town.expectNow(in: town.market, showing: nil)
 
       // Leaving the app ends the wait.
-      list.setTouching(true)
+      setTouching(true)
       town.finder.close()
       town.phone.place = .at(home)
       town.finder.open()

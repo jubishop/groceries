@@ -32,7 +32,9 @@ final class StoreTests: XCTestCase {
     XCTAssertTrue(app.navigationBars["New Store"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.textFields["Name"].text, "Corner Market")
     XCTAssertEqual(app.buttons["Change Address"].text, "1 Main Street, Springfield")
-    try app.performGroceriesAudit()
+    try app.performGroceriesAudit(
+      pushedOff: ["This also has the store and All learn the order of items from each other."]
+    )
     app.navigationBars.buttons["Add"].tap()
 
     let store = app.storeRow("Corner Market")
@@ -48,7 +50,7 @@ final class StoreTests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Store"].waitForExistence(timeout: 10))
     app.buttons["Remove Address"].tap()
     XCTAssertTrue(app.buttons["Choose Address"].waitForExistence(timeout: 10))
-    try app.performGroceriesAudit()
+    try app.performGroceriesAudit(pushedOff: ["Delete Store"])
     app.navigationBars.buttons["Save"].tap()
     XCTAssertTrue(app.navigationBars["Stores"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.storeRow("Corner Market").text, "")

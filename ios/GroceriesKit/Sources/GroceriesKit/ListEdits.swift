@@ -203,7 +203,7 @@ extension Household {
   // Removes these entries from the cart, as Clear cart does for the ones it shows, and records a
   // purchase of each, crediting whoever moved it into the cart, at the time they did, in the store
   // that move named, and keeping who added it and when. The household still remembers their items. It
-  // ends the trip, so every store's view takes its route up again.
+  // ends the trip, so every view takes its order up again.
   public func clearCart(_ ids: [UUID]) throws {
     try edit { edit in
       try ViewOrder.deleteAll(edit.db)
@@ -314,7 +314,7 @@ extension Household {
   }
 
   // The entry, while it and its item are live.
-  private static func liveEntry(_ id: UUID, _ edit: Edit) throws -> SyncRecord? {
+  static func liveEntry(_ id: UUID, _ edit: Edit) throws -> SyncRecord? {
     guard let entry = try edit.fetch(.entry, id), !entry.deleted,
       let item = try edit.fetch(.item, id), !item.deleted
     else { return nil }

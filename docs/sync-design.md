@@ -125,6 +125,7 @@ Every record has a type and a UUID, and fields that follow these rules:
 | `item` | Derived from its name | `name`, `stores`, `note`, `art`, `photo`, `renamedTo`, `deleted` |
 | `entry` | Its item's ID | `checked`, `addedBy`, `addedAt`, `cartedBy`, `cartedAt`, `cartedIn`, `deleted` |
 | `purchase` | Derived from its first three fields | `itemID`, `boughtBy`, `boughtAt`, `boughtIn` (all immutable), `addedBy`, `addedAt` |
+| `drag` | Derived from its first two fields | `itemID`, `draggedIn` (both immutable), `order`, `seen` |
 
 - **Member:** one per app install, as the brief's
   [no sign-in decision](product-brief.md#one-household-no-sign-in--2026-12-16)
@@ -160,11 +161,18 @@ Every record has a type and a UUID, and fields that follow these rules:
   store its move into the cart named, or absent when it named none. `addedBy`
   and `addedAt` are the entry's, or absent when no add was recorded, as by an
   older build.
+- **Drag:** the last time someone dragged an item in one view, as
+  [Order](#order) describes. `draggedIn` is the ID of the store whose view it
+  was, or `null` for All, and `order` the IDs of the items on the list, as the
+  view showed them after the drag. `seen` is the latest drag of each member that
+  the view had taken up by then, in any view: their clocks, sorted by member.
+  Dragging the item there again replaces both. A drag is never deleted.
 
 Field values are JSON: strings, booleans, integers, numbers, `null`, arrays of
-UUID strings, and, for `renamedTo`, an object with each rename's clock as the
-key of an item ID, such as
-`{"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718": "3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C"}`.
+UUID or clock strings, and, for `renamedTo`, an object with each rename's clock
+as the key of an item ID, such as
+`{"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718":
+"3F2A6B1C-0D4E-8F5A-9B6C-7D8E9F0A1B2C"}`.
 
 ### IDs
 
@@ -173,9 +181,10 @@ Phones make every ID:
 - **Random IDs** are version 4 UUIDs.
 - **Derived IDs** are version 8 UUIDs, which RFC 9562 allows to carry a
   hash: the first 16 bytes of the SHA-256 of a UTF-8 key, with the version
-  and variant bits set. An item's key is `item:<normalized name>` and a
-  purchase's is `purchase:<itemID>:<boughtBy>:<boughtAt>`, with UUIDs in
-  uppercase and the time in decimal digits.
+  and variant bits set. An item's key is `item:<normalized name>`, a
+  purchase's is `purchase:<itemID>:<boughtBy>:<boughtAt>`, and a drag's is
+  `drag:<draggedIn>:<itemID>`, with `all` for All, UUIDs in uppercase, and the
+  time in decimal digits.
 
 Derived IDs give two phones that make the same thing offline the same record.
 A derived item ID doesn't spell out its name, but anyone can confirm a guessed
@@ -301,13 +310,25 @@ add it moved a new clock.
 
 ### Order
 
-No record holds an order. Entries show in the order they were added, by
-`addedAt`, then by name, and stores and remembered items show by name. In a
-store's view, the entries on the list follow the
-[route](ios-app.md#the-route-through-a-store), which each phone works out from
-the purchases it holds that name the store. It depends on nothing else, such as
-the date, so phones that hold the same purchases work out the same route. Each
-phone holds the order it shows still during a trip.
+No record holds the order a view shows. Each phone works out
+[the order of All and of each store's view](ios-app.md#the-order-of-the-list)
+from the purchases that name stores, the drags, the times items were on the
+list, and which stores show the items with no store. It depends on nothing else,
+such as the date or what a phone showed before, so phones that hold the same
+records work out the same orders. Each phone holds the order it shows still
+during a trip.
+
+A `drag` holds what the view showed once an item was dragged, which teaches the
+dragged item's order against every other item there. One record per item and view
+keeps the records bounded and lets the latest drag win. `seen` tells a phone
+which earlier drags that order already reflects, since one made offline shows
+the items that others dragged meanwhile where they no longer are. A drag counts
+for every live item whose [history](#purchases) holds purchases made at its
+clock's time under the item's ID, so a renamed item keeps its place.
+
+What no drag or trip has ordered shows in the order it was added, by `addedAt`,
+then by name. The cart shows in that order too, and stores and remembered items
+show by name.
 
 ### References and deletion
 
@@ -323,8 +344,8 @@ the delete was in flight:
   true, those whose item has no store.
 - A purchase counts toward every live item whose [history](#purchases) holds
   it, whether or not the item it was bought as is live.
-- A deleted store has no view to show its route in. The purchases that name it
-  stay.
+- A deleted store has no view to show its route in, and All learns nothing from
+  it. The purchases and drags that name it stay.
 - An `addedBy` or `boughtBy` naming an unknown member shows as Someone.
 - An `art` that is empty, or that names a drawing the build lacks, as one from
   a newer build can, shows as the grocery bag. The server takes any key within
@@ -364,6 +385,8 @@ apply the same records in any order and converge.
 | An item in the cart renamed while another phone clears the cart | The new item stays in the cart, and clearing it counts the buy once |
 | A store deleted while another phone marks an item with it | Ignored; the item has no store if no other store remains |
 | A store's address changed on two phones | The later address, with its coordinates |
+| Both drag the same item in one view | The later drag |
+| Both drag different items in one view offline | Both items where they were dragged, among the others |
 | The same store name created on two phones | Two records; only items have name identity |
 
 ## Change feed
@@ -447,8 +470,9 @@ A record on the wire:
   It rejects a record, not the request, for an unknown type or field, a wrong
   value type or malformed clock, a name, note, art key, address, or coordinate
   outside the [limits](#limits), a changed immutable field, an item ID that
-  doesn't derive from its name or a purchase ID that doesn't derive from its
-  item, member, and time, or a photo it doesn't hold, with reason
+  doesn't derive from its name, a purchase ID that doesn't derive from its
+  item, member, and time, a drag ID that doesn't derive from its item and view,
+  or a photo it doesn't hold, with reason
   `PHOTO_MISSING`. The response lists each rejection as
   `{"type", "id", "reason", "current"}`, where `current` is the server's copy or
   `null`.
@@ -768,6 +792,9 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
   leaving the app ending its held pull.
 - A [route](#order) both phones worked out alike, and one learned beside an
   older build that records no store, before and after that build is updated.
+- The [orders](#order) both phones work out after a drag in All, one in a store's
+  view, and one on each phone while offline, and beside an older build that
+  doesn't know drags, before and after that build is updated.
 
 The shared package's own tests cover the merge, clocks, normalization, and
 derived IDs on both platforms, and the server's tests cover its routes,

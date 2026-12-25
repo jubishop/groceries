@@ -168,6 +168,9 @@ struct StoreFormView: View {
       }
       Section {
         Toggle("Show Items with No Store", isOn: $model.includesItemsWithoutStores)
+      } footer: {
+        Text("This also has the store and All learn the order of items from each other.")
+          .foregroundStyle(.muted)
       }
       if !model.isNew {
         Section {

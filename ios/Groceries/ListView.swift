@@ -3,7 +3,8 @@ import SwiftUI
 
 // The household's list, in All or one store's view, which a menu picks and the title names: an add
 // field with suggestions from what the household remembers and a details button, the entries on
-// the list, and a collapsed In Cart group at the bottom with Clear Cart.
+// the list, which a long press picks up to drag, and a collapsed In Cart group at the bottom with
+// Clear Cart.
 struct ListView: View {
   @State private var model: ListModel
   @State private var cartExpanded = false
@@ -63,6 +64,7 @@ struct ListView: View {
           ForEach(contents.onList) { entry in
             row(entry, inCart: false)
           }
+          .reorderable()
         }
         if !contents.inCart.isEmpty {
           Section {
@@ -82,13 +84,33 @@ struct ListView: View {
           }
         }
       }
+      .reorderContainer(for: Entry.self) { difference in
+        guard let entry = difference.sources.first else { return }
+        switch difference.destination.position {
+        case .before(let next): model.move(entry, before: next)
+        case .end: model.move(entry, before: nil)
+        }
+      }
+      .onDragSessionUpdated { session in
+        switch session.phase {
+        case .initial, .active, .ending: model.setDragging(true)
+        case .ended, .dataTransferCompleted: model.setDragging(false)
+        @unknown default: break
+        }
+      }
       .gesture(TouchFollower { model.setTouching($0) })
     }
   }
 
   // An entry on the list or in the cart, which a swipe removes.
   private func row(_ entry: Entry, inCart: Bool) -> some View {
-    EntryRow(entry: entry, day: { model.day(of: entry) }, inCart: inCart) {
+    EntryRow(
+      entry: entry,
+      day: { model.day(of: entry) },
+      inCart: inCart,
+      moves: inCart ? [] : model.moves(of: entry),
+      move: { model.move(entry, $0) }
+    ) {
       model.setInCart(entry, !inCart)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -202,6 +224,9 @@ private struct EntryRow: View {
   // The day it was added, as of now.
   let day: () -> RelativeDay
   let inCart: Bool
+  // How VoiceOver can move it, which has no dragging.
+  let moves: [ListModel.Move]
+  let move: (ListModel.Move) -> Void
   let toggle: () -> Void
 
   var body: some View {
@@ -244,6 +269,20 @@ private struct EntryRow: View {
       .accessibilityLabel(entry.name)
       .accessibilityValue(details(day))
       .accessibilityHint("Shows its details.")
+      .accessibilityActions {
+        ForEach(moves, id: \.self) { step in
+          Button(title(step)) { move(step) }
+        }
+      }
+    }
+  }
+
+  private func title(_ move: ListModel.Move) -> String {
+    switch move {
+    case .up: "Move Up"
+    case .down: "Move Down"
+    case .toTop: "Move to Top"
+    case .toBottom: "Move to Bottom"
     }
   }
 

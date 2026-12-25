@@ -58,7 +58,7 @@ public struct Entry: Identifiable, Hashable, Sendable, Named {
 // What the list shows: the entries on it and those in the cart, in the view of the store it shows,
 // the items the household remembers, and the household's stores.
 public struct ListContents: Equatable, Sendable {
-  // In the order they were added, or in a store's view that `ListModel` shows, along its route.
+  // In the order they were added, or as `ListModel` shows them, in the view's own order.
   public internal(set) var onList: [Entry]
   public let inCart: [Entry]
   public let remembered: [RememberedItem]
@@ -66,6 +66,8 @@ public struct ListContents: Equatable, Sendable {
   public let stores: [Store]
   // The store whose view the list shows, or nil for All, which shows every entry.
   public let store: Store?
+  // The latest drag of each member, so contents change when a view was rearranged.
+  let latestDrags: [SyncClock]
 }
 
 // Every purchase of an item, newest first: those of its own ID, and those that the items renamed
@@ -77,8 +79,8 @@ public struct PurchaseHistory: Equatable, Sendable {
 }
 
 extension Household {
-  // The list's contents. An entry counts only while it and its item are live, and entries show in
-  // the order they were added. A store's view shows only the entries its store shows; an item's
+  // The list's contents. An entry counts only while it and its item are live, and entries are in the
+  // order they were added. A store's view shows only the entries its store shows; an item's
   // place on the list stays the same in every view.
   static func contents(_ db: Database) throws -> ListContents {
     let stores = try stores(db)
@@ -149,7 +151,8 @@ extension Household {
       inCart: inCart.sorted(by: byAddition),
       remembered: remembered.sorted(by: byName),
       stores: stores,
-      store: store
+      store: store,
+      latestDrags: try ListOrders.latestDrags(db)
     )
   }
 

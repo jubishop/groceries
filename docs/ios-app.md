@@ -132,10 +132,12 @@ It also gives an outbox row the photo it waits for, and has the phone
 reconcile once, as a [new field](sync-design.md#schema-changes) needs. The
 `storeRoutes` migration adds the store an entry was moved into the cart in and
 the one a purchase was made in, and has the phone reconcile once too. It also
-adds `viewOrder`, the order each store's view last showed its entries in, which
-never syncs. The `purchaseAdds` migration adds who added the item a purchase is
+adds `viewOrder`, the order each view last showed its entries in, which never
+syncs. The `purchaseAdds` migration adds who added the item a purchase is
 of and when, fills both in from the item's entry when that still holds the
-purchase's move into the cart, and has the phone reconcile once.
+purchase's move into the cart, and has the phone reconcile once. The `drags`
+migration adds the drags that rearranged the list, has the phone reconcile once,
+and adds to `viewOrder` which drags a view had taken up.
 
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,
@@ -288,30 +290,20 @@ decided.
   app has found the phone, a tap in All goes by the last look, up to half a
   minute old, or longer while looks fail, so one just after coming to a store
   can still count for the one before.
-- **Trips:** GroceriesKit's `StoreRoute` learns from the purchases that name the
-  store, whoever made them. A trip is the purchases there without a pause of
+- **Trips:** a store's route learns from the purchases that name the store,
+  whoever made them. A trip is the purchases there without a pause of
   more than 2 hours, in the order of the times the phones recorded, however
   close together. Only those at the very same time have no order between them. A
   trip counts 4 percent less for each later one. Forgotten items' purchases
   still mark trips, and a renamed item keeps the ones its
   [history](sync-design.md#purchases) holds.
 - **The order of two items:** at least 60 percent of the trips that picked up
-  both at different times, by how much they count, have to agree. The route
+  both at different times, by how much they count, have to agree. `LearnedOrder`
   takes pairs from the surest to the least sure, by how much more counts for
   them than against them, and leaves out each that contradicts the surer ones.
   Equally sure pairs that contradict each other in a circle are all left out.
   Two items never bought on one trip can still get an order through others
   between them.
-- **Showing it:** `ListModel` sorts the entries along the route, and keeps the
-  ones it leaves open in the order they were added. It sorts them as the view
-  opens with nothing in the cart, which returning to the app counts as, and
-  after Clear cart. Otherwise the entries hold still: `viewOrder` keeps the
-  order the view last showed, those in the cart included, through a launch too.
-  Moving an entry into the cart or back moves no other. Nor does a new one,
-  which goes before the first entry that the route puts after it, or else after
-  all that have been picked up there. Sorting them anew at each change could
-  move two entries the route leaves open past each other, since a third decides
-  which comes first.
 
 On 2026-12-24, a simulation of trips through a store of 120 items confirmed this
 way of settling contradictions. Each trip picked up 25 items, either member as
@@ -321,7 +313,71 @@ one first 90 percent of the time after 8 trips and 97 percent after 25, or 96
 percent when the last of the 25 went in a random order. Leaving every item
 whose order was part of a contradiction in the order it was added gave 66, 54,
 and 52 percent instead. In an optimized build on a Mac, learning a route from
-400 such trips for 300 items took 11 ms, or 32 ms with 60 items a trip.
+400 such trips for 300 items took 8 ms, or 19 ms with 60 items a trip.
+
+## The order of the list
+
+All and each store's view show the list in an order of their own, as the
+[product brief](product-brief.md#arranging-the-list--2026-12-24) decided.
+`ListOrders` works each out from the [synced records](sync-design.md#order), and
+`LearnedOrder` settles what trips and drags say in one view.
+
+- **Dragging:** the list uses SwiftUI's `reorderable()`. While an entry is being
+  dragged, `ListModel` keeps back whatever syncs, and has the store finder count
+  the list as in use, since the system takes over the touches that
+  `TouchFollower` follows. Letting go writes the `drag` record, and shows what
+  was kept back. VoiceOver moves an entry with the row's actions instead.
+- **What a drag counts for:** a drag sets aside earlier trips' order of the
+  dragged item and each other one shown, and counts as two trips, fading as they
+  do. So one contrary trip leaves it standing, two leave the pair open, and three
+  turn it around. Its pairs settle before the trips' own, the way the trips since
+  leave them and the latest drag's first, so trips through a third item can't
+  leave a drag out. Trips therefore can't swap the items on either side of a
+  dragged one until they turn it around with one of them. What earlier trips say
+  of the dragged item and items the view didn't show comes only after that. Until
+  another trip, the last drag's whole order stands, so sorting again changes
+  nothing. After that, the rest of its order settles only what nothing else does.
+  Of two items dragged on phones that hadn't seen each other's drags, what each
+  drag says of the others comes first.
+- **All:** `ListOrders` replays the trips to the stores that show the items with
+  no store, and All follows the one whose trips count the most, until another's
+  count 1.5 times as much. Its trips settle the order first, and the other
+  stores' trips what is left open. They decide a drag's pair only when All's
+  store has never sold one of the two. A trip counts against a drag in All only
+  once one in that store has picked the item up out of its place on the store's
+  list.
+- **A store that is part of All:** where its own trips and drags leave two items
+  open, All's order decides, and an item it has never sold goes after the nearest
+  one above it in All that its view shows, or else before the nearest below. Each
+  item dragged in All then goes right after the item it was put under, in the
+  order of the drags, or by the same rule when the view doesn't show that one. It
+  goes where the last drag in the store's own view showed it, if that is later.
+- **When a drag in All ends in a store:** `ListOrders` replays each trip there
+  since the drag, and compares it with the order the store's view gave the items
+  on the list as the trip began, worked out from the records as of then. The
+  first trip that picks up the dragged item and another the other way ends it
+  there. Two picked up in that order teach the store's route as a drag there
+  would. An item dragged again leaves no record of where it was before, so an
+  earlier trip is compared as if it hadn't been dragged by then. In rare cases
+  that ends another item's drag there, or brings one back.
+- **Kept outcomes:** what a trip did with the drags in All depends only on what
+  came before its end, so the phone keeps it in `tripOutcome`, by a digest of all
+  of that, and opening a view follows only the trips that changed. Any change to
+  how trips are followed or orders learned must raise the digest's `version`.
+- **Showing it:** a view sorts as it opens with nothing in the cart, which
+  returning to the app counts as, and after Clear cart. Otherwise its entries
+  hold still: `viewOrder` keeps the order it last showed, those in the cart
+  included, through a launch too. Moving an entry into the cart or back moves no
+  other. Nor does a new one, or one dragged on the other phone, which goes next
+  to the entry it would follow if the view were sorted now. All takes such a drag
+  up at once, and a store's view as it opens.
+
+On 2026-12-24, in an optimized build on a Mac, opening a view took 17 ms for a
+household with 150 items, 100 trips of 25 items to three stores, and 25 drags in
+All, or 23 ms after a new trip, and reading the list's contents 30 ms. With
+twice the trips and items, opening took 34 ms, or 53 ms after a new trip.
+Dragging an item in All again has the next opening follow every trip since its
+last drag there, which took up to 350 ms.
 
 ## Item images
 

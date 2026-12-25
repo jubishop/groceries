@@ -44,9 +44,8 @@ clients off the server.
 ### One household list — 2026-12-16
 
 **Decision:** The household has exactly one list, and nobody creates,
-renames, reorders, or deletes lists. The app opens straight to it, and its
-entries show in the order they were added (agent), except along the
-[route](#the-route-through-each-store--2026-12-21) in a store's view.
+renames, reorders, or deletes lists. The app opens straight to it, and it
+remembers [the order of its entries](#arranging-the-list--2026-12-24).
 
 **Why:** The owner simplified the product, giving no further reason. This
 replaces the design interview's many named lists, editable sections per list,
@@ -161,8 +160,9 @@ records the decisions.
 
 **Decision:** A store's view shows its entries in the order the household
 usually picks them up there, learned from the order they are tapped into the
-cart. There are no sections or aisles, nothing to drag, and nothing to set up.
-The owner decided six more things on 2026-12-24:
+cart. There are no sections or aisles, and nothing to set up. Dragging an entry
+[corrects the route](#arranging-the-list--2026-12-24). The owner decided six
+more things on 2026-12-24:
 
 - **Tap order always counts,** however quickly one tap follows the last.
 - **A tap in a store's view teaches that store's route,** wherever the phone is.
@@ -196,26 +196,27 @@ The rest is the agent's:
   earlier trips fade. The two phones' times are compared as recorded, since
   iPhones set their clocks automatically.
 - **What usually happens wins:** recent trips count more, and one odd trip
-  among several changes nothing. Items whose order is unclear, as when trips
-  went both ways, stay in the order they were added. Where trips contradict each
-  other about several items, the surest pairs win. Items never picked up in that
-  store come last.
+  among several changes nothing. Where trips contradict each other about several
+  items, the surest pairs win. Items whose order is unclear, as when trips went
+  both ways, and items never picked up in that store go
+  [where All has them](#arranging-the-list--2026-12-24) in a store that is part
+  of All. In any other store, the first stay in the order they were added, and
+  the second come last.
 - **It holds still during a trip:** the order changes only once Clear cart runs,
   or as the view opens with nothing in the cart, even if the app is closed
   meanwhile. An item added during a trip takes its place on the route without
   moving the others.
-- **Everything else keeps its order:** All, the In cart group, and Remembered
-  items. Purchases from before this shipped name no store, so they teach
-  nothing.
+- **Everything else keeps its order:** the In cart group and Remembered items.
+  Purchases from before this shipped name no store, so they teach nothing.
 
 **Why:** The order entries were added in matches no store's layout, and the
-owner chose learning it over arranging items by hand. At first, only taps made
-in the store counted, and those within two seconds of each other had no order,
-since items were often checked off afterward in no useful order. The household
-now means to check them off in the order it picked them up, sometimes all at
-once while in line to leave, and sometimes afterward. The accepted cost is that
-a batch checked off in no useful order teaches a wrong one until later trips
-outweigh it.
+owner chose learning it over arranging items by hand, which now only corrects
+it. At first, only taps made in the store counted, and those within two seconds
+of each other had no order, since items were often checked off afterward in no
+useful order. The household now means to check them off in the order it picked
+them up, sometimes all at once while in line to leave, and sometimes afterward.
+The accepted cost is that a batch checked off in no useful order teaches a
+wrong one until later trips outweigh it.
 
 A tap in All away from a store first named none, so most of those made at home
 after a trip taught nothing. Someone may also open the app in the store only to
@@ -240,6 +241,80 @@ of each other, their taps mix by time into one trip.
 record the decisions, and the
 [app guide](ios-app.md#the-route-through-a-store) says how the app learns the
 route.
+
+### Arranging the list — 2026-12-24
+
+**Decision:** Long pressing an entry on the list and dragging it moves it, in
+All and in every store's view. All remembers an order of its own, as each store
+has its [route](#the-route-through-each-store--2026-12-21), and drags teach
+both, so an item needs placing about once. A store whose view includes the items
+with no store is **part of All**, and shares what it learns with it. The owner
+decided the rest of this list:
+
+- **Check-offs are the main teacher.** Drags correct what they taught rather
+  than outlast it.
+- **Each store keeps its own order.** Trips there and drags in its own view
+  teach it, and nothing learned at one store changes another.
+- **A drag in a store's view wins at once,** however many earlier trips say
+  otherwise. Later trips still count, so one odd trip changes nothing, but
+  picking the items up the other way time after time changes the route back.
+- **All remembers where each item goes,** so one added again returns to its
+  place, and only one All doesn't know goes at the end. Drags in All teach it,
+  and so do trips to the stores that are part of it.
+- **Where those stores disagree, All follows the one the household shops most.**
+  The others only fill in what its trips leave open.
+- **A drag in All carries into the stores that are part of it,** for the dragged
+  item only: it goes right after the item it was put under, and everything else
+  keeps that store's order.
+- **A trip that follows a store's own list never ends a drag in All,** even where
+  All's order differs. Only one that picks the item up out of its place on that
+  list does.
+- **A store that isn't part of All** takes nothing from it and teaches it
+  nothing.
+
+The rest is the agent's:
+
+- **How long a drag in All holds in a store:** until a trip there picks up the
+  item and another against the order of the store's view, even if the item is
+  cleared and added again meanwhile. Two items picked up in that order teach the
+  store's route as a drag there would.
+- **What a drag counts for:** it sets aside what earlier trips say of the item
+  and each other one shown, and counts as two trips, so it takes three later
+  trips to turn it around.
+- **Which store All follows:** the one with the most trips, recent ones counting
+  more. Another takes over once its trips count half as much again, so
+  alternating between two stores doesn't switch All back and forth.
+- **The latest drag wins** on both phones. One in a store's view changes neither
+  All nor another store, and replaces the place an earlier one in All gave the
+  item there.
+- **All holds still during a trip** as the stores' views do. All shows the other
+  phone's drag at once, and a store's view the next time it opens, even with
+  items in the cart.
+- **No undo:** a drag moves one item, so dragging it back fixes a mistake.
+- **The In cart group can't be rearranged.** An entry moved back to the list
+  returns to its place.
+- **VoiceOver** offers to move an entry up, down, to the top, or to the bottom.
+
+**Why:** One member nearly always adds items in All, arranges them there, and
+wants that order at the store. In the order they were added, they would have to
+rearrange it every week. The learned route also couldn't place an item never
+picked up in a store, and took several trips to unlearn a wrong order. What
+matters most in the long run is a new item, which someone drags from the bottom
+of All to where it belongs while planning, and which has to hold that place
+through the first trip with it.
+
+The owner chose following the store shopped most over counting every store's
+trips alike, which can leave All matching no store. In a simulation of 40 trips
+to two stores with unrelated layouts, All then matched its closest store in 94
+to 96 percent of pairs rather than 76 to 92, and fewer pairs swapped after each
+trip. The accepted cost is that where that store has few trips with two items,
+those outweigh many at another store.
+
+[jubishop/groceries#117](https://github.com/jubishop/groceries/issues/117)
+records the decisions, which replace the earlier ones that the list had nothing
+to drag and that All kept the order entries were added in. The
+[app guide](ios-app.md#the-order-of-the-list) says how the app works the orders
+out.
 
 ### Household item memory — 2026-12-16
 

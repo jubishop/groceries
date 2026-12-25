@@ -4,8 +4,8 @@ import GroceriesSync
 
 // How a record type's table holds its records: each field in a value column named for it and a
 // clock column beside it. A null clock means the field was never written. IDs are uppercase UUID
-// strings, booleans are 0 or 1, arrays of IDs are JSON arrays of them, and renames are JSON objects
-// from clocks to IDs.
+// strings, booleans are 0 or 1, arrays of IDs or clocks are JSON arrays of them, and renames are JSON
+// objects from clocks to IDs.
 enum RecordColumns {
   enum Kind {
     case text
@@ -17,6 +17,7 @@ enum RecordColumns {
     case idOrNull
     case ids
     case renames
+    case clocks
   }
 
   enum Failure: Error, Equatable {
@@ -53,6 +54,8 @@ enum RecordColumns {
         .itemID: .id, .boughtBy: .id, .boughtAt: .integer, .boughtIn: .id, .addedBy: .id,
         .addedAt: .integer,
       ]
+    case .drag:
+      [.itemID: .id, .draggedIn: .idOrNull, .order: .ids, .seen: .clocks]
     }
   }
 
@@ -74,15 +77,6 @@ enum RecordColumns {
     let sql = "SELECT * FROM \"purchase\" WHERE itemID IN (\(marks))"
     let arguments = StatementArguments(itemIDs.map(\.uuidString))
     return try Row.fetchAll(db, sql: sql, arguments: arguments)
-      .map {
-        try record(.purchase, from: $0)
-      }
-  }
-
-  // The purchases that name this store.
-  static func purchases(in store: UUID, _ db: Database) throws -> [SyncRecord] {
-    let sql = "SELECT * FROM \"purchase\" WHERE boughtIn = ?"
-    return try Row.fetchAll(db, sql: sql, arguments: [store.uuidString])
       .map {
         try record(.purchase, from: $0)
       }
@@ -173,6 +167,9 @@ enum RecordColumns {
         .databaseValue
     case (.renames, .renames(let renames)):
       String(decoding: try JSONEncoder().encode(texts(renames)), as: UTF8.self).databaseValue
+    case (.clocks, .clocks(let clocks)):
+      String(decoding: try JSONEncoder().encode(clocks.map(\.description)), as: UTF8.self)
+        .databaseValue
     default:
       nil
     }
@@ -204,6 +201,14 @@ enum RecordColumns {
       return .ids(ids)
     case (.renames, .string(let text)):
       return renames(try JSONDecoder().decode([String: String].self, from: Data(text.utf8)))
+    case (.clocks, .string(let text)):
+      let strings = try JSONDecoder().decode([String].self, from: Data(text.utf8))
+      var clocks: [SyncClock] = []
+      for string in strings {
+        guard let clock = SyncClock(string) else { return nil }
+        clocks.append(clock)
+      }
+      return .clocks(clocks)
     default:
       return nil
     }

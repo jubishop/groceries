@@ -85,6 +85,15 @@ struct WireTests {
           .boughtAt: SyncField(.integer(1_765_931_234_567), clock: .zero(member: Self.member)),
         ]
       ),
+      SyncRecord(
+        type: .drag,
+        id: Self.entry,
+        fields: [
+          .draggedIn: SyncField(.null, clock: .zero(member: Self.member)),
+          .order: SyncField(.ids([Self.member, Self.entry]), clock: clock(4)),
+          .seen: SyncField(.clocks([clock(2, 1), clock(3, 0, memberB)]), clock: clock(4)),
+        ]
+      ),
     ]
     for record in records {
       let text = try json(WireRecord(record))

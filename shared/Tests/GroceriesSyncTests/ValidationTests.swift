@@ -57,6 +57,21 @@ struct ValidationTests {
         .boughtIn: .id(store), .addedBy: .id(memberB), .addedAt: .integer(1_764),
       ]
     ),
+    record(
+      .drag,
+      RecordID.drag(of: milk, in: store),
+      clock(5),
+      [
+        .itemID: .id(milk), .draggedIn: .id(store), .order: .ids([oatMilk, milk]),
+        .seen: .clocks([clock(4), clock(3, 1, memberB)]),
+      ]
+    ),
+    record(
+      .drag,
+      RecordID.drag(of: milk, in: nil),
+      clock(5),
+      [.draggedIn: .null, .seen: .clocks([])]
+    ),
   ]
 
   private static func wire(_ type: String, _ id: String, _ fields: [String: JSONValue])
@@ -332,6 +347,53 @@ struct ValidationTests {
     #expect(Self.reason(partial, against: nil) == .idNotDerived)
     let current = record(.purchase, Self.purchase, zero, fields)
     #expect(Self.reason(partial, against: current) == nil)
+  }
+
+  // The order a view showed is the drag's own, whatever its IDs, but it names each item once.
+  @Test func readsAnOrderAsItIsGiven() throws {
+    let ids = [Self.milk, Self.oatMilk].sorted { $0.uuidString > $1.uuidString }
+    func drag(_ ids: [UUID]) -> WireRecord {
+      let order = JSONValue.array(ids.map { .string($0.uuidString) })
+      return Self.wire("drag", Self.milk.uuidString, ["order": order])
+    }
+    #expect(try SyncRecord(pushed: drag(ids)).value(.order) == .ids(ids))
+    #expect(try SyncRecord(pushed: drag(ids.reversed())).value(.order) == .ids(ids.reversed()))
+    #expect(Self.reason(drag([ids[0], ids[0]])) == .invalidValue)
+  }
+
+  @Test(
+    arguments: [
+      ["5:0:1A000000-0000-4000-8000-000000000000", "4:0:1A000000-0000-4000-8000-000000000000"],
+      ["5:0:2B000000-0000-4000-8000-000000000000", "4:0:1A000000-0000-4000-8000-000000000000"],
+      ["5:0"],
+    ]
+  )
+  func refusesSeenClocksThatAreMalformedOrOutOfOrder(_ clocks: [String]) {
+    let seen = JSONValue.array(clocks.map { .string($0) })
+    #expect(Self.reason(Self.wire("drag", UUID().uuidString, ["seen": seen])) == .invalidValue)
+  }
+
+  // A drag names its item and view for good, and its ID derives from both.
+  @Test func refusesADragWhoseIDDoesNotDerive() {
+    let zero = SyncClock.zero(member: memberA)
+    let id = RecordID.drag(of: Self.milk, in: Self.store)
+    let fields: [FieldName: FieldValue] = [.itemID: .id(Self.milk), .draggedIn: .id(Self.store)]
+    let current = record(.drag, id, zero, fields)
+    #expect(Self.reason(current, against: nil) == nil)
+    #expect(Self.reason(record(.drag, UUID(), zero, fields), against: nil) == .idNotDerived)
+    let inAll = record(.drag, id, zero, [.itemID: .id(Self.milk), .draggedIn: .null])
+    #expect(Self.reason(inAll, against: nil) == .idNotDerived)
+    #expect(Self.reason(inAll, against: current) == .immutableChanged)
+    let nowhere = record(
+      .drag,
+      RecordID.drag(of: Self.milk, in: nil),
+      zero,
+      [.itemID: .id(Self.milk)]
+    )
+    #expect(Self.reason(nowhere, against: nil) == .idNotDerived)
+    let again = record(.drag, id, clock(9), [.order: .ids([Self.milk])])
+    #expect(Self.reason(again, against: nil) == .idNotDerived)
+    #expect(Self.reason(again, against: current) == nil)
   }
 
   @Test func pulledSkipsATypeThisBuildDoesNotKnow() throws {

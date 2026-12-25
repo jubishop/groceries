@@ -74,8 +74,23 @@ struct RecordColumnsTests {
           .addedBy: .id(otherMember), .addedAt: .integer(1_765_931_234_000),
         ]
       )
-      try household.receive(item, entry, store, purchase)
-      for saved in [item, entry, store, purchase] {
+      let drag = record(
+        .drag,
+        RecordID.drag(of: item.id, in: storeID),
+        clock,
+        [
+          .itemID: .id(item.id), .draggedIn: .id(storeID), .order: .ids([storeID, item.id]),
+          .seen: .clocks([clock]),
+        ]
+      )
+      let dragInAll = record(
+        .drag,
+        RecordID.drag(of: item.id, in: nil),
+        clock,
+        [.itemID: .id(item.id), .draggedIn: .null, .order: .ids([item.id]), .seen: .clocks([])]
+      )
+      try household.receive(item, entry, store, purchase, drag, dragInAll)
+      for saved in [item, entry, store, purchase, drag, dragInAll] {
         #expect(try household.record(saved.type, saved.id) == saved)
       }
       // The kinds that may also be null, with values.

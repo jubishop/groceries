@@ -54,7 +54,7 @@ extension SyncRecord {
 
   // Checks a pushed record against the server's copy, or nil when it has none. The record may not
   // change an immutable field, an item's ID must derive from its name, both as pushed and once
-  // merged, and a purchase's from its item, member, and time.
+  // merged, a purchase's from its item, member, and time, and a drag's from its item and view.
   public func validate(against current: SyncRecord?) throws(RejectionReason) {
     let schema = type.schema
     for (name, field) in fields where schema[name]?.immutable == true {
@@ -74,6 +74,16 @@ extension SyncRecord {
         case .id(let member)? = merged.fields[.boughtBy]?.value,
         case .integer(let time)? = merged.fields[.boughtAt]?.value,
         RecordID.purchase(itemID: itemID, boughtBy: member, at: time) == id
+      else { throw .idNotDerived }
+    case .drag:
+      var store: UUID?
+      switch merged.fields[.draggedIn]?.value {
+      case .id(let id): store = id
+      case .null: break
+      default: throw .idNotDerived
+      }
+      guard case .id(let itemID)? = merged.fields[.itemID]?.value,
+        RecordID.drag(of: itemID, in: store) == id
       else { throw .idNotDerived }
     case .member, .store, .entry:
       break
@@ -113,8 +123,12 @@ enum FieldKind {
   case idOrNull
   // Distinct IDs sorted by their uppercase strings.
   case idSet
+  // Distinct IDs in an order of their own.
+  case idList
   // An object from distinct clocks to IDs.
   case renames
+  // Clocks of distinct members, sorted by those members' uppercase strings.
+  case clocks
   // A photo address or null.
   case photo
 
@@ -143,6 +157,11 @@ enum FieldKind {
         zip(ids, ids.dropFirst()).allSatisfy({ $0.uuidString < $1.uuidString })
       else { return nil }
       return .ids(ids)
+    case (.idList, .array(let items)):
+      guard let ids = Self.ids(items), Set(ids).count == ids.count else { return nil }
+      return .ids(ids)
+    case (.clocks, .array(let items)):
+      return Self.clocks(items)
     case (.renames, .object(let members)):
       return Self.renames(members)
     default:
@@ -170,6 +189,16 @@ enum FieldKind {
       ids.append(id)
     }
     return ids
+  }
+
+  private static func clocks(_ items: [JSONValue]) -> FieldValue? {
+    var clocks: [SyncClock] = []
+    for item in items {
+      guard case .string(let text) = item, let clock = SyncClock(text) else { return nil }
+      if let last = clocks.last, last.member.uuidString >= clock.member.uuidString { return nil }
+      clocks.append(clock)
+    }
+    return .clocks(clocks)
   }
 
   private static func renames(_ members: [String: JSONValue]) -> FieldValue? {
@@ -244,6 +273,14 @@ extension RecordType {
         // different adds of it, of which the later wins.
         .addedBy: .mutable(.id),
         .addedAt: .mutable(.integer),
+      ]
+    case .drag:
+      [
+        .itemID: .immutable(.id),
+        // Null for All.
+        .draggedIn: .immutable(.idOrNull),
+        .order: .mutable(.idList),
+        .seen: .mutable(.clocks),
       ]
     }
   }
