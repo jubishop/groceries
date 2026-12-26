@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -67,7 +69,7 @@ public final class AppModel {
     self.images = images
     artGuesser = ArtGuesser(household: household, picker: images.picker)
     self.feedback = feedback
-    observation = household.observe(
+    observation = household.store.observe(
       Household.member,
       onError: { [weak self, household] error in
         self?.phase = .failed(household.screens.describe(error))
@@ -166,7 +168,7 @@ public final class MemberChooser {
     self.household = household
     choices = Member.allCases.map { Choice(member: $0, name: household.names[$0]) }
     do {
-      let member = try household.read(Household.member)
+      let member = try household.store.read(Household.member)
       current = choices.first { $0.member == member }
     } catch {
       failure = household.screens.describe(error)

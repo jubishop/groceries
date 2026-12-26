@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -170,12 +172,13 @@ extension TestPhone {
 
   // Leaves the adds out of the purchases the phone holds, as an older build records them.
   func dropAdds() throws {
-    try household.database.writer.write { db in
-      for var purchase in try RecordColumns.fetchAll(.purchase, in: db) {
-        purchase.fields[.addedBy] = nil
-        purchase.fields[.addedAt] = nil
-        try RecordColumns.save(purchase, in: db)
-      }
+    try household.store.writer.write { db in
+      try db.execute(
+        sql: """
+          UPDATE purchase SET addedBy = NULL, addedByClock = NULL, addedAt = NULL,
+            addedAtClock = NULL
+          """
+      )
     }
   }
 

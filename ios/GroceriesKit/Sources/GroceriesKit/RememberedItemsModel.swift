@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -25,7 +27,7 @@ public final class RememberedItemsModel {
   // Starts showing the items, once.
   public func start() {
     guard observation == nil else { return }
-    observation = household.observe(
+    observation = household.store.observe(
       { [household] db in try household.contents(db).remembered },
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
@@ -96,7 +98,7 @@ public final class ItemDetailsModel {
     var allStores: [Store] = []
     var failure: String?
     do {
-      (item, allStores) = try household.read { db in
+      (item, allStores) = try household.store.read { db in
         (try household.item(itemID, in: db), try Household.stores(db))
       }
     } catch {
@@ -119,7 +121,7 @@ public final class ItemDetailsModel {
   public func start() {
     guard observation == nil else { return }
     let itemID = itemID
-    imageObservation = household.observe(
+    imageObservation = household.store.observe(
       { [household] db in try household.item(itemID, in: db)?.image },
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
@@ -128,7 +130,7 @@ public final class ItemDetailsModel {
         if let image { self?.image.follow(image) }
       }
     )
-    observation = household.observe(
+    observation = household.store.observe(
       { [household] db in try household.history(of: itemID, in: db) },
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
@@ -153,8 +155,8 @@ public final class ItemDetailsModel {
   }
 
   public var canSave: Bool {
-    state == .editing && SyncLimits.itemName.contains(Names.trimmed(name).count)
-      && Names.trimmed(note).count <= SyncLimits.note
+    state == .editing && SyncLimits.itemName.contains(SyncText.trimmed(name).count)
+      && SyncText.trimmed(note).count <= SyncLimits.note
   }
 
   // How the person leaves the details.

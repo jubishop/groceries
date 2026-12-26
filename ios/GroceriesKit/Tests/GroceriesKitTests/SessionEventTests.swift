@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import Testing
@@ -158,7 +160,7 @@ struct SessionEventTests {
 
   @Test func aFailedEditTellsItsErrorAndScreen() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       household.screens.appeared(UUID(), .list)
       let list = ListModel(household: household)
       list.start()
@@ -178,7 +180,7 @@ struct SessionEventTests {
   // An address search tells what was typed and how many places it found, then which was picked.
   @Test func anAddressSearchTellsWhatWasPicked() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       let places = ["Corner Market", "Market Hall"]
         .map { name in
           Place(

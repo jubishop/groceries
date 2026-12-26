@@ -1,3 +1,4 @@
+import AppSyncPhone
 import Foundation
 import GRDB
 import Observation
@@ -30,7 +31,7 @@ public final class VisitModel {
   // Starts showing the visit, once.
   public func start() {
     guard observation == nil else { return }
-    observation = household.observe(
+    observation = household.store.observe(
       { [household, storeID, day] db in
         try household.visits(to: storeID, in: db)?.visits.first { $0.day == day }
       },

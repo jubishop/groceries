@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 
@@ -77,7 +79,7 @@ public final class ShortcutActions {
 
   // The name with its first letter capitalized, as the keyboard gives it in the add field.
   private static func capitalized(_ text: String) -> String {
-    let name = Names.trimmed(text)
+    let name = SyncText.trimmed(text)
     return name.prefix(1).uppercased() + name.dropFirst()
   }
 }

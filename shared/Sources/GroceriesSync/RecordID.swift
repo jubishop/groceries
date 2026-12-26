@@ -1,9 +1,7 @@
+import AppSync
 import Foundation
 
-// Phones make every ID. Random IDs are version 4 UUIDs. Derived IDs are version 8 UUIDs holding the
-// first 16 bytes of the SHA-256 of a key, so two phones that make the same thing offline make the
-// same record.
-public enum RecordID {
+extension RecordID {
   // An item's ID, from its name alone, which matches regardless of case and surrounding
   // whitespace across the household.
   public static func item(name: String) -> UUID {
@@ -30,15 +28,5 @@ public enum RecordID {
   // An event's ID, from the session it happened in and its place there, so a push made again adds none.
   public static func event(in session: UUID, number: Int) -> UUID {
     derived(key: "event:\(session.uuidString):\(number)")
-  }
-
-  private static func derived(key: String) -> UUID {
-    let hash = SHA256.hash(key.utf8)
-    return UUID(
-      uuid: (
-        hash[0], hash[1], hash[2], hash[3], hash[4], hash[5], (hash[6] & 0x0F) | 0x80, hash[7],
-        (hash[8] & 0x3F) | 0x80, hash[9], hash[10], hash[11], hash[12], hash[13], hash[14], hash[15]
-      )
-    )
   }
 }

@@ -1,3 +1,7 @@
+import AppSync
+import AppSyncHarness
+import AppSyncPhone
+import AppSyncServer
 import Foundation
 import GroceriesSync
 import Testing
@@ -14,10 +18,10 @@ struct RecoveryTests {
         ann.link.fail(.lostResponse)
         #expect(await ann.sync() == .failed)
         #expect(try ann.pendingEdits == 1)
-        let tag = try await server.feedTag(asking: ann)
+        let tag = try await server.feedTag(of: ann)
 
         #expect(await ann.sync() == .synced)
-        #expect(try await server.feedTag(asking: ann) == tag)
+        #expect(try await server.feedTag(of: ann) == tag)
         #expect(
           ann.link.handled == ["POST /v1/records", "POST /v1/records", "GET /v1/changes"]
         )
@@ -52,10 +56,10 @@ struct RecoveryTests {
         #expect(try ann.entries() == (["Milk", "Eggs"], []))
         #expect(try ann.visible().onList.last?.note == "A dozen")
         #expect(
-          try await server.records(asking: ben).contains { $0.id == eggs && $0.type == .item }
+          try await server.feed(of: ben).records.contains { $0.id == eggs && $0.type == .item }
         )
-        #expect(try ann.progress?.reconciling == false)
-        #expect(try ben.progress?.reconciling == false)
+        #expect(try ann.store.isReconciling() == false)
+        #expect(try ben.store.isReconciling() == false)
       }
     }
   }
@@ -82,8 +86,8 @@ struct RecoveryTests {
         // The pull finds the feed reset; the reconcile's first push lands and its second fails.
         ann.link.fail(nil, nil, .status(503))
         #expect(await ann.sync() == .failed)
-        #expect(try ann.progress?.reconciling == true)
-        #expect(try await server.records(asking: ann).count == SyncLimits.pushRecords)
+        #expect(try ann.store.isReconciling() == true)
+        #expect(try await server.feed(of: ann).records.count == SyncLimits.pushRecords)
 
         try await converge(ann, ben, on: server)
         #expect(try ben.visible().remembered.count == SyncLimits.pushRecords + 1)

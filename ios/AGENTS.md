@@ -23,7 +23,7 @@ for the layout, variants, and commands, and the
 - **App key:** never commit the production app key; see where the
   [app key](../docs/ios-app.md#app-key) lives.
 - **Code placement:** `GroceriesKit` holds the app's logic: its settings, the
-  local database, the sync engine, and `@Observable` view models. It builds
+  local database, sync's setup, and `@Observable` view models. It builds
   for macOS as well as iOS, for `swift test` on the Mac, so it imports UIKit
   only behind `#if canImport(UIKit)`. The app target holds SwiftUI views and
   the app lifecycle.

@@ -1,0 +1,220 @@
+import AppSync
+import Foundation
+import HTTPTypes
+import Hummingbird
+import ServiceLifecycle
+
+// Push and pull: the requests that move records between phones and the server.
+struct SyncRoutes<App: ServerApp>: Sendable {
+  let app: App
+  let store: Store
+  let photos: PhotoStore
+  let clock: any ServerClock
+  let reporter: FailureReporter
+
+  // POST /v1/records: validates each record and merges the valid ones in one transaction, answering
+  // with the rejections.
+  func push(_ request: Request, context: ServerContext) async throws -> Response {
+    let body = try await request.json(PushRequest.self, limit: SyncLimits.pushBytes)
+    guard body.records.count <= SyncLimits.pushRecords else { throw APIError.tooLarge }
+    var cursor: FeedCursor?
+    if let text = body.cursor {
+      guard let parsed = FeedCursor(text) else {
+        throw APIError.badRequest("The cursor is malformed.")
+      }
+      cursor = parsed
+    }
+    let feed = try context.feed(of: store.feeds)
+    let arrival = try context.arrival(at: clock.milliseconds)
+    var accepted: [SyncRecord] = []
+    let rejections = try await store.write { transaction in
+      // After a restore, a phone reconciles before it pushes edits to records the server lost.
+      if let cursor, try await !transaction.feed(feed).continues(cursor) {
+        throw APIError.feedReset
+      }
+      var rejections: [Rejection] = []
+      for wire in body.records where !app.retiredTypes.contains(wire.type) {
+        let record: SyncRecord
+        let current: SyncRecord?
+        do {
+          record = try SyncRecord(pushed: wire, in: app.definition)
+          current = try await transaction.record(record.type, record.id)
+          try record.validate(against: current)
+          guard record.photos.allSatisfy(photos.contains) else {
+            throw RejectionReason.photoMissing
+          }
+          if record.type.isApart {
+            try await app.keep(record, from: arrival, in: transaction)
+          }
+        } catch let reason as RejectionReason {
+          rejections.append(try await rejection(of: wire, for: reason, in: feed, transaction))
+          continue
+        }
+        accepted.append(record)
+        if record.type.isApart { continue }
+        // Saved from here on, so whatever the app's hook throws, even a reason to reject, has to
+        // roll back the push.
+        let merged = try await merge(record, from: arrival, current: current, transaction)
+        if !store.feeds.carries(merged, in: feed) {
+          try await transaction.remove(record.key, from: feed, pulledTo: cursor)
+        }
+      }
+      return rejections
+    }
+    reportClockAhead(in: accepted, requestID: context.requestID)
+    return try Response.json(PushResponse(rejections: rejections))
+  }
+
+  // GET /v1/changes?after=<cursor>&wait=<seconds>: up to a page of the entries after the cursor in
+  // the member's feed, in order, or 304 while the phone's ETag still names the feed's head. With a
+  // wait, the server holds a 304 for that long, up to its limit.
+  func pull(_ request: Request, context: ServerContext) async throws -> Response {
+    let feed = try context.feed(of: store.feeds)
+    var after: FeedCursor?
+    if let text = request.uri.queryParameters[SyncAPI.Path.after[...]] {
+      guard let cursor = FeedCursor(String(text)) else {
+        throw APIError.badRequest("The cursor is malformed.")
+      }
+      after = cursor
+    }
+    var wait = 0
+    if let text = request.uri.queryParameters[SyncAPI.Path.wait[...]] {
+      guard let seconds = Int(text), seconds >= 0 else {
+        throw APIError.badRequest("The wait isn't a number of seconds.")
+      }
+      wait = min(seconds, SyncLimits.pullWait)
+    }
+    let match = request.headers[.ifNoneMatch]
+    guard wait > 0 else { return try await page(of: feed, after: after, unless: match) }
+    // Only this feed's commits, so nothing in the answer or its timing tells of another's.
+    return try await hold(for: .seconds(wait), on: store.commits(to: feed)) {
+      try await page(of: feed, after: after, unless: match)
+    }
+  }
+
+  // Answers with `page`, but holds a 304 until a commit makes it something else, `wait` is over, or
+  // the server shuts down. A phone that drops its request leaves it held until then, which costs
+  // next to nothing and fails nothing.
+  func hold(
+    for wait: Duration,
+    on commits: CommitSignal,
+    _ page: () async throws -> Response
+  ) async throws -> Response {
+    // Listening starts before `page` first reads `head`, or a commit between the two would go
+    // unnoticed until the wait is over.
+    let (commits, listener) = commits.listen()
+    defer { listener.finish() }
+    var response = try await page()
+    guard response.status == .notModified else { return response }
+    let timer = Task {
+      try await clock.sleep(for: wait)
+      listener.finish()
+    }
+    defer { timer.cancel() }
+    return try await withGracefulShutdownHandler {
+      var iterator = commits.makeAsyncIterator()
+      while response.status == .notModified, await iterator.next() != nil {
+        response = try await page()
+      }
+      return response
+    } onGracefulShutdown: {
+      listener.finish()
+    }
+  }
+
+  // Up to a page of a feed's entries after `after`, or 304 when `match` names the feed's head.
+  private func page(
+    of name: String,
+    after: FeedCursor?,
+    unless match: String?
+  ) async throws -> Response {
+    try await store.read { transaction in
+      let feed = try await transaction.feed(name)
+      if let match, Self.matches(match, feed.entityTag) {
+        return Response(status: .notModified, headers: [.eTag: feed.entityTag])
+      }
+      if let after, !feed.continues(after) { throw APIError.feedReset }
+      let rows = try await transaction.entries(
+        in: name,
+        after: after?.seq ?? 0,
+        limit: SyncLimits.pullRecords + 1
+      )
+      let page = rows.prefix(SyncLimits.pullRecords)
+      let more = rows.count > page.count
+      // A last page names the head this transaction read, never a newer one, which would skip a
+      // push that committed after the read.
+      let seq = more ? page.last?.seq ?? feed.head : feed.head
+      var changes: [WireRecord] = []
+      var removed: [WireKey] = []
+      for entry in page {
+        switch entry.content {
+        case .record(let record): changes.append(record)
+        case .removal(let key): removed.append(key)
+        }
+      }
+      var response = try Response.json(
+        PullResponse(
+          changes: changes,
+          removed: removed,
+          cursor: FeedCursor(feedID: feed.id, seq: seq).description,
+          more: more
+        )
+      )
+      response.headers[.eTag] = feed.entityTag
+      return response
+    }
+  }
+
+  // Merges a record into the server's copy, and when that changes anything, saves it and tells the
+  // app.
+  private func merge(
+    _ record: SyncRecord,
+    from arrival: Arrival,
+    current: SyncRecord?,
+    _ transaction: Transaction
+  ) async throws -> SyncRecord {
+    var merged = current ?? SyncRecord(type: record.type, id: record.id)
+    guard merged.merge(record.fields) else { return merged }
+    try await transaction.save(merged)
+    try await app.recordChanged(
+      RecordChange(before: current, after: merged, pushed: record, arrival: arrival),
+      in: transaction
+    )
+    return merged
+  }
+
+  // A refusal with the server's copy of the record, or without one when it has none or the pusher's
+  // feed doesn't carry it.
+  private func rejection(
+    of wire: WireRecord,
+    for reason: RejectionReason,
+    in feed: String,
+    _ transaction: Transaction
+  ) async throws -> Rejection {
+    var current: WireRecord?
+    if let type = app.definition.type(wire.type), let id = UUID(uuidString: wire.id),
+      let record = try await transaction.record(type, id), store.feeds.carries(record, in: feed)
+    {
+      current = WireRecord(record)
+    }
+    return Rejection(type: wire.type, id: wire.id, reason: reason, current: current)
+  }
+
+  // The server never makes clocks, but reports a phone's clock more than an hour ahead of its
+  // own, which would let that phone's writes win over later ones.
+  private func reportClockAhead(in records: [SyncRecord], requestID: String) {
+    let limit = clock.milliseconds + 3_600_000
+    guard records.contains(where: { $0.fields.values.contains { $0.clock.time > limit } }) else {
+      return
+    }
+    reporter.report("clock ahead", requestID: requestID)
+  }
+
+  // Whether an If-None-Match header names `tag`.
+  private static func matches(_ header: String, _ tag: String) -> Bool {
+    header.split(separator: ",")
+      .contains {
+        $0.trimmingCharacters(in: .whitespaces) == tag
+      }
+  }
+}

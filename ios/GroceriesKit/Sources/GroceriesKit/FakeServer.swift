@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 
@@ -15,10 +17,14 @@ public enum FakeServer: String, Sendable, CaseIterable {
   // The server no longer serves this build.
   case updateRequired = "update-required"
 
-  // The feed the accepting server's cursors name.
-  static let feedID = UUID(uuid: (0x0F, 0xEE, 0xD0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1))
-
-  public var transport: any HTTPTransport { FakeServerTransport(server: self) }
+  public var transport: any HTTPTransport {
+    switch self {
+    case .accepting, .anotherMember: FakeServerTransport(.accepting, holding: records)
+    case .offline: FakeServerTransport(.offline)
+    case .photosTimingOut: FakeServerTransport(.photosTimingOut)
+    case .updateRequired: FakeServerTransport(.updateRequired)
+    }
+  }
 
   // Every record on the server.
   var records: [SyncRecord] {
@@ -40,79 +46,5 @@ public enum FakeServer: String, Sendable, CaseIterable {
     return writes.map { type, id, values in
       SyncRecord(type: type, id: id, fields: values.mapValues { SyncField($0, clock: clock) })
     }
-  }
-}
-
-struct FakeServerTransport: HTTPTransport {
-  let server: FakeServer
-
-  func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-    guard let url = request.url else { throw URLError(.badURL) }
-    switch server {
-    case .offline:
-      throw URLError(.notConnectedToInternet)
-    case .updateRequired:
-      let body = ErrorResponse(
-        error: "Update Groceries to continue.",
-        code: .updateRequired,
-        minimumBuild: 1_000_000
-      )
-      return try respond(426, body, to: url)
-    case .photosTimingOut where url.path().hasPrefix(SyncAPI.Path.photos):
-      throw URLError(.timedOut)
-    case .accepting, .anotherMember, .photosTimingOut:
-      if request.httpMethod == "POST" {
-        return try respond(200, PushResponse(rejections: []), to: url)
-      }
-      if request.httpMethod == "GET", url.path().hasPrefix(SyncAPI.Path.photos) {
-        return try respond(404, ErrorResponse(error: "Not found.", code: .notFound), to: url)
-      }
-      if request.httpMethod == "GET" {
-        let head = FeedCursor(feedID: FakeServer.feedID, seq: 0)
-        if request.value(forHTTPHeaderField: "If-None-Match") == head.entityTag {
-          if let wait = Self.wait(url) { try await Task.sleep(for: .seconds(wait)) }
-          return (Data(), try response(304, to: url))
-        }
-        return try respond(
-          200,
-          PullResponse(
-            changes: server.records.map { WireRecord($0) },
-            cursor: head.description,
-            more: false
-          ),
-          to: url
-        )
-      }
-      return (Data(), try response(204, to: url))
-    }
-  }
-
-  // The seconds the phone asks the server to hold a pull, or nil for one to answer at once.
-  private static func wait(_ url: URL) -> Int? {
-    let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
-    guard let text = query?.first(where: { $0.name == SyncAPI.Path.wait })?.value else {
-      return nil
-    }
-    return Int(text)
-  }
-
-  private func respond(
-    _ status: Int,
-    _ body: some Encodable,
-    to url: URL
-  ) throws -> (Data, HTTPURLResponse) {
-    (try SyncJSON.encode(body), try response(status, to: url))
-  }
-
-  private func response(_ status: Int, to url: URL) throws -> HTTPURLResponse {
-    guard
-      let response = HTTPURLResponse(
-        url: url,
-        statusCode: status,
-        httpVersion: "HTTP/1.1",
-        headerFields: ["Content-Type": "application/json"]
-      )
-    else { throw URLError(.badServerResponse) }
-    return response
   }
 }

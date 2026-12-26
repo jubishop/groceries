@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncServer
 import Foundation
 import GroceriesServer
 import GroceriesSync
@@ -135,8 +137,8 @@ struct EventTests {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client)
-      // The sweep waits for its next day once its startup sweep is done.
-      await server.clock.waitForSleepers(1)
+      // This sweep and the photos' each wait for the next day once their startup sweep is done.
+      await server.clock.waitForSleepers(2)
       _ = try await phone.push([
         Self.event(1, by: phone), Records.item(name: "Bread", clock: phone.clock(2_000)),
       ])
@@ -149,7 +151,7 @@ struct EventTests {
       }
 
       server.clock.advance(by: .seconds(400 * 86_400))
-      await server.clock.waitForSleepers(1)
+      await server.clock.waitForSleepers(2)
       #expect(try await kept() == [1, 1])
       _ = try await phone.push([
         Self.event(2, by: phone), Records.item(name: "Milk", clock: phone.clock(3_000)),
@@ -157,7 +159,7 @@ struct EventTests {
       #expect(try await kept() == [2, 2])
 
       server.clock.advance(by: .seconds(86_400))
-      await server.clock.waitForSleepers(1)
+      await server.clock.waitForSleepers(2)
       #expect(try await kept() == [1, 1])
       let events = try await server.rows("SELECT number FROM events")
       #expect(events.map { $0.column("number")?.integer } == [2])

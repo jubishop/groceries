@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -27,7 +29,7 @@ struct RecordedEvent: Equatable {
   subscript(_ detail: String) -> JSONValue? { details[detail] }
 
   private static func object(_ text: String) throws -> [String: JSONValue] {
-    try SyncJSON.decode([String: JSONValue].self, from: Data(text.utf8))
+    try JSONDecoder().decode([String: JSONValue].self, from: Data(text.utf8))
   }
 }
 
@@ -35,7 +37,7 @@ extension Household {
   // The events that wait, of these kinds or of every one, oldest first.
   func recorded(_ kinds: EventKind...) throws -> [RecordedEvent] {
     // A write waits its turn behind the events recorded so far.
-    let all = try database.writer.write { db in
+    let all = try store.writer.write { db in
       try Row.fetchAll(db, sql: "SELECT * FROM waitingEvent ORDER BY seq").map(RecordedEvent.init)
     }
     return kinds.isEmpty ? all : all.filter { kinds.map(\.rawValue).contains($0.kind) }
@@ -43,6 +45,6 @@ extension Household {
 
   // Drops the events that wait, so a test sees only those that follow.
   func forgetEvents() throws {
-    try database.writer.write { db in try db.execute(sql: "DELETE FROM waitingEvent") }
+    try store.writer.write { db in try db.execute(sql: "DELETE FROM waitingEvent") }
   }
 }

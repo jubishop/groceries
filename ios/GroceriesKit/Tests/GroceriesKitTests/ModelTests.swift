@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import Observation
@@ -26,7 +28,7 @@ struct ModelTests {
   // Choosing opens the list, and choosing again in Settings changes whom the phone's edits credit.
   @Test(.timeLimit(.minutes(1))) func choosingOpensTheListAndPassesOnTheMembersID() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       var members: [UUID] = []
       let app = AppModel(
         household: household,
@@ -147,7 +149,7 @@ struct ModelTests {
   @Test(.timeLimit(.minutes(1))) func clearCartClearsWhatTheCartShows() async throws {
     let time = FakeTime()
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+      let household = try Household(database: AppDatabase(directory: directory), time: time.source)
       try household.choose(.owner)
       try household.add("Milk")
       try household.add("Eggs")
@@ -178,7 +180,7 @@ struct ModelTests {
   @Test(.timeLimit(.minutes(1))) func removingAnEntryClearsANoticeAboutIt() async throws {
     let time = FakeTime()
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+      let household = try Household(database: AppDatabase(directory: directory), time: time.source)
       try household.choose(.owner)
       try household.add("Milk")
       try household.add("Eggs")

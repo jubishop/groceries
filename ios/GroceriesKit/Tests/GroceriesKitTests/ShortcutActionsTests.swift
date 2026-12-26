@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import Testing
@@ -20,7 +22,7 @@ struct ShortcutActionsTests {
     try await withEngine(transport: transport, member: member) {
       @MainActor household, engine, _ throws in
       try raiseMainThread()
-      let sync = SyncModel(household: household, engine: engine)
+      let sync = SyncModel(store: household.store, engine: engine)
       defer { sync.stop() }
       try await body(ShortcutActions(household: household, sync: sync), household, sync)
       await sync.backgroundPush()

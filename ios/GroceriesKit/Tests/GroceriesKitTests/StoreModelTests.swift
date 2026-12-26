@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import MapKit
@@ -57,7 +59,7 @@ struct StoreModelTests {
   // address from the search fills the empty name from the place.
   @Test func aNewStoreTakesItsAddressAndNameFromTheSearch() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       try household.choose(.owner)
       let search = FakePlaceSearch(places)
       let stores = StoresModel(household: household, placeSearch: .fake(search))
@@ -94,7 +96,7 @@ struct StoreModelTests {
   // A store with a name searches for it at once, and choosing a place keeps the name.
   @Test func theSearchStartsWithTheStoresName() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       try household.choose(.owner)
       let id = try household.addStore("Valley")
       let search = FakePlaceSearch(places)
@@ -120,7 +122,7 @@ struct StoreModelTests {
 
   @Test func aFailedSearchSaysWhy() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       try household.choose(.owner)
       let form = StoreFormModel(
         household: household,
@@ -181,7 +183,7 @@ struct StoreModelTests {
   @Test func aStoresFormShowsItsVisits() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let time = FakeTime()
-      let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+      let household = try Household(database: AppDatabase(directory: directory), time: time.source)
       try household.choose(.owner)
       let new = StoreFormModel(household: household, placeSearch: .fake(), storeID: nil)
       new.start()
@@ -209,7 +211,7 @@ struct StoreModelTests {
   @Test func anOpenedVisitFollowsItsItems() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let time = FakeTime()
-      let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+      let household = try Household(database: AppDatabase(directory: directory), time: time.source)
       try household.choose(.owner)
       let store = try household.addStore("Corner Market")
       try household.recordSighting(Stay(store: store, time: milliseconds(time.now)))
@@ -250,7 +252,7 @@ struct StoreModelTests {
   // out an item just added.
   @Test func theListShowsAndAddsInTheStoresView() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       try household.choose(.owner)
       let market = try household.addStore("Market", includesItemsWithoutStores: false)
       let bakery = try household.addStore("Bakery")
@@ -310,7 +312,7 @@ struct StoreModelTests {
   // person marks the item with the store or its entry moves to the cart.
   @Test func theOutsideViewNoticeGoesOnceItIsNoLongerTrue() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       try household.choose(.owner)
       let market = try household.addStore("Market", includesItemsWithoutStores: false)
       let bakery = try household.addStore("Bakery")

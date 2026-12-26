@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -76,7 +78,7 @@ func withHousehold<Result>(
 ) throws -> Result {
   try withTemporaryDirectory { directory in
     let time = FakeTime()
-    let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+    let household = try Household(database: AppDatabase(directory: directory), time: time.source)
     if let member { try household.choose(member) }
     return try body(household, time)
   }
@@ -107,8 +109,8 @@ struct TestPhone {
 
   // Merges every record the other phone holds, as both phones syncing through the server would.
   func sync(with other: TestPhone) throws {
-    let records = try other.household.read { db in
-      try RecordType.inFeed.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
+    let records = try other.household.store.read { db in
+      try groceries.typesInFeeds.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
     }
     try household.receive(records)
   }
@@ -130,8 +132,8 @@ func uuid(_ text: String) -> UUID {
 }
 
 extension Household {
-  init(database: AppDatabase, time: TimeSource) {
-    self.init(database: database, time: time, names: testNames)
+  init(database: AppDatabase, time: TimeSource) throws {
+    try self.init(database: database, time: time, names: testNames)
   }
 
   // Merges records as if another phone's writes had arrived, raising `latest` as sync does.
@@ -140,51 +142,44 @@ extension Household {
   }
 
   func receive(_ records: [SyncRecord]) throws {
-    try database.writer.write { db in
-      var state = try SyncState.fetch(db)
-      for record in records {
-        try RecordColumns.merge(record, in: db)
-        state?.latest.observe(record)
-      }
-      try state?.save(db)
-    }
+    try store.receive(records)
   }
 
   func record(_ type: RecordType, _ id: UUID) throws -> SyncRecord? {
-    try read { db in try RecordColumns.fetch(type, id: id, in: db) }
+    try store.read { db in try RecordColumns.fetch(type, id: id, in: db) }
   }
 
   func syncState() throws -> SyncState? {
-    try read { db in try SyncState.fetch(db) }
+    try store.read { db in try SyncState.fetch(db) }
   }
 
   func memberName() throws -> String? {
-    try read(Household.member).map { names[$0] }
+    try store.read(Household.member).map { names[$0] }
   }
 
   func contents() throws -> ListContents {
-    try read(contents)
+    try store.read(contents)
   }
 
   func history(of id: UUID) throws -> PurchaseHistory? {
-    try read { db in try history(of: id, in: db) }
+    try store.read { db in try history(of: id, in: db) }
   }
 
   func purchases() throws -> [SyncRecord] {
-    try read { db in try RecordColumns.fetchAll(.purchase, in: db) }
+    try store.read { db in try RecordColumns.fetchAll(.purchase, in: db) }
   }
 
   func sightings() throws -> [SyncRecord] {
-    try read { db in try RecordColumns.fetchAll(.sighting, in: db) }
+    try self.store.read { db in try RecordColumns.fetchAll(.sighting, in: db) }
   }
 
   // The visits to a store, newest first.
   func visits(to store: UUID) throws -> [Visit] {
-    try #require(try read { db in try visits(to: store, in: db) }).visits
+    try #require(try self.store.read { db in try visits(to: store, in: db) }).visits
   }
 
   // The ID of the member who uses this phone.
-  func member() throws -> UUID { try #require(try syncState()?.member).id }
+  func member() throws -> UUID { try #require(try syncState()?.member) }
 
   // This phone's own ID, which its clocks carry.
   func phone() throws -> UUID { try #require(try syncState()).phoneID }

@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import ClipArt
 import Foundation
 import GroceriesSync
@@ -95,11 +97,11 @@ struct TestLaunchTests {
     try withTemporaryDirectory { directory in
       let kept = TestLaunch(environment: [:], variant: .dev)
       let fresh = TestLaunch(environment: environment, variant: .dev)
-      let first = Household(database: try kept.openDatabase(in: directory), time: .system)
+      let first = try Household(database: kept.openDatabase(in: directory), time: .system)
       try first.choose(.owner)
-      let again = Household(database: try kept.openDatabase(in: directory), time: .system)
+      let again = try Household(database: kept.openDatabase(in: directory), time: .system)
       #expect(try again.memberName() == "Alex")
-      let emptied = Household(database: try fresh.openDatabase(in: directory), time: .system)
+      let emptied = try Household(database: fresh.openDatabase(in: directory), time: .system)
       #expect(try emptied.memberName() == nil)
     }
   }

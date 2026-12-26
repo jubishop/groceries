@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -56,7 +58,7 @@ extension Edit {
     }
     switch image.photo {
     case .set(let photo):
-      try HeldPhotos.keep(photo, in: db)
+      try HeldPhotos.keep(photo.jpeg, address: photo.address, in: db)
       write(.item, item, [.photo: .string(photo.address)])
     case .remove:
       write(.item, item, [.photo: .null])

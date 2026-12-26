@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -111,10 +113,8 @@ struct PurchaseAddTests {
           }
         }
       }
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      #expect(
-        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
-      )
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
+      #expect(try household.store.isReconciling())
       let bought = try #require(try household.record(.purchase, latest))
       #expect(bought.id(.boughtBy) == otherMember)
       if addedAgain {

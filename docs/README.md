@@ -62,6 +62,8 @@ hand-written pages to bypass failed checks.
   harness.
 - [iPhone app guide](ios-app.md): the app's layout, variants, app key, members'
   names, events, store address search, Sentry reports, and commands.
+- [App sync](app-sync/README.md): Project Starter's `app-sync` bundle, whose
+  packages hold the merge, the server's feed, and the phone's sync engine.
 - [Clip art](clip-art/README.md): Project Starter's `clip-art` bundle, the
   drawings Groceries shares with Pantry Dates and how items match them.
 - [iOS app tooling](ios-app/README.md): Project Starter's `ios-app` bundle,

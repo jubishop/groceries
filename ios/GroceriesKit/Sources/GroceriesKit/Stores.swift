@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -75,7 +77,7 @@ public struct StoreDraft: Equatable, Sendable {
   public static let new = StoreDraft(name: "", address: nil, includesItemsWithoutStores: true)
 
   var isValid: Bool {
-    guard SyncLimits.storeName.contains(Names.trimmed(name).count) else { return false }
+    guard SyncLimits.storeName.contains(SyncText.trimmed(name).count) else { return false }
     guard let address else { return true }
     return address.text.count <= SyncLimits.address
       && Self.within(address.latitude, -90...90) && Self.within(address.longitude, -180...180)
@@ -115,7 +117,7 @@ extension Household {
       guard let store = try edit.fetch(.store, id), !store.deleted else {
         throw Failure.storeMissing
       }
-      if name != Names.trimmed(original.name) { edit.write(.store, id, [.name: .string(name)]) }
+      if name != SyncText.trimmed(original.name) { edit.write(.store, id, [.name: .string(name)]) }
       if draft.address != original.address {
         edit.write(.store, id, Self.addressFields(draft.address))
       }
@@ -142,7 +144,7 @@ extension Household {
   // Shows the list in the view the person picked: a store's, or All for nil. Only this phone
   // remembers it.
   public func showStore(_ id: UUID?) throws {
-    try database.writer.write { db in
+    try store.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
       events.write(
         .view,
@@ -188,7 +190,7 @@ extension Household {
   }
 
   private static func storeName(_ draft: StoreDraft) throws -> String {
-    let name = Names.trimmed(draft.name)
+    let name = SyncText.trimmed(draft.name)
     guard SyncLimits.storeName.contains(name.count) else { throw Failure.invalidName }
     guard draft.isValid else { throw Failure.invalidAddress }
     return name

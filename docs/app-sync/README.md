@@ -1,0 +1,303 @@
+# App sync
+
+Project Starter's `app-sync` bundle manages this page and `Packages/AppSync*/`;
+change them in
+[Project Starter](https://github.com/jubishop/project-starter/tree/main/bundles/app-sync),
+not here. It keeps an app's records in step between the phones of a few fixed
+people and a small server of the app's own. A phone works offline on its own
+copy, and edits made on two phones merge field by field.
+
+| Package | Who depends on it |
+| --- | --- |
+| `AppSync` | Both sides: record types, clocks, the merge, limits, and requests |
+| `AppSyncServer` | The server's package, on macOS and Linux |
+| `AppSyncPhone` | The app: its records in [GRDB](https://github.com/groue/GRDB.swift), its edits, and the sync engine |
+| `AppSyncHarness` | A test package on the Mac that runs phones and the server together |
+
+The server's package never builds GRDB, and the app's never builds the
+server's, as long as only the harness's package depends on both.
+
+## Adopting
+
+1. **Add a shared package** of the app's own that depends on `AppSync` and holds
+   its [definition](#define-the-records), and depend on it from both sides.
+2. **Wire the [server](#the-server)** and **the [phone](#the-phone).**
+3. **Add a [harness](#the-harness) package** with tests of the app's own rules.
+   Project Starter tests what the packages themselves guarantee.
+4. **With the `ios-app` bundle,** add `Packages/AppSync`,
+   `Packages/AppSyncServer`, `Packages/AppSyncPhone`, and
+   `Packages/AppSyncHarness` to `checkedPaths`, and the app's own packages to
+   `packageTests` and `lintRoots`.
+
+A sync that changes the first three packages changes what the app and its
+server ship, so it lands as their other production code does.
+
+## Define the records
+
+```swift
+extension RecordType {
+  public static let task = RecordType(
+    "task",
+    [
+      "title": .mutable(.name(1...200)),
+      "list": .mutable(.member(Person.ids)),
+      "private": .mutable(.bool),
+      "due": .mutable(.optional(.dateOrTime)),
+      "photo": .mutable(.optional(.photo)),
+      .deleted: .mutable(.bool),
+    ]
+  )
+}
+
+public let sync = SyncDefinition(name: "Honeydo", members: Person.ids, types: [.task])
+```
+
+- **The name** is one word. Headers begin with it, as in `Honeydo-Member`, the
+  server's settings with `HONEYDO_`, and its database and logs with `honeydo`.
+- **Members** are the fixed IDs of the people who use the app. The server refuses
+  any other with 403 `MEMBER_UNKNOWN`.
+- **A field** has a [`FieldKind`](../../Packages/AppSync/Sources/AppSync/RecordType.swift),
+  which gives its limits. Unwritten, it reads as the kind's empty value, or as
+  `absent:` says. An `.immutable` one keeps the first value anyone writes.
+- **`check:`** adds a check of a whole pushed record against the server's copy,
+  such as that an ID derives from a field. It throws a `RejectionReason`.
+- **`deleted`** is an ordinary field that keeps a deleted record, so the
+  deletion merges too.
+- **`isApart: true`** keeps a type out of every feed: phones send it from
+  [a queue of the app's own](#records-kept-apart), and the server hands it to
+  the app.
+
+Records, clocks, and field names on the wire are in
+[`Wire.swift`](../../Packages/AppSync/Sources/AppSync/Wire.swift) and
+[`Bodies.swift`](../../Packages/AppSync/Sources/AppSync/Bodies.swift). Never
+rename or remove a type or field that a build has shipped. An older build skips
+those it doesn't know, so add them freely.
+
+### Feeds
+
+By default one feed carries every record to everyone. When someone must not get
+some record, name the feed each member reads and give the rule for what a feed
+carries:
+
+```swift
+feeds: SyncFeeds(readBy: [ann: "ann", ben: "ben"]) { feed, task in
+  guard let list = task.id("list") else { return false }
+  return list == (feed == "ann" ? ann : ben) || !task.bool("private")
+}
+```
+
+The rule sees a feed's name and one whole merged record, and nothing else. Then:
+
+- Each feed has its own ID, `head`, and numbers, so a change it doesn't carry
+  shows in nothing its readers get: no gap, ETag, or ended wait.
+- A record that a feed stops carrying is replaced there by its removal, its type
+  and ID alone. The phone deletes the record, and its photo unless another live
+  record names it. If the feed carries it again, it arrives whole.
+- A phone that pushes a record its feed doesn't carry is sent the removal, unless
+  one is already on the way to it. That covers a restored server, and a phone that
+  writes to a record it no longer holds.
+- The server's copy goes back with a rejection only if the feed carries it, and a
+  photo is served only while the feed carries a record that names it.
+- A photo that replaces another reaches the server after the rest of its edit, so
+  until it uploads, the server holds none there. Otherwise a record shared
+  meanwhile would show the photo it had while it was hidden. A photo field that
+  can change must therefore be `.optional`.
+- The server asks no one whether a member may make an edit.
+
+**Changing the rule** or adding a feed needs `Migration.applyFeedRule()` at the
+end of the server's migrations, which adds the entries that differ. If a
+deployment that ran it is rolled back, the next one needs it again in a new
+migration, since the release before it went on with its own rule. Never rename a
+feed.
+An app that began with one feed can't add a rule without moving its stored feed
+itself, since the two keep it in different tables.
+
+## The server
+
+```swift
+struct HoneydoServer: ServerApp {
+  let definition = sync
+  let migrations: [Migration] = [
+    .syncTables,
+    Migration("CREATE TABLE devices (…)"),
+  ]
+}
+
+await ServerCommand.run(sync, help: ["HONEYDO_OWNER_NAME: …"]) { settings in
+  HoneydoServer(ownerName: try settings.required("OWNER_NAME"))
+}
+```
+
+That is the whole program. It serves until stopped, and `rotate-feed` gives
+every feed a new ID, which a restore runs before starting on a restored
+database, so that phones push what the backup lost and pull everything again.
+Both make the app from its settings, so give `rotate-feed` the service's whole
+environment, its secrets file included.
+`--help` lists its settings. The database is `<data directory>/<name>.sqlite`,
+with `photos/` beside it.
+
+[`ServerApp`](../../Packages/AppSyncServer/Sources/AppSyncServer/ServerApp.swift)
+has room for the rest, each off by default:
+
+- **`migrations`** of the app's own tables, in the same database, after
+  `.syncTables`. `PRAGMA user_version` counts them.
+- **`recordChanged`,** the merge hook, runs in the push's transaction for each
+  record it changed, after saving it, with the record before and after, the
+  pushed fields, and who sent it. Throwing rolls the push back.
+- **`feedsRotated`** runs in the transaction that rotates the feeds.
+- **`routes`** go through the same checks, request IDs, error bodies, and failure
+  reports as sync's. `needsMember: false` answers a phone whose person hasn't
+  chosen who they are.
+- **`services`** run as long as the server does. Through `Server` they read and
+  write in transactions, wait for the next commit with `commits()`, and tell the
+  time by a clock that tests replace. `ServerService.daily` runs work at startup
+  and then once a day, as the server's own sweep of unused photos does, which
+  sleeps by the same clock.
+- **`keep`** takes records [kept apart](#records-kept-apart), or refuses one by
+  throwing a `RejectionReason`, and **`retiredTypes`** names types that older
+  builds still push, which the server drops without a rejection.
+
+Any code given a `Transaction` can read records with `record` and `records`, but
+only a push changes them. Code that reads rows of the app's own tables also
+imports `SQLiteNIO`, so its target depends on that package itself.
+
+## The phone
+
+### Its database
+
+**The app creates and migrates every table in the phone's database, the record
+tables included,** in one `DatabaseMigrator` of its own. The bundle never
+migrates it, but gives the statements as helpers to call from the app's
+migrations:
+
+```swift
+migrator.registerMigration("sync") { db in
+  try SyncTables.create(in: db)
+  try SyncTables.createRecords(
+    of: "task",
+    ["title": .text, "list": .text, "private": .integer, "due": .dateOrTime,
+      "photo": .text, "deleted": .integer],
+    in: db
+  )
+}
+```
+
+A later migration adds a type with `createRecords` or fields with `addFields`,
+then calls `reconcile`, since the phone skipped them in what it already pulled.
+Each names its fields rather than reading the definition, because a shipped
+migration must never change while the definition does. `PhoneStore` checks the
+tables against the definition as it opens, and throws a `SyncTablesMismatch`
+naming the table and column that a migration forgot. If a bundle release ever
+needs another table or column, it brings a helper for it, and its follow-up says
+to call it in a new migration.
+
+The app can add indexes to these tables and join them with its own. Each field
+has a column of its name and a `<field>Clock` column, whose null means the field
+was never written.
+
+### Reading, editing, and syncing
+
+```swift
+let store = try PhoneStore(sync, writer: databasePool)
+let engine = SyncEngine(
+  store: store,
+  server: SyncServer(sync, url: serverURL, appKey: appKey, client: client),
+  reporter: LoggingSyncReporter(subsystem: bundleID)
+)
+let model = SyncModel(store: store, engine: engine)
+
+try store.edit { edit in
+  edit.write(.task, id, ["title": .string("Call the plumber"), "list": .id(edit.member)])
+}
+```
+
+- **Read** with `store.observe` or `store.read`, and `RecordColumns.fetch`. An
+  observation also sends what sync changes, so nothing else tells the app of it.
+- **Edit** only through `store.edit`. One call is one action with one clock, so
+  its fields stay together through a merge. It can write some fields of a record
+  the phone doesn't hold. `byPerson: false` marks a write that no person made.
+- **Photos:** in the edit that names one, keep its JPEG with `HeldPhotos.keep`,
+  and show it from `HeldPhotos.jpeg`.
+- **`SyncModel`** decides when to sync and gives the app its `status`, `notice`,
+  and `pendingEdits`. Call `start()` once, `setActive(true)` when the app comes
+  to the front, and `enterBackground()` when it leaves.
+- **Problems** go to the app's `SyncReporter`, without anything of the records.
+- **Requests to the app's own routes** come from `SyncServer.request`, through any
+  `HTTPTransport`.
+
+### Edits while the app isn't active
+
+`pushWhileInactive()` starts sending an edit made through Siri with the
+background time iOS allows, and returns at once. `await sendEverything()`, as
+for a notification's button, tries until nothing waits, the calling task is
+cancelled, or that time runs out. It returns whether a sync got through and left
+nothing to send.
+
+iOS allows about half a minute, and counts it apart from a background task's own
+time, so it can end the call while a processing task still has minutes. From a
+background task, call `sendEverything(inBackgroundTask: true)`, and cancel it in
+the task's expiration handler.
+
+### Who uses the phone
+
+`store.choose` makes the first choice, which gives this install its own ID. Its
+clocks carry that, apart from the member's. `choose` also changes between
+members who read one feed, which keeps everything.
+
+Changing to someone who reads another feed deletes every record and photo and
+starts over as them:
+
+```swift
+try await engine.change(to: member) {
+  // As the person before: drop the push token, clear the app's own tables.
+}
+```
+
+It syncs first, and throws `unsynced`, changing nothing, unless that succeeds
+and leaves nothing to send: no edit, no photo, and none of the copy that a phone
+pushes after a restore. `SyncModel` goes on sending, so the person can try again.
+The app's own step runs after that sync, and throwing there stops the change.
+
+### Records kept apart
+
+An app with a type marked `isApart`, such as a log of what happens in it, keeps
+those records in a table of its own and gives the engine an `ApartQueue` that
+reads and removes them. Give each `PushBatch` a limit that a weak signal gets
+through before the push times out, such as 64 KB. `SyncObserver` tells the app
+what each cycle and photo came to.
+
+### The app's own tests
+
+- **`store.receive`** merges records as if another phone's had arrived, and
+  **`store.isReconciling()`** tells whether a migration has the phone reconcile.
+- **`SyncModel`** takes doubles for its waits, the network, and the time iOS
+  allows. Its `background` and `apart` tasks end once their pushes have.
+- **`FakeServerTransport`** stands in for the server in UI tests: one that holds
+  given records, can't be reached, or requires an update.
+
+## The harness
+
+The test package makes its phones from the app's own parts, conforming to
+`HarnessPhone`, and its server from the app's `ServerApp`:
+
+```swift
+let server = HarnessServer(HoneydoServer(…))
+try await server.session([ann, ben]) {
+  ann.link.goOffline()
+  try ann.store.edit { … }
+  ann.link.reconnect()
+  #expect(try await server.settle(ann, ben) == [])
+}
+```
+
+- **`settle`** syncs the phones in turn and lists every way in which one isn't in
+  step with its own member's feed.
+- **`ServerLink`** takes a phone offline, loses a response, answers with a status,
+  or hides types and fields as from an older build.
+- **`PhoneTime`** sets a phone's clock, and **`SharedClock`** moves the time that
+  the server and open apps wait by, for tests of held pulls and services.
+- **`backUp()`** and **`restore(clock:)`** act on the stopped server's database. A
+  restore rotates its feeds, at that clock's time.
+
+A phone's engine needs `link` as its transport and `SyncServer.harness` as its
+server.

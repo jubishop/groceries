@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import Synchronization
@@ -318,7 +320,7 @@ struct NearbySearchTests {
   // The search centers on the store in the middle of the others, not one far away.
   @Test func theStoresCenterIgnoresOneFarAway() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       try household.choose(.owner)
       let addresses = [
         ("Bakery", north(1)), ("Cabin", north(900)), ("Market", north(2)), ("Pharmacy", north(4)),

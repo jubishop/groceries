@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import CoreLocation
 import Foundation
 import GRDB
@@ -471,7 +473,7 @@ struct StoreFinderTests {
   @Test(arguments: [CarriedPhone.Place.at(home), .searching])
   fileprivate func lookingEndsWithItsOwner(place: CarriedPhone.Place) async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       try household.choose(.owner)
       try household.addStore(StoreDraft(name: "Market", at: market))
       let phone = CarriedPhone(place)
@@ -581,7 +583,7 @@ struct StoreFinderTests {
   // The phone knows the store though it can't save that it was there.
   @Test func aSightingThatFailsToSaveKeepsTheStore() async throws {
     try await withTown { town in
-      try await town.household.database.writer.write { db in
+      try await town.household.store.writer.write { db in
         try db.execute(sql: "DROP TABLE sighting")
       }
       town.finder.open()
@@ -603,7 +605,7 @@ struct StoreFinderTests {
       try town.finder.moveToCart(milk, viewing: nil)
       town.finder.close()
       time.advance(by: 3_600)
-      try await town.household.database.writer.write { db in
+      try await town.household.store.writer.write { db in
         try db.execute(
           sql: """
             CREATE TRIGGER failure BEFORE DELETE ON waitingMove
@@ -615,7 +617,7 @@ struct StoreFinderTests {
       town.finder.open()
       await until { town.waits.rests == 1 }
       #expect(town.finder.whereabouts == .unknown)
-      try await town.household.database.writer.write { db in
+      try await town.household.store.writer.write { db in
         try db.execute(sql: "DROP TRIGGER failure")
       }
       try await town.move(to: market)
@@ -635,7 +637,9 @@ struct StoreFinderTests {
       let eggs = RecordID.item(name: "Eggs")
       try town.household.add("Milk")
       try town.household.add("Eggs")
-      func waiting() throws -> [UUID] { try town.household.read(CartMove.fetchAll).map(\.entry) }
+      func waiting() throws -> [UUID] {
+        try town.household.store.read(CartMove.fetchAll).map(\.entry)
+      }
       town.finder.open()
       try await town.expect(in: town.market, showing: town.market)
       if !inTime { time.advance(by: 3 * 86_400) }
@@ -673,7 +677,9 @@ struct StoreFinderTests {
   @Test func checkOffsDoNotPileUpWhileLooksAreCutShort() async throws {
     let time = FakeTime()
     try await withTown(CarriedPhone(.at(market)), time: time.source) { town in
-      func waiting() throws -> [UUID] { try town.household.read(CartMove.fetchAll).map(\.entry) }
+      func waiting() throws -> [UUID] {
+        try town.household.store.read(CartMove.fetchAll).map(\.entry)
+      }
       town.finder.open()
       try await town.expect(in: town.market, showing: town.market)
       town.finder.close()

@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -82,7 +84,7 @@ extension Household {
   func arranged(_ contents: ListContents, opening: Bool) throws -> [Entry] {
     let store = contents.store?.id
     let ids = Set((contents.onList + contents.inCart).map(\.id))
-    let last = try read { db in try ViewOrder.fetch(store, db) }
+    let last = try self.store.read { db in try ViewOrder.fetch(store, db) }
     let takesDrags = opening || store == nil
     var order = last ?? ViewOrder(entries: [], drags: [])
     var outcomes: [String: TripOutcome]?
@@ -94,7 +96,7 @@ extension Household {
     {
       let watch = Stopwatch()
       let shown = order.entries
-      let orders = try read(ListOrders.init)
+      let orders = try self.store.read(ListOrders.init)
       outcomes = orders.newOutcomes
       let arrangement = orders.arrangement(of: ids, in: store)
       if isHeld {
@@ -112,7 +114,7 @@ extension Household {
       ]
     }
     if order != last || outcomes != nil {
-      try database.writer.write { [order, outcomes, sorting] db in
+      try self.store.writer.write { [order, outcomes, sorting] db in
         try order.save(store, db)
         if let outcomes { try TripOutcome.save(outcomes, db) }
         // Recorded on its own, it would hold this write up.

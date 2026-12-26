@@ -21,25 +21,22 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../shared"),
+    .package(path: "../Packages/AppSync"),
+    .package(path: "../Packages/AppSyncServer"),
     .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.29.0"),
     .package(url: "https://github.com/vapor/sqlite-nio.git", from: "1.13.3"),
-    // Hummingbird's own dependencies, which the server imports directly.
+    // Hummingbird's own dependencies, which the tests import directly.
     .package(url: "https://github.com/apple/swift-http-types.git", from: "1.9.0"),
-    .package(url: "https://github.com/apple/swift-log.git", from: "1.18.0"),
     .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.1"),
-    .package(url: "https://github.com/swift-server/swift-service-lifecycle.git", from: "2.13.0"),
   ],
   targets: [
     .target(
       name: "GroceriesServer",
       dependencies: [
+        .product(name: "AppSync", package: "AppSync"),
+        .product(name: "AppSyncServer", package: "AppSyncServer"),
         .product(name: "GroceriesSync", package: "shared"),
-        .product(name: "Hummingbird", package: "hummingbird"),
         .product(name: "SQLiteNIO", package: "sqlite-nio"),
-        .product(name: "HTTPTypes", package: "swift-http-types"),
-        .product(name: "Logging", package: "swift-log"),
-        .product(name: "NIOCore", package: "swift-nio"),
-        .product(name: "ServiceLifecycle", package: "swift-service-lifecycle"),
       ],
       swiftSettings: swiftSettings
     ),
@@ -47,8 +44,8 @@ let package = Package(
       name: "groceries-server",
       dependencies: [
         "GroceriesServer",
-        .product(name: "Hummingbird", package: "hummingbird"),
-        .product(name: "ServiceLifecycle", package: "swift-service-lifecycle"),
+        .product(name: "AppSyncServer", package: "AppSyncServer"),
+        .product(name: "GroceriesSync", package: "shared"),
       ],
       swiftSettings: swiftSettings
     ),
@@ -56,13 +53,14 @@ let package = Package(
       name: "GroceriesServerTests",
       dependencies: [
         "GroceriesServer",
+        .product(name: "AppSync", package: "AppSync"),
+        .product(name: "AppSyncServer", package: "AppSyncServer"),
         .product(name: "GroceriesSync", package: "shared"),
         .product(name: "Hummingbird", package: "hummingbird"),
         .product(name: "HummingbirdTesting", package: "hummingbird"),
         .product(name: "SQLiteNIO", package: "sqlite-nio"),
         .product(name: "HTTPTypes", package: "swift-http-types"),
         .product(name: "NIOCore", package: "swift-nio"),
-        .product(name: "ServiceLifecycleTestKit", package: "swift-service-lifecycle"),
       ],
       swiftSettings: swiftSettings
     ),

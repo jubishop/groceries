@@ -28,6 +28,11 @@ of the sync types and merge rules, so they can't drift apart, and a single
 test run can cover two phones and the server end to end. Groceries is for one
 family, so SQLite suits its scale and needs no database service there.
 
+Since [jubishop/groceries#151](https://github.com/jubishop/groceries/issues/151),
+the merge, the server's feed, and the phone's sync engine come from Project
+Starter's [`app-sync` bundle](app-sync/README.md), so other apps can share them,
+and the shared package holds only what Groceries syncs.
+
 **Rejected alternatives:** TypeScript with PostgreSQL, Screenr's setup, was
 the owner's first choice for parity, and TypeScript with SQLite the second,
 once family-only scale was weighed. The agent ruled out CloudKit, telling the

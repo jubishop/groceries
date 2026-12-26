@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -30,132 +32,82 @@ public struct Household: Sendable {
     }
   }
 
-  let database: AppDatabase
-  let time: TimeSource
+  // The records, and the edits to them that wait to sync.
+  public let store: PhoneStore
   // What the app calls each member.
   public let names: MemberNames
   // What happens in the app from its launch on.
   public let events: EventLog
   public let screens: ScreenTrail
 
-  public init(database: AppDatabase, time: TimeSource, names: MemberNames) {
-    self.database = database
-    self.time = time
+  public init(database: AppDatabase, time: TimeSource, names: MemberNames) throws {
+    store = try PhoneStore(groceries, writer: database.writer, time: time)
     self.names = names
     events = EventLog(writer: database.writer, time: time)
     screens = ScreenTrail(events: events)
   }
 
-  // Observes a value the app reads from the database, sending it at once and again whenever it
-  // changes. GRDB tracks the tables `fetch` reads. The observation lasts until the cancellable it
-  // returns is released.
-  @MainActor
-  func observe<Value: Equatable & Sendable>(
-    _ fetch: @escaping @Sendable (Database) throws -> Value,
-    onError: @escaping @MainActor (any Error) -> Void,
-    onChange: @escaping @MainActor (Value) -> Void
-  ) -> AnyDatabaseCancellable {
-    ValueObservation.tracking(fetch).removeDuplicates()
-      .start(in: database.writer, scheduling: .immediate, onError: onError, onChange: onChange)
-  }
-
-  func read<Value>(_ fetch: (Database) throws -> Value) throws -> Value {
-    try database.writer.read(fetch)
-  }
+  var time: TimeSource { store.time }
 
   // Who uses this phone, or nil before anyone chooses.
   static func member(_ db: Database) throws -> Member? {
-    try SyncState.fetch(db)?.member
+    try SyncState.fetch(db)?.member.flatMap { Member(id: $0) }
   }
 
-  // Sets who uses this phone, whom its edits from then on credit. The first choice gives the phone
-  // its ID.
+  // Sets who uses this phone, whom its edits from then on credit.
   public func choose(_ member: Member) throws {
-    try database.writer.write { db in
-      var state =
-        try SyncState.fetch(db) ?? SyncState(phoneID: UUID(), member: nil, latest: LatestClock())
-      state.member = member
-      try state.save(db)
-    }
+    try store.choose(member.id)
   }
 
-  // Runs one user action in one transaction: it stamps a new clock, lets `body` read the database
-  // and make the action's writes, merges them into the record tables, appends them to the outbox
-  // for sync to push, raises `latest`, and writes the events `body` recorded. Every local edit, of any
-  // record type, goes through here, so each reaches the server. One no person made, such as a guess at
-  // an item's art, isn't counted among the edits that wait to sync.
+  // Runs one user action in one transaction, as `PhoneStore.edit` does, with the events `body`
+  // recorded.
   @discardableResult
   func edit<Result>(
     byPerson: Bool = true,
     _ body: (inout Edit) throws -> Result
   ) throws -> Result {
-    let now = time.milliseconds
-    return try database.writer.write { db in
-      guard var state = try SyncState.fetch(db), let member = state.member else {
-        throw Failure.noMember
+    do {
+      return try store.edit(byPerson: byPerson) { records in
+        guard let member = Member(id: records.member) else { throw Failure.noMember }
+        var edit = Edit(records: records, member: member)
+        let result = try body(&edit)
+        for event in edit.events { events.write(event.kind, event.details, in: edit.db) }
+        records = edit.records
+        return result
       }
-      let clock = state.latest.next(now: now, phone: state.phoneID)
-      var edit = Edit(db: db, clock: clock, member: member, now: now)
-      let result = try body(&edit)
-      let writes = edit.writes
-      for write in writes {
-        try RecordColumns.merge(write, in: db)
-        state.latest.observe(write)
-      }
-      if !writes.isEmpty { try state.save(db) }
-      try Outbox.append(writes, byPerson: byPerson, in: db)
-      for event in edit.events { events.write(event.kind, event.details, in: db) }
-      return result
+    } catch PhoneStore.Failure.noMember {
+      throw Failure.noMember
     }
   }
 }
 
-// One user action's writes, all stamped with its clock except those it writes with the zero clock,
-// immutable fields and first-seen guesses, guesses at an item's art, and those that keep an earlier
-// write's clock.
+// One user action: its writes, and what to record of it.
 struct Edit {
-  let db: Database
-  let clock: SyncClock
+  fileprivate(set) var records: RecordEdit
   // Who made the edit.
   let member: Member
-  // Milliseconds since the Unix epoch when the action began, as `addedAt` holds.
-  let now: Int
   // What to record of the action, in the order it happened.
   private(set) var events: [(kind: EventKind, details: EventDetails)] = []
-  private var order: [RecordKey] = []
-  private var records: [RecordKey: SyncRecord] = [:]
 
-  init(db: Database, clock: SyncClock, member: Member, now: Int) {
-    self.db = db
-    self.clock = clock
+  init(records: RecordEdit, member: Member) {
+    self.records = records
     self.member = member
-    self.now = now
   }
 
-  // The phone the edit was made on.
-  var phone: UUID { clock.phone }
+  var db: Database { records.db }
+  var clock: SyncClock { records.clock }
+  var now: Int { records.now }
+  var phone: UUID { records.phone }
+  var zero: SyncClock { records.zero }
 
-  var zero: SyncClock { .zero(phone: phone) }
-
-  // The action's writes, one per record, in the order the action first wrote each record.
-  var writes: [SyncRecord] { order.compactMap { records[$0] } }
-
-  // Writes fields of a record, with the action's clock unless another is given. A later write of
-  // the same field in one action replaces the earlier one.
+  // Writes fields of a record, with the action's clock unless another is given.
   mutating func write(
     _ type: RecordType,
     _ id: UUID,
     _ values: [FieldName: FieldValue],
     clock: SyncClock? = nil
   ) {
-    let key = RecordKey(type: type, id: id)
-    let stamp = clock ?? self.clock
-    var record = records[key] ?? SyncRecord(type: type, id: id)
-    if records[key] == nil { order.append(key) }
-    for (field, value) in values {
-      record.fields[field] = SyncField(value, clock: stamp)
-    }
-    records[key] = record
+    records.write(type, id, values, clock: clock)
   }
 
   mutating func record(_ kind: EventKind, _ details: EventDetails) {
@@ -163,11 +115,6 @@ struct Edit {
   }
 
   func fetch(_ type: RecordType, _ id: UUID) throws -> SyncRecord? {
-    try RecordColumns.fetch(type, id: id, in: db)
+    try records.fetch(type, id)
   }
-}
-
-struct RecordKey: Hashable {
-  let type: RecordType
-  let id: UUID
 }

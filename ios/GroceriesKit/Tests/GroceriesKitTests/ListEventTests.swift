@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import Testing
@@ -174,7 +176,7 @@ struct ListEventTests {
         #expect(event["view"] == alex.storeID(alex.market).map(JSONValue.id))
         #expect(event["count"] == .integer(3))
       }
-      let drags = try alex.household.read { db in try RecordColumns.fetchAll(.drag, in: db) }
+      let drags = try alex.household.store.read { db in try RecordColumns.fetchAll(.drag, in: db) }
       #expect(drags.count == 1)
     }
   }

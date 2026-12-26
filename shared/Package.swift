@@ -18,11 +18,18 @@ let package = Package(
   products: [
     .library(name: "GroceriesSync", targets: ["GroceriesSync"])
   ],
+  dependencies: [
+    .package(path: "../Packages/AppSync")
+  ],
   targets: [
-    .target(name: "GroceriesSync", swiftSettings: swiftSettings),
+    .target(
+      name: "GroceriesSync",
+      dependencies: [.product(name: "AppSync", package: "AppSync")],
+      swiftSettings: swiftSettings
+    ),
     .testTarget(
       name: "GroceriesSyncTests",
-      dependencies: ["GroceriesSync"],
+      dependencies: ["GroceriesSync", .product(name: "AppSync", package: "AppSync")],
       swiftSettings: swiftSettings
     ),
   ],

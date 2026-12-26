@@ -1,3 +1,7 @@
+import AppSync
+import AppSyncHarness
+import AppSyncPhone
+import AppSyncServer
 import CoreGraphics
 import Foundation
 import GroceriesSync
@@ -65,7 +69,7 @@ struct ImageTests {
       try await withPhones { server, ann, ben in
         try await server.session([ann, ben]) {
           let (lower, higher) =
-            try ann.id.uuidString < ben.id.uuidString
+            try ann.phoneID.uuidString < ben.phoneID.uuidString
             ? (ann, ben) : (ben, ann)
           let (guesser, other) = higherGuesses ? (higher, lower) : (lower, higher)
           let item = try guesser.add("Oat milk")
@@ -100,7 +104,7 @@ struct ImageTests {
     try await withPhones { server, ann, ben in
       try await server.session([ann, ben]) {
         let (lower, higher) =
-          try ann.id.uuidString < ben.id.uuidString
+          try ann.phoneID.uuidString < ben.phoneID.uuidString
           ? (ann, ben) : (ben, ann)
         let (older, newer) = higherIsOlder ? (higher, lower) : (lower, higher)
         let item = try older.add("Oat milk")
@@ -237,6 +241,6 @@ extension TestPhone {
   fileprivate func image(_ id: UUID) throws -> ItemImage? { try remembered(id)?.image }
 
   fileprivate func jpeg(_ address: String) throws -> Data? {
-    try household.read { db in try HeldPhotos.jpeg(address, in: db) }
+    try store.read { db in try HeldPhotos.jpeg(address, in: db) }
   }
 }

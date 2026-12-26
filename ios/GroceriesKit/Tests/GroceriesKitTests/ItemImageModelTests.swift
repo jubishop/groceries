@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import ClipArt
 import CoreGraphics
 import Foundation
@@ -220,8 +222,8 @@ struct ItemImageModelTests {
     _ body: @MainActor (Household, ItemImages) async throws -> Void
   ) async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(
-        database: try AppDatabase(directory: directory),
+      let household = try Household(
+        database: AppDatabase(directory: directory),
         time: FakeTime().source
       )
       try household.choose(.owner)
@@ -262,7 +264,8 @@ struct ItemImageEditTests {
       _ = try household.editItem(typo, name: "Apples")
       #expect(try household.contents().onList.map(\.image) == [ItemImage()])
       let revision = try clipArt().revision
-      let waiting = try household.read { db in try Household.itemsToGuess(db, from: revision) }
+      let waiting = try household.store.read { db in try Household.itemsToGuess(db, from: revision)
+      }
       #expect(waiting.map(\.name) == ["Apples"])
 
       let apples = RecordID.item(name: "Apples")

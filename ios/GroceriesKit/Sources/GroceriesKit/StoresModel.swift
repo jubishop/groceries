@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -28,7 +30,7 @@ public final class StoresModel {
   // Starts showing the stores, once.
   public func start() {
     guard observation == nil else { return }
-    observation = household.observe(
+    observation = household.store.observe(
       Household.stores,
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
@@ -83,7 +85,7 @@ public final class StoreFormModel: Identifiable {
     var failure: String?
     if let storeID {
       do {
-        let store = try household.read { db in
+        let store = try household.store.read { db in
           try Household.stores(db).first { $0.id == storeID }
         }
         if let store { original = store.draft } else { state = .missing }
@@ -103,7 +105,7 @@ public final class StoreFormModel: Identifiable {
   // Starts showing an existing store's visits, once.
   public func start() {
     guard observation == nil, let storeID else { return }
-    observation = household.observe(
+    observation = household.store.observe(
       { [household] db in try household.visits(to: storeID, in: db) },
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
@@ -126,7 +128,7 @@ public final class StoreFormModel: Identifiable {
     return FormOutcome(
       result,
       [
-        "name": Names.trimmed(name) != original.name, "address": address != original.address,
+        "name": SyncText.trimmed(name) != original.name, "address": address != original.address,
         "includesItemsWithoutStores": includesItemsWithoutStores
           != original.includesItemsWithoutStores,
       ]
@@ -147,7 +149,7 @@ public final class StoreFormModel: Identifiable {
   // Whether the form holds a valid store, and for an existing one, a change.
   public var canSave: Bool {
     guard state == .editing, draft.isValid else { return false }
-    return isNew || Names.trimmed(name) != original.name || address != original.address
+    return isNew || SyncText.trimmed(name) != original.name || address != original.address
       || includesItemsWithoutStores != original.includesItemsWithoutStores
   }
 
@@ -184,7 +186,7 @@ public final class StoreFormModel: Identifiable {
   public func chooseAddress() {
     let stores: [Coordinate]
     do {
-      stores = try household.read(Household.stores).compactMap(\.address?.coordinate)
+      stores = try household.store.read(Household.stores).compactMap(\.address?.coordinate)
     } catch {
       failure = household.screens.describe(error)
       return
@@ -193,7 +195,7 @@ public final class StoreFormModel: Identifiable {
       search: placeSearch,
       screens: household.screens,
       stores: stores,
-      query: Names.trimmed(name)
+      query: SyncText.trimmed(name)
     ) { [weak self] place in
       self?.choose(place)
     }
@@ -208,8 +210,8 @@ public final class StoreFormModel: Identifiable {
   // Takes a found place's address, and its name for a store that has none yet.
   private func choose(_ place: Place) {
     address = place.address
-    if Names.trimmed(name).isEmpty {
-      name = String(Names.trimmed(place.name).prefix(SyncLimits.storeName.upperBound))
+    if SyncText.trimmed(name).isEmpty {
+      name = String(SyncText.trimmed(place.name).prefix(SyncLimits.storeName.upperBound))
     }
     addressSearch = nil
   }
@@ -259,14 +261,14 @@ public final class PlaceSearchModel: Identifiable, Hashable {
     task?.cancel()
   }
 
-  public var canSearch: Bool { !Names.trimmed(query).isEmpty }
+  public var canSearch: Bool { !SyncText.trimmed(query).isEmpty }
 
   // Searches for the query, replacing any search under way.
   public func search() {
     guard canSearch else { return }
     task?.cancel()
     state = .searching
-    searched = Names.trimmed(query)
+    searched = SyncText.trimmed(query)
     task = Task { [weak self, placeSearch, screens, stores, query = searched] in
       let watch = Stopwatch()
       await placeSearch.search(for: query, stores: stores) { progress in

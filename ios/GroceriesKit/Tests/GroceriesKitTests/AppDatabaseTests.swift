@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -53,10 +55,8 @@ struct AppDatabaseTests {
           try db.execute(sql: "INSERT INTO outbox (edit, record) VALUES (1, '{}')")
         }
       }
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      #expect(
-        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
-      )
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
+      #expect(try household.store.isReconciling())
       #expect(try household.contents().remembered.map(\.name) == ["Milk"])
       #expect(try household.contents().remembered.map(\.image) == [ItemImage()])
       #expect(try household.outbox().pendingEdits == 1)
@@ -79,8 +79,8 @@ struct AppDatabaseTests {
           )
         }
       }
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      #expect(try household.read(PhoneSettings.fetch) == PhoneSettings(listStore: store))
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
+      #expect(try household.store.read(PhoneSettings.fetch) == PhoneSettings(listStore: store))
     }
   }
 
@@ -111,10 +111,8 @@ struct AppDatabaseTests {
           )
         }
       }
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      #expect(
-        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
-      )
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
+      #expect(try household.store.isReconciling())
       #expect(try household.contents().inCart.map(\.name) == ["Milk"])
       try household.clearCart([milk])
       #expect(try household.purchases().map { $0.fields[.boughtIn] } == [nil])
@@ -139,7 +137,7 @@ struct AppDatabaseTests {
           )
         }
       }
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       try household.choose(.owner)
       let place = Coordinate(latitude: 40, longitude: -100)
       let market = try household.addStore(
@@ -211,10 +209,8 @@ struct AppDatabaseTests {
           }
         }
       }
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      #expect(
-        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
-      )
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
+      #expect(try household.store.isReconciling())
       let shown = try household.arranged(try household.contents(), opening: true)
       #expect(shown.map(\.name) == ["Milk", "Bread"])
     }
@@ -237,9 +233,9 @@ struct AppDatabaseTests {
           )
         }
       }
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       let kept = PhoneSettings(listStore: store, viewPick: .kept, atStore: store)
-      #expect(try household.read(PhoneSettings.fetch) == kept)
+      #expect(try household.store.read(PhoneSettings.fetch) == kept)
     }
   }
 
@@ -293,10 +289,8 @@ struct AppDatabaseTests {
           }
         }
       }
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      #expect(
-        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
-      )
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
+      #expect(try household.store.isReconciling())
       let expected = [(market, morning), (market, nextDay), (bakery, late)]
         .map { store, time in
           record(
@@ -315,14 +309,12 @@ struct AppDatabaseTests {
   @Test func hasATableForEachRecordTypeWithItsColumns() throws {
     try withTemporaryDirectory { directory in
       let database = try AppDatabase(directory: directory)
+      #expect(throws: Never.self) { try PhoneStore(groceries, writer: database.writer) }
       try database.writer.read { db in
-        for type in RecordType.inFeed {
-          let columns = try db.columns(in: RecordColumns.table(type)).map(\.name)
-          var expected = ["id"]
-          for (field, _) in RecordColumns.fields(type) {
-            expected += [field.rawValue, RecordColumns.clock(field)]
-          }
-          #expect(Set(columns) == Set(expected), "\(type)")
+        for type in groceries.typesInFeeds {
+          let columns = try db.columns(in: type.rawValue).map(\.name)
+          let expected = type.fieldNames.flatMap { [$0.rawValue, $0.rawValue + "Clock"] }
+          #expect(Set(columns) == Set(["id"] + expected), "\(type)")
         }
       }
     }

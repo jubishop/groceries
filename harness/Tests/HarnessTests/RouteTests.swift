@@ -1,3 +1,7 @@
+import AppSync
+import AppSyncHarness
+import AppSyncPhone
+import AppSyncServer
 import Foundation
 import GRDB
 import GroceriesSync
@@ -74,7 +78,7 @@ struct RouteTests {
         for phone in olderPushesFirst ? [ben, ann, ben] : [ann, ben, ann] {
           #expect(await phone.sync() == .synced)
         }
-        let purchases = try await server.records(asking: ann).filter { $0.type == .purchase }
+        let purchases = try await server.feed(of: ann).records.filter { $0.type == .purchase }
         #expect(purchases.map { $0.id(.boughtIn) } == Self.walk.map { _ in store })
         ann.time.set(1200)
         for name in Self.walk { _ = try ann.add(name) }
@@ -84,12 +88,7 @@ struct RouteTests {
 
         // Updating has the phone reconcile, as the migration that adds the fields does.
         ben.link.hide([:])
-        try await ben.household.database.writer.write { db in
-          var progress = try #require(try SyncProgress.fetch(db))
-          progress.cursor = nil
-          progress.reconciling = true
-          try progress.save(db)
-        }
+        try await ben.store.writer.write(SyncTables.reconcile)
         try await converge(ben, ann, on: server)
         #expect(try ben.view(of: store) == Self.walk)
         #expect(ann.reporter.reported.isEmpty)

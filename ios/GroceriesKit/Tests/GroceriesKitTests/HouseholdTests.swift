@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -31,7 +33,7 @@ struct ChoosingTests {
       let waiting = try household.outbox()
       try household.choose(.second)
       let after = try #require(try household.syncState())
-      #expect(after.member == .second)
+      #expect(after.member == Member.second.id)
       #expect(after.phoneID == before.phoneID)
       #expect(after.latest == before.latest)
       #expect(try household.outbox() == waiting)
@@ -91,10 +93,15 @@ struct ClockTests {
   // Sync keeps its own columns in `syncState`, which an edit keeps.
   @Test func anEditKeepsTheSyncStateItDoesNotWrite() throws {
     try withHousehold { household, _ in
-      let progress = SyncProgress(cursor: "page 3", reconciling: true)
-      try household.database.writer.write { db in try progress.save(db) }
+      try household.store.writer.write { db in
+        try db.execute(sql: "UPDATE syncState SET cursor = 'page 3', reconciling = 1")
+      }
       try household.add("Milk")
-      #expect(try household.read { db in try SyncProgress.fetch(db) } == progress)
+      let cursor = try household.store.read { db in
+        try String.fetchOne(db, sql: "SELECT cursor FROM syncState")
+      }
+      #expect(cursor == "page 3")
+      #expect(try household.store.isReconciling())
     }
   }
 }
@@ -516,11 +523,11 @@ struct MemoryTests {
       #expect(oldItem.deleted)
       // Its link holds the rename's own clock, as `deleted` does.
       let renamedAt = try #require(oldItem.fields[.deleted]?.clock)
-      #expect(oldItem.renames(.renamedTo) == [renamedAt: new])
+      #expect(oldItem.idsByClock(.renamedTo) == [renamedAt: new])
       #expect(try household.record(.entry, old)?.deleted == true)
       let item = try #require(try household.record(.item, new))
       #expect(item.ids(.stores) == [storeID])
-      #expect(item.renames(.renamedTo).isEmpty)
+      #expect(item.idsByClock(.renamedTo).isEmpty)
       let entry = try #require(try household.record(.entry, new))
       #expect(entry.id(.cartedBy) == carted.id(.cartedBy))
       #expect(entry.integer(.cartedAt) == carted.integer(.cartedAt))
@@ -539,7 +546,7 @@ struct MemoryTests {
       let final = RecordID.item(name: "Barista Milk")
       #expect(try household.editItem(new, name: "Barista Milk", note: "") == .saved(final))
       let renamed = try #require(try household.record(.item, new))
-      #expect(Array(renamed.renames(.renamedTo).values) == [final])
+      #expect(Array(renamed.idsByClock(.renamedTo).values) == [final])
       #expect(try household.history(of: final)?.purchases.count == 2)
     }
   }
@@ -560,7 +567,7 @@ struct MemoryTests {
       let item = try #require(try household.record(.item, milk))
       let second = try #require(item.fields[.deleted]?.clock)
       #expect(first < second)
-      #expect(item.renames(.renamedTo) == [first: wholeMilk, second: oatMilk])
+      #expect(item.idsByClock(.renamedTo) == [first: wholeMilk, second: oatMilk])
     }
   }
 
