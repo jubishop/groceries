@@ -29,6 +29,14 @@ CHECK_JOB = 'check'
 # check gate waits this long for one, reading the jobs this often. Tests shorten both through the environment.
 CHECK_WAIT_SECONDS = float(os.environ.get('VPS_DEPLOY_CHECK_WAIT', 120))
 CHECK_POLL_SECONDS = float(os.environ.get('VPS_DEPLOY_CHECK_POLL', 5))
+# How long a public health check may take to answer, how many times the checks may request one again, all of them
+# together, after a dropped connection, and the pause before each. So they add at most about two minutes to the job,
+# which has 20. Tests shorten the pause through the environment.
+PUBLIC_TIMEOUT_SECONDS = 20
+PUBLIC_RETRIES = 5
+PUBLIC_PAUSE_SECONDS = float(os.environ.get('VPS_DEPLOY_PUBLIC_PAUSE', 5))
+# curl's exit status for an HTTP error, with --fail.
+CURL_HTTP_ERROR = 22
 RETRY = 'use Re-run all jobs in GitHub Actions'
 
 
@@ -113,6 +121,26 @@ class Deployment:
             raise ValueError(f'Release {revision} does not contain production revision {active}. '
                              'Production never moves backwards.')
         print(f'Main contains {revision}; production has {active}.', flush=True)
+
+
+def public_answer(url, pauses):
+    """Return the body and status that a public URL answers, requesting it again after each pause left while its
+    connection fails.
+
+    One reset between the runner and the app's edge, before the request reached the host, once failed a good
+    deployment. An answer is never requested again, since a wrong one is what the check exists to find."""
+    while True:
+        result = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--max-time',
+                                 str(PUBLIC_TIMEOUT_SECONDS), '--write-out', '%{http_code}', url],
+                                cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True)
+        if result.returncode == 0:
+            return result.stdout[:-3], result.stdout[-3:].decode()
+        error = result.stderr.decode(errors='replace').strip() or f'curl exited with status {result.returncode}'
+        pause = None if result.returncode == CURL_HTTP_ERROR else next(pauses, None)
+        if pause is None:
+            raise ValueError(f'Public health check failed: {url}: {error}')
+        print(f'{url} gave no answer, so requesting it again in {pause:g} seconds: {error}', flush=True)
+        time.sleep(pause)
 
 
 def check_archive(archive, revision):
@@ -202,15 +230,11 @@ def main():
         except subprocess.SubprocessError:
             print('Could not remove the uploaded archive from the host.', file=sys.stderr)
     # The checks that activation made on the loopback port: the health path needs no particular text.
+    pauses = iter([PUBLIC_PAUSE_SECONDS] * PUBLIC_RETRIES)
     for check in [{'path': settings['healthPath']}, *settings.get('healthChecks', [])]:
         url = settings['publicUrl'] + check['path']
-        try:
-            answer = run('curl', '--fail', '--silent', '--show-error', '--max-time', '20', '--write-out', '%{http_code}',
-                         url, capture=True, text=False)
-        except subprocess.CalledProcessError as error:
-            raise ValueError(f'Public health check failed: {url}') from error
+        body, status = public_answer(url, pauses)
         # --fail accepts a redirect.
-        body, status = answer[:-3], answer[-3:].decode()
         if not status.startswith('2'):
             raise ValueError(f'Public health check failed: {url} answered {status}.')
         if problem := body_problem(check, body.decode(errors='replace')):

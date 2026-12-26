@@ -395,12 +395,16 @@ lock:
    `/var/lib/SERVICE-deploy/other-units.txt`.
 
 `bin/deploy-ci` then requires the same answers through `publicUrl`, and so
-through Caddy, before the host removes old releases. A deployment of the
-active revision verifies its health without extracting it again, restarting
-its units first when they are unhealthy, as after fixing a secret. One
-deployment runs at a time; a newer run replaces a waiting one. A failed step
-prints the reason and how to retry; most need **Re-run all jobs**, because
-the artifact is gone. The deployment's output, activation commands'
+through Caddy, before the host removes old releases. When a request's
+connection fails, such as by a reset or a timeout, it retries, up to five times
+in one deployment, and the log shows each retry. A wrong answer, an HTTP error
+included, fails at once.
+
+A deployment of the active revision verifies its health without extracting it
+again, restarting its units first when they are unhealthy, as after fixing a
+secret. One deployment runs at a time; a newer run replaces a waiting one. A
+failed step prints the reason and how to retry; most need **Re-run all jobs**,
+because the artifact is gone. The deployment's output, activation commands'
 included, appears in the public Actions log, so those commands must never
 print secrets.
 
@@ -590,8 +594,9 @@ deliberately. As root, with `set -a; . /etc/SERVICE/backup.env; set +a`:
   deploy a fixed revision; or point `/opt/SERVICE/current` at a release that
   worked and run `systemctl restart` on the app's units.
 - **Public check failed:** the host's release is healthy on loopback, so
-  check Caddy and DNS. The release stays active, and the next deployment
-  removes old releases.
+  check Caddy and DNS. The message ends with the wrong answer, or with curl's
+  last error once the retries of a failed connection ran out. The release stays
+  active, and the next deployment removes old releases.
 - **Another app's state changed:** compare the states in
   `/var/lib/SERVICE-deploy/other-units.txt` on the host, and retry once that
   app is steady.
