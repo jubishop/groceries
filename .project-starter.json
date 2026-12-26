@@ -1,7 +1,7 @@
 {
-  "version": "4.42.2",
+  "version": "4.42.3",
   "source": "https://github.com/jubishop/project-starter",
-  "ref": "v4.42.2",
+  "ref": "v4.42.3",
   "managed": {
     ".agents/scripts/sentry-cli/README.md": "bb9ff7dd1ed259c1336efde03f7a573cdbcc7fb075fddd8945993bb802d7d3e5",
     ".agents/scripts/sentry-cli/close_sentry_issue.py": "63274d99f6802641ad12a326c5a131693a7eee6aa8cc6b7b30b28bb304d1138b",
@@ -466,7 +466,7 @@
     "Packages/ClipArt/Sources/ClipArt/OnDeviceArtModel.swift": "a65569365f9f623a36fdae1c5b13bf8f213351a6f852eec15d4085095fbf037b",
     "Packages/ClipArt/bundle-clip-art": "3526a65460323eb1d91d7e39455a0c3e5f692fd3efa2438e4935b64889a8a5ee",
     "Packages/ClipArt/catalog.json": "7c63d3720868417654197df9dc23eefff63ca55eccfa65d5ce1ce58612cad0c5",
-    "bin/_app_store_connect.py": "ad9436dab925f1cd56251832b05e3a8df0aeb56caacc23753821920ccef1d4cd",
+    "bin/_app_store_connect.py": "82b88751aefef159c94dc0e62ac6ffe9671632f082df64702068427d6f8ff4dc",
     "bin/_checks.py": "c18a22270cc6dc832bbf4c1ea4c4e4cce40c600bce61e0459b38cde33554a271",
     "bin/_ios_app.py": "2dc854618c7f7b71b4acbefff4b9297b78df63716dba290de01f7f6e44c13eef",
     "bin/_ios_build_slot.py": "2c7ff597a5afc589910861b792f6ada85849e7e3dc36d52b59a3c315a825c919",
