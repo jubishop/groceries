@@ -36,13 +36,14 @@ household, offline-first, with a sync server on the VPS `knight`. Read the
 [product brief](docs/product-brief.md) before product work and the
 [architecture](docs/architecture.md) before technical work.
 
-- **Stack:** Swift throughout: the iPhone app in `ios/`, on Screenr's
-  structure plus GRDB, with its own [rules](ios/AGENTS.md) and
-  [guide](docs/ios-app.md); a Hummingbird server with SQLite in `server/`; and
-  `shared/`, a dependency-free package of sync types and merge rules that both
-  use, tested together by the two-phone harness in `harness/`. The server,
-  `shared/`, and `harness/` follow the app's [Swift](ios/AGENTS.md#swift) and
-  [test](ios/AGENTS.md#tests) rules.
+- **Stack:** Swift throughout: the iPhone app in `ios/`, on Screenr's structure
+  plus GRDB, with its own [rules](ios/AGENTS.md) and [guide](docs/ios-app.md); a
+  Hummingbird server with SQLite in `server/`; and `shared/`, a package of the
+  records both sync, tested together by the two-phone harness in `harness/`. The
+  merge, feed, and sync engine are the [`app-sync`
+  bundle](docs/app-sync/README.md)'s. The server, `shared/`, and `harness/`
+  follow the app's [Swift](ios/AGENTS.md#swift) and [test](ios/AGENTS.md#tests)
+  rules.
 - **Commands:** the [development workflow](docs/development-workflow.md)
   describes this project's commands, including how to
   [release the app](docs/development-workflow.md#releasing-the-app). Record new
@@ -50,15 +51,15 @@ household, offline-first, with a sync server on the VPS `knight`. Read the
   [deploys the server](docs/development-workflow.md#deployment) unless every
   commit since the last deployment changes only Markdown or carries the skip
   trailers.
-- **Mac checks:** run `bin/check --full` on a Mac before every push that
-  changes `ios/`, `shared/`, `server/`, or `harness/`, Markdown aside. Hosted
-  CI runs it on Linux, which can't check formatting, the harness, or the app,
-  and the push gate refuses such a push without a recorded
-  [Swift check](docs/development-workflow.md#swift-checks).
+- **Mac checks:** run `bin/check --full` on a Mac before every push that changes
+  `ios/`, `shared/`, `server/`, `harness/`, or `Packages/`, Markdown aside.
+  Hosted CI runs it on Linux, which can't check formatting, the harness, or the
+  app, and the push gate refuses such a push without a recorded [Swift
+  check](docs/development-workflow.md#swift-checks).
 - **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
   improvement found in one to all three, except where an app's differences
-  call for its own approach. Improve the tooling of the `ios-app` and
-  `vps-service` bundles in Project Starter, never in this repository's copy.
+  call for its own approach. Improve the `ios-app`, `vps-service`, and
+  `app-sync` bundles in Project Starter, never in this repository's copy.
   See [parity](docs/architecture.md#parity-with-podhaven-and-screenr--2026-12-16).
 - **Secrets:** this repository is public. Keep secrets, such as the app key,
   in `~/.config/groceries`, and household members' names and contact details

@@ -35,7 +35,8 @@ GroceriesKit, the hosted tests, and the UI tests. GroceriesKit builds for macOS
 as well as iOS, so `swift test` runs its tests on the Mac and a two-phone test
 harness can run it beside the server. The shared sync package sits at the
 repository root in `shared/`, and GroceriesKit depends on it as `../../shared`.
-It depends on two packages that Project Starter's bundles sync the same way:
+It depends on packages that Project Starter's bundles sync the same way:
+[AppSync and AppSyncPhone](app-sync/README.md), the sync engine,
 [AppTelemetry](../Packages/AppTelemetry/README.md), for Sentry, and
 [ClipArt](clip-art/README.md), the items' drawings, which the app target also
 uses and its Bundle Clip Art build phase puts in the app.
@@ -122,10 +123,10 @@ Its `records` migration shapes the database as
 
 - **Record tables:** a table per record type, named for it, with a value
   column and a clock column, such as `name` and `nameClock`, per field. A
-  null clock means the field was never written. `RecordColumns` reads and
-  writes them as GroceriesSync's `SyncRecord`, and merges into them with its
+  null clock means the field was never written. The bundle's `RecordColumns`
+  reads and writes them as its `SyncRecord`, and merges into them with its
   merge. The migration's SQL is frozen, and a test fails when the columns and
-  the shared schema drift apart, so a new field needs a new migration.
+  the shared definition drift apart, so a new field needs a new migration.
 - **`syncState`:** one row, made when someone first chooses who uses the phone,
   with the [phone ID](sync-design.md#clock-rules), the member ID, and `latest`.
   The `sync` migration adds the pull cursor and whether the phone is
@@ -177,10 +178,11 @@ they read.
 
 ## Sync
 
-GroceriesKit's `SyncEngine` runs the
+The [`app-sync` bundle](app-sync/README.md#the-phone)'s `SyncEngine`, which
+`Household.syncEngine` makes for the household's `PhoneStore`, runs the
 [phone's sync engine](sync-design.md#the-phones-sync-engine) on the database,
 through an `HTTPTransport`: URLSession in the app, and in-process fakes in
-tests. `SyncModel` decides when it runs, as that design's **When** and
+tests. Its `SyncModel` decides when it runs, as that design's **When** and
 **Failures** say, and what the app shows: a bar below the list while the phone
 is offline or can't reach the server, saying how many edits wait, or while a
 photo fails to upload, and the required-update screen once the server answers
@@ -215,6 +217,10 @@ they travel.
 - **Adding one:** add a case to `EventKind`, record it, and list it in the sync
   design. The server takes any kind. Hold errors by domain and code, and never
   ask Core Location for a location to record.
+- **Sending them:** `EventLog` is the bundle's
+  [`ApartQueue`](app-sync/README.md#records-kept-apart) and `SyncObserver`, so
+  the engine takes the events that wait from it, and tells it of each cycle and
+  photo.
 - **Screens:** a new screen adds a case to `ScreenTrail.Screen` and
   `.recordsScreen` to its view, with `isOpen` where a navigation path can cover
   it. A form's model gives its `outcome`. `ScreenTrail.describe` records each

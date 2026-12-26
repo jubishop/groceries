@@ -69,13 +69,14 @@ Swift part of Groceries under the settings in `.project-starter.json`:
    and deletes afterward. The [UI tests](ios-app.md#parallel-ui-tests) run on
    two or three clones of that Simulator at once.
 
-A pass is recorded for the committed files under those four folders and
-`Packages/ClipArt`, except Markdown, and for the `.swift-format` and
-AppTelemetry code that Project Starter syncs, and lasts seven days.
-`bin/check-ios --reuse` skips a check that has passed, and
-`bin/pre-push-application` refuses a push from a Mac that changes those files
-without a recorded pass, so run `bin/check --full` or `bin/check-ios` first.
-Evidence from the last three runs is in `.build/xcode/check/`.
+A pass is recorded for the committed files under those four folders,
+`Packages/ClipArt`, and the [`app-sync` bundle](app-sync/README.md)'s four
+packages, except Markdown, and for the `.swift-format` and AppTelemetry code
+that Project Starter syncs, and lasts seven days. `bin/check-ios --reuse` skips
+a check that has passed, and `bin/pre-push-application` refuses a push from a
+Mac that changes those files without a recorded pass, so run `bin/check --full`
+or `bin/check-ios` first. Evidence from the last three runs is in
+`.build/xcode/check/`.
 
 At most two such checks run on the primary Mac at once, across every repository
 that uses the bundle; another waits. The Git config value `groceries.testHost`
@@ -86,10 +87,12 @@ each free one at once, since each lane has a checkout of its own.
 
 ## Shared sync package
 
-`shared/` is the GroceriesSync library, which implements the
-[sync design](sync-design.md)'s records, clocks, merge, validation, name
-normalization, derived IDs, and wire types for the app and the server. Run its
-tests, or one suite with `--filter`, from the repository root:
+`shared/` is the GroceriesSync library, which defines the [sync
+design](sync-design.md#data-model)'s records, their checks, and derived IDs for
+the app and the server, on the [`app-sync` bundle](app-sync/README.md)'s clocks,
+merge, and wire types. The bundle's own code is tested in Project Starter, where
+changes to it go. Run the library's tests, or one suite with `--filter`, from
+the repository root:
 
 ```sh
 swift test --package-path shared --scratch-path build/shared \
@@ -98,13 +101,14 @@ swift test --package-path shared --scratch-path build/shared \
 
 ## Sync server
 
-`server/` is the GroceriesServer library and the `groceries-server`
-executable, which serve the [sync design](sync-design.md)'s requests from
-SQLite with Hummingbird and SQLiteNIO. Run its tests, or one suite with
-`--filter`, from the repository root:
+`server/` is the GroceriesServer library and the `groceries-server` executable,
+which serve the [sync design](sync-design.md)'s requests through the bundle's
+[`AppSyncServer`](app-sync/README.md#the-server), with SQLite, Hummingbird, and
+SQLiteNIO. Run its tests, or one suite with `--filter`, from the repository
+root:
 
 ```sh
-swift test --package-path server --scratch-path build/server --filter PushTests
+swift test --package-path server --scratch-path build/server --filter EventTests
 ```
 
 For the Dev app in the Simulator, run it with the development
@@ -133,7 +137,7 @@ project as Screenr's server failures do: the first of a kind at once, then at
 most one more an hour carrying how many the hour folded. Reports name the
 Git revision in a `REVISION` file beside the executable as their release.
 
-Every migration in `server/Sources/GroceriesServer/Migrations.swift` is
+Every migration in `server/Sources/GroceriesServer/GroceriesServer.swift` is
 immutable once a deployed server has run it; change the schema with a new one.
 
 ### Static Linux binary
@@ -184,8 +188,9 @@ package, and the server need:
 - **iOS 27:** `IPHONEOS_DEPLOYMENT_TARGET` in `ios/Config/Base.xcconfig` and
   the package's platforms. The checks need the
   [Simulator runtime](ios-app.md#toolchain-notes) of Xcode's own iOS version.
-- **GRDB 7.12.1** or later: `ios/GroceriesKit/Package.swift`, with the
-  resolved version in `ios/GroceriesKit/Package.resolved`.
+- **GRDB 7.12.1** or later: `ios/GroceriesKit/Package.swift`, and the bundle's
+  `AppSyncPhone`, with the resolved version in
+  `ios/GroceriesKit/Package.resolved`.
 - **Hummingbird 2.29.0** and **SQLiteNIO 1.13.3** or later:
   `server/Package.swift`, with the resolved versions in
   `server/Package.resolved`. The server's static binary uses the Static Linux

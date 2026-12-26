@@ -9,12 +9,16 @@ in step through the server: the records and their fields, the clocks and merge
 rules that settle concurrent edits, the change feed and requests, photos, the
 repository layout, and the harness that tests two phones against the server.
 It implements the [offline-first sync](product-brief.md#offline-first-sync--2026-12-16)
-decision on the [architecture](architecture.md) the owner chose. The shared
-package ([jubishop/groceries#4](https://github.com/jubishop/groceries/issues/4)),
-the server ([jubishop/groceries#5](https://github.com/jubishop/groceries/issues/5)),
-and the app's sync
-([jubishop/groceries#10](https://github.com/jubishop/groceries/issues/10)) build
-it.
+decision on the [architecture](architecture.md) the owner chose.
+
+Project Starter's [`app-sync` bundle](app-sync/README.md) holds what isn't
+particular to Groceries: clocks, the merge, validation, the change feed, the
+requests, photos, the phone's sync engine, and the harness's phones and server.
+It came from here, and
+[jubishop/groceries#151](https://github.com/jubishop/groceries/issues/151)
+moved Groceries onto it. A change to those goes there, and must keep this page
+true. The records, their rules, both databases' migrations, and events are this
+repository's, as [Repository layout](#repository-layout) shows.
 
 The agent wrote this design on 2026-12-16 for
 [jubishop/groceries#3](https://github.com/jubishop/groceries/issues/3). Every
@@ -60,7 +64,7 @@ proposed unless the design found something better.
   mutations. Under receive order the retry would land as a new, later write
   and could undo someone else's edit.
 - **One merge everywhere:** the merge is commutative, so the server and the
-  phones run one function from the shared package, in any delivery order. A
+  phones run one function from the bundle, in any delivery order. A
   phone can push its whole copy back after the server restores a backup
   without overwriting anything newer.
 - **Safe guesses:** a phone creating an item can write its guesses, such as
@@ -211,8 +215,8 @@ Derived IDs give two phones that make the same thing offline the same record.
 A derived item ID doesn't spell out its name, but anyone can confirm a guessed
 name against it, so Sentry reports, which carry no list content, leave
 derived IDs out too.
-The shared package implements SHA-256 itself against published test vectors,
-so it needs no crypto dependency on Linux.
+The bundle implements SHA-256 itself, which `shared/` tests against published
+vectors, so it needs no crypto dependency on Linux.
 
 ### Item identity
 
@@ -504,13 +508,13 @@ the delete was in flight:
 
 ## Merge rules
 
-The shared package's merge takes a record and an incoming copy, which may hold
+The bundle's merge takes a record and an incoming copy, which may hold
 only some fields. For each incoming field, it keeps the incoming value when
 the record has no clock for that field or the incoming clock is later.
 Otherwise the record's own value stays, including when the clocks are equal,
 since a clock names a single write. The merge reports whether anything
-changed. It is commutative, associative, and idempotent, and the shared
-package's tests show that on generated writes.
+changed. It is commutative, associative, and idempotent, as the bundle's own
+tests in Project Starter show on generated writes.
 
 Every write is therefore idempotent and order-free: the server and phones
 apply the same records in any order and converge.
@@ -559,8 +563,8 @@ apply the same records in any order and converge.
 
 ## Requests
 
-The server serves JSON over HTTPS at `groceries.jubishop.com`. The shared
-package defines every path, header name, and body type.
+The server serves JSON over HTTPS at `groceries.jubishop.com`. The bundle's
+`AppSync` defines every path and body type, and names the headers for the app.
 
 ### Headers and checks
 
@@ -705,13 +709,14 @@ push. An unset or empty minimum serves every build.
 
 Keep sync changes additive, as Screenr keeps its payloads:
 
-- **Additive:** add a record type or field to the shared package, deploy the
-  server, then ship the app. A phone ignores types and fields it doesn't know
-  and never writes them, so older builds lose nothing. Earlier builds skipped
-  the field in what they pulled, so the migration that adds it to a phone's
-  database has the phone [reconcile](#reconciling) once, which pulls from the
-  beginning. Clearing the cursor alone would do that too, but would push the
-  outbox without the cursor that reveals a restored server.
+- **Additive:** add a record type or field to `groceries` in the shared
+  package's `Records.swift`, deploy the server, then ship the app. A phone
+  ignores types and fields it doesn't know and never writes them, so older
+  builds lose nothing. Earlier builds skipped the field in what they pulled, so
+  the migration that adds it to a phone's database has the phone
+  [reconcile](#reconciling) once, which pulls from the beginning. Clearing the
+  cursor alone would do that too, but would push the outbox without the cursor
+  that reveals a restored server.
 - **Breaking:** removing, renaming, or retyping a field, or changing a merge
   rule, needs the server and every phone to agree. First ship a build that
   handles both forms, then raise `GROCERIES_IOS_MINIMUM_BUILD` with the
@@ -756,8 +761,8 @@ Photos travel outside the change feed:
 
 ## The phone's sync engine
 
-[jubishop/groceries#10](https://github.com/jubishop/groceries/issues/10)
-builds this in the app's package:
+The bundle's `AppSyncPhone` runs this on the database that GroceriesKit's
+migrations make:
 
 - **Database:** a GRDB table per record type, with a value column and a clock
   column per field, plus an append-only outbox of writes to push, the photos
@@ -845,9 +850,10 @@ A 410 means the server's feed restarted, as after
 [restoring a backup](#restoring-a-backup). In one transaction the phone drops
 its cursor and marks itself reconciling. While marked, each sync cycle pushes
 every record the phone holds, whole and with its clocks, before its outbox,
-and clears the mark once that push completes; the cycle then pulls from the
-beginning. An interrupted reconcile starts over at the next cycle, so the
-server gets every record the phone holds before any partial edit to it.
+then pulls from the beginning. The first page of that pull gives the phone a
+cursor and clears the mark. A reconcile interrupted before then starts over at
+the next cycle, so the server gets every record the phone holds before any
+partial edit to it, and a server restored again meanwhile loses nothing.
 The merge keeps whichever side's writes are newer, so writes the backup
 lacked return to the server, and nothing newer is overwritten.
 
@@ -859,9 +865,12 @@ lacked return to the server, and nothing newer is overwritten.
   and queries a field only for the photo sweep, so new fields need no
   migration. `events` and `writes` hold the
   [record of use](#events--2026-12-24), which nothing but the owner reads.
-- **Application:** the server package makes its Hummingbird application from a
-  configuration of database path, photos directory, app key, minimum build,
-  and time source, so tests run it in process on a temporary directory.
+- **Application:** the server package's `GroceriesServer` is a `ServerApp` of
+  the bundle's, which gives its migrations, keeps events and merged writes, and
+  deletes old ones. The bundle's `AppSyncServer` does the rest, and makes the
+  Hummingbird application from a configuration of database path, photos
+  directory, app key, minimum build, and time source, so tests run it in process
+  on a temporary directory.
 
 ### Restoring a backup
 
@@ -878,31 +887,34 @@ a restore that skipped the rotation, until new writes pass the old `head`.
 shared/        Swift package: the GroceriesSync library
 server/        Swift package: the GroceriesServer library and groceries-server executable
 ios/           Xcode project, thin app target, and the GroceriesKit package
-Packages/      Swift packages Project Starter syncs: AppTelemetry and ClipArt
+Packages/      Swift packages Project Starter syncs, such as AppSync
 harness/       Swift package of the two-phone tests
 ```
 
-- **`shared/`:** the two members, record types, clocks, the merge, validation,
-  name normalization, derived IDs, SHA-256, and the wire types, paths, and
-  headers. It has no dependencies, and its tests run on macOS and Linux.
-- **`server/`:** depends on `../shared`, Hummingbird, and SQLiteNIO. The
-  library holds the application, routes, and storage, and the executable reads
-  the environment and runs it, or `rotate-feed`. Its tests run on macOS and
-  Linux.
+- **`shared/`:** what Groceries syncs, as `groceries`, a `SyncDefinition` of the
+  bundle's: the two members, record types, their fields and checks, name
+  normalization, and derived IDs. It depends only on `../Packages/AppSync`, and
+  its tests run on macOS and Linux.
+- **`server/`:** depends on `../shared`, the bundle's `AppSync` and
+  `AppSyncServer`, and SQLiteNIO, with Hummingbird for its tests. The library
+  holds `GroceriesServer`, and the executable hands it to the bundle's
+  `ServerCommand`, which reads the environment and serves, or runs
+  `rotate-feed`. Its tests run on macOS and Linux.
 - **`ios/`:** [jubishop/groceries#6](https://github.com/jubishop/groceries/issues/6)
   scaffolded it. `ios/GroceriesKit/Package.swift` depends on `../../shared`,
-  `../../Packages/AppTelemetry`, `../../Packages/ClipArt`, GRDB, and Sentry.
-  Like Screenr's ScreenrKit, GroceriesKit builds for macOS as well as iOS and
-  its tests run with `swift test` on the Mac. Its sync engine takes its
-  database, HTTP transport, and time source as parameters and uses no UIKit or
-  SwiftUI.
-- **`Packages/`:** what Project Starter's bundles sync here:
+  the bundle's `AppSync` and `AppSyncPhone`, `../../Packages/AppTelemetry`,
+  `../../Packages/ClipArt`, GRDB, and Sentry. Like Screenr's ScreenrKit,
+  GroceriesKit builds for macOS as well as iOS and its tests run with
+  `swift test` on the Mac.
+- **`Packages/`:** what Project Starter's bundles sync here: `AppSync`,
+  `AppSyncServer`, `AppSyncPhone`, and `AppSyncHarness`, from
+  [`app-sync`](app-sync/README.md);
   [AppTelemetry](../Packages/AppTelemetry/README.md), from `ios-app`, which
   starts Sentry and pins its version, and [ClipArt](clip-art/README.md), from
   `clip-art`, which holds the drawings and matches items to them.
 - **`harness/`:** depends on `../shared`, `../server`, `../ios/GroceriesKit`,
-  GRDB, and Hummingbird for its testing library. It runs only on the Mac, with
-  `swift test --package-path harness`.
+  the bundle's four packages, GRDB, and Hummingbird for its testing library. It
+  runs only on the Mac, with `swift test --package-path harness`.
 
 The harness has its own package so that neither product carries the other's
 dependencies: in GroceriesKit, the server's packages would join the app's
@@ -914,19 +926,19 @@ One `swift test` in `harness/` runs two phones against the server, as
 [jubishop/groceries#10](https://github.com/jubishop/groceries/issues/10)
 requires:
 
-- **Server:** GroceriesServer's application on a fresh database and photos
-  directory in a temporary directory, driven through Hummingbird's
-  `app.test(.router)`, which runs each request through the full middleware
-  and routes without a socket.
+- **Server:** the bundle's `HarnessServer`, which runs GroceriesServer's
+  application on a fresh database and photos directory in a temporary directory,
+  driven through Hummingbird's `app.test(.router)`, which runs each request
+  through the full middleware and routes without a socket.
 - **Phones:** two GroceriesKit sync engines, each with its own GRDB database
   in a temporary directory, and a transport that sends each request through
   that test client. Each has a member of its own, or both have the same one.
-- **Control:** each phone has a fake time source, so tests set clocks and
-  skew, and tests run each engine's sync cycle directly instead of waiting on
-  timers. Tests of open phones run the app's own sync model instead, on one
-  fake time that the phones and the server wait on. Each phone's transport can
-  go offline, lose a response after the server handled the request, or answer
-  with a chosen status.
+- **Control:** each phone has a fake time source, so tests set clocks and skew,
+  and tests run each engine's sync cycle directly instead of waiting on timers.
+  Tests of open phones run the app's own sync model instead, on one fake time
+  that the phones and the server wait on. Each phone's transport, the bundle's
+  `ServerLink`, can go offline, lose a response after the server handled the
+  request, or answer with a chosen status.
 - **Convergence:** once the first phone, the second, and the first again have
   synced, both phones' visible list matches the other's and the server's
   records.
@@ -962,9 +974,10 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
   older build that doesn't know sightings, before and after that build is
   updated.
 
-The shared package's own tests cover the merge, clocks, normalization, and
-derived IDs on both platforms, and the server's tests cover its routes,
-checks, and storage.
+The bundle's own tests, in Project Starter, cover the merge, clocks, requests,
+checks, storage, and sync engine for a made-up app. The shared package's cover
+Groceries' records, merge outcomes, normalization, and derived IDs on both
+platforms, and the server's cover its two members, events, and older builds.
 
 ## Limits
 
