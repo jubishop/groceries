@@ -4,10 +4,8 @@ status: current
 
 # Sentry triage
 
-What the `analyze-sentry-issue` and `analyze-sentry-feedback` skills need to
-know about Groceries beyond the `ios-app` bundle's
-[Sentry intake and triage](../.agents/scripts/sentry-cli/README.md). Groceries
-reports to the `groceries-ios` and `groceries-server` projects that
+What the Sentry analysis skills need to know about Groceries, which reports to
+the `groceries-ios` and `groceries-server` projects that
 [Running Groceries](running-groceries.md#sentry) lists.
 
 ## Releases and commits
@@ -24,13 +22,11 @@ reports to the `groceries-ios` and `groceries-server` projects that
 
 ## App reports
 
-The app reports through
-[AppTelemetry](../Packages/AppTelemetry/README.md#decisions), as the
-[iPhone app guide](ios-app.md#sentry-and-feedback) describes. Beside crashes,
-fatal hangs, and MetricKit's diagnostics, it sends these errors itself. The
-exception's type and value name what happened, and each pair makes one Sentry
-issue. An event's only stack trace is of the code that reported the error, not
-of where the error arose:
+Beside crashes, fatal hangs, and MetricKit's diagnostics, which the
+[iPhone app guide](ios-app.md#sentry-and-feedback) covers, the app sends these
+errors itself. The exception's type and value name what happened, and each pair
+makes one Sentry issue. An event's only stack trace is of the code that reported
+the error, not of where the error arose:
 
 | Type | Value |
 | --- | --- |
@@ -40,17 +36,17 @@ of where the error arose:
 | `SyncUnreadable` | The path whose response the app couldn't read |
 | `SyncFailure` | The type of an error on the phone itself, such as its database's |
 
-The app sets AppTelemetry's `crashText: .drop`, so a crash comes with no
-reason, which could name something on the list.
+The app sets AppTelemetry's `crashText: .drop`, so a crash comes with no reason.
 
 The app reports each sync problem once a launch, so Sentry's event counts
-understate how often it happened. The user is the member's ID, one of the two
-in [`Member.swift`](../shared/Sources/GroceriesSync/Member.swift), which a
-person has on every phone they use, and which the `Groceries-Member` header
-carries too; MetricKit's reports of an earlier run carry none. A sync that
-fails because the phone is offline or its build is too old for the server, or
-on a timeout or a 5xx, reports nothing from the app; look for it in the phone's
-[events](#phone-events), and for a 5xx in the server's reports too.
+understate how often it happened. The user is the member's ID, which from
+1.0.1 (24) on is one of the two in
+[`Member.swift`](../shared/Sources/GroceriesSync/Member.swift); an earlier build
+made a new one on each install. MetricKit's reports of an earlier run carry
+none. A sync that fails because the phone is offline or its build is too old for
+the server, or on a timeout or a 5xx, reports nothing from the app; look for it
+in the phone's [events](#phone-events), and for a 5xx in the server's reports
+too.
 
 ### False fatal hangs
 
@@ -71,14 +67,12 @@ The server posts its own reports, without a Sentry SDK, as the
   failure's event name, which is the type when there is no error. Its `failure`
   context, which the fetch's summary prints, holds the rest: the `requestId`, a
   failed request's `method` and `route`, the error's `code`, and `folded`.
-- Each kind of failure makes one Sentry issue: its events share an event name,
-  `method`, `route`, error type, and `code`. Issues of different kinds can have
-  the same title, such as two routes' SQLite errors: tell them apart by their
-  `failure` contexts.
-- Sentry gets the first failure of a kind at once, then at most one report
-  an hour, whose `folded` counts the failures that hour folded into it, so
-  Sentry's event counts understate how often a failure happened. A restart
-  drops a pending count.
+- Each kind of failure, by its event name, `method`, `route`, error type, and
+  `code`, makes one Sentry issue. Two kinds can share a title, as two routes'
+  SQLite errors do: tell them apart by their `failure` contexts.
+- Sentry gets the first failure of a kind at once, then at most one report an
+  hour, whose `folded` counts the failures it stands for, so Sentry's event
+  counts understate how often one happened. A restart drops a pending count.
 - Every failure also prints one JSON line, which `knight` keeps for 30 days:
   read them as `root` at its tailnet address with
   `journalctl --namespace=groceries`, and find a report's by its `requestId`.
@@ -92,18 +86,15 @@ person did before a report, each sync that failed and why, and, timed right only
 from 1.0.1 (23) on, how long the other phone's edits took to arrive. Since
 2026-12-25 the server also keeps each write it merged, from any build. Read both
 as [reading events](development-workflow.md#reading-events) describes, but copy
-the database into the triage's working directory.
-
-A phone sends its events only after a sync that worked, so the latest can still
-be waiting on it: none from around a report doesn't mean that nothing happened.
+the database into the triage's working directory. A phone sends its events only
+after a sync that worked, so any missing around a report may still be waiting.
 
 ## Feedback
 
-The app sends the message, up to three screenshots named `screenshot-<n>.jpg`,
-and breadcrumbs from before it, including screens and taps without their titles
-and labels, moves to and from the foreground, and changes in the phone's
-connection, which can show it was offline. The app's own requests leave none. It
-attaches no logs, since it keeps no log file, so their absence is no defect.
+The app sends the message, up to three screenshots, and breadcrumbs, including
+screens and taps without their titles and labels, moves to and from the
+foreground, and changes in the phone's connection, but not the app's requests.
+It keeps no log file, so the absence of logs is no defect.
 
 `search_related_errors.py --bundle` finds only the same member's errors from
 the minutes before the report. When sync could be involved, read both members'
