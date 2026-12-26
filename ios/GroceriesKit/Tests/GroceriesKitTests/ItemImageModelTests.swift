@@ -224,7 +224,7 @@ struct ItemImageModelTests {
         database: try AppDatabase(directory: directory),
         time: FakeTime().source
       )
-      try household.setName("Alex")
+      try household.choose(.owner)
       try await body(household, try itemImages(household, model: model))
     }
   }

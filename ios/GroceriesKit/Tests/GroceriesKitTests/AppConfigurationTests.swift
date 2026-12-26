@@ -9,6 +9,8 @@ struct AppConfigurationTests {
       "CFBundleIdentifier": "com.artisanalsoftware.Groceries.dev",
       "GroceriesServerURL": "http://localhost:8080",
       "GroceriesAppKey": "groceries-local-development-key",
+      "GroceriesOwnerName": "Alex",
+      "GroceriesSecondMemberName": "Sam",
       "CFBundleShortVersionString": "1.0",
       "CFBundleVersion": "1",
       "GitCommit": "1d852446366909f8bd7bcbfa219127ff7a27a9d4",
@@ -21,6 +23,8 @@ struct AppConfigurationTests {
       "CFBundleIdentifier": "com.artisanalsoftware.Groceries",
       "GroceriesServerURL": "https://groceries.jubishop.com",
       "GroceriesAppKey": "Zm9vYmFy-_.~",
+      "GroceriesOwnerName": "Alex",
+      "GroceriesSecondMemberName": "Sam",
       "CFBundleShortVersionString": "1.0.1",
       "CFBundleVersion": "42",
       "GitCommit": "1d852446366909f8bd7bcbfa219127ff7a27a9d4",
@@ -44,6 +48,7 @@ struct AppConfigurationTests {
     #expect(configuration.bundleID == "com.artisanalsoftware.Groceries")
     #expect(configuration.serverURL == URL(string: "https://groceries.jubishop.com"))
     #expect(configuration.appKey == "Zm9vYmFy-_.~")
+    #expect(configuration.memberNames == MemberNames(owner: "Alex", second: "Sam"))
     #expect(configuration.version == "1.0.1")
     #expect(configuration.build == 42)
     #expect(configuration.gitCommit == "1d852446366909f8bd7bcbfa219127ff7a27a9d4")
@@ -66,10 +71,19 @@ struct AppConfigurationTests {
     }
   }
 
+  // A Release build without the ignored settings gets empty names.
+  @Test(arguments: ["GroceriesOwnerName", "GroceriesSecondMemberName"], ["", " "])
+  func needsBothMembersNames(key: String, name: String) {
+    #expect(throws: AppConfiguration.Failure.invalidValue(key: key)) {
+      try AppConfiguration(infoDictionary: Self.release([key: name]))
+    }
+  }
+
   @Test(
     arguments: [
       "GroceriesVariant", "CFBundleIdentifier", "GroceriesServerURL", "GroceriesAppKey",
-      "CFBundleShortVersionString", "CFBundleVersion", "GitCommit",
+      "GroceriesOwnerName", "GroceriesSecondMemberName", "CFBundleShortVersionString",
+      "CFBundleVersion", "GitCommit",
     ]
   )
   func needsEachSetting(_ key: String) {

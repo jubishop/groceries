@@ -319,7 +319,7 @@ struct NearbySearchTests {
   @Test func theStoresCenterIgnoresOneFarAway() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let addresses = [
         ("Bakery", north(1)), ("Cabin", north(900)), ("Market", north(2)), ("Pharmacy", north(4)),
       ]

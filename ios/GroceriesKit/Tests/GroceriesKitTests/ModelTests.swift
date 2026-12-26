@@ -7,28 +7,52 @@ import Testing
 
 @MainActor
 struct ModelTests {
-  @Test func appAsksForANameUntilOneIsEntered() throws {
-    try withHousehold(named: false) { household, _ in
+  @Test func appAsksWhoUsesThePhoneUntilSomeoneChooses() throws {
+    try withHousehold(member: nil) { household, _ in
       let app = AppModel(
         household: household,
         placeSearch: .fake(),
         images: try itemImages(household),
         feedback: nil,
-        onMember: { _ in Issue.record("The phone has no member yet") }
+        onMember: { _ in Issue.record("Nobody has chosen who uses the phone") }
       )
-      #expect(app.phase == .naming)
-      let name = NameModel(household: household)
-      #expect(!name.canSave)
-      name.draft = "  "
-      #expect(!name.canSave)
-      name.draft = "Alex"
-      #expect(name.save())
-      let saved = try household.memberName()
-      #expect(saved == "Alex")
+      #expect(app.phase == .choosing)
+      let chooser = MemberChooser(household: household)
+      #expect(chooser.choices.map(\.name) == ["Alex", "Sam"])
+      #expect(chooser.current == nil)
     }
   }
 
-  @Test func appShowsTheNameAndPassesOnTheMembersID() throws {
+  // Choosing opens the list, and choosing again in Settings changes whom the phone's edits credit.
+  @Test(.timeLimit(.minutes(1))) func choosingOpensTheListAndPassesOnTheMembersID() async throws {
+    try await withAsyncTemporaryDirectory { directory in
+      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      var members: [UUID] = []
+      let app = AppModel(
+        household: household,
+        placeSearch: .fake(),
+        images: try itemImages(household),
+        feedback: nil,
+        onMember: { members.append($0) }
+      )
+      let welcome = MemberChooser(household: household)
+      welcome.choose(welcome.choices[1])
+      #expect(welcome.current?.name == "Sam")
+      await until { app.phase == .chosen }
+      #expect(members == [Member.second.id])
+
+      let settings = MemberChooser(household: household)
+      #expect(settings.current == settings.choices[1])
+      settings.choose(settings.choices[0])
+      #expect(settings.current == settings.choices[0])
+      #expect(settings.failure == nil)
+      #expect(try household.memberName() == "Alex")
+      #expect(app.phase == .chosen)
+    }
+  }
+
+  // An updated phone that one of the two already uses opens its list without a question.
+  @Test func aPhoneWithAMemberOpensItsList() throws {
     try withHousehold { household, _ in
       var members: [UUID] = []
       let app = AppModel(
@@ -38,23 +62,8 @@ struct ModelTests {
         feedback: nil,
         onMember: { members.append($0) }
       )
-      #expect(app.phase == .named("Alex"))
-      let member = try household.member()
-      #expect(members == [member])
-    }
-  }
-
-  @Test func settingsSavesOnlyAChangedName() throws {
-    try withHousehold { household, _ in
-      let name = NameModel(household: household, current: "Alex")
-      #expect(!name.canSave)
-      name.draft = " Alex "
-      #expect(!name.canSave)
-      name.draft = "Sam"
-      #expect(name.save())
-      #expect(!name.canSave)
-      let saved = try household.memberName()
-      #expect(saved == "Sam")
+      #expect(app.phase == .chosen)
+      #expect(members == [Member.owner.id])
     }
   }
 
@@ -139,7 +148,7 @@ struct ModelTests {
     let time = FakeTime()
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: time.source)
-      try household.setName("Alex")
+      try household.choose(.owner)
       try household.add("Milk")
       try household.add("Eggs")
       let model = ListModel(household: household)
@@ -170,7 +179,7 @@ struct ModelTests {
     let time = FakeTime()
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: time.source)
-      try household.setName("Alex")
+      try household.choose(.owner)
       try household.add("Milk")
       try household.add("Eggs")
       let model = ListModel(household: household)
@@ -342,15 +351,8 @@ struct ModelTests {
       }
       #expect(items.map(\.name) == ["Eggs", "Milk"])
       #expect(items.map(model.lastBought) == [nil, "Last bought today by Alex"])
-      try household.setName("Sam")
       time.advance(by: 86_400)
-      let later = RememberedItemsModel(household: household)
-      later.start()
-      guard case .shown(let renamed) = later.state else {
-        Issue.record("The items aren't shown: \(later.state)")
-        return
-      }
-      #expect(later.lastBought(renamed[1]) == "Last bought yesterday by Sam")
+      #expect(items.map(model.lastBought) == [nil, "Last bought yesterday by Alex"])
     }
   }
 }

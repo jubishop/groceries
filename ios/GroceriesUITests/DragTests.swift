@@ -10,7 +10,7 @@ final class DragTests: XCTestCase {
   @MainActor
   func testAnEntryDraggedInAllStaysThere() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     for name in ["Milk", "Eggs", "Bread", "Tea"] { app.addItem(name) }
     XCTAssertTrue(app.entry("Tea").waitForExistence(timeout: 10))
     XCTAssertEqual(app.entryNames, ["Milk", "Eggs", "Bread", "Tea"])
@@ -51,7 +51,7 @@ final class DragTests: XCTestCase {
   @MainActor
   func testAnEntryDraggedInAStoresViewStaysThere() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addStore("Market")
     for name in ["Milk", "Eggs", "Bread"] { app.addItem(name) }
     XCTAssertTrue(app.entry("Bread").waitForExistence(timeout: 10))

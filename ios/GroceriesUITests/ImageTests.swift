@@ -9,7 +9,7 @@ final class ImageTests: XCTestCase {
   @MainActor
   func testItemsGetClipArtAsTheyAreAdded() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     for (name, art) in [("Milk", "Milk"), ("Sample Cola", "Soda"), ("Hinges", "Grocery bag")] {
       app.addItem(name)
       XCTAssertTrue(app.entry(name).waitForExistence(timeout: 10))
@@ -25,7 +25,7 @@ final class ImageTests: XCTestCase {
   @MainActor
   func testChoosesClipArtByHand() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     app.entry("Milk").tap()
@@ -65,7 +65,7 @@ final class ImageTests: XCTestCase {
   @MainActor
   func testCropsAPhotoAndRemovesIt() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     app.entry("Milk").tap()
@@ -176,7 +176,7 @@ final class ImageTests: XCTestCase {
   @MainActor
   func testAddsAnItemWithItsImage() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     let field = app.textFields["Add Item"]
     field.tap()
     field.typeText("Hinges")
@@ -210,7 +210,7 @@ extension XCUIApplication {
   // Adds an item at first launch and opens its details.
   @MainActor
   fileprivate func openNewItem() {
-    enterName("Alex")
+    choose("Alex")
     addItem("Milk")
     XCTAssertTrue(entry("Milk").waitForExistence(timeout: 10))
     entry("Milk").tap()

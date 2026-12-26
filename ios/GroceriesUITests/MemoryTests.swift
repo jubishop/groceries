@@ -10,7 +10,7 @@ final class MemoryTests: XCTestCase {
   @MainActor
   func testAddsAnItemWithItsDetails() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     let field = app.textFields["Add Item"]
     field.tap()
     field.typeText("Milk")
@@ -40,7 +40,7 @@ final class MemoryTests: XCTestCase {
   @MainActor
   func testRemembersAnItemsNoteAndSuggestsIt() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
 
@@ -80,7 +80,7 @@ final class MemoryTests: XCTestCase {
     // When the fake server's Sam added Milk.
     let first = Date(timeIntervalSince1970: 1_780_340_400)
     let app = XCUIApplication.groceries(now: first, server: "another-member")
-    app.enterName("Alex")
+    app.choose("Alex")
     app.buy("Milk")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
@@ -124,7 +124,7 @@ final class MemoryTests: XCTestCase {
   @MainActor
   func testRenamesAnItemAndConfirmsAMerge() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     app.addItem("Eggs")
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
@@ -159,7 +159,7 @@ final class MemoryTests: XCTestCase {
   @MainActor
   func testForgettingAnItemTakesItOffTheListAndOutOfSuggestions() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     app.addItem("Eggs")
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))

@@ -8,8 +8,8 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct SyncModelTests {
-  // The model, on a named household, with the sleeps, sync, waits on the server, photos, network, and
-  // background time the test controls.
+  // The model, on a phone that `member` uses, or nobody has chosen who does for nil, with the sleeps,
+  // sync, waits on the server, photos, network, and background time the test controls.
   @MainActor
   private struct Fixture {
     let model: SyncModel
@@ -25,12 +25,18 @@ struct SyncModelTests {
 
     // With `milk`, the household has that item, which waits to upload `photo`, if any. The model
     // follows the household unless `started` is false, as in an app that hasn't been on screen.
-    init(directory: URL, milk: Bool, photo: PreparedPhoto?, started: Bool) throws {
+    init(
+      directory: URL,
+      member: Member?,
+      milk: Bool,
+      photo: PreparedPhoto?,
+      started: Bool
+    ) throws {
       household = Household(
         database: try AppDatabase(directory: directory),
         time: FakeTime().source
       )
-      try household.setName("Alex")
+      if let member { try household.choose(member) }
       if milk {
         let id = try household.added("Milk")
         if let photo { _ = try household.editItem(id, image: ImageEdit(photo: .set(photo))) }
@@ -90,6 +96,7 @@ struct SyncModelTests {
   }
 
   private func withFixture(
+    member: Member? = .owner,
     milk: Bool = false,
     photo: PreparedPhoto? = nil,
     started: Bool = true,
@@ -98,6 +105,7 @@ struct SyncModelTests {
     try await withAsyncTemporaryDirectory { directory in
       let fixture = try Fixture(
         directory: directory,
+        member: member,
         milk: milk || photo != nil,
         photo: photo,
         started: started
@@ -122,6 +130,62 @@ struct SyncModelTests {
       await fixture.server.began(3)
       #expect(await fixture.sleeper.requests(1) == [.zero])
       #expect(fixture.sleeper.requestedCount == 1)
+    }
+  }
+
+  // Choosing who uses a new phone writes nothing for sync to push, and brings the household's list at
+  // once. Choosing again changes nothing the server has.
+  @Test func choosingWhoUsesThePhoneSyncsAtOnce() async throws {
+    try await withFixture(member: nil) { fixture in
+      fixture.sync.answer(.noMember)
+      fixture.model.setActive(true)
+      _ = await fixture.sleeper.requests(1)
+      fixture.sleeper.wake()
+      await fixture.model.runsEnded(1)
+      #expect(fixture.model.status == .current)
+      #expect(fixture.server.count == 0)
+      try #require(fixture.sleeper.pendingCount == 0)
+
+      fixture.sync.answer(.synced)
+      try fixture.household.choose(.owner)
+      #expect(await fixture.sleeper.requests(2) == [.zero, .zero])
+      fixture.sleeper.wake()
+      await fixture.server.began(1)
+      #expect(fixture.sync.cycles == 2)
+
+      try fixture.household.choose(.second)
+      try fixture.household.add("Milk")
+      #expect(await fixture.sleeper.requests(3) == [.zero, .zero, .milliseconds(500)])
+      #expect(fixture.sync.cycles == 2)
+    }
+  }
+
+  // One made as the launch's cycle still finds nobody has another follow it.
+  @Test func choosingDuringTheFirstCycleRunsAnother() async throws {
+    try await withFixture(member: nil) { fixture in
+      let gate = Gate()
+      fixture.sync.answer(.noMember)
+      fixture.sync.hold(at: gate)
+      fixture.model.setActive(true)
+      _ = await fixture.sleeper.requests(1)
+      fixture.sleeper.wake()
+      await gate.arrival()
+      try fixture.household.choose(.owner)
+      await until { fixture.model.member == .owner }
+      gate.open()
+      await fixture.model.runsEnded(1)
+      #expect(fixture.sync.cycles == 2)
+    }
+  }
+
+  // Nothing syncs from off screen for a choice, which the app can't show then.
+  @Test func aChoiceWhileInactiveWaitsForTheApp() async throws {
+    try await withFixture(member: nil) { fixture in
+      try fixture.household.choose(.owner)
+      await until { fixture.model.member == .owner }
+      #expect(fixture.sleeper.requestedCount == 0)
+      await fixture.activate()
+      #expect(fixture.sync.cycles == 1)
     }
   }
 
@@ -153,7 +217,7 @@ struct SyncModelTests {
       #expect(await fixture.sleeper.requests(sleeps).last == .milliseconds(500))
       try fixture.household.guessArt("milk", for: milk)
       try fixture.household.add("Eggs")
-      await until { fixture.model.pendingEdits == 3 }
+      await until { fixture.model.pendingEdits == 2 }
       // The same sleep is still the only one.
       try #require(fixture.sleeper.requestedCount == sleeps)
       try #require(fixture.sleeper.pendingCount == 1)
@@ -217,7 +281,7 @@ struct SyncModelTests {
         try await fixture.guessArt()
       } else {
         try fixture.household.add("Eggs")
-        await until { fixture.model.pendingEdits == 3 }
+        await until { fixture.model.pendingEdits == 2 }
       }
       gate.open()
       await fixture.model.runsEnded(1)
@@ -228,7 +292,7 @@ struct SyncModelTests {
   // The request a server holds ends as the person leaves the app, whether or not an edit waits, and
   // another follows the cycle that runs on returning.
   @Test(arguments: [true, false]) func leavingTheAppDropsTheWait(background: Bool) async throws {
-    try await withFixture { fixture in
+    try await withFixture(milk: background) { fixture in
       await fixture.activate()
       if background {
         fixture.model.enterBackground()
@@ -332,7 +396,7 @@ struct SyncModelTests {
   }
 
   @Test func failuresBackOffAndShowAsUnreachable() async throws {
-    try await withFixture { fixture in
+    try await withFixture(milk: true) { fixture in
       fixture.sync.answer(.failed)
       fixture.model.setActive(true)
       for count in 1...4 {
@@ -362,14 +426,14 @@ struct SyncModelTests {
   }
 
   @Test func aReturningNetworkPathSyncsAtOnce() async throws {
-    try await withFixture { fixture in
+    try await withFixture(milk: true) { fixture in
       fixture.sync.answer(.offline)
       fixture.model.setActive(true)
       _ = await fixture.sleeper.requests(1)
       fixture.sleeper.wake()
       await fixture.model.runsEnded(1)
       #expect(fixture.model.status == .offline)
-      try fixture.household.add("Milk")
+      try fixture.household.add("Eggs")
       _ = await fixture.sleeper.requests(3)
       fixture.network.set(available: false)
       fixture.network.set(available: true)
@@ -410,7 +474,7 @@ struct SyncModelTests {
   }
 
   @Test func leavingPushesWaitingEditsInTheBackground() async throws {
-    try await withFixture { fixture in
+    try await withFixture(milk: true) { fixture in
       #expect(fixture.model.pendingEdits == 1)
       fixture.model.enterBackground()
       await fixture.model.backgroundPush()
@@ -444,7 +508,7 @@ struct SyncModelTests {
       try fixture.household.add("Milk")
       fixture.model.enterBackground()
       await fixture.model.backgroundPush()
-      await until { fixture.model.pendingEdits == 2 }
+      await until { fixture.model.pendingEdits == 1 }
       #expect(fixture.sync.cycles == 1)
       // The next cycle asked for is the one for the app becoming active.
       fixture.model.setActive(true)
@@ -457,7 +521,6 @@ struct SyncModelTests {
     try await withFixture { fixture in
       fixture.household.events.record(.leave)
       _ = try fixture.household.recorded()
-      try await fixture.emptyOutbox()
       fixture.model.enterBackground()
       await fixture.model.backgroundPush()
       #expect(fixture.activity.recorded.isEmpty)
@@ -469,7 +532,7 @@ struct SyncModelTests {
   // A photo that an edit waits for goes too, then the edit. Fetching photos can wait.
   @Test func leavingUploadsWaitingPhotosInTheBackground() async throws {
     try await withFixture(photo: try await preparedPhoto()) { fixture in
-      #expect(fixture.model.pendingEdits == 3)
+      #expect(fixture.model.pendingEdits == 2)
       fixture.photos.answer(.upload, .moved, .failed)
       fixture.model.enterBackground()
       await fixture.model.backgroundPush()
@@ -489,7 +552,7 @@ struct SyncModelTests {
       try fixture.household.add("Milk")
       fixture.model.pushWhileInactive()
       await fixture.model.backgroundPush()
-      await until { fixture.model.pendingEdits == 2 }
+      await until { fixture.model.pendingEdits == 1 }
       #expect(fixture.activity.recorded == ["Groceries sync"])
       #expect(fixture.sync.cycles == 1)
       // The next cycle asked for is the one for the app becoming active.
@@ -562,7 +625,7 @@ struct SyncModelTests {
       _ = try fixture.household.recorded()
       // An edit seen after the event shows that the model has had the chance to act on both.
       try fixture.household.add("Milk")
-      await until { fixture.model.pendingEdits == 2 }
+      await until { fixture.model.pendingEdits == 1 }
       #expect(await fixture.sleeper.requests(sleeps + 1).last == .milliseconds(500))
       #expect(fixture.sleeper.requestedCount == sleeps + 1)
       #expect(fixture.server.count == 1)
@@ -740,7 +803,7 @@ struct SyncScheduleTests {
   @Test func waitsForChangesOnlyWhileActive() {
     var schedule = SyncSchedule(active: true)
     #expect(schedule.next(after: .synced) == .change)
-    #expect(schedule.next(after: .unnamed) == nil)
+    #expect(schedule.next(after: .noMember) == nil)
     schedule.active = false
     #expect(schedule.next(after: .synced) == nil)
   }

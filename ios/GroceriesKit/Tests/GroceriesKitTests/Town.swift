@@ -189,7 +189,7 @@ func withTown(
 ) async throws {
   try await withAsyncTemporaryDirectory { directory in
     let household = Household(database: try AppDatabase(directory: directory), time: time)
-    try household.setName("Alex")
+    try household.choose(.owner)
     let town = try Town(household, phone ?? CarriedPhone())
     try await body(town)
     town.finder.close()

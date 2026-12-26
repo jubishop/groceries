@@ -152,7 +152,8 @@ extension Household {
       guard let bought = purchase.id(.itemID),
         let item = itemsByID[renames.present(bought, boughtAt: time)]
       else { continue }
-      days[visit].add(VisitItem(item, checkedOffBy: names.name(boughtBy), holding: photos), at: time)
+      days[visit]
+        .add(VisitItem(item, checkedOffBy: names.name(boughtBy), holding: photos), at: time)
     }
     return VisitHistory(visits: days.reversed().map { $0.visit(names) })
   }

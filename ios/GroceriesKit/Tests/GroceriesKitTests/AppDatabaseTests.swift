@@ -55,7 +55,7 @@ struct AppDatabaseTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       #expect(try household.contents().remembered.map(\.name) == ["Milk"])
       #expect(try household.contents().remembered.map(\.image) == [ItemImage()])
@@ -90,7 +90,7 @@ struct AppDatabaseTests {
     try withTemporaryDirectory { directory in
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
       let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
-      let member = UUID()
+      let member = Member.owner.id
       let milk = RecordID.item(name: "Milk")
       do {
         let old = try DatabasePool(path: path)
@@ -113,7 +113,7 @@ struct AppDatabaseTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       #expect(try household.contents().inCart.map(\.name) == ["Milk"])
       try household.clearCart([milk])
@@ -140,7 +140,7 @@ struct AppDatabaseTests {
         }
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let place = Coordinate(latitude: 40, longitude: -100)
       let market = try household.addStore(
         StoreDraft(
@@ -213,7 +213,7 @@ struct AppDatabaseTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       let shown = try household.arranged(try household.contents(), opening: true)
       #expect(shown.map(\.name) == ["Milk", "Bread"])
@@ -295,7 +295,7 @@ struct AppDatabaseTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       let expected = [(market, morning), (market, nextDay), (bakery, late)]
         .map { store, time in

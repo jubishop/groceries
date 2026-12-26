@@ -9,7 +9,7 @@ final class SyncTests: XCTestCase {
   @MainActor
   func testASyncedPhoneShowsNoNotice() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     XCTAssertFalse(app.syncNotice().waitForExistence(timeout: 3))
@@ -19,12 +19,11 @@ final class SyncTests: XCTestCase {
   @MainActor
   func testAnOfflinePhoneShowsItsWaitingEdits() throws {
     let app = XCUIApplication.groceries(server: "offline")
-    app.enterName("Alex")
-    XCTAssertTrue(app.syncNotice("1 edit waiting to sync").waitForExistence(timeout: 10))
-    XCTAssertTrue(app.syncNotice().label.contains("Offline"))
+    app.choose("Alex")
+    XCTAssertTrue(app.syncNotice("Offline").waitForExistence(timeout: 10))
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
-    XCTAssertTrue(app.syncNotice("2 edits waiting to sync").waitForExistence(timeout: 10))
+    XCTAssertTrue(app.syncNotice("1 edit waiting to sync").waitForExistence(timeout: 10))
     try app.performGroceriesAudit()
   }
 
@@ -32,7 +31,7 @@ final class SyncTests: XCTestCase {
   @MainActor
   func testAPhotoThatCannotUploadShowsThatItWaits() throws {
     let app = XCUIApplication.groceries(server: "photos-timing-out")
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     app.entry("Milk").tap()
@@ -50,7 +49,7 @@ final class SyncTests: XCTestCase {
   @MainActor
   func testARequiredUpdateReplacesTheList() throws {
     let app = XCUIApplication.groceries(server: "update-required")
-    app.enterName("Alex")
+    app.choose("Alex")
     XCTAssertTrue(app.buttons["Open TestFlight"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.staticTexts["Update Groceries"].exists)
     XCTAssertFalse(app.textFields["Add Item"].exists)

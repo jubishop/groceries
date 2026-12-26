@@ -113,7 +113,7 @@ struct PurchaseAddTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       let bought = try #require(try household.record(.purchase, latest))
       #expect(bought.id(.boughtBy) == otherMember)

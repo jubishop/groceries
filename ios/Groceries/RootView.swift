@@ -44,7 +44,8 @@ private struct SyncedView: View {
   }
 }
 
-// First launch's name entry, then the household's list, once the person allows the precise location.
+// First launch's choice of who uses the phone, then the household's list, once the person allows the
+// precise location.
 private struct PhaseView: View {
   let app: AppModel
   let sync: SyncModel
@@ -54,12 +55,12 @@ private struct PhaseView: View {
     switch app.phase {
     case .loading:
       Color.clear
-    case .naming:
+    case .choosing:
       WelcomeView(household: app.household)
         .recordsScreen(.welcome, in: app.household.screens)
-    case .named(let name):
+    case .chosen:
       if app.storeFinder.permission == .allowed {
-        home(name)
+        home
       } else {
         locationRequirement
           .recordsScreen(.location, in: app.household.screens)
@@ -103,13 +104,12 @@ private struct PhaseView: View {
     }
   }
 
-  private func home(_ memberName: String) -> some View {
+  private var home: some View {
     HomeView(
       household: app.household,
       placeSearch: app.placeSearch,
       storeFinder: app.storeFinder,
-      feedback: app.feedback,
-      memberName: memberName
+      feedback: app.feedback
     )
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if let notice = sync.notice {
@@ -155,7 +155,6 @@ private struct HomeView: View {
   let placeSearch: NearbySearch
   let storeFinder: StoreFinder
   let feedback: (any FeedbackSender)?
-  let memberName: String
   @State private var path: [Destination] = []
 
   var body: some View {
@@ -193,7 +192,7 @@ private struct HomeView: View {
       VisitView(household: household, storeID: store, day: day)
         .recordsScreen(.visit, showing: store, in: household.screens, isOpen: isOpen)
     case .settings:
-      SettingsView(household: household, memberName: memberName, feedback: feedback)
+      SettingsView(household: household, feedback: feedback)
         .recordsScreen(.settings, in: household.screens, isOpen: isOpen)
     }
   }

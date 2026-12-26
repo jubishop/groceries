@@ -237,8 +237,12 @@ extension Household {
       edit.write(.entry, move.entry, [.cartedIn: .id(store)], clock: move.clock)
       takers.append(.entry)
     }
-    let purchase = RecordID.purchase(itemID: move.entry, boughtBy: edit.member.id, at: move.time)
-    if let record = try edit.fetch(.purchase, purchase), record.id(.boughtIn) == nil {
+    // Whoever used the phone when the move was made bought it, who needn't be who does now.
+    for member in Member.allCases {
+      let purchase = RecordID.purchase(itemID: move.entry, boughtBy: member.id, at: move.time)
+      guard let record = try edit.fetch(.purchase, purchase), record.id(.boughtIn) == nil else {
+        continue
+      }
       edit.write(.purchase, purchase, [.boughtIn: .id(store)], clock: edit.zero)
       takers.append(.purchase)
     }

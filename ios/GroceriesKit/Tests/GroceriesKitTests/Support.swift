@@ -64,17 +64,20 @@ private func remove(_ directory: URL) {
   }
 }
 
-// Runs `body` with a household on a fresh database, whose member is named Alex unless `named`
-// is false.
+// The names the tests' builds have for the two members.
+let testNames = MemberNames(owner: "Alex", second: "Sam")
+
+// Runs `body` with a household on a fresh database, on a phone that Alex uses unless `member` says
+// otherwise. With nil, nobody has chosen who uses it.
 @discardableResult
 func withHousehold<Result>(
-  named: Bool = true,
+  member: Member? = .owner,
   _ body: (Household, FakeTime) throws -> Result
 ) throws -> Result {
   try withTemporaryDirectory { directory in
     let time = FakeTime()
     let household = Household(database: try AppDatabase(directory: directory), time: time.source)
-    if named { try household.setName("Alex") }
+    if let member { try household.choose(member) }
     return try body(household, time)
   }
 }
@@ -86,9 +89,8 @@ func withTwoPhones<Result>(
   _ body: (TestPhone, TestPhone) throws -> Result
 ) throws -> Result {
   try withHousehold { alex, alexTime in
-    try withHousehold(named: false) { sam, samTime in
-      try sam.setName("Sam")
-      return try body(TestPhone(alex, alexTime), TestPhone(sam, samTime))
+    try withHousehold(member: .second) { sam, samTime in
+      try body(TestPhone(alex, alexTime), TestPhone(sam, samTime))
     }
   }
 }
@@ -118,8 +120,9 @@ func sync(_ first: TestPhone, _ second: TestPhone) throws {
   try second.sync(with: first)
 }
 
-// Another phone's member, whose records arrive as sync would merge them.
-let otherMember = uuid("2B000000-0000-4000-8000-000000000000")
+// The second member, whose records arrive as sync would merge them. Their phone, from before phones had
+// IDs of their own, has the same ID.
+let otherMember = Member.second.id
 
 func uuid(_ text: String) -> UUID {
   guard let id = UUID(uuidString: text) else { fatalError("\(text) is not a UUID") }
@@ -127,6 +130,10 @@ func uuid(_ text: String) -> UUID {
 }
 
 extension Household {
+  init(database: AppDatabase, time: TimeSource) {
+    self.init(database: database, time: time, names: testNames)
+  }
+
   // Merges records as if another phone's writes had arrived, raising `latest` as sync does.
   func receive(_ records: SyncRecord...) throws {
     try receive(records)
@@ -152,15 +159,15 @@ extension Household {
   }
 
   func memberName() throws -> String? {
-    try read { db in try Household.member(db)?.name }
+    try read(Household.member).map { names[$0] }
   }
 
   func contents() throws -> ListContents {
-    try read { db in try Household.contents(db) }
+    try read(contents)
   }
 
   func history(of id: UUID) throws -> PurchaseHistory? {
-    try read { db in try Household.history(of: id, in: db) }
+    try read { db in try history(of: id, in: db) }
   }
 
   func purchases() throws -> [SyncRecord] {
@@ -173,13 +180,14 @@ extension Household {
 
   // The visits to a store, newest first.
   func visits(to store: UUID) throws -> [Visit] {
-    try #require(try read { db in try Household.visits(to: store, in: db) }).visits
+    try #require(try read { db in try visits(to: store, in: db) }).visits
   }
 
-  func member() throws -> UUID {
-    guard let member = try syncState()?.memberID else { throw Household.Failure.unnamed }
-    return member
-  }
+  // The ID of the member who uses this phone.
+  func member() throws -> UUID { try #require(try syncState()?.member).id }
+
+  // This phone's own ID, which its clocks carry.
+  func phone() throws -> UUID { try #require(try syncState()).phoneID }
 }
 
 // Milliseconds since the Unix epoch, as records hold time.

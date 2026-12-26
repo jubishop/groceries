@@ -5,47 +5,54 @@ final class LaunchTests: XCTestCase {
     continueAfterFailure = false
   }
 
-  // After the name, the app opens straight to the household's one list.
+  // A new phone offers the household's two members and nothing to type, once. After the choice, the app
+  // opens straight to the household's one list.
   @MainActor
-  func testAsksForANameAtFirstLaunchOnlyThenOpensTheList() throws {
+  func testAsksWhoUsesThePhoneAtFirstLaunchOnlyThenOpensTheList() throws {
     let app = XCUIApplication.groceries()
     XCTAssertTrue(app.navigationBars["Welcome to Groceries"].waitForExistence(timeout: 10))
-    XCTAssertFalse(app.navigationBars.buttons["Continue"].isEnabled)
+    XCTAssertEqual(
+      app.collectionViews.buttons.allElementsBoundByIndex.map(\.label),
+      ["Alex", "Sam"]
+    )
+    XCTAssertEqual(app.textFields.count, 0)
     try app.performGroceriesAudit()
-    app.enterName("Alex")
+    app.choose("Sam")
     XCTAssertTrue(app.textFields["Add Item"].exists)
     try app.performGroceriesAudit()
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
+    XCTAssertTrue(app.entry("Milk").text.contains("Added by Sam"))
 
     app.terminate()
     let again = XCUIApplication.groceries(fresh: false)
     XCTAssertTrue(again.navigationBars["Groceries"].waitForExistence(timeout: 10))
-    XCTAssertFalse(again.textFields["Your Name"].exists)
+    XCTAssertFalse(again.buttons["Sam"].exists)
     XCTAssertTrue(again.entry("Milk").waitForExistence(timeout: 10))
   }
 
+  // What was added before the change was the other member's, and stays so.
   @MainActor
-  func testEntriesShowTheirMembersCurrentName() throws {
+  func testSettingsChangesWhoUsesThePhone() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     XCTAssertTrue(app.entry("Milk").text.contains("Added by Alex"))
 
     app.buttons["Settings"].tap()
-    let field = app.textFields["Your Name"]
-    XCTAssertTrue(field.waitForExistence(timeout: 10))
-    XCTAssertEqual(field.text, "Alex")
-    XCTAssertFalse(app.navigationBars.buttons["Save"].isEnabled)
+    XCTAssertTrue(app.buttons["Alex"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Alex"].isSelected)
+    XCTAssertFalse(app.buttons["Sam"].isSelected)
     try app.performGroceriesAudit()
-    field.replaceText("Sam")
-    app.navigationBars.buttons["Save"].tap()
-    XCTAssertTrue(app.textFields["Your Name"].waitForExistence(timeout: 10))
-    XCTAssertEqual(app.textFields["Your Name"].text, "Sam")
+    app.buttons["Sam"].tap()
+    XCTAssertTrue(app.buttons["Sam"].wait(for: \.isSelected, toEqual: true, timeout: 10))
+    XCTAssertFalse(app.buttons["Alex"].isSelected)
     app.goBack()
 
-    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
-    XCTAssertTrue(app.entry("Milk").text.contains("Added by Sam"))
+    app.addItem("Eggs")
+    XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
+    XCTAssertTrue(app.entry("Eggs").text.contains("Added by Sam"))
+    XCTAssertTrue(app.entry("Milk").text.contains("Added by Alex"))
   }
 }

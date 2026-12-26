@@ -31,7 +31,7 @@ public final class VisitModel {
   public func start() {
     guard observation == nil else { return }
     observation = household.observe(
-      { [storeID, day] db in
+      { [household, storeID, day] db in
         try household.visits(to: storeID, in: db)?.visits.first { $0.day == day }
       },
       onError: { [weak self, household] error in

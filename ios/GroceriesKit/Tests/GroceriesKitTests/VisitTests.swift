@@ -217,21 +217,23 @@ struct VisitTests {
     }
   }
 
-  // Reinstalling the app makes a person a new member, who counts as one with the old. Members this
-  // phone doesn't know are one Someone.
+  // A person found there by two of their phones is one person, and a phone of anyone but the two members
+  // makes no visit.
   @Test func eachPersonIsNamedOnce() throws {
     try withHousehold { household, time in
       let market = try household.addStore("Market")
-      let members = (0..<5).map { _ in UUID() }
-      for (member, name) in zip(members, ["Sam", "Sam", "Ben"]) {
-        let clock = SyncClock(time: 1, counter: 0, phone: member)
-        try household.receive(record(.member, member, clock, [.name: .string(name)]))
+      for days in [1, 2] {
+        try time.wait(until: 12, on: days)
+        try household.see(UUID(), in: market, at: time.now)
+        guard days == 1 else { continue }
+        for member in Member.allCases {
+          try household.see(member.id, in: market, at: time.now)
+          try household.see(member.id, in: market, at: time.now.addingTimeInterval(60))
+        }
       }
-      for member in members { try household.see(member, in: market, at: time.now) }
-      try household.see(try household.member(), in: market, at: time.now)
       let visits = try household.visits(to: market)
-      #expect(visits.map(\.members) == [["Alex", "Ben", "Sam", "Someone"]])
-      #expect(visits.map(\.who) == ["Alex, Ben, Sam, and Someone"])
+      #expect(visits.map(\.members) == [["Alex", "Sam"]])
+      #expect(visits.map(\.who) == ["Alex and Sam"])
     }
   }
 
@@ -242,7 +244,7 @@ struct VisitTests {
       let market = try household.addStore("Market")
       let member = try household.member()
       func expect(_ timesVisited: String, _ gap: String?) throws {
-        let history = try #require(try household.read { try Household.visits(to: market, in: $0) })
+        let history = try #require(try household.read { try household.visits(to: market, in: $0) })
         #expect(history.timesVisited == timesVisited)
         #expect(history.typicalGap?.text == gap)
       }
@@ -268,7 +270,7 @@ struct VisitTests {
       try household.see(try household.member(), in: market, at: time.now)
       try household.deleteStore(market)
       for store in [market, UUID()] {
-        #expect(try household.read { try Household.visits(to: store, in: $0) } == nil)
+        #expect(try household.read { try household.visits(to: store, in: $0) } == nil)
       }
     }
   }

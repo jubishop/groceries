@@ -13,7 +13,7 @@ final class VisitTests: XCTestCase {
     // Noon in San Francisco on June 1, 2026.
     let first = Date(timeIntervalSince1970: 1_780_340_400)
     let away = XCUIApplication.groceries(now: first)
-    away.enterName("Alex")
+    away.choose("Alex")
     away.addValleyGrocers()
     away.openStores()
     away.storeRow("Valley Grocers").tap()

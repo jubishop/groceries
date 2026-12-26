@@ -225,7 +225,7 @@ struct StoreViewTests {
     try withTemporaryDirectory { directory in
       let time = FakeTime()
       let household = Household(database: try AppDatabase(directory: directory), time: time.source)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let market = try household.addStore("Market")
       try household.showStore(market)
       let reopened = Household(database: try AppDatabase(directory: directory), time: time.source)
@@ -290,8 +290,8 @@ struct StoreTaggingTests {
       let milk = RecordID.item(name: "Milk")
       try household.add("Milk", viewing: market)
       let item = try #require(try household.record(.item, milk))
-      let member = try household.member()
-      #expect(item.fields[.stores] == SyncField(.ids([market]), clock: .zero(phone: member)))
+      let phone = try household.phone()
+      #expect(item.fields[.stores] == SyncField(.ids([market]), clock: .zero(phone: phone)))
       #expect(try household.shown().onList == ["Milk"])
 
       let bakery = try household.addStore("Bakery")

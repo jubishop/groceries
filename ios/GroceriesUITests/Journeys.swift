@@ -37,14 +37,12 @@ extension XCUIApplication {
     return app
   }
 
-  // Enters a name at first launch, which opens the list, or what the app needs first.
+  // Says at first launch which member uses the phone, which opens the list, or what the app needs
+  // first.
   @MainActor
-  func enterName(_ name: String) {
-    let field = textFields["Your Name"]
-    XCTAssertTrue(field.waitForExistence(timeout: 10))
-    field.tap()
-    field.typeText(name)
-    navigationBars.buttons["Continue"].tap()
+  func choose(_ member: String) {
+    XCTAssertTrue(buttons[member].waitForExistence(timeout: 10))
+    buttons[member].tap()
     XCTAssertTrue(navigationBars["Groceries"].waitForExistence(timeout: 10))
   }
 

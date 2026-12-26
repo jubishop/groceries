@@ -3,15 +3,15 @@ import GRDB
 import GroceriesSync
 import Observation
 
-// The app's state at the top: whether the person has entered a name on this phone yet.
+// The app's state at the top: whether a person has chosen who uses this phone yet.
 @MainActor
 @Observable
 public final class AppModel {
   public enum Phase: Equatable {
     case loading
-    // First launch: no name has been entered on this phone.
-    case naming
-    case named(String)
+    // First launch: nobody has chosen which of the two members uses this phone.
+    case choosing
+    case chosen
     case failed(String)
   }
 
@@ -34,7 +34,7 @@ public final class AppModel {
   @ObservationIgnored private var hasOpened = false
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
 
-  // `onMember` gets the member's opaque ID once the person has a name.
+  // `onMember` gets the opaque ID of the member who uses the phone, once chosen.
   public convenience init(
     household: Household,
     placeSearch: NearbySearch,
@@ -74,11 +74,11 @@ public final class AppModel {
       },
       onChange: { [weak self] member in
         guard let member else {
-          self?.phase = .naming
+          self?.phase = .choosing
           return
         }
         onMember(member.id)
-        self?.phase = .named(member.name)
+        self?.phase = .chosen
       }
     )
     // The system can describe the phone only once the launch is over.
@@ -144,39 +144,42 @@ extension Household {
   }
 }
 
-// A draft of the member's name, as first launch asks for it and Settings changes it.
+// Who uses this phone, as first launch asks and Settings changes.
 @MainActor
 @Observable
-public final class NameModel {
-  public var draft: String
+public final class MemberChooser {
+  // One of the household's two members, by the name the app has for them.
+  public struct Choice: Identifiable, Hashable, Sendable {
+    fileprivate let member: Member
+    public let name: String
+
+    public var id: UUID { member.id }
+  }
+
+  public let choices: [Choice]
+  // Nil until someone chooses.
+  public private(set) var current: Choice?
   public var failure: String?
   private let household: Household
-  private var saved: String
 
-  public init(household: Household, current: String = "") {
+  public init(household: Household) {
     self.household = household
-    draft = current
-    saved = current
-  }
-
-  // Whether the draft is a name, and a change.
-  public var canSave: Bool {
-    let name = Names.trimmed(draft)
-    return SyncLimits.memberName.contains(name.count) && name != saved
-  }
-
-  // Saves the draft, and returns whether it did.
-  @discardableResult
-  public func save() -> Bool {
-    guard canSave else { return false }
+    choices = Member.allCases.map { Choice(member: $0, name: household.names[$0]) }
     do {
-      try household.setName(draft)
-      saved = Names.trimmed(draft)
-      draft = saved
-      return true
+      let member = try household.read(Household.member)
+      current = choices.first { $0.member == member }
     } catch {
       failure = household.screens.describe(error)
-      return false
+    }
+  }
+
+  public func choose(_ choice: Choice) {
+    guard choice != current else { return }
+    do {
+      try household.choose(choice.member)
+      current = choice
+    } catch {
+      failure = household.screens.describe(error)
     }
   }
 }

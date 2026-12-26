@@ -8,6 +8,10 @@
   <string>$(GROCERIES_SERVER_URL)</string>
   <key>GroceriesAppKey</key>
   <string>$(GROCERIES_APP_KEY)</string>
+  <key>GroceriesOwnerName</key>
+  <string>$(GROCERIES_OWNER_NAME)</string>
+  <key>GroceriesSecondMemberName</key>
+  <string>$(GROCERIES_SECOND_MEMBER_NAME)</string>
 #if GROCERIES_DEV
   <key>NSAppTransportSecurity</key>
   <dict>

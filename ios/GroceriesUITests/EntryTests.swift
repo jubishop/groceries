@@ -8,7 +8,7 @@ final class EntryTests: XCTestCase {
   @MainActor
   func testTheCircleMovesAnEntryToTheCollapsedCartAndBack() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     app.addItem("Eggs")
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
@@ -34,7 +34,7 @@ final class EntryTests: XCTestCase {
   @MainActor
   func testTappingAnEntryEditsItsDetails() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
 
@@ -54,7 +54,7 @@ final class EntryTests: XCTestCase {
   @MainActor
   func testClearCartRemovesTheCartsEntriesAndRecordsTheirPurchases() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     for name in ["Milk", "Eggs", "Bread"] { app.addItem(name) }
     XCTAssertTrue(app.entry("Bread").waitForExistence(timeout: 10))
     app.cartButton("Milk").tap()
@@ -83,7 +83,7 @@ final class EntryTests: XCTestCase {
   @MainActor
   func testRemovingAnEntryTakesItOffTheListWithoutAPurchase() {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     for name in ["Milk", "Eggs", "Bread"] { app.addItem(name) }
     XCTAssertTrue(app.entry("Bread").waitForExistence(timeout: 10))
     app.entry("Milk").swipeLeft()
@@ -117,7 +117,7 @@ final class EntryTests: XCTestCase {
   @MainActor
   func testAddingAnItemAlreadyOnTheListSaysSo() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
     app.addItem(" milk")
@@ -134,7 +134,7 @@ final class EntryTests: XCTestCase {
       Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 12))
     )
     let app = XCUIApplication.groceries(now: added)
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Milk")
     app.addItem("Eggs")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))

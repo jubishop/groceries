@@ -34,7 +34,7 @@ struct RecordColumnsTests {
   }
 
   @Test func keepEveryKindOfValueAndItsClock() throws {
-    try withHousehold(named: false) { household, _ in
+    try withHousehold(member: nil) { household, _ in
       let item = record(
         .item,
         RecordID.item(name: "Milk"),
@@ -124,7 +124,7 @@ struct RecordColumnsTests {
   }
 
   @Test func leaveFieldsNeverWrittenAbsent() throws {
-    try withHousehold(named: false) { household, _ in
+    try withHousehold(member: nil) { household, _ in
       let store = record(.store, storeID, clock, [.name: .string("Costco")])
       try household.receive(store)
       let saved = try #require(try household.record(.store, storeID))
@@ -135,7 +135,7 @@ struct RecordColumnsTests {
   }
 
   @Test func mergeWithTheSharedRule() throws {
-    try withHousehold(named: false) { household, _ in
+    try withHousehold(member: nil) { household, _ in
       let later = SyncClock(time: clock.time + 1, counter: 0, phone: otherMember)
       try household.receive(
         record(.store, storeID, later, [.name: .string("Later")]),
@@ -161,7 +161,7 @@ struct RecordColumnsTests {
   }
 
   @Test func refuseAValueOfTheWrongKind() throws {
-    try withHousehold(named: false) { household, _ in
+    try withHousehold(member: nil) { household, _ in
       #expect(throws: RecordColumns.Failure.wrongValue(type: .store, field: .name)) {
         try household.receive(record(.store, storeID, clock, [.name: .bool(true)]))
       }

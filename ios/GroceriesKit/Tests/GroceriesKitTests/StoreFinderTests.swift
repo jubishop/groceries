@@ -472,7 +472,7 @@ struct StoreFinderTests {
   fileprivate func lookingEndsWithItsOwner(place: CarriedPhone.Place) async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       try household.addStore(StoreDraft(name: "Market", at: market))
       let phone = CarriedPhone(place)
       let waits = Waits()
@@ -521,6 +521,7 @@ struct StoreFinderTests {
     let first = milliseconds(time.now)
     try await withTown(time: time.source) { town in
       let member = try town.household.member()
+      let phone = try town.household.phone()
       let elsewhere = record(
         .sighting,
         RecordID.sighting(of: otherMember, in: town.market, at: first),
@@ -535,7 +536,7 @@ struct StoreFinderTests {
           record(
             .sighting,
             RecordID.sighting(of: member, in: store, at: time),
-            .zero(phone: member),
+            .zero(phone: phone),
             [.storeID: .id(store), .memberID: .id(member), .foundAt: .integer(time)]
           )
         }

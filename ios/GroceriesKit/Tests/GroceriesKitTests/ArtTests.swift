@@ -25,7 +25,7 @@ struct ArtGuesserTests {
       #expect(try household.contents().onList.map(\.image) == [ItemImage(art: "soda")])
       let art = try #require(try household.record(.item, id)?.fields[.art])
       let revision = try clipArt().revision
-      #expect(art.clock == .guess(from: revision, phone: try household.member()))
+      #expect(art.clock == .guess(from: revision, phone: try household.phone()))
       #expect(try household.outbox().pendingEdits == edits)
       let sent = try #require(
         try household.read { db in try Outbox.nextBatch(db, through: .max, cursor: nil) }
@@ -309,7 +309,7 @@ struct ArtGuesserTests {
       let list = household.observe(
         { db in
           readsOnMain.add(Thread.isMainThread)
-          return try Household.contents(db)
+          return try household.contents(db)
         },
         onError: { Issue.record($0) },
         onChange: { _ in }
@@ -416,7 +416,7 @@ struct ArtGuesserTests {
     try await withAsyncTemporaryDirectory { directory in
       let time = FakeTime()
       let household = Household(database: try AppDatabase(directory: directory), time: time.source)
-      try household.setName("Alex")
+      try household.choose(.owner)
       try await body(household, time)
     }
   }

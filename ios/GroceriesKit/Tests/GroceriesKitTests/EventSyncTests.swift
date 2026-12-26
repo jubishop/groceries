@@ -67,11 +67,13 @@ struct EventPushTests {
   // Events go in pushes of their own, oldest first, a batch at a time, and leave the phone once sent.
   @Test func eventsGoInBatchesOldestFirst() async throws {
     let transport = ScriptedTransport()
-    try await withEngine(transport: transport) { household, engine, reporter throws in
+    try await withEngine(transport: transport, member: nil) { household, engine, reporter throws in
       household.events.record(.launch)
-      // Until the server knows the member, it would refuse them.
+      // Until someone chooses who uses the phone, they are nobody's.
       #expect(await engine.pushEvents() == false)
       #expect(transport.requests.isEmpty)
+      #expect(try household.recorded(.launch).count == 1)
+      try household.choose(.owner)
       #expect(await engine.sync() == .synced)
       try household.forgetEvents()
 
@@ -202,8 +204,8 @@ struct EventPushTests {
       let syncs = try household.recorded(.sync)
       #expect(syncs.map { $0["cause"]?.text }.prefix(2) == ["opened", "change"])
       let push = syncs[0]
-      // The member, the item, and its entry.
-      #expect(push["pushed"] == .integer(3))
+      // The item and its entry.
+      #expect(push["pushed"] == .integer(2))
       #expect(push["pulled"] == .integer(0))
       #expect(push["oldestEditWaited"] == .integer(0))
       #expect(push["failure"] == nil)

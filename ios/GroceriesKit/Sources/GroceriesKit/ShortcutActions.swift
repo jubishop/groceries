@@ -9,7 +9,7 @@ public final class ShortcutActions {
   public enum Failure: Error, Equatable, CustomLocalizedStringResourceConvertible {
     // The app launched without its database.
     case unopened
-    // No name has been entered on this phone.
+    // Nobody has chosen who uses this phone.
     case noMember
     case noItems
     case invalidName

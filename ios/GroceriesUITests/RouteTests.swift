@@ -10,7 +10,7 @@ final class RouteTests: XCTestCase {
   @MainActor
   func testAStoresViewFollowsTheLastTrip() throws {
     let away = XCUIApplication.groceries()
-    away.enterName("Alex")
+    away.choose("Alex")
     away.addValleyGrocers()
     away.terminate()
     let app = XCUIApplication.groceries(fresh: false, location: XCUIApplication.valleyGrocers)

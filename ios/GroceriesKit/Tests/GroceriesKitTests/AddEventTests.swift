@@ -13,7 +13,7 @@ struct AddEventTests {
   @Test func anAddTellsHowItWasMadeAndWhatWasSuggested() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       for name in ["Milk", "Oat Milk", "Milkshake"] {
         try household.add(name)
         try household.removeEntry(RecordID.item(name: name))

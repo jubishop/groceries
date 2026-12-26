@@ -9,17 +9,13 @@ import Testing
 struct OutboxTests {
   @Test func eachEditAppendsItsWritesAsOneEdit() throws {
     try withHousehold { household, _ in
-      // Naming is the first edit.
-      #expect(try household.outbox().pendingEdits == 1)
+      // Choosing who uses the phone writes nothing.
+      #expect(try household.outbox().pendingEdits == 0)
       let milk = try household.added("Milk")
-      #expect(try household.outbox().pendingEdits == 2)
+      #expect(try household.outbox().pendingEdits == 1)
       let (batch, _) = try #require(try household.batch())
       #expect(batch.record(.item, milk) == (try household.record(.item, milk)))
       #expect(batch.record(.entry, milk) == (try household.record(.entry, milk)))
-      #expect(
-        batch.record(.member, try household.member())
-          == (try household.record(.member, try household.member()))
-      )
     }
   }
 
@@ -34,8 +30,8 @@ struct OutboxTests {
         try household.read { db in try Outbox.nextBatch(db, through: .max, cursor: "feed:3") }
       )
       #expect(batch.request.cursor == "feed:3")
-      // The member, the item, and its entry.
-      #expect(batch.request.records.count == 3)
+      // The item and its entry.
+      #expect(batch.request.records.count == 2)
       #expect(batch.record(.item, milk)?.string(.note) == "Whole")
       #expect(batch.record(.item, milk) == (try household.record(.item, milk)))
       try household.database.writer.write { db in try Outbox.remove(rows, in: db) }
@@ -55,11 +51,10 @@ struct OutboxTests {
         }
       }
       let (first, rows) = try #require(try household.batch())
-      // The member's name, then the items.
       #expect(first.request.records.count == SyncLimits.pushRecords)
       try household.database.writer.write { db in try Outbox.remove(rows, in: db) }
       let (second, _) = try #require(try household.batch())
-      #expect(second.request.records.count == 2)
+      #expect(second.request.records.count == 1)
     }
   }
 
@@ -84,8 +79,7 @@ struct OutboxTests {
         total += batch.request.records.count
         try household.database.writer.write { db in try Outbox.remove(rows, in: db) }
       }
-      // The member and the items.
-      #expect(total == 301)
+      #expect(total == 300)
     }
   }
 }
@@ -101,21 +95,16 @@ extension Household {
 struct SyncEngineTests {
   private let cursor = FeedCursor(feedID: ScriptedTransport.feed, seq: 1)
 
-  @Test func registersFirstThenPushesAndPulls() async throws {
+  @Test func pushesThenPulls() async throws {
     let transport = ScriptedTransport()
     try await withEngine(transport: transport) { household, engine, reporter throws in
-      let member = try #require(try household.syncState()).memberID
+      let member = Member.owner.id
+      let milk = try household.added("Milk")
       #expect(await engine.sync() == .synced)
-      #expect(
-        transport.calls == [
-          "PUT /v1/members/\(member.uuidString)", "POST /v1/records", "GET /v1/changes",
-        ]
-      )
-      let registration = try SyncJSON.decode(
-        RegistrationRequest.self,
-        from: try #require(transport.requests.first?.httpBody)
-      )
-      #expect(registration.fields["name"]?.value == .string("Alex"))
+      #expect(transport.calls == ["POST /v1/records", "GET /v1/changes"])
+      let first = try transport.pushed()
+      #expect(first.map(\.type) == [.item, .entry])
+      #expect(first.first == (try household.record(.item, milk)))
       for request in transport.requests {
         #expect(request.value(forHTTPHeaderField: "Groceries-App-Key") == "test-app-key")
         #expect(request.value(forHTTPHeaderField: "Groceries-Client") == "ios/1.0/7")
@@ -128,17 +117,17 @@ struct SyncEngineTests {
       #expect(try household.outbox().pendingEdits == 0)
       #expect(
         try household.progress()
-          == SyncProgress(registered: true, cursor: cursor.description, reconciling: false)
+          == SyncProgress(cursor: cursor.description, reconciling: false)
       )
 
-      // Registered and caught up, it pushes the new edit and polls with its cursor and ETag.
-      let milk = try household.added("Milk")
+      // Caught up, it pushes the new edit and polls with its cursor and ETag.
+      let eggs = try household.added("Eggs")
       #expect(await engine.sync() == .synced)
-      #expect(transport.calls.count == 5)
-      let push = try ScriptedTransport.pushed(transport.requests[3])
+      #expect(transport.calls.count == 4)
+      let push = try ScriptedTransport.pushed(transport.requests[2])
       #expect(push.map(\.type) == [.item, .entry])
-      #expect(push.first == (try household.record(.item, milk)))
-      let poll = transport.requests[4]
+      #expect(push.first == (try household.record(.item, eggs)))
+      let poll = transport.requests[3]
       #expect(poll.url?.query() == "after=\(cursor.description)")
       #expect(poll.value(forHTTPHeaderField: "If-None-Match") == cursor.entityTag)
 
@@ -185,7 +174,7 @@ struct SyncEngineTests {
       clock,
       [.checked: .bool(false), .addedBy: .id(otherMember), .addedAt: .integer(9_000_000_000_000)]
     )
-    let member = record(.member, otherMember, clock, [.name: .string("Sam")])
+    let store = record(.store, UUID(), clock, [.name: .string("Market")])
     let transport = ScriptedTransport { request in
       guard request.httpMethod == "GET" else { return try ScriptedTransport.accepting(request) }
       let page =
@@ -195,7 +184,7 @@ struct SyncEngineTests {
           cursor: "feed:5",
           more: true
         )
-        : PullResponse(changes: [WireRecord(member)], cursor: "feed:6", more: false)
+        : PullResponse(changes: [WireRecord(store)], cursor: "feed:6", more: false)
       return (200, try SyncJSON.encode(page))
     }
     try await withEngine(transport: transport) { household, engine, _ throws in
@@ -204,7 +193,7 @@ struct SyncEngineTests {
       let onList = try household.contents().onList
       #expect(onList.map(\.name) == ["Eggs"])
       #expect(onList.map(\.addedBy) == ["Sam"])
-      #expect(try household.record(.member, otherMember) == member)
+      #expect(try household.record(.store, store.id) == store)
       #expect(try household.progress()?.cursor == "feed:6")
       #expect(try household.syncState()?.latest == LatestClock(time: clock.time, counter: 3))
     }
@@ -281,11 +270,11 @@ struct SyncEngineTests {
       (401, try SyncJSON.encode(ErrorResponse(error: "No.", code: .appKeyInvalid)))
     }
     try await withEngine(transport: transport) { household, engine, reporter throws in
+      try household.add("Milk")
       #expect(await engine.sync() == .failed)
       #expect(await engine.sync() == .failed)
       #expect(reporter.reported == [.refused(status: 401, code: "APP_KEY_INVALID")])
       #expect(try household.outbox().pendingEdits == 1)
-      #expect(try household.progress()?.registered == false)
     }
   }
 
@@ -298,6 +287,7 @@ struct SyncEngineTests {
   func aRequestThatFailsStopsTheCycle(error: URLError.Code, outcome: SyncOutcome) async throws {
     let transport = ScriptedTransport { _ in throw URLError(error) }
     try await withEngine(transport: transport) { household, engine, reporter throws in
+      try household.add("Milk")
       #expect(await engine.sync() == outcome)
       #expect(transport.requests.count == 1)
       #expect(try household.outbox().pendingEdits == 1)
@@ -321,7 +311,7 @@ struct SyncEngineTests {
     try await withEngine(transport: transport) { household, engine, _ throws in
       try household.add("Milk")
       #expect(await engine.sync() == .updateRequired(minimumBuild: 12))
-      #expect(try household.outbox().pendingEdits == 2)
+      #expect(try household.outbox().pendingEdits == 1)
     }
   }
 
@@ -337,37 +327,25 @@ struct SyncEngineTests {
     }
   }
 
-  @Test func anUnnamedPhoneSendsNothing() async throws {
+  @Test func aPhoneNobodyHasChosenSendsNothing() async throws {
     let transport = ScriptedTransport()
-    try await withEngine(transport: transport, named: false) { _, engine, _ throws in
-      #expect(await engine.sync() == .unnamed)
+    try await withEngine(transport: transport, member: nil) { _, engine, _ throws in
+      #expect(await engine.sync() == .noMember)
       #expect(transport.requests.isEmpty)
     }
   }
 
-  @Test func anUnregisteredMemberRegistersAgain() async throws {
-    let transport = ScriptedTransport()
-    try await withEngine(transport: transport) { household, engine, _ throws in
-      let member = try #require(try household.syncState()).memberID
-      #expect(await engine.sync() == .synced)
-      let refused = Refusals(count: 1)
-      transport.answer { request in
-        if request.httpMethod == "POST", refused.take() {
-          let body = ErrorResponse(error: "Register.", code: .memberNotRegistered)
-          return (403, try SyncJSON.encode(body))
-        }
-        return try ScriptedTransport.accepting(request)
-      }
+  // The server takes requests only from the two members, so a refusal would be a bug, and is reported.
+  @Test func aRefusedMemberIsReported() async throws {
+    let transport = ScriptedTransport { _ in
+      (403, try SyncJSON.encode(ErrorResponse(error: "No.", code: .memberUnknown)))
+    }
+    try await withEngine(transport: transport) { household, engine, reporter throws in
       try household.add("Milk")
-      #expect(await engine.sync() == .synced)
-      #expect(
-        transport.calls.suffix(4) == [
-          "POST /v1/records", "PUT /v1/members/\(member.uuidString)", "POST /v1/records",
-          "GET /v1/changes",
-        ]
-      )
-      #expect(try household.progress()?.registered == true)
-      #expect(try household.outbox().pendingEdits == 0)
+      #expect(await engine.sync() == .failed)
+      #expect(transport.requests.count == 1)
+      #expect(try household.outbox().pendingEdits == 1)
+      #expect(reporter.reported == [.refused(status: 403, code: "MEMBER_UNKNOWN")])
     }
   }
 
@@ -390,7 +368,7 @@ struct SyncEngineTests {
       #expect(requests.map(\.httpMethod) == ["POST", "POST", "POST", "GET"])
       // Every record the phone holds, whole, then the outbox, then a pull from the beginning.
       let everything = try ScriptedTransport.pushed(requests[1])
-      #expect(Set(everything.map(\.type)) == [.member, .item, .entry])
+      #expect(Set(everything.map(\.type)) == [.item, .entry])
       #expect(everything.contains(try #require(try household.record(.item, milk))))
       #expect(try ScriptedTransport.pushed(requests[2]).map(\.type) == [.item, .entry])
       #expect(requests[3].url?.query() == nil)

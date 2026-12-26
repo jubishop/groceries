@@ -11,6 +11,8 @@ struct BuildSettingsTests {
     #expect(info["GroceriesVariant"] as? String == "dev")
     #expect(info["GroceriesServerURL"] as? String == "http://localhost:8080")
     #expect(info["GroceriesAppKey"] as? String == "groceries-local-development-key")
+    #expect(info["GroceriesOwnerName"] as? String == "Alex")
+    #expect(info["GroceriesSecondMemberName"] as? String == "Sam")
     let commit = try #require(info["GitCommit"] as? String)
     #expect(commit.wholeMatch(of: /[0-9a-f]{40}/) != nil)
     let security = info["NSAppTransportSecurity"] as? [String: Any]

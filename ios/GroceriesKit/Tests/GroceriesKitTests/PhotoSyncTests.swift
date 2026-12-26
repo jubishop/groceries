@@ -70,12 +70,12 @@ struct PhotoSyncTests {
       let milk = try household.added("Milk")
       _ = try household.editItem(milk, note: "2%", image: ImageEdit(photo: .set(photo)))
       #expect(try household.contents().onList.map(\.image.photo) == [photo.address])
-      // The person's name, the add, and the edit.
-      #expect(try household.outbox().pendingEdits == 3)
+      // The add and the edit.
+      #expect(try household.outbox().pendingEdits == 2)
       #expect(await engine.syncWithPhotos() == .synced)
       #expect(server.photos == [photo.address: photo.jpeg])
       #expect(
-        transport.calls.dropFirst() == [
+        transport.calls == [
           "POST /v1/records", "GET /v1/changes", "PUT /v1/photos/\(photo.address)",
           "POST /v1/records", "GET /v1/changes",
         ]

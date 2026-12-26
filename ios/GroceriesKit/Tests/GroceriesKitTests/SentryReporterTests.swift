@@ -1,4 +1,5 @@
 import Foundation
+import GroceriesSync
 import Sentry
 import Testing
 
@@ -21,6 +22,8 @@ struct SentryReporterTests {
       "CFBundleIdentifier": "com.artisanalsoftware.Groceries",
       "GroceriesServerURL": "https://groceries.test",
       "GroceriesAppKey": "secret-app-key",
+      "GroceriesOwnerName": "Alex",
+      "GroceriesSecondMemberName": "Sam",
       "CFBundleShortVersionString": "1.0.1",
       "CFBundleVersion": "7",
       "GitCommit": "1d852446366909f8bd7bcbfa219127ff7a27a9d4",

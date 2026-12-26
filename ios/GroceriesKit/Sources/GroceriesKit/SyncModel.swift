@@ -1,11 +1,13 @@
 import Foundation
 import GRDB
+import GroceriesSync
 import Network
 import Observation
 
 // When the app syncs, and what it shows of sync: it runs a cycle at launch, on returning to the
-// foreground, half a second after a local edit, when a network path returns, and, while active, when
-// the server says that something changed, which it waits on between cycles. After a failure it backs
+// foreground, once a person chooses who uses the phone, half a second after a local edit, when a network
+// path returns, and, while active, when the server says that something changed, which it waits on between
+// cycles. After a failure it backs
 // off, and on leaving the foreground, or after an edit through Siri while the app isn't active, it
 // pushes the outbox with the background time iOS allows. Photos move beside the cycles, with a
 // backoff of their own each way. The events that wait go after a cycle that synced, and never start
@@ -42,6 +44,9 @@ public final class SyncModel {
   private let activity: any BackgroundActivity
   @ObservationIgnored private var schedule = SyncSchedule()
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
+  @ObservationIgnored private var memberObservation: AnyDatabaseCancellable?
+  // Who uses the phone, without whom nothing syncs, which tests wait on.
+  private(set) var member: Member?
   @ObservationIgnored private var paths: Task<Void, Never>?
   @ObservationIgnored private var upcoming = Upcoming.nothing
   // The last push with the background time iOS allows, which tests wait on.
@@ -174,14 +179,19 @@ public final class SyncModel {
     }
   }
 
-  // Starts following the outbox and the network path, once. The app's first `setActive(true)`
-  // runs the launch sync.
+  // Starts following the outbox, who uses the phone, and the network path, once. The app's first
+  // `setActive(true)` runs the launch sync.
   public func start() {
     guard observation == nil else { return }
     observation = household.observe(
       Outbox.summary,
       onError: { [weak self] _ in self?.status = .unreachable },
       onChange: { [weak self] summary in self?.outboxChanged(summary) }
+    )
+    memberObservation = household.observe(
+      Household.member,
+      onError: { [weak self] _ in self?.status = .unreachable },
+      onChange: { [weak self] member in self?.memberChanged(member) }
     )
     let stream = network.paths()
     paths = Task { [weak self] in
@@ -191,9 +201,10 @@ public final class SyncModel {
     }
   }
 
-  // Stops syncing and following the outbox and network path.
+  // Stops syncing and following the outbox, who uses the phone, and the network path.
   public func stop() {
     observation = nil
+    memberObservation = nil
     paths?.cancel()
     paths = nil
     cancelUpcoming()
@@ -309,6 +320,15 @@ public final class SyncModel {
     // such as guesses at several items' art, would hold every cycle back until they ended.
     if case .delayed(_, let delay) = upcoming, delay <= SyncSchedule.afterEdit { return }
     request(after: SyncSchedule.afterEdit, for: summary.newestEdit > seen ? .edit : .guess)
+  }
+
+  // Runs the first sync as a person chooses who uses the phone, which writes nothing for the outbox to
+  // tell of.
+  private func memberChanged(_ member: Member?) {
+    let isFirst = self.member == nil && member != nil
+    self.member = member
+    guard isFirst, schedule.active else { return }
+    request(after: .zero, for: .opened)
   }
 
   private func pathChanged(_ available: Bool) {
