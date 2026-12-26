@@ -309,7 +309,9 @@ struct AppDatabaseTests {
   @Test func hasATableForEachRecordTypeWithItsColumns() throws {
     try withTemporaryDirectory { directory in
       let database = try AppDatabase(directory: directory)
-      #expect(throws: Never.self) { try PhoneStore(groceries, writer: database.writer) }
+      #expect(throws: Never.self) {
+        try PhoneStore(groceries, writer: database.writer, device: testDevice)
+      }
       try database.writer.read { db in
         for type in groceries.typesInFeeds {
           let columns = try db.columns(in: type.rawValue).map(\.name)

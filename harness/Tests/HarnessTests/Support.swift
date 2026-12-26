@@ -23,6 +23,8 @@ private let names = MemberNames(owner: "Ann", second: "Ben")
 // sync engine.
 final class TestPhone: HarnessPhone {
   let directory: URL
+  // What iOS identifies the phone by.
+  let device: UUID
   let time: PhoneTime
   let link: ServerLink
   let reporter = RecordingReporter()
@@ -37,9 +39,9 @@ final class TestPhone: HarnessPhone {
     build: Int = 10,
     now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
   ) throws {
-    let directory = URL.temporaryDirectory.appending(path: "GroceriesHarness-\(UUID().uuidString)")
     try self.init(
-      directory: directory,
+      directory: Self.newDirectory(),
+      device: UUID(),
       time: PhoneTime(),
       link: ServerLink(),
       build: build,
@@ -50,21 +52,51 @@ final class TestPhone: HarnessPhone {
 
   // The same phone, its database and link kept, updated to another build.
   convenience init(updating phone: TestPhone, toBuild build: Int) throws {
-    try self.init(directory: phone.directory, time: phone.time, link: phone.link, build: build)
+    try self.init(
+      directory: phone.directory,
+      device: phone.device,
+      time: phone.time,
+      link: phone.link,
+      build: build
+    )
+  }
+
+  // Another phone, set up from this one's backup, which copies its database.
+  convenience init(fromBackupOf phone: TestPhone) throws {
+    let directory = Self.newDirectory()
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
+    let copy = try DatabaseQueue(path: path)
+    try phone.store.writer.backup(to: copy)
+    try copy.close()
+    try self.init(
+      directory: directory,
+      device: UUID(),
+      time: PhoneTime(),
+      link: ServerLink(),
+      build: 10
+    )
   }
 
   private init(
     directory: URL,
+    device: UUID,
     time: PhoneTime,
     link: ServerLink,
     build: Int,
     now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
   ) throws {
     self.directory = directory
+    self.device = device
     self.time = time
     self.link = link
     let database = try AppDatabase(directory: directory)
-    household = try Household(database: database, time: time.source, names: names)
+    household = try Household(
+      database: database,
+      device: device,
+      time: time.source,
+      names: names
+    )
     guard let client = ClientHeader(version: "1.0", build: build) else {
       fatalError("The harness's build can't name itself to the server")
     }
@@ -75,6 +107,10 @@ final class TestPhone: HarnessPhone {
       reporter: reporter,
       now: now
     )
+  }
+
+  private static func newDirectory() -> URL {
+    URL.temporaryDirectory.appending(path: "GroceriesHarness-\(UUID().uuidString)")
   }
 
   var store: PhoneStore { household.store }

@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
       let database = try test.openDatabase(in: directory)
       let household = try Household(
         database: database,
+        device: UIDevice.current.identifierForVendor,
         time: test.time,
         names: configuration.memberNames
       )
