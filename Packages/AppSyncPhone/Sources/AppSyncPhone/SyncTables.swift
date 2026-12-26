@@ -49,6 +49,13 @@ public enum SyncTables {
     )
   }
 
+  // Adds to `syncState` the device that the phone's ID was made on, by which `PhoneStore` tells a
+  // copy of another phone's database. Every app calls it once after `create`, which shipped without
+  // it: in the same migration if no build has shipped that yet, and otherwise in a new one.
+  public static func addDevice(in db: Database) throws {
+    try db.execute(sql: "ALTER TABLE \"syncState\" ADD COLUMN \"deviceID\" TEXT")
+  }
+
   // Makes a record type's table, named for the type, with a value column and a clock column for
   // each field.
   public static func createRecords(
@@ -94,7 +101,9 @@ public enum SyncTables {
     let shared = [
       (
         "syncState",
-        ["phoneID", "memberID", "latestTime", "latestCounter", "cursor", "reconciling"]
+        [
+          "phoneID", "memberID", "latestTime", "latestCounter", "cursor", "reconciling", "deviceID",
+        ]
       ),
       ("outbox", ["seq", "edit", "record", "photo"]),
       ("photo", ["address", "jpeg", "uploaded"]),
