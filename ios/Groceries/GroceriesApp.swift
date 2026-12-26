@@ -26,10 +26,21 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     willFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
     _ = launch
+    // Before the phone's first unlock after a restart, the launch waits for it.
+    NotificationCenter.default.addObserver(
+      self,
+      selector: #selector(unlocked),
+      name: UIApplication.protectedDataDidBecomeAvailableNotification,
+      object: nil
+    )
     return true
   }
 
-  private static func start() -> Launch {
+  @objc private func unlocked() {
+    launch.open()
+  }
+
+  private static func start() -> AppLaunch {
     let configuration: AppConfiguration
     do {
       configuration = try AppConfiguration(infoDictionary: Bundle.main.infoDictionary ?? [:])
@@ -52,10 +63,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
       variant: configuration.variant
     )
     if !test.animates { UIView.setAnimationsEnabled(false) }
-    let launch: Launch
-    let shortcuts: ShortcutActions
-    do {
-      let directory = URL.applicationSupportDirectory.appending(path: "Database")
+    let directory = URL.applicationSupportDirectory.appending(path: "Database")
+    var isLocked = test.isLocked
+    let launch = AppLaunch(onFailure: reporter.reportLaunchFailure) {
+      if isLocked {
+        isLocked = false
+        throw TestLaunch.lockedError
+      }
       let database = try test.openDatabase(in: directory)
       let household = try Household(
         database: database,
@@ -68,36 +82,22 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         transport: test.transport,
         reporter: reporter
       )
-      let sync = SyncModel(store: household.store, engine: engine)
-      launch = .ready(
-        AppModel(
+      let app = AppModel(
+        household: household,
+        placeSearch: test.placeSearch,
+        images: ItemImages(
           household: household,
-          placeSearch: test.placeSearch,
-          images: ItemImages(
-            household: household,
-            picker: ArtPicker(catalog: clipArt, model: test.artModel),
-            samplePicture: test.samplePicture
-          ),
-          feedback: test.feedback(reporter.feedback),
-          onMember: { reporter.setMember($0) }
+          picker: ArtPicker(catalog: clipArt, model: test.artModel),
+          samplePicture: test.samplePicture
         ),
-        sync
+        feedback: test.feedback(reporter.feedback),
+        onMember: { reporter.setMember($0) }
       )
-      shortcuts = ShortcutActions(household: household, sync: sync)
-    } catch {
-      reporter.reportLaunchFailure(error)
-      launch = .failed(error.localizedDescription)
-      shortcuts = ShortcutActions()
+      return (app, SyncModel(store: household.store, engine: engine))
     }
     // Siri can launch the app without a scene, so its intents' actions are ready here.
+    let shortcuts = ShortcutActions(launch: launch)
     unsafe AppDependencyManager.shared.add(dependency: shortcuts)
     return launch
   }
-}
-
-// What the app has to show once it starts: the household on its local database, with its sync, or
-// why that database didn't open.
-enum Launch {
-  case ready(AppModel, SyncModel)
-  case failed(String)
 }

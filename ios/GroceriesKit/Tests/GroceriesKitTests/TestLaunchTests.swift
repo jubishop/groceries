@@ -11,12 +11,13 @@ struct TestLaunchTests {
   private let environment = [
     "GROCERIES_FRESH_DATA": "1", "GROCERIES_NOW": "1765931234567",
     "GROCERIES_FAKE_SERVER": "offline", "GROCERIES_SAMPLE_IMAGES": "1",
-    "GROCERIES_FAKE_FEEDBACK": "1",
+    "GROCERIES_FAKE_FEEDBACK": "1", "GROCERIES_LOCKED": "1",
   ]
 
   @Test func devReadsTheEnvironment() {
     let launch = TestLaunch(environment: environment, variant: .dev)
     #expect(launch.freshData)
+    #expect(launch.isLocked)
     #expect(launch.now == Date(timeIntervalSince1970: 1_765_931_234.567))
     #expect(launch.time.now() == Date(timeIntervalSince1970: 1_765_931_234.567))
     #expect(launch.fakeServer == .offline)
@@ -86,6 +87,7 @@ struct TestLaunchTests {
   @Test func releaseIgnoresIt() {
     let launch = TestLaunch(environment: environment, variant: .release)
     #expect(!launch.freshData)
+    #expect(!launch.isLocked)
     #expect(launch.artModel is OnDeviceArtModel)
     #expect(launch.samplePicture == nil)
     #expect(launch.now == nil)

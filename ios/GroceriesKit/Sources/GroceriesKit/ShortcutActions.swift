@@ -9,7 +9,7 @@ import GroceriesSync
 public final class ShortcutActions {
   // A failure in words Siri can say, which name no item, since iOS may log them.
   public enum Failure: Error, Equatable, CustomLocalizedStringResourceConvertible {
-    // The app launched without its database.
+    // The app hasn't opened its database.
     case unopened
     // Nobody has chosen who uses this phone.
     case noMember
@@ -29,26 +29,19 @@ public final class ShortcutActions {
     }
   }
 
-  private enum Launch {
-    case ready(Household, SyncModel)
-    case unopened
-  }
+  private let launch: AppLaunch
 
-  private let launch: Launch
-
-  public init(household: Household, sync: SyncModel) {
-    launch = .ready(household, sync)
-  }
-
-  // The actions of a launch whose database didn't open, each of which says so.
-  public init() {
-    launch = .unopened
+  public init(launch: AppLaunch) {
+    self.launch = launch
   }
 
   // Adds items to the list by name, as typing each in All does, all of them or none. It doesn't
   // wait for the server, which gets them in the background.
   public func addItems(_ names: [String]) throws(Failure) -> AddedItems {
-    guard case .ready(let household, let sync) = launch else { throw .unopened }
+    // The phone may have been unlocked for the first time since it restarted.
+    launch.open()
+    guard case .ready(let app, let sync) = launch.state else { throw .unopened }
+    let household = app.household
     let watch = Stopwatch()
     let passed: EventDetails = ["names": .strings(names)]
     do {

@@ -184,6 +184,28 @@ func withEngine<Result: Sendable>(
   }
 }
 
+// The app's model of `household`, away from Apple Maps and the phone's location.
+@MainActor
+func appModel(_ household: Household) throws -> AppModel {
+  AppModel(
+    household: household,
+    placeSearch: .fake(),
+    images: try itemImages(household),
+    feedback: nil,
+    onMember: { _ in }
+  )
+}
+
+// The launch of an app whose database opened at once.
+@MainActor
+func openedLaunch(_ household: Household, _ sync: SyncModel) throws -> AppLaunch {
+  let app = try appModel(household)
+  return AppLaunch(
+    onFailure: { Issue.record($0, "The launch failed") },
+    openApp: { (app, sync) }
+  )
+}
+
 // Gives the main thread the app's priority until the caller next suspends, which puts it back. In a
 // test's process it has a lower one, so the engine's reads would wait on any read made there, which
 // bin/check-ios fails as a priority inversion.

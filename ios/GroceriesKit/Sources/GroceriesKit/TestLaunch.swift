@@ -1,12 +1,15 @@
 import AppSyncPhone
 import ClipArt
 import Foundation
+import GRDB
 
 // What a UI test asks of Groceries Dev at launch, through its environment. Release builds ignore
 // it.
 public struct TestLaunch: Equatable, Sendable {
   // `GROCERIES_FRESH_DATA=1`: start from an empty database, as on first launch.
   public let freshData: Bool
+  // `GROCERIES_LOCKED=1`: fail the first try at the database as before the phone's first unlock.
+  public let isLocked: Bool
   // `GROCERIES_ANIMATIONS=0`: change UIKit's views without animating them.
   public let animates: Bool
   // `GROCERIES_NOW=<milliseconds since the Unix epoch>`: the app's fixed time.
@@ -30,6 +33,7 @@ public struct TestLaunch: Equatable, Sendable {
   public init(environment: [String: String], variant: AppConfiguration.Variant) {
     guard variant == .dev else {
       freshData = false
+      isLocked = false
       animates = true
       now = nil
       samplePlaces = false
@@ -40,6 +44,7 @@ public struct TestLaunch: Equatable, Sendable {
       return
     }
     freshData = environment["GROCERIES_FRESH_DATA"] == "1"
+    isLocked = environment["GROCERIES_LOCKED"] == "1"
     animates = environment["GROCERIES_ANIMATIONS"] != "0"
     samplePlaces = environment["GROCERIES_SAMPLE_PLACES"] == "1"
     sampleLocation = environment["GROCERIES_SAMPLE_LOCATION"]
@@ -56,6 +61,9 @@ public struct TestLaunch: Equatable, Sendable {
       fakeServer = nil
     }
   }
+
+  // What opening the database throws until the phone's first unlock.
+  public static let lockedError: any Error = DatabaseError(resultCode: .SQLITE_AUTH)
 
   public var time: TimeSource {
     guard let now else { return .system }
