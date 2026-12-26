@@ -118,6 +118,12 @@ GroceriesKit's `AppDatabase` opens a GRDB `DatabasePool` at
 launch. When the database can't open, the app shows why instead of the list.
 Tests open their own database in a temporary directory.
 
+iOS can launch the app before the phone's first unlock after a restart, as for
+Siri. Nothing can read the database then, and SQLite answers 23, authorization
+denied. GroceriesKit's `AppLaunch` waits, reporting nothing, and tries again when
+iOS says that the phone is unlocked, when someone opens the app, and at each
+request from Siri.
+
 Its `records` migration shapes the database as
 [the phone's sync engine](sync-design.md#the-phones-sync-engine) describes:
 
@@ -540,7 +546,9 @@ failure Siri says.
 - **In the app's process:** iOS launches the app without a scene when it isn't
   running. `AppDelegate` registers `ShortcutActions` with
   `AppDependencyManager` as the app launches, even when the database didn't
-  open, which the action then says.
+  open. Each request tries it again if the app
+  [waits for the first unlock](#local-database), and says so when the list isn't
+  open.
 - **Sync:** the views start sync, so in an app that iOS launched for Siri nothing
   else would. After adding, `SyncModel.pushWhileInactive()` pushes the outbox
   with the background time iOS allows, and the answer doesn't wait for it. Art
@@ -637,8 +645,9 @@ swift test --package-path ios/GroceriesKit \
 ```
 
 UI tests launch Groceries Dev with environment settings that only Dev reads:
-`GROCERIES_FRESH_DATA=1` empties its database first, as at first launch, and
-`GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch.
+`GROCERIES_FRESH_DATA=1` empties its database first, as at first launch,
+`GROCERIES_LOCKED=1` fails the first try at it, as before the phone's first
+unlock, and `GROCERIES_NOW` fixes its time, in milliseconds since the Unix epoch.
 `GROCERIES_SAMPLE_PLACES=1` has store address searches find two made-up places
 around a made-up location, instead of asking Apple Maps and for the phone's
 location, and `GROCERIES_SAMPLE_IMAGES=1` has a made-up model pick clip art and

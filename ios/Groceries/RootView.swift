@@ -3,14 +3,19 @@ import GroceriesKit
 import SwiftUI
 
 struct RootView: View {
-  let launch: Launch
+  let launch: AppLaunch
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
-    switch launch {
-    case .ready(let app, let sync):
-      SyncedView(app: app, sync: sync)
-    case .failed(let reason):
-      FailureView(reason: reason)
+    Group {
+      switch launch.state {
+      case .locked: Color.clear
+      case .ready(let app, let sync): SyncedView(app: app, sync: sync)
+      case .failed(let reason): FailureView(reason: reason)
+      }
+    }
+    .onChange(of: scenePhase, initial: true) { _, phase in
+      if phase == .active { launch.open(inFront: true) }
     }
   }
 }

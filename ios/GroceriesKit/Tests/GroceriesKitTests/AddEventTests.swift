@@ -70,7 +70,7 @@ struct AddEventTests {
       let sync = SyncModel(store: household.store, engine: engine)
       defer { sync.stop() }
       try household.add("Bread")
-      let actions = ShortcutActions(household: household, sync: sync)
+      let actions = ShortcutActions(launch: try openedLaunch(household, sync))
       _ = try actions.addItems(["milk", "bread"])
       #expect(throws: ShortcutActions.Failure.invalidName) { try actions.addItems(["milk", " "]) }
       #expect(throws: ShortcutActions.Failure.noItems) { try actions.addItems([]) }

@@ -10,14 +10,15 @@ extension XCUIApplication {
   // a phone that can't tell where it is, or say that the app lacks the permission: `not-asked`,
   // `declined`, or `approximate`. A made-up model picks its clip art, the photo library gives a
   // made-up picture, and its feedback goes nowhere. Its text is the default size, unless `textSize`
-  // gives another.
+  // gives another. `locked` launches it as before the phone's first unlock after a restart.
   @MainActor
   static func groceries(
     fresh: Bool = true,
     now: Date? = nil,
     server: String = "accepting",
     location: String? = nil,
-    textSize: UIContentSizeCategory? = nil
+    textSize: UIContentSizeCategory? = nil,
+    locked: Bool = false
   ) -> XCUIApplication {
     let app = XCUIApplication()
     if let textSize {
@@ -28,6 +29,7 @@ extension XCUIApplication {
     app.launchEnvironment["GROCERIES_SAMPLE_IMAGES"] = "1"
     app.launchEnvironment["GROCERIES_FAKE_FEEDBACK"] = "1"
     if fresh { app.launchEnvironment["GROCERIES_FRESH_DATA"] = "1" }
+    if locked { app.launchEnvironment["GROCERIES_LOCKED"] = "1" }
     if let now {
       app.launchEnvironment["GROCERIES_NOW"] = String(Int(now.timeIntervalSince1970 * 1000))
     }

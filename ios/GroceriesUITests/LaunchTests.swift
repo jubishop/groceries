@@ -55,4 +55,14 @@ final class LaunchTests: XCTestCase {
     XCTAssertTrue(app.entry("Eggs").text.contains("Added by Sam"))
     XCTAssertTrue(app.entry("Milk").text.contains("Added by Alex"))
   }
+
+  // iOS can launch the app in the background before the phone's first unlock after a restart, when it
+  // can't open its database. It does once someone opens the app.
+  @MainActor
+  func testALaunchBeforeTheFirstUnlockStillOpensTheList() throws {
+    let app = XCUIApplication.groceries(locked: true)
+    app.choose("Alex")
+    app.addItem("Milk")
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
+  }
 }

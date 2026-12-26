@@ -24,7 +24,8 @@ struct ShortcutActionsTests {
       try raiseMainThread()
       let sync = SyncModel(store: household.store, engine: engine)
       defer { sync.stop() }
-      try await body(ShortcutActions(household: household, sync: sync), household, sync)
+      let launch = try openedLaunch(household, sync)
+      try await body(ShortcutActions(launch: launch), household, sync)
       await sync.backgroundPush()
     }
   }
@@ -110,12 +111,6 @@ struct ShortcutActionsTests {
       #expect(sync.background == nil)
       let remembered = try household.contents().remembered
       #expect(remembered.isEmpty)
-    }
-  }
-
-  @Test func saysWhenTheListCannotOpen() {
-    #expect(throws: ShortcutActions.Failure.unopened) {
-      try ShortcutActions().addItems(["Milk"])
     }
   }
 
