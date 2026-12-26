@@ -8,8 +8,8 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct SyncModelTests {
-  // The model, on a phone that `member` uses, or nobody has chosen who does for nil, with the sleeps,
-  // sync, waits on the server, photos, network, and background time the test controls.
+  // The model, on a phone that `member` uses, or nobody has chosen who does for nil, with the
+  // sleeps, sync, waits on the server, photos, network, and background time the test controls.
   @MainActor
   private struct Fixture {
     let model: SyncModel
@@ -133,8 +133,8 @@ struct SyncModelTests {
     }
   }
 
-  // Choosing who uses a new phone writes nothing for sync to push, and brings the household's list at
-  // once. Choosing again changes nothing the server has.
+  // Choosing who uses a new phone writes nothing for sync to push, and brings the household's list
+  // at once. Choosing again changes nothing the server has.
   @Test func choosingWhoUsesThePhoneSyncsAtOnce() async throws {
     try await withFixture(member: nil) { fixture in
       fixture.sync.answer(.noMember)

@@ -335,7 +335,8 @@ struct SyncEngineTests {
     }
   }
 
-  // The server takes requests only from the two members, so a refusal would be a bug, and is reported.
+  // The server takes requests only from the two members, so a refusal would be a bug, and is
+  // reported.
   @Test func aRefusedMemberIsReported() async throws {
     let transport = ScriptedTransport { _ in
       (403, try SyncJSON.encode(ErrorResponse(error: "No.", code: .memberUnknown)))

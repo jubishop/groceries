@@ -258,8 +258,8 @@ public struct AppDatabase: Sendable {
       )
     }
     // The household has two fixed members, whose names the app holds, so no record names one, and
-    // nothing registers. A phone's clocks keep the ID they had, which was its member's, as the phone's
-    // own. One whose member isn't either of the two asks who uses it.
+    // nothing registers. A phone's clocks keep the ID they had, which was its member's, as the
+    // phone's own. One whose member isn't either of the two asks who uses it.
     migrator.registerMigration("fixedMembers") { db in
       try db.execute(
         sql: """

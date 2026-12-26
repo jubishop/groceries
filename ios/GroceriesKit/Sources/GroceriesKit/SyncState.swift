@@ -2,18 +2,18 @@ import Foundation
 import GRDB
 import GroceriesSync
 
-// This phone's ID, which its clocks carry, who uses it, and `latest`, the greatest clock the phone has
-// made or merged, which it keeps in the same transaction as its records. A person has one member ID on
-// every phone, but each install of the app has a phone ID of its own, so no two phones ever make the
-// same clock.
+// This phone's ID, which its clocks carry, who uses it, and `latest`, the greatest clock the phone
+// has made or merged, which it keeps in the same transaction as its records. A person has one
+// member ID on every phone, but each install of the app has a phone ID of its own, so no two phones
+// ever make the same clock.
 struct SyncState: Equatable {
   enum Failure: Error, Equatable {
     case malformedPhoneID
   }
 
   var phoneID: UUID
-  // Nil until a person chooses who they are, as on a phone whose earlier build made it a member that
-  // isn't one of the two.
+  // Nil until a person chooses who they are, as on a phone whose earlier build made it a member
+  // that isn't one of the two.
   var member: Member?
   var latest: LatestClock
 
@@ -38,8 +38,8 @@ struct SyncState: Equatable {
     )
   }
 
-  // Saves the phone ID, the member, and `latest` only, keeping any column a later migration adds, such as
-  // sync's cursor, which a replaced row would lose.
+  // Saves the phone ID, the member, and `latest` only, keeping any column a later migration adds,
+  // such as sync's cursor, which a replaced row would lose.
   func save(_ db: Database) throws {
     try db.execute(
       sql: """

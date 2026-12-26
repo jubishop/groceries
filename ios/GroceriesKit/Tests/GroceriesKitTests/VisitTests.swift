@@ -217,8 +217,8 @@ struct VisitTests {
     }
   }
 
-  // A person found there by two of their phones is one person, and a phone of anyone but the two members
-  // makes no visit.
+  // A person found there by two of their phones is one person, and a phone of anyone but the two
+  // members makes no visit.
   @Test func eachPersonIsNamedOnce() throws {
     try withHousehold { household, time in
       let market = try household.addStore("Market")

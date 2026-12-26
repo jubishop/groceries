@@ -5,8 +5,8 @@ final class LaunchTests: XCTestCase {
     continueAfterFailure = false
   }
 
-  // A new phone offers the household's two members and nothing to type, once. After the choice, the app
-  // opens straight to the household's one list.
+  // A new phone offers the household's two members and nothing to type, once. After the choice, the
+  // app opens straight to the household's one list.
   @MainActor
   func testAsksWhoUsesThePhoneAtFirstLaunchOnlyThenOpensTheList() throws {
     let app = XCUIApplication.groceries()

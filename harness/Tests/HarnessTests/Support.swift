@@ -450,8 +450,8 @@ struct TestServer: Sendable {
   }
 }
 
-// Runs `body` with a new server and two phones, Ann's and Ben's or the given members', removing their
-// files after.
+// Runs `body` with a new server and two phones, Ann's and Ben's or the given members', removing
+// their files after.
 func withPhones(
   of members: (Member, Member) = (.owner, .second),
   _ body: @Sendable (TestServer, TestPhone, TestPhone) async throws -> Void

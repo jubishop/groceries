@@ -171,8 +171,8 @@ enum WaitingEvents {
     try trim.execute(arguments: [db.lastInsertedRowID - limit])
   }
 
-  // The oldest events as one push, by who uses this phone, with the rows they come from and whether more
-  // wait after them, or nil when none waits.
+  // The oldest events as one push, by who uses this phone, with the rows they come from and whether
+  // more wait after them, or nil when none waits.
   static func nextBatch(
     _ db: Database,
     from member: Member,

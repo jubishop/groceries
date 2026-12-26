@@ -4,11 +4,11 @@ import Testing
 
 @testable import GroceriesKit
 
-// One person's phones share a member, so what either does is theirs, but not a phone ID, so what both do
-// at the same moment settles the same way on each.
+// One person's phones share a member, so what either does is theirs, but not a phone ID, so what
+// both do at the same moment settles the same way on each.
 struct OnePersonTests {
-  // Offline, both phones first name an item, then drag another, at the same times and to different ends.
-  // Were their clocks the same too, each phone would keep its own.
+  // Offline, both phones first name an item, then drag another, at the same times and to different
+  // ends. Were their clocks the same too, each phone would keep its own.
   @Test(arguments: [false, true])
   func theSameEditsAtTheSameTimeSettleAlike(secondPushesFirst: Bool) async throws {
     try await withPhones(of: (.owner, .owner)) { server, first, second in

@@ -6,8 +6,8 @@ import ServiceLifecycle
 
 // Push and pull: the requests that move records between phones and the server.
 struct SyncRoutes: Sendable {
-  // The type of the records that held members' names, which builds through 23 push. The server drops
-  // them, since every later build holds the names itself.
+  // The type of the records that held members' names, which builds through 23 push. The server
+  // drops them, since every later build holds the names itself.
   private static let olderMemberType = "member"
 
   let store: Store
@@ -36,8 +36,8 @@ struct SyncRoutes: Sendable {
       var head = feed.head
       var rejections: [Rejection] = []
       for wire in body.records {
-        // A phone deletes its copy of a record the server rejects, and an older build would then ask
-        // for its person's name again.
+        // A phone deletes its copy of a record the server rejects, and an older build would then
+        // ask for its person's name again.
         if wire.type == Self.olderMemberType { continue }
         do {
           let record = try SyncRecord(pushed: wire)

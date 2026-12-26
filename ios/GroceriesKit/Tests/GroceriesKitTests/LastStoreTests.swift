@@ -188,8 +188,8 @@ struct LastStoreTests {
     }
   }
 
-  // A purchase keeps its buyer and still gets its store when someone corrects who uses the phone while
-  // the tap waits.
+  // A purchase keeps its buyer and still gets its store when someone corrects who uses the phone
+  // while the tap waits.
   @Test func aTapThatWaitsOutlastsAChangeOfWhoUsesThePhone() async throws {
     try await withShoppers { alex, _ in
       let market = try #require(alex.storeID(alex.market))

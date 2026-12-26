@@ -8,8 +8,8 @@ import SQLiteNIO
 import Synchronization
 import Testing
 
-// Builds through 23 kept each member's name in a record of its own, and registered it before anything
-// else.
+// Builds through 23 kept each member's name in a record of its own, and registered it before
+// anything else.
 struct OlderBuildTests {
   // A rejection would have the phone delete its own copy, and ask for the person's name again.
   @Test func anOlderBuildsMemberRecordIsDroppedAndNotRejected() async throws {
@@ -33,8 +33,8 @@ struct OlderBuildTests {
     }
   }
 
-  // The members that registered with an earlier release are gone once this one starts, with everything
-  // else kept and every phone's cursor still good.
+  // The members that registered with an earlier release are gone once this one starts, with
+  // everything else kept and every phone's cursor still good.
   @Test func updatingDropsTheMembersThatRegistered() async throws {
     let server = try TestServer()
     defer { server.remove() }

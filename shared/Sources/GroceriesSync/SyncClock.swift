@@ -2,8 +2,8 @@ import Foundation
 
 // The hybrid logical clock of one write: a time in milliseconds since the Unix epoch, a counter,
 // and the ID of the phone that made it, which no other phone has, not even another of the same
-// person's, so a clock names a single write. Clocks compare by time, then counter, then phone ID as its
-// uppercase string, and on the wire one is "<time>:<counter>:<phone ID>".
+// person's, so a clock names a single write. Clocks compare by time, then counter, then phone ID as
+// its uppercase string, and on the wire one is "<time>:<counter>:<phone ID>".
 public struct SyncClock: Hashable, Sendable, Comparable, LosslessStringConvertible {
   public let time: Int
   public let counter: Int

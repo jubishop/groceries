@@ -32,8 +32,8 @@ final class SiriTests: XCTestCase {
     await assertAsksWhoUsesThePhone()
   }
 
-  // iOS launches the app for the intent, without the fake server. With nobody chosen, the intent answers
-  // before anything could sync.
+  // iOS launches the app for the intent, without the fake server. With nobody chosen, the intent
+  // answers before anything could sync.
   @MainActor
   func testAnswersFromAnAppThatIOSLaunchesInTheBackground() async throws {
     let app = XCUIApplication.groceries()

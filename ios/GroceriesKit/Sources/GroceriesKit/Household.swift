@@ -68,8 +68,8 @@ public struct Household: Sendable {
     try SyncState.fetch(db)?.member
   }
 
-  // Sets who uses this phone, whom its edits from then on credit. The first choice gives the phone its
-  // ID.
+  // Sets who uses this phone, whom its edits from then on credit. The first choice gives the phone
+  // its ID.
   public func choose(_ member: Member) throws {
     try database.writer.write { db in
       var state =

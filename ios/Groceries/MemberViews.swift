@@ -1,7 +1,8 @@
 import GroceriesKit
 import SwiftUI
 
-// First launch: the person says which of the household's two members they are, which opens the list.
+// First launch: the person says which of the household's two members they are, which opens the
+// list.
 struct WelcomeView: View {
   @State private var model: MemberChooser
 

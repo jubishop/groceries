@@ -177,10 +177,11 @@ final class RecordingReporter: SyncReporter {
   }
 }
 
-// Runs `body` with the household of Alex's phone, or `member`'s, and a sync engine on its database, at the priority the app runs
-// both. At a test's own lower one, the engine's reads, which GRDB queues as user-initiated, would
-// wait on the test's. The test's time limit ends whatever `transport` holds, and this even while `body`
-// goes on, as when the engine's own tasks wait on each other.
+// Runs `body` with the household of Alex's phone, or `member`'s, and a sync engine on its database,
+// at the priority the app runs both. At a test's own lower one, the engine's reads, which GRDB
+// queues as user-initiated, would wait on the test's. The test's time limit ends whatever
+// `transport` holds, and this even while `body` goes on, as when the engine's own tasks wait on
+// each other.
 func withEngine<Result: Sendable>(
   transport: ScriptedTransport = ScriptedTransport(),
   member: Member? = .owner,

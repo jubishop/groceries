@@ -44,8 +44,8 @@ private struct SyncedView: View {
   }
 }
 
-// First launch's choice of who uses the phone, then the household's list, once the person allows the
-// precise location.
+// First launch's choice of who uses the phone, then the household's list, once the person allows
+// the precise location.
 private struct PhaseView: View {
   let app: AppModel
   let sync: SyncModel

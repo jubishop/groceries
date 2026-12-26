@@ -6,7 +6,8 @@ import Testing
 @testable import GroceriesKit
 
 struct ChoosingTests {
-  // The first choice gives the phone an ID of its own, which no other phone of the same person's shares.
+  // The first choice gives the phone an ID of its own, which no other phone of the same person's
+  // shares.
   @Test func theFirstChoiceMakesThePhone() throws {
     var phones: Set<UUID> = [Member.owner.id]
     for _ in 1...2 {

@@ -28,7 +28,8 @@ struct RecoveryTests {
   }
 
   // The server is restored to a backup that lacks Ann's latest edits, so both phones reconcile and
-  // restore what the backup lost, including an edit Ann queued to a record the restored server lacks.
+  // restore what the backup lost, including an edit Ann queued to a record the restored server
+  // lacks.
   @Test func aRestoredServerGetsBackWhatItLost() async throws {
     try await withPhones { server, ann, ben in
       try await server.session([ann, ben]) {

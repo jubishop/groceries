@@ -197,8 +197,9 @@ struct OpenPhoneTests {
     }
   }
 
-  // Runs `body` with Ann's and Ben's phones, which hold the same list and have the app open, once the server
-  // holds a request for each. Only `clock` moves the time that the phones and the server wait on.
+  // Runs `body` with Ann's and Ben's phones, which hold the same list and have the app open, once
+  // the server holds a request for each. Only `clock` moves the time that the phones and the server
+  // wait on.
   @MainActor
   private func withOpenPhones(
     _ body: @MainActor (OpenPhone, OpenPhone, SharedClock) async throws -> Void

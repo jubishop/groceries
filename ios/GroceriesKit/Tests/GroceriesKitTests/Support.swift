@@ -120,8 +120,8 @@ func sync(_ first: TestPhone, _ second: TestPhone) throws {
   try second.sync(with: first)
 }
 
-// The second member, whose records arrive as sync would merge them. Their phone, from before phones had
-// IDs of their own, has the same ID.
+// The second member, whose records arrive as sync would merge them. Their phone, from before phones
+// had IDs of their own, has the same ID.
 let otherMember = Member.second.id
 
 func uuid(_ text: String) -> UUID {

@@ -5,13 +5,12 @@ import Network
 import Observation
 
 // When the app syncs, and what it shows of sync: it runs a cycle at launch, on returning to the
-// foreground, once a person chooses who uses the phone, half a second after a local edit, when a network
-// path returns, and, while active, when the server says that something changed, which it waits on between
-// cycles. After a failure it backs
-// off, and on leaving the foreground, or after an edit through Siri while the app isn't active, it
-// pushes the outbox with the background time iOS allows. Photos move beside the cycles, with a
-// backoff of their own each way. The events that wait go after a cycle that synced, and never start
-// one.
+// foreground, once a person chooses who uses the phone, half a second after a local edit, when a
+// network path returns, and, while active, when the server says that something changed, which it
+// waits on between cycles. After a failure it backs off, and on leaving the foreground, or after an
+// edit through Siri while the app isn't active, it pushes the outbox with the background time iOS
+// allows. Photos move beside the cycles, with a backoff of their own each way. The events that wait
+// go after a cycle that synced, and never start one.
 @MainActor
 @Observable
 public final class SyncModel {
@@ -322,8 +321,8 @@ public final class SyncModel {
     request(after: SyncSchedule.afterEdit, for: summary.newestEdit > seen ? .edit : .guess)
   }
 
-  // Runs the first sync as a person chooses who uses the phone, which writes nothing for the outbox to
-  // tell of.
+  // Runs the first sync as a person chooses who uses the phone, which writes nothing for the outbox
+  // to tell of.
   private func memberChanged(_ member: Member?) {
     let isFirst = self.member == nil && member != nil
     self.member = member

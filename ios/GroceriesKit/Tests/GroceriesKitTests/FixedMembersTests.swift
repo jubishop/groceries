@@ -5,13 +5,13 @@ import Testing
 
 @testable import GroceriesKit
 
-// Updating a phone from a build whose every install made a member of its own, named by the person, to one
-// that knows the household's two members.
+// Updating a phone from a build whose every install made a member of its own, named by the person,
+// to one that knows the household's two members.
 struct FixedMembersTests {
   private static let time = 1_765_931_000_000
 
-  // Runs `body` with the household of an updated phone whose earlier build had synced as `member`, and had
-  // since renamed them and noted 2% on Milk, which neither had reached the server.
+  // Runs `body` with the household of an updated phone whose earlier build had synced as `member`,
+  // and had since renamed them and noted 2% on Milk, which neither had reached the server.
   private func withUpdatedPhone(
     of member: UUID,
     _ body: (Household) throws -> Void
@@ -68,8 +68,9 @@ struct FixedMembersTests {
     }
   }
 
-  // Whoever used the phone, it keeps its list, its place in the feed, and the ID its clocks carry, and the
-  // edit that waited is still ready to go. The name that waited isn't, since the server holds none.
+  // Whoever used the phone, it keeps its list, its place in the feed, and the ID its clocks carry,
+  // and the edit that waited is still ready to go. The name that waited isn't, since the server
+  // holds none.
   private func expectEverythingKept(_ household: Household, phone: UUID) throws {
     let state = try #require(try household.syncState())
     #expect(state.phoneID == phone)

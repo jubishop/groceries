@@ -101,10 +101,10 @@ public struct LoggingSyncReporter: SyncReporter {
 }
 
 // Moves records and photos between the phone's database and the server, as the sync design's phone
-// engine describes. Each cycle pushes the phone's whole copy while reconciling, pushes the outbox oldest
-// first, then pulls the server's changes. Cycles run one at a time. Between them, the phone waits on the
-// server for a change. Photos move beside the cycles, one at a time each way, so one that is slow or stuck
-// holds up no record, and no photo going the other way.
+// engine describes. Each cycle pushes the phone's whole copy while reconciling, pushes the outbox
+// oldest first, then pulls the server's changes. Cycles run one at a time. Between them, the phone
+// waits on the server for a change. Photos move beside the cycles, one at a time each way, so one
+// that is slow or stuck holds up no record, and no photo going the other way.
 public actor SyncEngine {
   private let database: AppDatabase
   private let server: SyncServer
