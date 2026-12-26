@@ -150,8 +150,7 @@ public final class ArtGuesser {
 
   // Logs only the error's domain and code, since its description could quote an item's name.
   private func log(_ error: any Error) {
-    let error = error as NSError
-    logger.error("Couldn't pick art: \(error.domain, privacy: .public) \(error.code)")
+    logger.error("Couldn't pick art: \(error.reportedName, privacy: .public)")
   }
 }
 

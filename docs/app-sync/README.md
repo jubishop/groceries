@@ -300,7 +300,10 @@ try store.edit { edit in
 - **`SyncModel`** decides when to sync and gives the app its `status`, `notice`,
   and `pendingEdits`. Call `start()` once, `setActive(true)` when the app comes
   to the front, and `enterBackground()` when it leaves.
-- **Problems** go to the app's `SyncReporter`, without anything of the records.
+- **Problems** go to the app's `SyncReporter`, without anything of the records. A
+  failure on the phone goes by its error's domain and code, such as
+  `GRDB.DatabaseError 13`. Name errors in the app's own reports with the same
+  `error.reportedName`, so that a fault has one name wherever the app meets it.
 - **Requests to the app's own routes** come from `SyncServer.request`, through any
   `HTTPTransport`.
 

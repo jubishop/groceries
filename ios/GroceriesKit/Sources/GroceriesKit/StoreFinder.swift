@@ -355,8 +355,7 @@ public final class StoreFinder {
 
   // Logs only the error's domain and code, which hold nothing about where the phone is.
   private func log(_ error: any Error) {
-    let error = error as NSError
-    logger.info("Couldn't find the phone: \(error.domain, privacy: .public) \(error.code)")
+    logger.info("Couldn't find the phone: \(error.reportedName, privacy: .public)")
   }
 }
 
