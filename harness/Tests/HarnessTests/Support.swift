@@ -195,6 +195,9 @@ final class RecordingReporter: SyncReporter {
   }
 }
 
+// What the phones' builds call the two members.
+private let names = MemberNames(owner: "Ann", second: "Ben")
+
 // One phone: its own database in a temporary directory, its time, its link to the server, and its
 // sync engine.
 final class TestPhone: Sendable {
@@ -207,9 +210,9 @@ final class TestPhone: Sendable {
   // The Groceries-Client header of the phone's build.
   let client: ClientHeader
 
-  // A phone on a new database, named `name` unless it is nil.
+  // A phone on a new database that this member uses, or nobody has chosen who does for nil.
   convenience init(
-    named name: String?,
+    of member: Member?,
     build: Int = 10,
     now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
   ) throws {
@@ -221,7 +224,7 @@ final class TestPhone: Sendable {
       build: build,
       now: now
     )
-    if let name { try household.setName(name) }
+    if let member { try household.choose(member) }
   }
 
   // The same phone, its database and link kept, updated to another build.
@@ -240,7 +243,7 @@ final class TestPhone: Sendable {
     self.time = time
     self.link = link
     let database = try AppDatabase(directory: directory)
-    household = Household(database: database, time: time.source)
+    household = Household(database: database, time: time.source, names: names)
     guard let client = ClientHeader(version: "1.0", build: build),
       let url = URL(string: "https://groceries.test")
     else { fatalError("The harness's server settings are invalid") }
@@ -266,13 +269,14 @@ final class TestPhone: Sendable {
     return outcome
   }
 
+  // The ID of the member who uses the phone.
   var member: UUID {
-    get throws {
-      guard let state = try household.read({ db in try SyncState.fetch(db) }) else {
-        throw HarnessFailure.unnamed
-      }
-      return state.memberID
-    }
+    get throws { try #require(try household.read(Household.member)).id }
+  }
+
+  // The phone's own ID, which its clocks carry.
+  var id: UUID {
+    get throws { try #require(try household.read(SyncState.fetch)).phoneID }
   }
 
   var progress: SyncProgress? {
@@ -285,12 +289,12 @@ final class TestPhone: Sendable {
 
   // What a person sees on the phone: the list, the cart, and the remembered items.
   func visible() throws -> ListContents {
-    try household.read { db in try Household.contents(db) }
+    try household.read(household.contents)
   }
 
   // The item's purchases, newest first, or nil when the item is forgotten or unknown.
   func history(of id: UUID) throws -> PurchaseHistory? {
-    try household.read { db in try Household.history(of: id, in: db) }
+    try household.read { db in try household.history(of: id, in: db) }
   }
 
   func record(_ type: RecordType, _ id: UUID) throws -> SyncRecord? {
@@ -321,7 +325,6 @@ final class TestPhone: Sendable {
 }
 
 enum HarnessFailure: Error {
-  case unnamed
   case noSession
 }
 
@@ -447,13 +450,15 @@ struct TestServer: Sendable {
   }
 }
 
-// Runs `body` with a new server and two named phones, Ann's and Ben's, removing their files after.
+// Runs `body` with a new server and two phones, Ann's and Ben's or the given members', removing their
+// files after.
 func withPhones(
+  of members: (Member, Member) = (.owner, .second),
   _ body: @Sendable (TestServer, TestPhone, TestPhone) async throws -> Void
 ) async throws {
   let server = TestServer()
-  let ann = try TestPhone(named: "Ann")
-  let ben = try TestPhone(named: "Ben")
+  let ann = try TestPhone(of: members.0)
+  let ben = try TestPhone(of: members.1)
   ben.time.set(1)
   defer {
     server.remove()

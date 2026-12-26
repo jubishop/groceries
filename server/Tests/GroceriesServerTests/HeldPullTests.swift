@@ -86,9 +86,11 @@ struct HeldPullTests {
   @Test func aPushThatChangesNothingLeavesAPullHeld() async throws {
     try await withCaughtUpPhone { caughtUp, _ in
       let pull = await caughtUp.held()
-      #expect(try await caughtUp.phone.push([caughtUp.store]).status == .ok)
+      let push = try await caughtUp.phone.push([caughtUp.store])
+      #expect(push.status == .ok)
       caughtUp.clock.advance(by: .seconds(25))
-      #expect(try await pull.valueInTime.status == .notModified)
+      let response = try await pull.valueInTime
+      #expect(response.status == .notModified)
     }
   }
 

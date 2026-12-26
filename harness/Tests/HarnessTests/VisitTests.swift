@@ -104,6 +104,6 @@ extension TestPhone {
   }
 
   func visits(to store: UUID) throws -> [Visit] {
-    try #require(try household.read { db in try Household.visits(to: store, in: db) }).visits
+    try #require(try household.read { db in try household.visits(to: store, in: db) }).visits
   }
 }

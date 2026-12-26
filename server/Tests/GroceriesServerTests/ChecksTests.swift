@@ -88,7 +88,9 @@ struct ChecksTests {
         uri: "/v1/members/\(stranger)",
         method: .put,
         headers: headers,
-        body: ByteBuffer(string: #"{"fields": {"name": {"value": "Eve", "clock": "1:0:\#(stranger)"}}}"#)
+        body: ByteBuffer(
+          string: #"{"fields": {"name": {"value": "Eve", "clock": "1:0:\#(stranger)"}}}"#
+        )
       )
       #expect(registration.status == .notFound)
 

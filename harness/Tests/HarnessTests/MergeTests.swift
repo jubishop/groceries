@@ -77,8 +77,8 @@ struct MergeTests {
         #expect(contents.onList.count == 1)
         // Credited to the later add.
         #expect(contents.onList.first?.addedBy == "Ben")
-        // Between two first-seen guesses at the name, the higher member ID's wins.
-        let winner = try ann.member.uuidString > ben.member.uuidString ? "Milk" : "milk"
+        // Between two first-seen guesses at the name, the higher phone ID's wins.
+        let winner = try ann.id.uuidString > ben.id.uuidString ? "Milk" : "milk"
         #expect(contents.onList.first?.name == winner)
       }
     }
