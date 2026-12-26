@@ -135,8 +135,7 @@ public final class EventLog: Sendable {
         return .commit
       }
     } catch {
-      let error = error as NSError
-      logger.error("Lost an event: \(error.domain, privacy: .public) \(error.code)")
+      logger.error("Lost an event: \(error.reportedName, privacy: .public)")
     }
   }
 }
@@ -289,10 +288,7 @@ extension JSONValue {
   }
 
   // An error by its domain and code, which name what went wrong without saying to what.
-  static func failure(_ error: any Error) -> JSONValue {
-    let error = error as NSError
-    return .string("\(error.domain) \(error.code)")
-  }
+  static func failure(_ error: any Error) -> JSONValue { .string(error.reportedName) }
 
   // Milliseconds, to a tenth.
   static func milliseconds(_ duration: Duration) -> JSONValue {

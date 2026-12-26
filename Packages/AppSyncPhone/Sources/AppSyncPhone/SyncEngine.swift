@@ -81,7 +81,7 @@ public enum SyncProblem: Hashable, Sendable {
   case refused(status: Int, code: String?)
   // A response the phone couldn't read, from the request to `path`.
   case unreadable(path: String)
-  // The phone failed on its own, as its database might, named by the error's type.
+  // The phone failed on its own, as its database might, by the error's `reportedName`.
   case failure(String)
 }
 
@@ -421,7 +421,7 @@ public actor SyncEngine {
       case .offline, .feedReset, .personChanged, .updateRequired: return .changed
       }
     } catch {
-      if !Task.isCancelled { report(.failure(String(reflecting: type(of: error)))) }
+      if !Task.isCancelled { report(.failure(error.reportedName)) }
       return .failed
     }
   }
@@ -543,7 +543,7 @@ public actor SyncEngine {
     } catch is Interruption {
       return false
     } catch {
-      if !Task.isCancelled { report(.failure(String(reflecting: type(of: error)))) }
+      if !Task.isCancelled { report(.failure(error.reportedName)) }
       return false
     }
   }
@@ -595,7 +595,7 @@ public actor SyncEngine {
     } catch is Interruption {
       return .failed
     } catch {
-      report(.failure(String(reflecting: type(of: error))))
+      report(.failure(error.reportedName))
       return .failed
     }
   }
@@ -700,8 +700,8 @@ public actor SyncEngine {
     do {
       (data, response) = try await transport.send(request)
     } catch let error as URLError {
-      let name = "\(URLError.errorDomain) \(error.errorCode)"
-      throw Self.offline.contains(error.code) ? Interruption.offline(name) : .failed(name)
+      throw Self.offline.contains(error.code)
+        ? Interruption.offline(error.reportedName) : .failed(error.reportedName)
     }
     switch response.statusCode {
     case 200..<300, 304:
@@ -765,9 +765,9 @@ public actor SyncEngine {
   }
 
   private func fail(_ error: any Error) -> (SyncOutcome, failure: String?) {
-    let type = String(reflecting: type(of: error))
-    report(.failure(type))
-    return (.failed, type)
+    let name = error.reportedName
+    report(.failure(name))
+    return (.failed, name)
   }
 
   // Reports each problem once per launch, so a failure that repeats each cycle is reported once.

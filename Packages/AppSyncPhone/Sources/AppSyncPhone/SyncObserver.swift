@@ -28,7 +28,7 @@ public struct CycleReport: Sendable {
   // everything, as on a new phone or after reconciling, tells of none, since it says nothing of how
   // long they took.
   public let news: [Moved]
-  // What stopped it, by the kind of error alone, or nil.
+  // What stopped it, such as "status 503" or an error's `reportedName`, or nil.
   public let failure: String?
 }
 

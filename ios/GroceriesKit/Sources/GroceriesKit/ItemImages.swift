@@ -46,8 +46,7 @@ public final class ItemImages {
       previews.setObject(preview, forKey: Self.key(address, side))
       return preview
     } catch {
-      let error = error as NSError
-      logger.error("Couldn't read a photo: \(error.domain, privacy: .public) \(error.code)")
+      logger.error("Couldn't read a photo: \(error.reportedName, privacy: .public)")
       return nil
     }
   }

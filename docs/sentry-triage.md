@@ -34,7 +34,7 @@ the error, not of where the error arose:
 | `SyncRejected` | The type of the record the server rejected in a push, and its reason |
 | `SyncRefused` | The status and code of a 4xx answer that sync can't recover from |
 | `SyncUnreadable` | The path whose response the app couldn't read |
-| `SyncFailure` | The type of an error on the phone itself, such as its database's |
+| `SyncFailure` | The domain and code of an error on the phone itself, such as its database's |
 
 The app sets AppTelemetry's `crashText: .drop`, so a crash comes with no reason.
 

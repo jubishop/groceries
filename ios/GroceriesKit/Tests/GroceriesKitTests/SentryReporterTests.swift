@@ -72,11 +72,11 @@ struct SentryReporterTests {
 
     reporter.report(.rejected(type: "item", reason: "OUTSIDE_LIMITS"))
     reporter.report(.unreadable(path: "/v1/changes"))
-    reporter.report(.failure("GRDB.DatabaseError"))
+    reporter.report(.failure("GRDB.DatabaseError 13"))
 
     let events = try await capture.items(ofType: "event", count: 3)
     let expected = [
-      ["SyncFailure", "GRDB.DatabaseError"], ["SyncRejected", "item OUTSIDE_LIMITS"],
+      ["SyncFailure", "GRDB.DatabaseError 13"], ["SyncRejected", "item OUTSIDE_LIMITS"],
       ["SyncUnreadable", "/v1/changes"],
     ]
     let exceptions = try events.map(Self.exception).sorted { $0[0] < $1[0] }
