@@ -52,6 +52,7 @@ a configuration named Debug, so the names stay Debug and Release.
 | Runs on | The Simulator | iPhones, through TestFlight |
 | Server | `http://localhost:8080` | `https://groceries.jubishop.com` |
 | App key | The local server's development key | From `Config/AppKey.xcconfig`; see [app key](#app-key) |
+| Members' names | Alex and Sam | From the same place as the app key; see [members' names](#members-names) |
 | Icon | `DevAppIcon`, light green | `AppIcon`, the accent green |
 
 `Config/Base.xcconfig` holds the shared settings, `Dev.xcconfig` and
@@ -61,10 +62,11 @@ settings. `Config/Version.xcconfig` holds the marketing version, and local
 builds are build 1. The app target's Record Git Commit build phase writes the
 commit's full SHA to the built `Info.plist` as `GitCommit`. Both variants
 target iOS 27 on iPhone, in portrait only. `Groceries/Info.plist` passes the
-variant, server, and app key to the app, which reads them and the build's own
-values through GroceriesKit's `AppConfiguration` and stops at launch when one
-is missing or invalid. Xcode preprocesses that file, so Dev's local networking
-exception sits in an `#if GROCERIES_DEV` block.
+variant, server, app key, and [members' names](#members-names) to the app,
+which reads them and the build's own values through GroceriesKit's
+`AppConfiguration` and stops at launch when one is missing or invalid. Xcode
+preprocesses that file, so Dev's local networking exception sits in an
+`#if GROCERIES_DEV` block.
 
 ## App key
 
@@ -82,16 +84,31 @@ GROCERIES_APP_KEY = <the production key>
 
 On the owner's Mac the key lives in two files in `~/.config/groceries`:
 `app.env`, the recovery copy of the server's settings, and `build.env`, which
-holds only the key and which
 [`bin/testflight`](development-workflow.md#releasing-the-app) passes to the
 archive. Change both, and the server's own copy, together. The key uses only
 letters, digits, and `-._~`, as `openssl rand -hex 32` makes one: an
 `.xcconfig` file ends a value at two slashes, so a key in base64's alphabet
-could arrive cut short. The app target's Check App Key build phase runs only
-when archiving, and fails the archive when the key is empty or has any other
-character, which `AppConfiguration` would reject at launch, so no build for
-testers lacks a usable key. Release builds for the Simulator, such as the
-checks', need no key.
+could arrive cut short. The app target's Check App Key and Names build phase
+runs only when archiving, and fails the archive when the key is empty or has
+any other character, which `AppConfiguration` would reject at launch, so no
+build for testers lacks a usable key. Release builds for the Simulator, such as
+the checks', need no key.
+
+## Members' names
+
+The household's
+[two members](product-brief.md#one-household-no-sign-in--2026-12-16) are fixed:
+GroceriesSync's `Member` holds their IDs, and each build holds their names,
+which `AppConfiguration` reads into `MemberNames`. Dev calls them Alex and Sam.
+The real names never enter this public repository: a Release build reads
+`GROCERIES_OWNER_NAME` and `GROCERIES_SECOND_MEMBER_NAME` from where it reads
+the [app key](#app-key), which on the owner's Mac is `build.env`, and the same
+build phase fails an archive that lacks either.
+
+`MemberChooser` is behind both places that ask who uses the phone.
+`WelcomeView` shows in place of the list until someone chooses, which makes the
+phone's ID and has `SyncModel` sync at once. `SettingsView` changes the choice,
+which credits the other member from then on and syncs nothing by itself.
 
 ## Local database
 
@@ -109,9 +126,9 @@ Its `records` migration shapes the database as
   writes them as GroceriesSync's `SyncRecord`, and merges into them with its
   merge. The migration's SQL is frozen, and a test fails when the columns and
   the shared schema drift apart, so a new field needs a new migration.
-- **`syncState`:** one row, made when the person first enters a name, with the
-  member ID and `latest`. The `sync` migration adds whether the server has
-  registered the member, the pull cursor, and whether the phone is
+- **`syncState`:** one row, made when someone first chooses who uses the phone,
+  with the [phone ID](sync-design.md#clock-rules), the member ID, and `latest`.
+  The `sync` migration adds the pull cursor and whether the phone is
   reconciling.
 - **`outbox`:** each edit's writes, oldest first, numbered by the edit that
   made them, until a push reaches the server.
@@ -144,7 +161,11 @@ and has the phone reconcile once. The `waitingMoves` migration adds
 `waitingMove`, the moves into the cart that
 [wait for the app to find the phone](#the-route-through-a-store), each with its
 clock and time, which never sync. The `waitingEvents` migration adds
-`waitingEvent`, the [events](#events) that wait to reach the server.
+`waitingEvent`, the [events](#events) that wait to reach the server. The
+`fixedMembers` migration drops the `member` table and its waiting writes, since
+the app holds the two names, and keeps the member ID that the phone's clocks
+carried as its phone ID. The phone's member stays the same when it is one of the
+two, and is otherwise null until someone chooses.
 
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,
@@ -521,8 +542,8 @@ failure Siri says.
   tests' `SiriTests` run the intent through `AppIntentsTesting`, which calls it
   from outside the app's process as Siri does. They add items in an app that is
   already running, since one that iOS launches doesn't get the tests' fake
-  server. One test has iOS launch the app, before a name has been entered, so
-  the intent answers without syncing.
+  server. One test has iOS launch the app, before anyone has said who uses the
+  phone, so the intent answers without syncing.
 - **Not tested:** what Siri makes of a spoken request, which Apple's Siri
   Evaluations can check only on a phone with iOS 27.3, and how Spotlight and the
   Action button ask what to add. On 2026-12-23, a new iOS 27.3 Simulator offered

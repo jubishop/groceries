@@ -44,11 +44,12 @@ The app sets AppTelemetry's `crashText: .drop`, so a crash comes with no
 reason, which could name something on the list.
 
 The app reports each sync problem once a launch, so Sentry's event counts
-understate how often it happened. The user is the member's ID, which the
-server's `member` records and `Groceries-Member` header use too; MetricKit's
-reports of an earlier run carry none. A sync that fails because the phone is
-offline or its build is too old for the server, or on a timeout or a 5xx,
-reports nothing from the app; look for it in the phone's
+understate how often it happened. The user is the member's ID, one of the two
+in [`Member.swift`](../shared/Sources/GroceriesSync/Member.swift), which a
+person has on every phone they use, and which the `Groceries-Member` header
+carries too; MetricKit's reports of an earlier run carry none. A sync that
+fails because the phone is offline or its build is too old for the server, or
+on a timeout or a 5xx, reports nothing from the app; look for it in the phone's
 [events](#phone-events), and for a 5xx in the server's reports too.
 
 ### False fatal hangs

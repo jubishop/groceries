@@ -60,8 +60,8 @@ hand-written pages to bypass failed checks.
 - [Sync design](sync-design.md): records, events, clocks, merge rules, the
   change feed, requests, photos, the repository layout, and the two-phone
   harness.
-- [iPhone app guide](ios-app.md): the app's layout, variants, app key, events,
-  store address search, Sentry reports, and commands.
+- [iPhone app guide](ios-app.md): the app's layout, variants, app key, members'
+  names, events, store address search, Sentry reports, and commands.
 - [Clip art](clip-art/README.md): Project Starter's `clip-art` bundle, the
   drawings Groceries shares with Pantry Dates and how items match them.
 - [iOS app tooling](ios-app/README.md): Project Starter's `ios-app` bundle,

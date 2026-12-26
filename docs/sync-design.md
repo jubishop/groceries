@@ -83,10 +83,14 @@ seen, whatever its clock says.
 ### Clock rules
 
 - **Form:** a clock is a time in milliseconds since the Unix epoch, a counter,
-  and the member ID of the phone that made it. Clocks compare by time, then
-  counter, then member ID as its uppercase string. On the wire a clock is
-  `"<time>:<counter>:<member ID>"`, such as
+  and the ID of the phone that made it. Clocks compare by time, then counter,
+  then phone ID as its uppercase string. On the wire a clock is
+  `"<time>:<counter>:<phone ID>"`, such as
   `"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718"`.
+- **Phone ID:** each install of the app makes a random one, apart from who uses
+  the phone. One person can have two phones, and if both made the same clock for
+  different writes, each would keep its own for good. A phone set up by build
+  23 or earlier keeps the member ID it had then as its phone ID.
 - **New writes:** each phone keeps `latest`, the greatest time and counter it
   has made or merged, in the same database transaction as its records. A new
   clock takes time `max(now, latest.time)`, with counter `latest.counter + 1`
@@ -95,13 +99,13 @@ seen, whatever its clock says.
   except those that take one of the clocks below and those that keep an earlier
   write's, as a [purchase](#purchases)'s add does.
 - **Merging:** merging any record raises `latest` to the greatest clock in it.
-- **Zero clock:** `"0:0:<member ID>"` ranks below every real clock. It is used
+- **Zero clock:** `"0:0:<phone ID>"` ranks below every real clock. It is used
   only as [Item identity](#item-identity) describes, and for immutable fields,
   such as those of a purchase.
-- **Art guess clock:** `"0:<revision>:<member ID>"` is the clock of a drawing
+- **Art guess clock:** `"0:<revision>:<phone ID>"` is the clock of a drawing
   picked from the [clip art](clip-art/README.md) set with that revision, which
   goes up when a release changes the set. So a pick from a newer set beats one
-  from an older set whichever member made it, and any real clock beats both.
+  from an older set whichever phone made it, and any real clock beats both.
   Builds from before sets had revisions wrote the zero clock, the oldest.
 - **Server:** the server never makes clocks. It reports to Sentry, at most
   once an hour, a clock more than an hour ahead of its own time.
@@ -125,7 +129,6 @@ Every record has a type and a UUID, and fields that follow these rules:
 
 | Type | ID | Fields |
 | --- | --- | --- |
-| `member` | Random, made at first launch | `name` |
 | `store` | Random | `name`, `address`, `latitude`, `longitude`, `includesItemsWithoutStores`, `deleted` |
 | `item` | Derived from its name | `name`, `stores`, `note`, `art`, `photo`, `renamedTo`, `deleted` |
 | `entry` | Its item's ID | `checked`, `addedBy`, `addedAt`, `cartedBy`, `cartedAt`, `cartedIn`, `deleted` |
@@ -134,10 +137,11 @@ Every record has a type and a UUID, and fields that follow these rules:
 | `sighting` | Derived from its fields | `storeID`, `memberID`, `foundAt` (all immutable) |
 | `event` | Derived from its first two fields | `session`, `number`, `memberID`, `happenedAt`, `kind`, `location`, `payload` (all immutable) |
 
-- **Member:** one per app install, as the brief's
+- **Members** have no records. The household has exactly two, as the brief's
   [no sign-in decision](product-brief.md#one-household-no-sign-in--2026-12-16)
-  implies, so reinstalling makes a new member with the name entered again.
-  Members aren't deleted.
+  says, and the shared package's `Member` holds their IDs, which are those they
+  had when members still had records. A person is the same member on every phone
+  they use. Each build of the app holds the two names.
 - **Store:** `address` is text, or `""` for none, and `latitude` and
   `longitude` are degrees or `null`. Each change of address writes all three
   in one action, so a merge never pairs one address with another's
@@ -171,13 +175,14 @@ Every record has a type and a UUID, and fields that follow these rules:
 - **Drag:** the last time someone dragged an item in one view, as
   [Order](#order) describes. `draggedIn` is the ID of the store whose view it
   was, or `null` for All, and `order` the IDs of the items on the list, as the
-  view showed them after the drag. `seen` is the latest drag of each member that
-  the view had taken up by then, in any view: their clocks, sorted by member.
+  view showed them after the drag. `seen` is the latest drag of each phone that
+  the view had taken up by then, in any view: their clocks, sorted by phone.
   Dragging the item there again replaces both. A drag is never deleted.
 - **Sighting:** a store that a member's phone was found in, for the store's
   [visits](#visits). `storeID` is the store's ID, `memberID` the member's, and
   `foundAt` milliseconds since the epoch on that phone. Each phone writes only
-  its own member's, the first time each day that it finds itself in the store.
+  its own member's, the first time each day that it finds itself in the store,
+  unless it already has one of theirs from another phone.
 - **Event:** something that happened in the app, as [Events](#events--2026-12-24)
   describes. Unlike the others, it goes only to the server, which keeps it out of
   the change feed.
@@ -228,23 +233,23 @@ package owns it, and its tests show the same results on macOS and Linux.
   creation leaves absent, are untouched. A note or stores given with the add
   are the person's edit, so they take a real clock. Added in a store's view,
   the item's stores holding that store are a guess too, at the zero clock.
-  Between two first-seen guesses the higher member ID wins, even when one was
+  Between two first-seen guesses the higher phone ID wins, even when one was
   made long before the other.
 - **Art guesses:** a phone picks `art` for any live item whose `art` was never
   written, or is a guess from an older set than its own, and writes it with the
-  [art guess clock](#clock-rules) of its set. Without a confident match it writes
-  the drawing the older guess named, or the grocery bag's key when there is none
-  or the set no longer has it, so the item isn't tried again until the set next
-  changes. A phone still on an older set leaves the pick alone, and between two
-  from one set the higher member ID wins. Builds from before sets had revisions
-  take only the zero clock for a guess, so they take a later pick for a choice.
-  Their `artPick` events say so, and a rename on one moves the drawing to the new
-  name's item with a real clock, even over a drawing someone chose for that name,
-  where it stays until someone changes it. This is accepted (agent, 2026-12-25):
-  it ends once both phones update, and production held no chosen drawing then.
-  Raising the [minimum build](#minimum-build) would end it sooner, but would shut
-  the other phone out of its list until it updates, which costs more than a wrong
-  drawing.
+  [art guess clock](#clock-rules) of its set. Without a confident match it
+  writes the drawing the older guess named, or the grocery bag's key when there
+  is none or the set no longer has it, so the item isn't tried again until the
+  set next changes. A phone still on an older set leaves the pick alone, and
+  between two from one set the higher phone ID wins. Builds from before sets
+  had revisions take only the zero clock for a guess, so they take a later pick
+  for a choice. Their `artPick` events say so, and a rename on one moves the
+  drawing to the new name's item with a real clock, even over a drawing someone
+  chose for that name, where it stays until someone changes it. This is
+  accepted (agent, 2026-12-25): it ends once both phones update, and production
+  held no chosen drawing then. Raising the [minimum build](#minimum-build)
+  would end it sooner, but would shut the other phone out of its list until it
+  updates, which costs more than a wrong drawing.
 - **Adding:** an add, unless the item is already on the list unchecked,
   writes the item's `deleted: false` and the entry's `deleted: false`,
   `checked: false`, `addedBy`, and `addedAt`, so an add later than a forget
@@ -489,8 +494,9 @@ the delete was in flight:
 - A deleted store has no view to show its route in, and All learns nothing from
   it. It has no page to show its visits on either. The purchases, drags, and
   sightings that name it stay.
-- An `addedBy`, `boughtBy`, or `memberID` naming an unknown member shows as
-  Someone.
+- An `addedBy` or `boughtBy` naming anyone but the two members, as release
+  checks once left in production, shows as Someone. A sighting of anyone else
+  is no visit.
 - An `art` that is empty, or that names a drawing the build lacks, as one from
   a newer build can, shows as the grocery bag. The server takes any key within
   the limit, so new drawings need no server change.
@@ -568,9 +574,8 @@ the route runs:
    [Screenr's client headers](https://github.com/jubishop/screenr/blob/main/docs/data-and-access.md#client-headers),
    a missing or malformed value gets 400. When the server's environment sets
    `GROCERIES_IOS_MINIMUM_BUILD`, an older build gets 426.
-3. **`Groceries-Member`:** the phone's member ID, which must be registered;
-   otherwise 403, or 400 for a missing or malformed value. Registration
-   itself names the member in its path instead.
+3. **`Groceries-Member`:** the ID of the member who uses the phone, which must
+   be one of the two; otherwise 403, or 400 for a missing or malformed value.
 
 A phone may send `Groceries-Request-Id`, 1 to 64 letters, digits,
 underscores, or hyphens, and the server makes a UUID otherwise. Every response
@@ -581,7 +586,6 @@ echoes it, and the server's logs and Sentry reports carry it.
 | Request | Purpose | Success |
 | --- | --- | --- |
 | `GET /health` | Uptime check; needs no headers | 200 `ok` |
-| `PUT /v1/members/<member ID>` | Registration | 200 `{}` |
 | `POST /v1/records` | Push, of records or [events](#events--2026-12-24) | 200 with rejections |
 | `GET /v1/changes?after=<cursor>&wait=<seconds>` | Pull, [held](#held-pulls--2026-12-22) when it has a wait | 200, or 304 |
 | `PUT /v1/photos/<address>` | Photo upload | 204 |
@@ -599,14 +603,6 @@ A record on the wire:
 }
 ```
 
-- **Registration:** at first launch the phone makes its member ID and stores
-  it with the entered name, then queues
-  `{"fields": {"name": {"value": …, "clock": …}}}` as its first request,
-  sent before anything else once the phone is online. The server merges it
-  like any member record, so a retry is harmless, and answers 400 to one
-  without a name or with a field it would reject. Later name changes are
-  ordinary member records in a push. A 403 for an unregistered member, as
-  after a restore, makes the phone register again and retry.
 - **Push:** `{"cursor": "...", "records": [...]}`, at most 500 records and 1
   MiB. `cursor` is the phone's pull cursor, left out before its first pull and
   while it [reconciles](#reconciling). A cursor a pull would answer with 410
@@ -623,6 +619,10 @@ A record on the wire:
   with reason `PHOTO_MISSING`. The response lists each
   rejection as `{"type", "id", "reason", "current"}`, where `current` is the
   server's copy or `null`.
+- **Records of members:** builds through 23 kept each member's name in a
+  `member` record, and still push it. The server drops those without rejecting
+  them, since a phone deletes its copy of a rejected record, and those builds
+  would then ask for the person's name again.
 - **Pull:** without `after`, the pull starts from the beginning. The response
   is `{"changes": [...], "cursor": "...", "more": true|false}`, with at most
   500 records. When `more` is false, the cursor names `head` as read in the
@@ -680,7 +680,7 @@ Errors return `{"error": "<message>", "code": "<code>"}`:
 | --- | --- | --- |
 | 400 | `BAD_REQUEST` | Reports it to Sentry once per launch and backs off |
 | 401 | `APP_KEY_INVALID` | Reports it to Sentry once per launch and backs off |
-| 403 | `MEMBER_NOT_REGISTERED` | Registers, then retries |
+| 403 | `MEMBER_UNKNOWN` | Reports it to Sentry once per launch and backs off |
 | 404 | `NOT_FOUND` | Retries a missing photo on a later sync |
 | 410 | `FEED_RESET` | [Reconciles](#reconciling) |
 | 413 | `TOO_LARGE` | Reports it to Sentry; its batches stay under the limits |
@@ -762,8 +762,8 @@ builds this in the app's package:
 - **Database:** a GRDB table per record type, with a value column and a clock
   column per field, plus an append-only outbox of writes to push, the photos
   the phone holds, each with whether it has uploaded, and sync state: the
-  member ID, registration, the cursor, whether it is
-  [reconciling](#reconciling), and `latest`.
+  [phone ID](#clock-rules), the member who uses the phone, the cursor, whether
+  it is [reconciling](#reconciling), and `latest`.
 - **Local edits:** one transaction stamps the clock, merges the writes into
   the tables with the shared merge, appends them to the outbox, and raises
   `latest`.
@@ -772,14 +772,14 @@ builds this in the app's package:
   phone needs them. But nobody waits for them, so they aren't counted among the
   edits that wait, never cut a backoff short, and
   [have no time in events](#sync-events).
-- **Sync cycle:** one at a time, it registers if needed, pushes its whole copy
-  while reconciling, then pushes the outbox oldest first in batches, merging
-  rows for the same record into one. Once a push succeeds, it deletes exactly
-  the rows the push carried, since a photo that uploads meanwhile readies older
-  rows that the push left out. Writes made meanwhile go in the next cycle, so
-  steady ones can't put off the pull. Then it pulls pages until `more` is false,
-  merging each page with the cursor and `latest` in one transaction, and
-  deletes the photos no item names. Its outcome comes from records alone.
+- **Sync cycle:** one at a time, it pushes its whole copy while reconciling,
+  then pushes the outbox oldest first in batches, merging rows for the same
+  record into one. Once a push succeeds, it deletes exactly the rows the push
+  carried, since a photo that uploads meanwhile readies older rows that the
+  push left out. Writes made meanwhile go in the next cycle, so steady ones
+  can't put off the pull. Then it pulls pages until `more` is false, merging
+  each page with the cursor and `latest` in one transaction, and deletes the
+  photos no item names. Its outcome comes from records alone.
 - **Photo transfers:** uploads and downloads each move in a task of their own,
   one photo at a time until none is left, which a cycle that syncs starts
   unless it is already running or backing off. The photo tried least since
@@ -795,17 +795,17 @@ builds this in the app's package:
   it when there is none, and the phone reports the type and reason to Sentry,
   never the content. A `PHOTO_MISSING` rejection is retried as
   [Photos](#photos) describes instead.
-- **When:** on launch, on returning to the foreground, half a second after a
-  local edit, when the network path becomes available, and while the app is
-  active, when the server says that something changed. Writes made during an
-  edit's half second share its cycle rather than start the wait over, so steady
-  ones, such as guesses at several items' art, hold nothing back. On leaving the
-  foreground the phone asks for background time to push whatever its outbox
-  holds, whoever made it, uploading the photos that its writes wait for. A cycle
-  follows the last upload it tries, since one that ends during a cycle can ready
-  its write after that cycle's push. An edit through Siri while the app isn't
-  active does the same at once, even when iOS launched the app without showing
-  it.
+- **When:** on launch, once a new phone knows who uses it, on returning to the
+  foreground, half a second after a local edit, when the network path becomes
+  available, and while the app is active, when the server says that something
+  changed. Writes made during an edit's half second share its cycle rather than
+  start the wait over, so steady ones, such as guesses at several items' art,
+  hold nothing back. On leaving the foreground the phone asks for background
+  time to push whatever its outbox holds, whoever made it, uploading the photos
+  that its writes wait for. A cycle follows the last upload it tries, since one
+  that ends during a cycle can ready its write after that cycle's push. An edit
+  through Siri while the app isn't active does the same at once, even when iOS
+  launched the app without showing it.
 - **Waiting for changes:** while the app is active, a cycle that syncs is
   followed by a [held pull](#held-pulls--2026-12-22) of 25 seconds, outside any
   cycle. An answer that something is new starts a cycle at once, which pulls it,
@@ -882,9 +882,9 @@ Packages/      Swift packages Project Starter syncs: AppTelemetry and ClipArt
 harness/       Swift package of the two-phone tests
 ```
 
-- **`shared/`:** record types, clocks, the merge, validation, name
-  normalization, derived IDs, SHA-256, and the wire types, paths, and headers.
-  It has no dependencies, and its tests run on macOS and Linux.
+- **`shared/`:** the two members, record types, clocks, the merge, validation,
+  name normalization, derived IDs, SHA-256, and the wire types, paths, and
+  headers. It has no dependencies, and its tests run on macOS and Linux.
 - **`server/`:** depends on `../shared`, Hummingbird, and SQLiteNIO. The
   library holds the application, routes, and storage, and the executable reads
   the environment and runs it, or `rotate-feed`. Its tests run on macOS and
@@ -919,8 +919,8 @@ requires:
   `app.test(.router)`, which runs each request through the full middleware
   and routes without a socket.
 - **Phones:** two GroceriesKit sync engines, each with its own GRDB database
-  in a temporary directory and its own member, and a transport that sends
-  each request through that test client.
+  in a temporary directory, and a transport that sends each request through
+  that test client. Each has a member of its own, or both have the same one.
 - **Control:** each phone has a fake time source, so tests set clocks and
   skew, and tests run each engine's sync cycle directly instead of waiting on
   timers. Tests of open phones run the app's own sync model instead, on one
@@ -935,7 +935,9 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 
 - Offline edits on both phones, then reconnecting.
 - A push repeated after a lost response.
-- Registration while offline, and again after a 403.
+- One person's two phones, which settle the same edits made offline at the same
+  times alike, and a new phone of theirs, which syncs as soon as they say who
+  they are and shows the same purchases and visits.
 - Reconciling after a feed reset, with writes the server lost restored,
   including an edit queued to a record it lost, and a reconcile interrupted
   partway.
@@ -976,7 +978,6 @@ checks, and storage.
 | Pull page | 500 records |
 | Pull wait | 25 seconds |
 | Photo | JPEG, 1 MiB, 1,600 pixels on the long edge |
-| Member name | 1 to 40 characters after trimming |
 | Store name | 1 to 60 characters after trimming |
 | Store address | 300 characters |
 | Latitude and longitude | -90 to 90 and -180 to 180 degrees |
