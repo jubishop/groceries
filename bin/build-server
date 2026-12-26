@@ -11,12 +11,14 @@ which the server's Sentry reports give as their release, go to .build/server/.
 The SDK needs an open-source Swift toolchain, such as one from swift.org or the swift Docker image's, never Xcode's.
 See docs/app-sync/README.md#the-static-binary.
 """
+import hashlib
 import json
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.request
 
 from _checks import bundle_settings
@@ -64,11 +66,21 @@ def install_sdk(tag):
     if not sdk or not sdk.get("version") or not sdk.get("checksum"):
         raise BuildFailure(f"swift.org lists no Static Linux SDK for {tag}.")
     name = tag.removeprefix("swift-").removesuffix("-RELEASE")
-    url = (f"https://download.swift.org/swift-{name}-release/static-sdk/{tag}/"
-           f"{tag}_static-linux-{sdk['version']}.artifactbundle.tar.gz")
+    archive = f"{tag}_static-linux-{sdk['version']}.artifactbundle.tar.gz"
+    url = f"https://download.swift.org/swift-{name}-release/static-sdk/{tag}/{archive}"
     print(f"==> Installing the Static Linux SDK for {tag}", flush=True)
-    if subprocess.run(["swift", "sdk", "install", url, "--checksum", sdk["checksum"]], cwd=ROOT).returncode:
-        raise BuildFailure(f"Installing {url} failed.")
+    # Given a URL, Swift's own download sometimes crashes on Linux, so it gets a file, for which it ignores --checksum.
+    with tempfile.TemporaryDirectory(prefix="static-linux-sdk-") as directory:
+        path = Path(directory) / archive
+        with urllib.request.urlopen(url, timeout=60) as response, path.open("wb") as file:
+            shutil.copyfileobj(response, file)
+        with path.open("rb") as file:
+            checksum = hashlib.file_digest(file, "sha256").hexdigest()
+        if checksum != sdk["checksum"]:
+            raise BuildFailure(f"The SHA-256 of the download from {url} is {checksum}, not the {sdk['checksum']} that "
+                               "swift.org lists.")
+        if subprocess.run(["swift", "sdk", "install", str(path)], cwd=ROOT).returncode:
+            raise BuildFailure(f"Installing {archive} failed.")
 
 
 def build(package, product):

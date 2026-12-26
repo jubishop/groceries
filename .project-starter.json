@@ -1,7 +1,7 @@
 {
-  "version": "4.45.0",
+  "version": "4.45.1",
   "source": "https://github.com/jubishop/project-starter",
-  "ref": "v4.45.0",
+  "ref": "v4.45.1",
   "managed": {
     ".agents/scripts/sentry-cli/README.md": "bb9ff7dd1ed259c1336efde03f7a573cdbcc7fb075fddd8945993bb802d7d3e5",
     ".agents/scripts/sentry-cli/close_sentry_issue.py": "63274d99f6802641ad12a326c5a131693a7eee6aa8cc6b7b30b28bb304d1138b",
@@ -536,7 +536,7 @@
     "bin/_sentry_events.py": "fc3063048598c8f8a45b2cf25388dc62251a4fe5fc1e956047ece5ba82a8743e",
     "bin/_vps_service.py": "8edd12dd61cb00f8d267e2734febc9db56022a17249e15528e9a1b5f6853a0ec",
     "bin/appstore": "96ef98f834c827db6871a7528fc21c0054049036f3e50cf62471454f408ee8b1",
-    "bin/build-server": "b42b4850476d4e957078088452f74124b42c32c7044508d49454f20e6751d018",
+    "bin/build-server": "131c99408b1508eb9f439ef9bc7d96e72bfbb53e5566b6dfe0003119ea7b7fb8",
     "bin/check": "1eb794b0695f4840553f89d5be40060c58a749e9b3a261ac6992b5617c3ab57f",
     "bin/check-ios": "292a897fc8478b98b99e0d299785c30d45c2c1a9a1dbe25fa81d1406cfcf0c44",
     "bin/check-swift-results": "f66a8bbd9fea5e9726e524b66341706bfabad4cc82fdc91a7dce46e739198350",
