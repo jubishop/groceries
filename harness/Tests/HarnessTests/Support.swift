@@ -14,11 +14,6 @@ import Testing
 
 @testable import GroceriesKit
 
-func uuid(_ text: String) -> UUID {
-  guard let id = UUID(uuidString: text) else { fatalError("\(text) is not a UUID") }
-  return id
-}
-
 typealias TestServer = HarnessServer<GroceriesServer>
 
 // What the phones' builds call the two members.

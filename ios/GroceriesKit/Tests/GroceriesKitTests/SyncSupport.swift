@@ -36,30 +36,16 @@ final class Gate: Sendable {
   private struct State {
     var opened = false
     var held: [AsyncStream<Void>.Continuation] = []
-    var arrivals: [AsyncStream<Void>.Continuation] = []
   }
 
   private let state = Mutex(State())
 
   func pass() async {
     let (opened, open) = AsyncStream.makeStream(of: Void.self)
-    let ready = state.withLock { state in
-      if state.opened { return [open] }
-      state.held.append(open)
-      defer { state.arrivals = [] }
-      return state.arrivals
-    }
-    for waiter in ready { waiter.finish() }
-    for await _ in opened {}
-  }
-
-  // Returns once something is held.
-  func arrival() async {
-    let (arrived, arrive) = AsyncStream.makeStream(of: Void.self)
     state.withLock { state in
-      if state.held.isEmpty { state.arrivals.append(arrive) } else { arrive.finish() }
+      if state.opened { open.finish() } else { state.held.append(open) }
     }
-    for await _ in arrived {}
+    for await _ in opened {}
   }
 
   func open() {
@@ -80,8 +66,6 @@ final class ScriptedTransport: HTTPTransport {
   private struct State {
     var requests: [URLRequest] = []
     var handler: Handler
-    // The gates that hold calls' answers, or nil once nothing is held any more.
-    var slow: [String: Gate]? = [:]
   }
 
   private let state: Mutex<State>
@@ -92,38 +76,16 @@ final class ScriptedTransport: HTTPTransport {
 
   var requests: [URLRequest] { state.withLock { $0.requests } }
 
-  // Each request as "<method> <path>".
-  var calls: [String] { requests.map(Self.call) }
-
-  private static func call(_ request: URLRequest) -> String {
-    "\(request.httpMethod ?? "") \(request.url?.path() ?? "")"
-  }
-
   func answer(_ handler: @escaping Handler) {
     state.withLock { $0.handler = handler }
   }
 
-  // Holds the answers to each `call`, a "<method> <path>", at the gate, as a weak signal would.
-  func hold(_ call: String, at gate: Gate) {
-    state.withLock { $0.slow?[call] = gate }
-  }
-
-  // Lets through every answer it holds, and each one after.
-  func release() {
-    let gates = state.withLock { state in
-      defer { state.slow = nil }
-      return state.slow ?? [:]
-    }
-    for gate in gates.values { gate.open() }
-  }
-
   func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-    let (handler, slow) = state.withLock { state in
+    let handler = state.withLock { state in
       state.requests.append(request)
-      return (state.handler, state.slow?[Self.call(request)])
+      return state.handler
     }
     let (status, body) = try handler(request)
-    if let slow { await slow.pass() }
     guard
       let url = request.url,
       let response = HTTPURLResponse(
@@ -184,13 +146,11 @@ final class RecordingReporter: SyncReporter {
 
 // Runs `body` with the household of Alex's phone, or `member`'s, and a sync engine on its database,
 // at the priority the app runs both. At a test's own lower one, the engine's reads, which GRDB
-// queues as user-initiated, would wait on the test's. The test's time limit ends whatever
-// `transport` holds, and this even while `body` goes on, as when the engine's own tasks wait on
-// each other.
+// queues as user-initiated, would wait on the test's. The test's time limit ends this even while
+// `body` goes on, as when the engine's own tasks wait on each other.
 func withEngine<Result: Sendable>(
   transport: ScriptedTransport = ScriptedTransport(),
   member: Member? = .owner,
-  now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now },
   _ body: @escaping @Sendable (Household, SyncEngine, RecordingReporter) async throws -> Result
 ) async throws -> Result {
   let (results, ended) = AsyncThrowingStream.makeStream(of: Result.self)
@@ -205,8 +165,7 @@ func withEngine<Result: Sendable>(
         let engine = household.syncEngine(
           server: testServer,
           transport: transport,
-          reporter: reporter,
-          now: now
+          reporter: reporter
         )
         return try await body(household, engine, reporter)
       }
@@ -222,8 +181,6 @@ func withEngine<Result: Sendable>(
     throw CancellationError()
   } onCancel: {
     run.cancel()
-    // The engine sends its requests from tasks of its own, which no cancellation reaches.
-    transport.release()
   }
 }
 
@@ -312,12 +269,6 @@ final class ManualSleeper: SyncSleeper {
     for await _ in begun {}
     return state.withLock { Array($0.requested.prefix(count)) }
   }
-
-  // The sleeps so far, ended or not.
-  var requestedCount: Int { state.withLock { $0.requested.count } }
-
-  // The sleeps neither ended nor cancelled.
-  var pendingCount: Int { state.withLock { $0.pending.count } }
 
   // Ends the newest sleep still pending.
   func wake() {

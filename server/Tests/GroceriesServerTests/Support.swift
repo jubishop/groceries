@@ -24,10 +24,9 @@ func header(_ name: String) -> HTTPField.Name {
 
 // Runs `body` against a new test server.
 func withServer(
-  minimumBuild: Int? = nil,
   _ body: @Sendable (any TestClientProtocol) async throws -> Void
 ) async throws {
-  try await TestServer(minimumBuild: minimumBuild).run(body)
+  try await TestServer().run(body)
 }
 
 // A server on its own temporary directory, with a clock and Sentry transport the test controls.
@@ -38,9 +37,8 @@ struct TestServer {
   let configuration: ServerConfiguration
 
   var databasePath: String { configuration.databasePath }
-  var photosDirectory: URL { URL(filePath: configuration.photosDirectory) }
 
-  init(minimumBuild: Int? = nil) throws {
+  init() throws {
     directory = FileManager.default.temporaryDirectory
       .appending(path: "groceries-server-tests-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -50,7 +48,6 @@ struct TestServer {
       databasePath: directory.appending(path: "groceries.sqlite").path,
       photosDirectory: directory.appending(path: "photos").path,
       appKey: appKey,
-      minimumBuild: minimumBuild,
       clock: clock,
       reporter: FailureReporter(
         sentry: SentryTarget(dsn: "https://public@sentry.example/42"),
@@ -74,13 +71,6 @@ struct TestServer {
     try await buildApplication(GroceriesServer(), configuration).test(.router, body)
   }
 
-  // Runs `body` against the server listening on a port of its own, then shuts it down as SIGTERM
-  // does, which returns once it has stopped.
-  func runListening(_ body: @Sendable (any TestClientProtocol) async throws -> Void) async throws {
-    defer { remove() }
-    try await buildApplication(GroceriesServer(), configuration).test(.ahc(.http), body)
-  }
-
   func remove() {
     do {
       try FileManager.default.removeItem(at: directory)
@@ -97,11 +87,10 @@ struct Phone: Sendable {
   // The phone's own ID, which its clocks carry.
   var id = UUID()
   var build = 10
-  var key = appKey
 
   var headers: HTTPFields {
     var headers = HTTPFields()
-    headers[header(groceries.headers.appKey)] = key
+    headers[header(groceries.headers.appKey)] = appKey
     headers[header(groceries.headers.client)] = "ios/1.0.0/\(build)"
     headers[header(groceries.headers.member)] = member.id.uuidString
     return headers
@@ -120,18 +109,13 @@ struct Phone: Sendable {
     try await send(.post, SyncAPI.Path.records, json: PushRequest(cursor: cursor, records: records))
   }
 
-  func pull(
-    after cursor: String? = nil,
-    ifNoneMatch: String? = nil,
-    wait: String? = nil
-  ) async throws -> TestResponse {
-    var query: [String] = []
-    if let cursor { query.append("\(SyncAPI.Path.after)=\(cursor)") }
-    if let wait { query.append("\(SyncAPI.Path.wait)=\(wait)") }
-    let uri = SyncAPI.Path.changes + (query.isEmpty ? "" : "?" + query.joined(separator: "&"))
-    var headers = headers
-    if let ifNoneMatch { headers[.ifNoneMatch] = ifNoneMatch }
-    return try await client.execute(uri: uri, method: .get, headers: headers)
+  func pull(after cursor: String? = nil) async throws -> TestResponse {
+    let query = cursor.map { "?\(SyncAPI.Path.after)=\($0)" } ?? ""
+    return try await client.execute(
+      uri: SyncAPI.Path.changes + query,
+      method: .get,
+      headers: headers
+    )
   }
 
   func send(
@@ -168,8 +152,6 @@ extension TestResponse {
       return nil
     }
   }
-
-  var requestID: String? { headers[header(groceries.headers.requestID)] }
 }
 
 // Records as phones write them.
@@ -180,30 +162,13 @@ enum Records {
     SyncRecord(type: .store, id: id, fields: [.name: SyncField(.string(name), clock: clock)])
   }
 
-  static func item(
-    name: String,
-    clock: SyncClock,
-    photo: String? = nil,
-    deleted: Bool = false
-  ) -> SyncRecord {
-    var fields: [FieldName: SyncField] = [
-      .name: SyncField(.string(name), clock: clock),
-      .deleted: SyncField(.bool(deleted), clock: clock),
-    ]
-    if let photo { fields[.photo] = SyncField(.string(photo), clock: clock) }
-    return SyncRecord(type: .item, id: RecordID.item(name: name), fields: fields)
-  }
-
-  // A purchase of the item, credited to the member at the time, as Clear cart records it.
-  static func purchase(of itemID: UUID, by member: UUID, at time: Int) -> SyncRecord {
-    let zero = SyncClock.zero(phone: UUID())
-    return SyncRecord(
-      type: .purchase,
-      id: RecordID.purchase(itemID: itemID, boughtBy: member, at: time),
+  static func item(name: String, clock: SyncClock, deleted: Bool = false) -> SyncRecord {
+    SyncRecord(
+      type: .item,
+      id: RecordID.item(name: name),
       fields: [
-        .itemID: SyncField(.id(itemID), clock: zero),
-        .boughtBy: SyncField(.id(member), clock: zero),
-        .boughtAt: SyncField(.integer(time), clock: zero),
+        .name: SyncField(.string(name), clock: clock),
+        .deleted: SyncField(.bool(deleted), clock: clock),
       ]
     )
   }
@@ -229,19 +194,6 @@ enum Records {
       fields: values.mapValues { SyncField($0, clock: .zero(phone: UUID())) }
     )
   }
-}
-
-// A JPEG's markers up to its frame header, which is all the server reads, followed by `padding`
-// bytes of image data.
-func jpeg(width: Int = 640, height: Int = 480, padding: Int = 16) -> [UInt8] {
-  var bytes: [UInt8] = [0xFF, 0xD8]
-  // A JFIF application segment before the frame header.
-  bytes += [0xFF, 0xE0, 0x00, 0x10] + Array("JFIF".utf8) + [0, 1, 1, 0, 0, 1, 0, 1, 0, 0]
-  bytes += [0xFF, 0xC0, 0x00, 0x11, 0x08]
-  bytes += [UInt8(height >> 8), UInt8(height & 0xFF), UInt8(width >> 8), UInt8(width & 0xFF)]
-  bytes += [0x03, 0x01, 0x22, 0x00, 0x02, 0x11, 0x01, 0x03, 0x11, 0x01]
-  bytes += [0xFF, 0xDA, 0x00, 0x02] + Array(repeating: 0x2A, count: padding) + [0xFF, 0xD9]
-  return bytes
 }
 
 // A time source whose time and waits the test moves forward.
