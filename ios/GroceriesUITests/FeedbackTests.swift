@@ -22,6 +22,8 @@ final class FeedbackTests: XCTestCase {
     let message = app.textFields["Your Feedback"]
     message.tap()
     message.typeText("The cart is hard to find")
+    // Still found by its name, which VoiceOver reads.
+    XCTAssertEqual(message.label, "Your Feedback")
     bar.buttons["Send"].tap()
     XCTAssertTrue(app.staticTexts["Thanks for Your Feedback"].waitForExistence(timeout: 10))
     try app.performGroceriesAudit()

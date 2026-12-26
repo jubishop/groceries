@@ -762,6 +762,9 @@ phase runs it, so either fails the build before Swift compiles.
   title's `Text`, not a label, value, or hint of its own. At the accessibility
   text sizes, a menu shows no icons, even with UIKit's
   `preferredImageVisibility` set to `visible`.
+- **Wrapping text fields:** in the iOS 27.3 Simulator, a SwiftUI `TextField`
+  with `axis: .vertical` loses its accessibility name once it holds text, so
+  VoiceOver reads only the text. Repeat the name in an `.accessibilityLabel`.
 - **Clipped-text audit:** in the iOS 27 Simulator, `performGroceriesAudit()`
   flags a text field as possibly clipped when its placeholder can't fit on one
   line at the largest text size, even while the field holds a short value, so
