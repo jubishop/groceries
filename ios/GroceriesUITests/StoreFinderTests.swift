@@ -10,7 +10,7 @@ final class StoreFinderTests: XCTestCase {
   @MainActor
   func testTheListFollowsTheStoreThePhoneIsIn() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Salt")
     XCTAssertTrue(app.entry("Salt").waitForExistence(timeout: 10))
     app.addValleyGrocers()
@@ -42,7 +42,7 @@ final class StoreFinderTests: XCTestCase {
   @MainActor
   func testTheListOpensOnceTheLocationIsAllowed() throws {
     let app = XCUIApplication.groceries(location: "not-asked")
-    app.enterName("Alex")
+    app.choose("Alex")
     try app.checkRequirement(
       "Allow Your Location",
       "Groceries needs your location to find the store you're in.",
@@ -58,7 +58,7 @@ final class StoreFinderTests: XCTestCase {
   @MainActor
   func testAMissingPermissionSaysWhereToAllowIt() throws {
     let app = XCUIApplication.groceries(location: "declined")
-    app.enterName("Alex")
+    app.choose("Alex")
     try app.checkRequirement(
       "Allow Your Location",
       "Groceries can't use your location. In iOS Settings, allow it while using the app.",

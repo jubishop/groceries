@@ -134,10 +134,10 @@ final class ScriptedTransport: HTTPTransport {
 
   static let feed = uuid("FEED0000-0000-4000-8000-000000000000")
 
-  // Registers, takes every push and photo, holds no photo, and has no changes after the first page.
+  // Takes every push and photo, holds no photo, and has no changes after the first page.
   static let accepting: Handler = { request in
     switch request.httpMethod {
-    case "PUT": return (200, try SyncJSON.encode(EmptyResponse()))
+    case "PUT": return (204, Data())
     case "POST": return (200, try SyncJSON.encode(PushResponse(rejections: [])))
     case _ where request.url?.path().hasPrefix(SyncAPI.Path.photos) == true:
       return (404, try SyncJSON.encode(ErrorResponse(error: "Not found.", code: .notFound)))
@@ -177,13 +177,14 @@ final class RecordingReporter: SyncReporter {
   }
 }
 
-// Runs `body` with a named household and a sync engine on its database, at the priority the app runs
-// both. At a test's own lower one, the engine's reads, which GRDB queues as user-initiated, would
-// wait on the test's. The test's time limit ends whatever `transport` holds, and this even while `body`
-// goes on, as when the engine's own tasks wait on each other.
+// Runs `body` with the household of Alex's phone, or `member`'s, and a sync engine on its database,
+// at the priority the app runs both. At a test's own lower one, the engine's reads, which GRDB
+// queues as user-initiated, would wait on the test's. The test's time limit ends whatever
+// `transport` holds, and this even while `body` goes on, as when the engine's own tasks wait on
+// each other.
 func withEngine<Result: Sendable>(
   transport: ScriptedTransport = ScriptedTransport(),
-  named: Bool = true,
+  member: Member? = .owner,
   now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now },
   _ body: @escaping @Sendable (Household, SyncEngine, RecordingReporter) async throws -> Result
 ) async throws -> Result {
@@ -194,7 +195,7 @@ func withEngine<Result: Sendable>(
         let time = FakeTime()
         let database = try AppDatabase(directory: directory)
         let household = Household(database: database, time: time.source)
-        if named { try household.setName("Alex") }
+        if let member { try household.choose(member) }
         let reporter = RecordingReporter()
         let engine = SyncEngine(
           database: database,

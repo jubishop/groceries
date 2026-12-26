@@ -6,7 +6,7 @@ import GroceriesSync
 public struct Visit: Identifiable, Hashable, Sendable {
   // When the day started, by the phone's calendar.
   public let day: Date
-  // The current names of the members whose phones were found, in alphabetical order.
+  // The names of the members whose phones were found, in alphabetical order.
   public let members: [String]
   // What the household checked off for the visit, in the order it did.
   public let items: [VisitItem]
@@ -32,7 +32,7 @@ public struct VisitItem: Identifiable, Hashable, Sendable, Named {
   public let id: UUID
   public let name: String
   public let image: ItemImage
-  // The current name of the member who checked it off, or nil for a member this phone doesn't know.
+  // The name of the member who checked it off, or nil for anyone but the two members.
   public let checkedOffBy: String?
   // Whether the household still remembers it, and so has details of it to open.
   public let isRemembered: Bool
@@ -80,7 +80,7 @@ extension Household {
         in: edit.db
       )
       let isRecorded = known.contains { sighting in
-        guard sighting.id(.memberID) == edit.member, let time = sighting.integer(.foundAt) else {
+        guard sighting.id(.memberID) == edit.member.id, let time = sighting.integer(.foundAt) else {
           return false
         }
         return calendar.isDate(Date(milliseconds: time), inSameDayAs: day)
@@ -88,8 +88,8 @@ extension Household {
       if isRecorded { return }
       edit.write(
         .sighting,
-        RecordID.sighting(of: edit.member, in: stay.store, at: stay.time),
-        [.storeID: .id(stay.store), .memberID: .id(edit.member), .foundAt: .integer(stay.time)],
+        RecordID.sighting(of: edit.member.id, in: stay.store, at: stay.time),
+        [.storeID: .id(stay.store), .memberID: .id(edit.member.id), .foundAt: .integer(stay.time)],
         clock: edit.zero
       )
     }
@@ -97,7 +97,7 @@ extension Household {
 
   // The visits to a store, or nil when it is deleted or unknown. Each day that a member's phone was
   // found there is one, whoever checked anything off.
-  static func visits(
+  func visits(
     to store: UUID,
     in db: Database,
     calendar: Calendar = .current
@@ -105,13 +105,12 @@ extension Household {
     guard let record = try RecordColumns.fetch(.store, id: store, in: db), !record.deleted else {
       return nil
     }
-    let names = try memberNames(db)
     var days: [VisitDay] = []
-    for (sighting, time) in timed(
+    for (sighting, time) in Self.timed(
       try RecordColumns.fetchAll(.sighting, where: .storeID, is: store, in: db),
       by: .foundAt
     ) {
-      guard let member = sighting.id(.memberID) else { continue }
+      guard let id = sighting.id(.memberID), let member = Member(id: id) else { continue }
       let day = calendar.startOfDay(for: Date(milliseconds: time))
       if days.last?.day != day { days.append(VisitDay(day: day, start: time)) }
       days[days.count - 1].see(member, at: time)
@@ -123,17 +122,19 @@ extension Household {
     let photos = try HeldPhotos.addresses(db)
     // The first day whose visit began after the purchase at hand.
     var next = 0
-    for (purchase, time) in timed(
+    for (purchase, time) in Self.timed(
       try RecordColumns.fetchAll(.purchase, where: .boughtIn, is: store, in: db),
       by: .boughtAt
     ) {
       while next < days.count, days[next].start <= time { next += 1 }
-      let member = purchase.id(.boughtBy)
+      let boughtBy = purchase.id(.boughtBy)
+      var member: Member?
+      if let boughtBy { member = Member(id: boughtBy) }
       let date = Date(milliseconds: time)
       let isUnderWay = next > 0 && calendar.isDate(days[next - 1].day, inSameDayAs: date)
       let visit: Int
       if !isUnderWay, next < days.count, let member, let found = days[next].found[member],
-        found - time <= findingTime
+        found - time <= Self.findingTime
       {
         // The app was still finding the phone there, whatever visit came the day before.
         visit = next
@@ -151,9 +152,8 @@ extension Household {
       guard let bought = purchase.id(.itemID),
         let item = itemsByID[renames.present(bought, boughtAt: time)]
       else { continue }
-      var buyer: String?
-      if let member { buyer = names[member] }
-      days[visit].add(VisitItem(item, checkedOffBy: buyer, holding: photos), at: time)
+      days[visit]
+        .add(VisitItem(item, checkedOffBy: names.name(boughtBy), holding: photos), at: time)
     }
     return VisitHistory(visits: days.reversed().map { $0.visit(names) })
   }
@@ -180,7 +180,7 @@ private struct VisitDay {
   // When a phone was first found in the store that day, in milliseconds since the Unix epoch.
   let start: Int
   // When each member's phone was first found there that day.
-  private(set) var found: [UUID: Int] = [:]
+  private(set) var found: [Member: Int] = [:]
   private var items: [(item: VisitItem, time: Int)] = []
 
   init(day: Date, start: Int) {
@@ -189,7 +189,7 @@ private struct VisitDay {
   }
 
   // Adds a sighting, which come from first to last.
-  mutating func see(_ member: UUID, at time: Int) {
+  mutating func see(_ member: Member, at time: Int) {
     if found[member] == nil { found[member] = time }
   }
 
@@ -199,22 +199,12 @@ private struct VisitDay {
     items.append((item, time))
   }
 
-  func visit(_ names: [UUID: String]) -> Visit {
+  func visit(_ names: MemberNames) -> Visit {
     Visit(
       day: day,
-      members: Self.members(found.keys, names),
+      members: found.keys.map { names[$0] }.sorted(using: .localizedStandard),
       items: items.sorted { $0.time == $1.time ? byName($0.item, $1.item) : $0.time < $1.time }
         .map(\.item)
     )
-  }
-
-  // The members' names, each once, since reinstalling the app makes a person a new member. Those this
-  // phone doesn't know come last, as one.
-  private static func members(
-    _ members: some Collection<UUID>,
-    _ names: [UUID: String]
-  ) -> [String] {
-    let known = Set(members.compactMap { names[$0] }).sorted().sorted(using: .localizedStandard)
-    return members.allSatisfy { names[$0] != nil } ? known : known + ["Someone"]
   }
 }

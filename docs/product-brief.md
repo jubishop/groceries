@@ -33,13 +33,32 @@ reason for portrait only; Screenr's iPhone app is portrait only too.
 
 ### One household, no sign-in — 2026-12-16
 
-**Decision:** Groceries has no accounts or sign-in. At first launch each
-person enters a name that identifies them, and the whole server is one
-household.
+**Decision:** Groceries has no accounts or sign-in, and the whole server is one
+household. Since 2026-12-25 that household is exactly two people, the owner and
+the second household member. A new phone asks which of the two is using it, and
+each is the same person on every phone they use, with the same purchases,
+visits, and credit:
+
+- **First launch** offers the two names and nothing to type. Choosing one opens
+  the list and starts the first sync.
+- **Names are fixed in each build,** and nobody edits them. This public
+  repository holds neither, so a release takes them from
+  [the owner's Mac](ios-app.md#members-names).
+- **Settings changes who uses the phone,** to correct a wrong tap. What was
+  added, bought, or visited before the change stays the other member's.
+- **Nobody else syncs:** the server refuses any member but the two.
+- **A phone in use when this shipped** kept its member, its data, and its unsent
+  edits, without a question, if that member was one of the two. Any other phone
+  asks.
 
 **Why:** Nobody untrusted will get a copy of the app, so the owner wants only a
 name. The [app key](architecture.md#app-key-gate--2026-12-16) keeps other
-clients off the server.
+clients off the server. At first each person typed a name at first launch,
+which made a new member, so reinstalling the app or installing it on another
+phone made a third person with none of the first one's history. Groceries was
+only ever meant for two.
+[jubishop/groceries#152](https://github.com/jubishop/groceries/issues/152)
+records the change.
 
 ### One household list — 2026-12-16
 
@@ -144,8 +163,8 @@ it replaces the list. The rest is the agent's:
 - **What the screen offers:** Allow Location while iOS can still ask, as on a
   new phone or once Allow Once has lapsed, and otherwise a button to iOS
   Settings. It says whether the location itself or Precise Location is missing.
-- **When it shows:** after first launch's name entry, and whenever the app opens
-  or returns without the permission, until the permission is there. The
+- **When it shows:** once a new phone knows who uses it, and whenever the app
+  opens or returns without the permission, until the permission is there. The
   required-update screen comes before it.
 - **What works behind it:** sync, and adding items with Siri.
 - **When In Use is enough:** the app never asks for Always.
@@ -399,9 +418,7 @@ Added and checked off by Sam            Dec 6
 - **Different days** always take two lines, even for one person, since each day
   needs its label.
 - **The same day** is by the phone's calendar, as the days shown are.
-- **The same person** is the same member, or two members with the same name,
-  since reinstalling the app makes a new member. Two different members the phone
-  doesn't know aren't the same person.
+- **The same person** is the same member, on whichever of their phones.
 - **Without a recorded add,** a purchase shows only its "Checked off by" line.
   Those from before adds were recorded have none, except an item's latest, whose
   cleared entry still held it.
@@ -450,9 +467,7 @@ The rest is the agent's:
 - **Each item shows once,** even if checked off twice for that visit, by whoever
   did first. A renamed item shows under its present name. A forgotten one keeps
   its name and clip art, but doesn't open.
-- **Names:** each shows once, in alphabetical order. Two members with the same
-  name count as one person, since reinstalling the app makes a new member.
-  Members the phone doesn't know show last, as one "Someone".
+- **Names:** each shows once, in alphabetical order.
 - **The two lines on top** match an item's: "Not visited yet", "Visited once",
   or "Visited 14 times", then the median gap between visits, such as "About
   every 7 days".
@@ -540,8 +555,8 @@ agent's:
   adds Milk. Groceries has no amounts, and one written in the note would replace
   the note the household keeps with the item.
 - **The answer names what happened,** such as "Added Milk and Eggs. Bread was
-  already on the list.", or says what to do, such as "Open Groceries and enter
-  your name first."
+  already on the list.", or says what to do, such as "Open Groceries and choose
+  who you are first."
 - **It works offline:** the answer never waits for the server.
 
 **Why:** The owner wants to control Groceries from Siri, and chose adding alone

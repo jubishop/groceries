@@ -8,8 +8,8 @@ public enum SyncOutcome: Equatable, Sendable {
   // Every edit queued as the cycle began reached the server, but those that wait for a photo to upload,
   // and the phone holds the server's changes.
   case synced
-  // No name has been entered on this phone, so it has no member to sync.
-  case unnamed
+  // Nobody has chosen who uses this phone, so it has no member to sync.
+  case noMember
   // The phone has no network connection.
   case offline
   // The server failed, timed out, or refused a request, or sent what the phone couldn't read.
@@ -20,7 +20,7 @@ public enum SyncOutcome: Equatable, Sendable {
 
 // What a sync cycle runs for, which the event about it names.
 public enum SyncCause: String, Sendable {
-  // The app came to the front, or launched there.
+  // The app came to the front, or launched there, or a person chose who uses the phone.
   case opened
   // A person's edit.
   case edit
@@ -101,11 +101,10 @@ public struct LoggingSyncReporter: SyncReporter {
 }
 
 // Moves records and photos between the phone's database and the server, as the sync design's phone
-// engine describes. Each cycle registers the member if the server hasn't, pushes the phone's whole
-// copy while reconciling, pushes the outbox oldest first, then pulls the server's changes. Cycles run
-// one at a time. Between them, the phone waits on the server for a change. Photos move beside the
-// cycles, one at a time each way, so one that is slow or stuck holds up no record, and no photo going
-// the other way.
+// engine describes. Each cycle pushes the phone's whole copy while reconciling, pushes the outbox
+// oldest first, then pulls the server's changes. Cycles run one at a time. Between them, the phone
+// waits on the server for a change. Photos move beside the cycles, one at a time each way, so one
+// that is slow or stuck holds up no record, and no photo going the other way.
 public actor SyncEngine {
   private let database: AppDatabase
   private let server: SyncServer
@@ -182,16 +181,13 @@ public actor SyncEngine {
 
   // What a cycle came to, and what stopped it.
   private func run() async -> (SyncOutcome, failure: String?) {
-    // A 403 sends the cycle back to register, and a 410 back to reconcile. A cycle needs at most
-    // one of each.
-    for _ in 0..<3 {
+    // A 410 sends the cycle back to reconcile, which it needs at most once.
+    for _ in 0..<2 {
       do {
         return (try await cycle(), nil)
       } catch let interruption as Interruption {
         do {
           switch interruption {
-          case .unregistered:
-            try await updateProgress { $0.registered = false }
           case .feedReset:
             // The server's feed restarted, as after restoring a backup, so the phone pushes every
             // record it holds before its outbox, then pulls from the beginning.
@@ -214,14 +210,14 @@ public actor SyncEngine {
   }
 
   private func cycle() async throws -> SyncOutcome {
-    let found = try await database.writer.read { db -> (UUID, SyncProgress)? in
-      guard let state = try SyncState.fetch(db), let progress = try SyncProgress.fetch(db) else {
+    let found = try await database.writer.read { db -> (Member, SyncProgress)? in
+      guard let member = try SyncState.fetch(db)?.member, let progress = try SyncProgress.fetch(db)
+      else {
         return nil
       }
-      return (state.memberID, progress)
+      return (member, progress)
     }
-    guard let (member, progress) = found else { return .unnamed }
-    if !progress.registered { try await register(member) }
+    guard let (member, progress) = found else { return .noMember }
     if progress.reconciling { try await pushEverything(member) }
     try await pushOutbox(member)
     try await pull(member)
@@ -229,22 +225,9 @@ public actor SyncEngine {
     return .synced
   }
 
-  // Registers the member with its record, which holds its name, before any other request.
-  private func register(_ member: UUID) async throws {
-    let record = try await database.writer.read { db in
-      try RecordColumns.fetch(.member, id: member, in: db)
-    }
-    guard let record else { throw Failure.memberMissing }
-    let body = try SyncJSON.encode(RegistrationRequest(fields: WireRecord(record).fields))
-    _ = try await send(
-      server.request("PUT", SyncAPI.Path.member(member), member: member, body: body)
-    )
-    try await updateProgress { $0.registered = true }
-  }
-
   // Reconciling: pushes every record the phone holds, whole and without a cursor, and clears the
   // mark once every batch is through. An interrupted reconcile starts over at the next cycle.
-  private func pushEverything(_ member: UUID) async throws {
+  private func pushEverything(_ member: Member) async throws {
     let records = try await database.writer.read { db in
       try RecordType.inFeed.flatMap { type in try RecordColumns.fetchAll(type, in: db) }
     }
@@ -263,7 +246,7 @@ public actor SyncEngine {
   // Pushes the writes that wait as it begins, and those the server has the phone retry. Ones made
   // meanwhile go in the next cycle, so steady ones, such as guesses at several items' art, can't put
   // off the pull.
-  private func pushOutbox(_ member: UUID) async throws {
+  private func pushOutbox(_ member: Member) async throws {
     var newest = try await database.writer.read(Outbox.newest)
     while true {
       let next = try await database.writer.read { [newest] db in
@@ -280,7 +263,7 @@ public actor SyncEngine {
   // Pushes a batch, then in one transaction removes `rows`, the outbox rows it carried, and settles
   // the records the server rejected. Returns the newest outbox row when it holds any to retry.
   @discardableResult
-  private func push(_ batch: PushBatch, rows: [Int64], member: UUID) async throws -> Int64? {
+  private func push(_ batch: PushBatch, rows: [Int64], member: Member) async throws -> Int64? {
     let body = try SyncJSON.encode(batch.request)
     let (data, _) = try await send(
       server.request("POST", SyncAPI.Path.records, member: member, body: body)
@@ -344,7 +327,7 @@ public actor SyncEngine {
   public func waitForChange() async -> WaitOutcome {
     do {
       let found = try await database.writer.read { db in
-        (try SyncState.fetch(db)?.memberID, try SyncProgress.fetch(db)?.cursor)
+        (try SyncState.fetch(db)?.member, try SyncProgress.fetch(db)?.cursor)
       }
       // The server answers at once unless the phone says what it holds.
       guard case (let member?, let cursor?) = found, FeedCursor(cursor) != nil else {
@@ -359,7 +342,7 @@ public actor SyncEngine {
     } catch let interruption as Interruption {
       switch interruption {
       case .failed: return .failed
-      case .offline, .unregistered, .feedReset, .updateRequired: return .changed
+      case .offline, .feedReset, .updateRequired: return .changed
       }
     } catch {
       if !Task.isCancelled { report(.failure(String(reflecting: type(of: error)))) }
@@ -369,7 +352,8 @@ public actor SyncEngine {
 
   // A pull of the changes after the cursor. A phone that has caught up sends its cursor back as the
   // ETag, so an unchanged feed answers 304, at once or, given a wait in seconds, once that is over.
-  private func changesRequest(_ member: UUID, after cursor: String?, wait: Int? = nil) -> URLRequest
+  private func changesRequest(_ member: Member, after cursor: String?, wait: Int? = nil)
+    -> URLRequest
   {
     var query: [URLQueryItem] = []
     if let cursor { query.append(URLQueryItem(name: SyncAPI.Path.after, value: cursor)) }
@@ -389,7 +373,7 @@ public actor SyncEngine {
 
   // Pulls pages of changes after the cursor until the last, merging each page and its cursor in
   // one transaction.
-  private func pull(_ member: UUID) async throws {
+  private func pull(_ member: Member) async throws {
     while true {
       let cursor = try await database.writer.read { db in try SyncProgress.fetch(db)?.cursor }
       if cursor == nil { pullsEverything = true }
@@ -407,7 +391,7 @@ public actor SyncEngine {
         throw Interruption.failed("unreadable")
       }
       let next = page.cursor
-      let news = try await database.writer.write { [records] db in
+      let (news, phone) = try await database.writer.write { [records] db in
         var state = try SyncState.fetch(db)
         var news: [SyncRecord] = []
         for record in records {
@@ -415,15 +399,15 @@ public actor SyncEngine {
           state?.latest.observe(record)
         }
         try state?.save(db)
-        guard var progress = try SyncProgress.fetch(db) else { return news }
+        guard var progress = try SyncProgress.fetch(db) else { return (news, state?.phoneID) }
         progress.cursor = next
         try progress.save(db)
-        return news
+        return (news, state?.phoneID)
       }
       if !records.isEmpty { changes += 1 }
       traffic.pulled += records.count
       // A pull of everything, as after reconciling, says nothing of how long the news in it took.
-      if !pullsEverything { noteArrivals(news, at: member) }
+      if !pullsEverything { noteArrivals(news, at: phone) }
       if !page.more {
         pullsEverything = false
         return
@@ -431,11 +415,11 @@ public actor SyncEngine {
     }
   }
 
-  // Notes how long the other phone's edits took to get here, by when it made the latest among what
+  // Notes how long other phones' edits took to get here, by when it made the latest among what
   // changed in each record. News that no clock can time is left out.
-  private func noteArrivals(_ news: [SyncRecord], at member: UUID) {
+  private func noteArrivals(_ news: [SyncRecord], at phone: UUID?) {
     for record in news where traffic.arrivals.count < Traffic.mostArrivals {
-      guard let latest = record.latestEdit, latest.member != member else { continue }
+      guard let latest = record.latestEdit, latest.phone != phone else { continue }
       traffic.arrivals.append(
         .details([
           "type": .string(record.type.rawValue), "id": .id(record.id),
@@ -452,10 +436,9 @@ public actor SyncEngine {
     do {
       // A write waits its turn behind the events recorded so far, which a read would miss.
       let next = try await database.writer.write { db in
-        guard let member = try SyncState.fetch(db)?.memberID,
-          try SyncProgress.fetch(db)?.registered == true
-        else { return nil as (member: UUID, batch: PushBatch, rows: [Int64], more: Bool)? }
-        return try WaitingEvents.nextBatch(db, from: member)
+        guard let state = try SyncState.fetch(db), let member = state.member
+        else { return nil as (member: Member, batch: PushBatch, rows: [Int64], more: Bool)? }
+        return try WaitingEvents.nextBatch(db, from: member, on: state.phoneID)
           .map { next in
             (member, next.batch, next.rows, next.more)
           }
@@ -506,7 +489,7 @@ public actor SyncEngine {
   private func moveNextPhoto(_ direction: PhotoDirection) async -> PhotoOutcome {
     do {
       let state = try await database.writer.read { db in try SyncState.fetch(db) }
-      guard let member = state?.memberID else { return .idle }
+      guard let member = state?.member else { return .idle }
       switch direction {
       case .upload:
         let waiting = try await database.writer.read(HeldPhotos.waiting)
@@ -536,7 +519,7 @@ public actor SyncEngine {
   // Uploads a photo, which readies the writes that wait for it, and returns whether the server took
   // it. The phone makes only photos the server takes, so should it refuse one, trying again soon
   // wouldn't help: the phone reports it, keeps showing it, and leaves it and those writes waiting.
-  private func upload(_ address: String, member: UUID) async throws -> Bool {
+  private func upload(_ address: String, member: Member) async throws -> Bool {
     let jpeg = try await database.writer.read { db in try HeldPhotos.jpeg(address, in: db) }
     guard let jpeg else { return false }
     let transfer = Transfer(.upload)
@@ -562,7 +545,7 @@ public actor SyncEngine {
   }
 
   // Fetches a photo the phone lacks, and returns whether the server had it.
-  private func fetch(_ address: String, member: UUID) async throws -> Bool {
+  private func fetch(_ address: String, member: Member) async throws -> Bool {
     let asked = changes
     let transfer = Transfer(.download)
     photoTries[address, default: 0] += 1
@@ -634,8 +617,6 @@ public actor SyncEngine {
       return (data, response)
     case let status where allowed.contains(status):
       return (data, response)
-    case 403 where Self.errorBody(data)?.code == .memberNotRegistered:
-      throw Interruption.unregistered
     case 410:
       throw Interruption.feedReset
     case 426:
@@ -726,14 +707,13 @@ public actor SyncEngine {
   private enum Interruption: Error {
     case offline(String)
     case failed(String)
-    case unregistered
     case feedReset
     case updateRequired(minimumBuild: Int?)
 
     var outcome: SyncOutcome {
       switch self {
       case .offline: .offline
-      case .failed, .unregistered, .feedReset: .failed
+      case .failed, .feedReset: .failed
       case .updateRequired(let minimumBuild): .updateRequired(minimumBuild: minimumBuild)
       }
     }
@@ -741,15 +721,9 @@ public actor SyncEngine {
     var failure: String {
       switch self {
       case .offline(let name), .failed(let name): name
-      case .unregistered: "status 403"
       case .feedReset: "status 410"
       case .updateRequired: "status 426"
       }
     }
-  }
-
-  private enum Failure: Error {
-    // The phone has sync state but no member record, which naming writes together.
-    case memberMissing
   }
 }

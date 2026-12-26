@@ -61,7 +61,7 @@ struct PurchaseLineTests {
     #expect(try Self.read(purchase) == ["Checked off by Alex | Today"])
   }
 
-  @Test func aMemberThePhoneDoesNotKnowIsSomeone() throws {
+  @Test func anyoneButTheTwoMembersIsSomeone() throws {
     let earlier = Purchase.Addition(by: nil, at: try Self.date(23), byBuyer: false)
     #expect(
       try Self.read(Self.purchase(by: "Alex", at: try Self.date(24), added: earlier))
@@ -74,26 +74,25 @@ struct PurchaseLineTests {
     )
   }
 
-  // Reinstalling the app makes a person a new member, entered with the same name again. Two members
-  // the phone doesn't know may be two people.
+  // Anyone but the two members is someone, and two of them may be two people.
   @Test(
     arguments: [
-      ("Alex", "Alex", "Added and checked off by Alex"),
-      ("Sam", "Alex", "Added by Sam, checked off by Alex"),
-      (nil, "Alex", "Added by someone, checked off by Alex"),
+      (Member.owner, Member.owner, "Added and checked off by Alex"),
+      (.second, .owner, "Added by Sam, checked off by Alex"),
+      (nil, .owner, "Added by someone, checked off by Alex"),
       (nil, nil, "Added by someone, checked off by someone"),
     ]
   )
-  func twoMembersAreOnePersonOnlyByName(adder: String?, buyer: String?, text: String) throws {
+  func aPurchaseSaysWhoAddedItAndWhoCheckedItOff(
+    adder: Member?,
+    buyer: Member?,
+    text: String
+  ) throws {
     try withHousehold { household, time in
       let milk = RecordID.item(name: "Milk")
-      let buyerID = uuid("3C000000-0000-4000-8000-000000000000")
+      let (adderID, buyerID) = (adder?.id ?? UUID(), buyer?.id ?? UUID())
       let now = milliseconds(time.now)
-      let clock = SyncClock(time: now, counter: 0, member: otherMember)
-      for (id, name) in [(otherMember, adder), (buyerID, buyer)] {
-        guard let name else { continue }
-        try household.receive(record(.member, id, clock, [.name: .string(name)]))
-      }
+      let clock = SyncClock(time: now, counter: 0, phone: otherMember)
       try household.add("Milk")
       try household.receive(
         record(
@@ -102,7 +101,7 @@ struct PurchaseLineTests {
           clock,
           [
             .itemID: .id(milk), .boughtBy: .id(buyerID), .boughtAt: .integer(now),
-            .addedBy: .id(otherMember), .addedAt: .integer(now),
+            .addedBy: .id(adderID), .addedAt: .integer(now),
           ]
         )
       )
@@ -111,20 +110,21 @@ struct PurchaseLineTests {
     }
   }
 
-  // One member the phone doesn't know is still one person.
-  @Test func oneUnknownMemberIsOnePerson() throws {
+  // Someone who isn't one of the two members is still one person.
+  @Test func anyoneElseIsStillOnePerson() throws {
     try withHousehold { household, time in
+      let someone = UUID()
       let milk = RecordID.item(name: "Milk")
       let now = milliseconds(time.now)
       try household.add("Milk")
       try household.receive(
         record(
           .purchase,
-          RecordID.purchase(itemID: milk, boughtBy: otherMember, at: now),
-          SyncClock(time: now, counter: 0, member: otherMember),
+          RecordID.purchase(itemID: milk, boughtBy: someone, at: now),
+          SyncClock(time: now, counter: 0, phone: otherMember),
           [
-            .itemID: .id(milk), .boughtBy: .id(otherMember), .boughtAt: .integer(now),
-            .addedBy: .id(otherMember), .addedAt: .integer(now),
+            .itemID: .id(milk), .boughtBy: .id(someone), .boughtAt: .integer(now),
+            .addedBy: .id(someone), .addedAt: .integer(now),
           ]
         )
       )

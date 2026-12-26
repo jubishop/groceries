@@ -144,7 +144,7 @@
       buildConfigurationList = 6C0000000000000000000019 /* Build configuration list for PBXNativeTarget "Groceries" */;
       buildPhases = (
         6C000000000000000000000F /* Check Swift Formatting */,
-        6C0000000000000000000029 /* Check App Key */,
+        6C0000000000000000000029 /* Check App Key and Names */,
         6C000000000000000000000C /* Sources */,
         6C000000000000000000000D /* Frameworks */,
         6C000000000000000000000E /* Resources */,
@@ -306,7 +306,7 @@
       shellScript = "exec \"${SRCROOT}/../bin/format-swift\" --check\n";
       showEnvVarsInLog = 0;
     };
-    6C0000000000000000000029 /* Check App Key */ = {
+    6C0000000000000000000029 /* Check App Key and Names */ = {
       isa = PBXShellScriptBuildPhase;
       alwaysOutOfDate = 1;
       buildActionMask = 8;
@@ -316,14 +316,14 @@
       );
       inputPaths = (
       );
-      name = "Check App Key";
+      name = "Check App Key and Names";
       outputFileListPaths = (
       );
       outputPaths = (
       );
       runOnlyForDeploymentPostprocessing = 1;
       shellPath = /bin/sh;
-      shellScript = "# Archives only, so no build that can reach testers lacks the server's key or has one\n# that AppConfiguration rejects at launch.\ncase \"${GROCERIES_APP_KEY}\" in\n'' | *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~-]*)\n  echo \"error: GROCERIES_APP_KEY must be set, using only letters, digits, and -._~. Set it in ios/Config/AppKey.xcconfig, which Git ignores, or on the xcodebuild command line.\"\n  exit 1\n  ;;\nesac\n";
+      shellScript = "# Archives only, so no build that can reach testers lacks the server's key or a member's\n# name, or has a key that AppConfiguration rejects at launch.\ncase \"${GROCERIES_APP_KEY}\" in\n'' | *[!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._~-]*)\n  echo \"error: GROCERIES_APP_KEY must be set, using only letters, digits, and -._~. Set it in ios/Config/AppKey.xcconfig, which Git ignores, or on the xcodebuild command line.\"\n  exit 1\n  ;;\nesac\nif [ -z \"${GROCERIES_OWNER_NAME}\" ] || [ -z \"${GROCERIES_SECOND_MEMBER_NAME}\" ]; then\n  echo \"error: GROCERIES_OWNER_NAME and GROCERIES_SECOND_MEMBER_NAME must name the household's members. Set them where GROCERIES_APP_KEY is set.\"\n  exit 1\nfi\n";
       showEnvVarsInLog = 0;
     };
     6C000000000000000000003C /* Bundle Clip Art */ = {

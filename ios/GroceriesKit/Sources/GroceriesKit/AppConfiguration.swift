@@ -18,6 +18,8 @@ public struct AppConfiguration: Equatable, Sendable {
   // The key every request to the server carries. Dev's is the local server's development key; a
   // Release build's comes from a build setting that Git ignores.
   public let appKey: String
+  // Dev's are made up; a Release build's come from build settings that Git ignores.
+  public let memberNames: MemberNames
   // The marketing version, such as `1.0`, and the build number.
   public let version: String
   public let build: Int
@@ -40,10 +42,14 @@ public struct AppConfiguration: Equatable, Sendable {
       }
     }
     // Only URL-safe characters, which an .xcconfig file keeps intact: it ends a value at two
-    // slashes. The archive's Check App Key build phase allows the same ones.
+    // slashes. The archive's Check App Key and Names build phase allows the same ones.
     appKey = try Self.value(for: "GroceriesAppKey", in: infoDictionary) { text in
       Self.matches(text, allowed: Self.digits + Self.letters + "-._~") ? text : nil
     }
+    memberNames = MemberNames(
+      owner: try Self.name(for: "GroceriesOwnerName", in: infoDictionary),
+      second: try Self.name(for: "GroceriesSecondMemberName", in: infoDictionary)
+    )
     version = try Self.value(for: "CFBundleShortVersionString", in: infoDictionary) { text in
       Self.matches(text, allowed: Self.digits + ".") ? text : nil
     }
@@ -63,6 +69,15 @@ public struct AppConfiguration: Equatable, Sendable {
 
   private static func matches(_ text: String, allowed: String) -> Bool {
     !text.isEmpty && text.allSatisfy { allowed.contains($0) }
+  }
+
+  private static func name(
+    for key: String,
+    in infoDictionary: [String: Any]
+  ) throws(Failure) -> String {
+    try value(for: key, in: infoDictionary) { text in
+      text.contains { !$0.isWhitespace } ? text : nil
+    }
   }
 
   private static func value<Value>(

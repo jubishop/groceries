@@ -45,10 +45,10 @@ struct APIError: Error {
     .appKeyInvalid,
     "The app key is missing or wrong."
   )
-  static let memberNotRegistered = APIError(
+  static let memberUnknown = APIError(
     .forbidden,
-    .memberNotRegistered,
-    "Register this member first."
+    .memberUnknown,
+    "Only the household's members can sync."
   )
   static let notFound = APIError(.notFound, .notFound, "Not found.")
   static let feedReset = APIError(

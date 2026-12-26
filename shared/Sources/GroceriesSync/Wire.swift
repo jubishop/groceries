@@ -75,7 +75,7 @@ public enum JSONValue: Hashable, Sendable, Codable {
   }
 }
 
-// A field as JSON carries it: {"value": …, "clock": "<time>:<counter>:<member ID>"}.
+// A field as JSON carries it: {"value": …, "clock": "<time>:<counter>:<phone ID>"}.
 public struct WireField: Hashable, Sendable, Codable {
   public var value: JSONValue
   public var clock: String

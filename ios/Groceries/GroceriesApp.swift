@@ -56,7 +56,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     do {
       let directory = URL.applicationSupportDirectory.appending(path: "Database")
       let database = try test.openDatabase(in: directory)
-      let household = Household(database: database, time: test.time)
+      let household = Household(
+        database: database,
+        time: test.time,
+        names: configuration.memberNames
+      )
       let engine = SyncEngine(
         database: database,
         server: server,

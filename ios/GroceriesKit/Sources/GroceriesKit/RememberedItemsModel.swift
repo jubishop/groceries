@@ -26,7 +26,7 @@ public final class RememberedItemsModel {
   public func start() {
     guard observation == nil else { return }
     observation = household.observe(
-      { db in try Household.contents(db).remembered },
+      { [household] db in try household.contents(db).remembered },
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
       },
@@ -97,7 +97,7 @@ public final class ItemDetailsModel {
     var failure: String?
     do {
       (item, allStores) = try household.read { db in
-        (try Household.item(itemID, in: db), try Household.stores(db))
+        (try household.item(itemID, in: db), try Household.stores(db))
       }
     } catch {
       failure = household.screens.describe(error)
@@ -120,7 +120,7 @@ public final class ItemDetailsModel {
     guard observation == nil else { return }
     let itemID = itemID
     imageObservation = household.observe(
-      { db in try Household.item(itemID, in: db)?.image },
+      { [household] db in try household.item(itemID, in: db)?.image },
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
       },
@@ -129,7 +129,7 @@ public final class ItemDetailsModel {
       }
     )
     observation = household.observe(
-      { db in try Household.history(of: itemID, in: db) },
+      { [household] db in try household.history(of: itemID, in: db) },
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
       },

@@ -33,9 +33,9 @@ struct LearnedOrderTests {
     let time = day * Self.day - hour
     return Drag(
       item: number(item),
-      clock: SyncClock(time: time, counter: 0, member: otherMember),
+      clock: SyncClock(time: time, counter: 0, phone: otherMember),
       order: order.map(number),
-      seen: [otherMember: SyncClock(time: time - 1, counter: 0, member: otherMember)]
+      seen: [otherMember: SyncClock(time: time - 1, counter: 0, phone: otherMember)]
     )
   }
 
@@ -401,7 +401,7 @@ struct LearnedOrderTests {
     let first = Self.drag("D", to: "ADBC", before: 1)
     let second = Drag(
       item: Self.number("A"),
-      clock: SyncClock(time: first.clock.time + 1, counter: 0, member: Self.store),
+      clock: SyncClock(time: first.clock.time + 1, counter: 0, phone: Self.store),
       order: "BCAD".map(Self.number),
       seen: [:]
     )

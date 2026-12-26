@@ -1,5 +1,6 @@
 import ClipArt
 import Foundation
+import GroceriesSync
 import Testing
 
 @testable import GroceriesKit
@@ -95,7 +96,7 @@ struct TestLaunchTests {
       let kept = TestLaunch(environment: [:], variant: .dev)
       let fresh = TestLaunch(environment: environment, variant: .dev)
       let first = Household(database: try kept.openDatabase(in: directory), time: .system)
-      try first.setName("Alex")
+      try first.choose(.owner)
       let again = Household(database: try kept.openDatabase(in: directory), time: .system)
       #expect(try again.memberName() == "Alex")
       let emptied = Household(database: try fresh.openDatabase(in: directory), time: .system)

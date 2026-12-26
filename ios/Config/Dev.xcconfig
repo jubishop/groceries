@@ -12,6 +12,9 @@ GROCERIES_APP_ICON = DevAppIcon
 GROCERIES_SERVER_URL = http:/$()/localhost:8080
 // Not a secret: a local server accepts it, and the production server never does.
 GROCERIES_APP_KEY = groceries-local-development-key
+// Made-up names for the household's two members.
+GROCERIES_OWNER_NAME = Alex
+GROCERIES_SECOND_MEMBER_NAME = Sam
 // Groceries/Info.plist allows local networking only for Dev.
 INFOPLIST_PREPROCESSOR_DEFINITIONS = GROCERIES_DEV=1
 

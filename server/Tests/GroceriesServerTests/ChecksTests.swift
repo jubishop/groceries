@@ -3,6 +3,7 @@ import GroceriesServer
 import GroceriesSync
 import HTTPTypes
 import HummingbirdTesting
+import NIOCore
 import Testing
 
 struct ChecksTests {
@@ -53,25 +54,46 @@ struct ChecksTests {
     try await withServer(minimumBuild: 12) { client in
       var phone = Phone(client: client)
       phone.build = 11
-      let response = try await phone.register()
+      let response = try await phone.pull()
       #expect(response.status == .upgradeRequired)
       let body = try response.decode(ErrorResponse.self)
       #expect(body.code == .updateRequired)
       #expect(body.minimumBuild == 12)
 
       phone.build = 12
-      #expect(try await phone.register().status == .ok)
+      #expect(try await phone.pull().status == .ok)
     }
   }
 
-  @Test func memberMustBeRegistered() async throws {
+  // Both members can sync from any phone without registering, and nobody else can, or become one.
+  @Test func onlyTheTwoMembersCanSync() async throws {
     try await withServer { client in
-      let phone = Phone(client: client)
-      let unregistered = try await phone.pull()
-      #expect(unregistered.status == .forbidden)
-      #expect(unregistered.errorCode == .memberNotRegistered)
+      for member in Member.allCases {
+        for _ in 1...2 {
+          #expect(try await Phone(client: client, member: member).pull().status == .ok)
+        }
+      }
 
-      var headers = phone.headers
+      var headers = Phone(client: client).headers
+      let stranger = UUID().uuidString
+      headers[header(SyncAPI.Header.member)] = stranger
+      let refused = try await client.execute(
+        uri: SyncAPI.Path.changes,
+        method: .get,
+        headers: headers
+      )
+      #expect(refused.status == .forbidden)
+      #expect(refused.errorCode == .memberUnknown)
+      let registration = try await client.execute(
+        uri: "/v1/members/\(stranger)",
+        method: .put,
+        headers: headers,
+        body: ByteBuffer(
+          string: #"{"fields": {"name": {"value": "Eve", "clock": "1:0:\#(stranger)"}}}"#
+        )
+      )
+      #expect(registration.status == .notFound)
+
       headers[header(SyncAPI.Header.member)] = "not-a-member"
       let malformed = try await client.execute(
         uri: SyncAPI.Path.changes,
@@ -79,9 +101,6 @@ struct ChecksTests {
         headers: headers
       )
       #expect(malformed.status == .badRequest)
-
-      try await phone.register()
-      #expect(try await phone.pull().status == .ok)
     }
   }
 
@@ -91,7 +110,7 @@ struct ChecksTests {
       var named = HTTPFields()
       named[header(SyncAPI.Header.requestID)] = "sync-42_A"
       let echoed = try await phone.send(.get, SyncAPI.Path.changes, headers: named)
-      #expect(echoed.status == .forbidden)
+      #expect(echoed.status == .ok)
       #expect(echoed.requestID == "sync-42_A")
 
       var malformed = HTTPFields()
@@ -104,7 +123,6 @@ struct ChecksTests {
   @Test func unknownRoutesAreNotFound() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       for (method, uri) in [
         (HTTPRequest.Method.get, "/v1/recipes"), (.delete, SyncAPI.Path.records),
       ] {

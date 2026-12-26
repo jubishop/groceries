@@ -8,11 +8,14 @@ GROCERIES_DISPLAY_NAME = Groceries
 GROCERIES_APP_ICON = AppIcon
 // An xcconfig comment starts at two slashes, so $() keeps them apart.
 GROCERIES_SERVER_URL = https:/$()/groceries.jubishop.com
-// The production server's app key, which this public repository never holds:
-// AppKey.xcconfig, which Git ignores, sets GROCERIES_APP_KEY, as a setting on
-// the xcodebuild command line can. Without it, or with a character other than
-// letters, digits, and -._~, an archive fails.
+// The production server's app key and the names of the household's two members,
+// which this public repository never holds: AppKey.xcconfig, which Git ignores,
+// sets them, as settings on the xcodebuild command line can. An archive fails
+// without all three, or with a character in the key other than letters, digits,
+// and -._~.
 GROCERIES_APP_KEY =
+GROCERIES_OWNER_NAME =
+GROCERIES_SECOND_MEMBER_NAME =
 #include? "AppKey.xcconfig"
 
 DEBUG_INFORMATION_FORMAT = dwarf-with-dsym

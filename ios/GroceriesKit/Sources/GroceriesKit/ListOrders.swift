@@ -40,7 +40,7 @@ struct ListOrders {
   // What following each trip since the first drag in All found, by a digest of all it depends on, or
   // nil when that is just what the phone keeps already.
   private(set) var newOutcomes: [String: TripOutcome]?
-  // The latest drag of each member, which is what a view that takes them all up has seen.
+  // The latest drag of each phone, which is what a view that takes them all up has seen.
   let latestDrags: [SyncClock]
 
   // One stay of an item on the list, in milliseconds since the Unix epoch.
@@ -138,7 +138,7 @@ struct ListOrders {
         order.append(item)
       }
       var seen: [UUID: SyncClock] = [:]
-      for clock in record.clocks(.seen) { seen[clock.member] = clock }
+      for clock in record.clocks(.seen) { seen[clock.phone] = clock }
       for item in counted(itemID, at: clock.time) where order.contains(item) {
         if let last = drags[view]?[item], last.clock > clock { continue }
         drags[view, default: [:]][item] = Drag(item: item, clock: clock, order: order, seen: seen)
@@ -161,9 +161,9 @@ struct ListOrders {
       sql: "SELECT \"orderClock\" FROM \"drag\" WHERE \"orderClock\" IS NOT NULL"
     ) {
       guard let clock = SyncClock(text) else { continue }
-      latest[clock.member] = max(clock, latest[clock.member] ?? clock)
+      latest[clock.phone] = max(clock, latest[clock.phone] ?? clock)
     }
-    return latest.values.sorted { $0.member.uuidString < $1.member.uuidString }
+    return latest.values.sorted { $0.phone.uuidString < $1.phone.uuidString }
   }
 
   // The order that a store's view, or All for nil, shows these entries in as it opens.

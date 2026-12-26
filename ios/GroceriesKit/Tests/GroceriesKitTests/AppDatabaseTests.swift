@@ -47,7 +47,7 @@ struct AppDatabaseTests {
             sql: "INSERT INTO item (id, name, nameClock) VALUES (?, 'Milk', ?)",
             arguments: [
               RecordID.item(name: "Milk").uuidString,
-              SyncClock(time: 5, counter: 0, member: member).description,
+              SyncClock(time: 5, counter: 0, phone: member).description,
             ]
           )
           try db.execute(sql: "INSERT INTO outbox (edit, record) VALUES (1, '{}')")
@@ -55,7 +55,7 @@ struct AppDatabaseTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       #expect(try household.contents().remembered.map(\.name) == ["Milk"])
       #expect(try household.contents().remembered.map(\.image) == [ItemImage()])
@@ -90,12 +90,12 @@ struct AppDatabaseTests {
     try withTemporaryDirectory { directory in
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
       let path = directory.appending(path: "Groceries.sqlite").path(percentEncoded: false)
-      let member = UUID()
+      let member = Member.owner.id
       let milk = RecordID.item(name: "Milk")
       do {
         let old = try DatabasePool(path: path)
         try AppDatabase.migrator.migrate(old, upTo: "storeFinding")
-        let clock = SyncClock(time: 5, counter: 0, member: member).description
+        let clock = SyncClock(time: 5, counter: 0, phone: member).description
         try old.write { db in
           try db.execute(
             sql: """
@@ -113,7 +113,7 @@ struct AppDatabaseTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       #expect(try household.contents().inCart.map(\.name) == ["Milk"])
       try household.clearCart([milk])
@@ -140,7 +140,7 @@ struct AppDatabaseTests {
         }
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let place = Coordinate(latitude: 40, longitude: -100)
       let market = try household.addStore(
         StoreDraft(
@@ -176,7 +176,7 @@ struct AppDatabaseTests {
       do {
         let old = try DatabasePool(path: path)
         try AppDatabase.migrator.migrate(old, upTo: "lastStore")
-        let clock = SyncClock(time: 5, counter: 0, member: member).description
+        let clock = SyncClock(time: 5, counter: 0, phone: member).description
         try old.write { db in
           try db.execute(
             sql: """
@@ -213,7 +213,7 @@ struct AppDatabaseTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       let shown = try household.arranged(try household.contents(), opening: true)
       #expect(shown.map(\.name) == ["Milk", "Bread"])
@@ -277,7 +277,7 @@ struct AppDatabaseTests {
           )
           for (buyer, store, time) in checkOffs {
             let milk = RecordID.item(name: "Milk")
-            let zero = SyncClock.zero(member: buyer).description
+            let zero = SyncClock.zero(phone: buyer).description
             try db.execute(
               sql: """
                 INSERT INTO purchase (id, itemID, itemIDClock, boughtBy, boughtByClock, boughtAt,
@@ -295,14 +295,14 @@ struct AppDatabaseTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       let expected = [(market, morning), (market, nextDay), (bakery, late)]
         .map { store, time in
           record(
             .sighting,
             RecordID.sighting(of: member, in: store, at: time),
-            .zero(member: member),
+            .zero(phone: member),
             [.storeID: .id(store), .memberID: .id(member), .foundAt: .integer(time)]
           )
         }

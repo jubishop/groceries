@@ -7,12 +7,12 @@ import GroceriesSync
 // trip even if the app is closed.
 struct ViewOrder: Equatable {
   var entries: [UUID]
-  // The latest drag of each member that the view had taken up.
+  // The latest drag of each phone that the view had taken up.
   var drags: [SyncClock]
 
   // Whether the view had taken up the drag with this clock.
   private func hasTaken(_ clock: SyncClock) -> Bool {
-    drags.contains { $0.member == clock.member && $0 >= clock }
+    drags.contains { $0.phone == clock.phone && $0 >= clock }
   }
 
   // `store` is nil for All.
@@ -155,9 +155,9 @@ extension Household {
       ) {
         view.entries = order
       }
-      view.drags.removeAll { $0.member == edit.member }
+      view.drags.removeAll { $0.phone == edit.phone }
       view.drags.append(edit.clock)
-      view.drags.sort { $0.member.uuidString < $1.member.uuidString }
+      view.drags.sort { $0.phone.uuidString < $1.phone.uuidString }
       try view.save(store, edit.db)
       edit.record(
         .drag,

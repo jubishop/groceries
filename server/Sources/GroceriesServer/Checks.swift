@@ -87,23 +87,19 @@ struct ClientCheck: RouterMiddleware {
   }
 }
 
-// Requires a registered member, for every request but registration and the health check.
+// Requires one of the household's two members, for every request but the health check.
 struct MemberCheck: RouterMiddleware {
   typealias Context = ServerContext
-
-  let store: Store
 
   func handle(
     _ request: Request,
     context: ServerContext,
     next: @concurrent (Request, ServerContext) async throws -> Response
   ) async throws -> Response {
-    guard let text = request.headers[.groceriesMember], let member = UUID(uuidString: text) else {
+    guard let text = request.headers[.groceriesMember], let id = UUID(uuidString: text) else {
       throw APIError.badRequest("The Groceries-Member header is missing or malformed.")
     }
-    guard try await store.read({ try await $0.isMember(member) }) else {
-      throw APIError.memberNotRegistered
-    }
+    guard Member(id: id) != nil else { throw APIError.memberUnknown }
     return try await next(request, context)
   }
 }

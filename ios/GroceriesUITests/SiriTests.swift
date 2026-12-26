@@ -11,7 +11,7 @@ final class SiriTests: XCTestCase {
   @MainActor
   func testAddsItemsWhileTheAppIsInTheBackground() async throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Bread")
     XCTAssertTrue(app.entry("Bread").waitForExistence(timeout: 10))
     XCUIDevice.shared.press(.home)
@@ -24,32 +24,32 @@ final class SiriTests: XCTestCase {
     XCTAssertEqual(app.entryNames, ["Bread", "Milk", "Eggs"])
   }
 
-  // Before a name has been entered, the intent fails with an answer that says what to do.
+  // Before anyone says who uses the phone, the intent fails with an answer that says what to do.
   @MainActor
-  func testAsksForANameFirst() async throws {
+  func testAsksWhoUsesThePhoneFirst() async throws {
     let app = XCUIApplication.groceries()
     XCTAssertTrue(app.navigationBars["Welcome to Groceries"].waitForExistence(timeout: 10))
-    await assertAsksForAName()
+    await assertAsksWhoUsesThePhone()
   }
 
-  // iOS launches the app for the intent, without the fake server. With no name entered, the intent
+  // iOS launches the app for the intent, without the fake server. With nobody chosen, the intent
   // answers before anything could sync.
   @MainActor
   func testAnswersFromAnAppThatIOSLaunchesInTheBackground() async throws {
     let app = XCUIApplication.groceries()
     XCTAssertTrue(app.navigationBars["Welcome to Groceries"].waitForExistence(timeout: 10))
     app.terminate()
-    await assertAsksForAName()
+    await assertAsksWhoUsesThePhone()
     XCTAssertEqual(app.state, .runningBackground)
   }
 
-  private func assertAsksForAName() async {
+  private func assertAsksWhoUsesThePhone() async {
     do {
       try await addItems(["Milk"])
-      XCTFail("The intent added an item before a name was entered.")
+      XCTFail("The intent added an item before anyone was chosen.")
     } catch {
       XCTAssertTrue(
-        String(describing: error).contains("Open Groceries and enter your name first."),
+        String(describing: error).contains("Open Groceries and choose who you are first."),
         String(describing: error)
       )
     }

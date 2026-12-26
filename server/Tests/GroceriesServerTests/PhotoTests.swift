@@ -11,7 +11,6 @@ struct PhotoTests {
   @Test func uploadedPhotosDownloadAndCanBeNamed() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let photo = jpeg()
       let address = PhotoAddress.of(photo)
 
@@ -44,7 +43,6 @@ struct PhotoTests {
   @Test func uploadsMustBeTheJPEGTheirAddressNames() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let notJPEG = Array("not a jpeg".utf8)
       let truncated = Array(jpeg().prefix(12))
       let cases: [(address: String, body: [UInt8], status: HTTPResponse.Status)] = [
@@ -101,7 +99,6 @@ struct PhotoTests {
   @Test func missingPhotosAreNotFound() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let response = try await phone.send(.get, SyncAPI.Path.photo(PhotoAddress.of(jpeg())))
       #expect(response.status == .notFound)
       #expect(response.errorCode == .notFound)
@@ -112,7 +109,6 @@ struct PhotoTests {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client)
-      try await phone.register()
       // The sweep waits for its next day once its startup sweep is done.
       await server.clock.waitForSleepers(1)
 
@@ -157,7 +153,6 @@ struct PhotoTests {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client)
-      try await phone.register()
       await server.clock.waitForSleepers(1)
       let photo = jpeg()
       let upload = {

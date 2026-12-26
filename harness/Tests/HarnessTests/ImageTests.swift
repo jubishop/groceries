@@ -65,7 +65,7 @@ struct ImageTests {
       try await withPhones { server, ann, ben in
         try await server.session([ann, ben]) {
           let (lower, higher) =
-            try ann.member.uuidString < ben.member.uuidString
+            try ann.id.uuidString < ben.id.uuidString
             ? (ann, ben) : (ben, ann)
           let (guesser, other) = higherGuesses ? (higher, lower) : (lower, higher)
           let item = try guesser.add("Oat milk")
@@ -100,7 +100,7 @@ struct ImageTests {
     try await withPhones { server, ann, ben in
       try await server.session([ann, ben]) {
         let (lower, higher) =
-          try ann.member.uuidString < ben.member.uuidString
+          try ann.id.uuidString < ben.id.uuidString
           ? (ann, ben) : (ben, ann)
         let (older, newer) = higherIsOlder ? (higher, lower) : (lower, higher)
         let item = try older.add("Oat milk")

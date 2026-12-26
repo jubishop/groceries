@@ -22,6 +22,29 @@ struct OpenPhoneTests {
     }
   }
 
+  // A new phone has the list as soon as its person says who they are, without an edit or a wait.
+  @Test func choosingOnANewPhoneBringsTheListAtOnce() async throws {
+    try await withOpenPhones { ann, _, clock in
+      try ann.phone.household.add("Milk")
+      #expect(await ann.phone.sync() == .synced)
+      let start = clock.instant
+      let phone = try TestPhone(of: nil, now: { clock.instant })
+      defer { phone.remove() }
+      phone.link.connect(ann.phone.link.client)
+      let new = OpenPhone(phone: phone, app: phone.model(waitingOn: clock))
+      defer { new.app.stop() }
+      new.app.start()
+      new.app.setActive(true)
+      #expect(await phone.sync() == .noMember)
+      #expect(phone.link.made.isEmpty)
+
+      try phone.household.choose(.owner)
+      try await phone.shows("Milk")
+      #expect(clock.instant == start)
+      #expect(try phone.visible().onList.map(\.addedBy) == ["Ann"])
+    }
+  }
+
   // Guesses written less than half a second apart, as while the app picks art for several items, drop
   // the request that would tell of the other phone's edit, but not the cycle that pulls it.
   @Test func anEditArrivesWhileAPhoneGuessesArt() async throws {
@@ -174,16 +197,17 @@ struct OpenPhoneTests {
     }
   }
 
-  // Runs `body` with two named phones that hold the same list and have the app open, once the server
-  // holds a request for each. Only `clock` moves the time that the phones and the server wait on.
+  // Runs `body` with Ann's and Ben's phones, which hold the same list and have the app open, once
+  // the server holds a request for each. Only `clock` moves the time that the phones and the server
+  // wait on.
   @MainActor
   private func withOpenPhones(
     _ body: @MainActor (OpenPhone, OpenPhone, SharedClock) async throws -> Void
   ) async throws {
     let server = TestServer()
     let clock = SharedClock()
-    let ann = try TestPhone(named: "Ann", now: { clock.instant })
-    let ben = try TestPhone(named: "Ben", now: { clock.instant })
+    let ann = try TestPhone(of: .owner, now: { clock.instant })
+    let ben = try TestPhone(of: .second, now: { clock.instant })
     defer {
       server.remove()
       ann.remove()
@@ -241,7 +265,7 @@ extension TestPhone {
 
   // Returns once the phone's list shows an item by this name.
   fileprivate func shows(_ name: String) async throws {
-    let lists = ValueObservation.tracking { db in try Household.contents(db) }
+    let lists = ValueObservation.tracking(household.contents)
       .values(in: household.database.writer)
     for try await list in lists where list.onList.contains(where: { $0.name == name }) { return }
   }

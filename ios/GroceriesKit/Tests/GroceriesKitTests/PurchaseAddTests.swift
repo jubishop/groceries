@@ -66,7 +66,7 @@ struct PurchaseAddTests {
       let milk = RecordID.item(name: "Milk")
       let earlier = RecordID.purchase(itemID: milk, boughtBy: member, at: 10)
       let latest = RecordID.purchase(itemID: milk, boughtBy: otherMember, at: 30)
-      let adding = SyncClock(time: 21, counter: 0, member: member)
+      let adding = SyncClock(time: 21, counter: 0, phone: member)
       do {
         let old = try DatabasePool(path: path)
         try AppDatabase.migrator.migrate(old, upTo: "alwaysFindingStore")
@@ -90,9 +90,9 @@ struct PurchaseAddTests {
               "member": member.uuidString, "buyer": otherMember.uuidString,
               "milk": milk.uuidString, "earlier": earlier.uuidString, "latest": latest.uuidString,
               "adding": adding.description,
-              "carting": SyncClock(time: 30, counter: 0, member: otherMember).description,
-              "clearing": SyncClock(time: 40, counter: 0, member: member).description,
-              "zero": SyncClock.zero(member: member).description,
+              "carting": SyncClock(time: 30, counter: 0, phone: otherMember).description,
+              "clearing": SyncClock(time: 40, counter: 0, phone: member).description,
+              "zero": SyncClock.zero(phone: member).description,
             ]
           )
           if addedAgain {
@@ -105,7 +105,7 @@ struct PurchaseAddTests {
                 """,
               arguments: [
                 "member": member.uuidString,
-                "clock": SyncClock(time: 50, counter: 0, member: member).description,
+                "clock": SyncClock(time: 50, counter: 0, phone: member).description,
               ]
             )
           }
@@ -113,7 +113,7 @@ struct PurchaseAddTests {
       }
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
       #expect(
-        try household.progress() == SyncProgress(registered: true, cursor: nil, reconciling: true)
+        try household.progress() == SyncProgress(cursor: nil, reconciling: true)
       )
       let bought = try #require(try household.record(.purchase, latest))
       #expect(bought.id(.boughtBy) == otherMember)

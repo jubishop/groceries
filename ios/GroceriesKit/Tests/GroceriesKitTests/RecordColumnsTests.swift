@@ -6,7 +6,7 @@ import Testing
 @testable import GroceriesKit
 
 struct RecordColumnsTests {
-  private let clock = SyncClock(time: 1_765_931_234_567, counter: 2, member: otherMember)
+  private let clock = SyncClock(time: 1_765_931_234_567, counter: 2, phone: otherMember)
   private let storeID = uuid("6C000000-0000-4000-8000-000000000001")
   private let storeIDs = [
     uuid("6C000000-0000-4000-8000-000000000002"), uuid("6C000000-0000-4000-8000-000000000003"),
@@ -34,7 +34,7 @@ struct RecordColumnsTests {
   }
 
   @Test func keepEveryKindOfValueAndItsClock() throws {
-    try withHousehold(named: false) { household, _ in
+    try withHousehold(member: nil) { household, _ in
       let item = record(
         .item,
         RecordID.item(name: "Milk"),
@@ -67,7 +67,7 @@ struct RecordColumnsTests {
       let purchase = record(
         .purchase,
         RecordID.purchase(itemID: item.id, boughtBy: otherMember, at: 1_765_931_234_500),
-        .zero(member: otherMember),
+        .zero(phone: otherMember),
         [
           .itemID: .id(item.id), .boughtBy: .id(otherMember),
           .boughtAt: .integer(1_765_931_234_500), .boughtIn: .id(storeID),
@@ -92,7 +92,7 @@ struct RecordColumnsTests {
       let sighting = record(
         .sighting,
         RecordID.sighting(of: otherMember, in: storeID, at: 1_765_931_234_000),
-        .zero(member: otherMember),
+        .zero(phone: otherMember),
         [
           .storeID: .id(storeID), .memberID: .id(otherMember),
           .foundAt: .integer(1_765_931_234_000),
@@ -103,7 +103,7 @@ struct RecordColumnsTests {
         #expect(try household.record(saved.type, saved.id) == saved)
       }
       // The kinds that may also be null, with values.
-      let later = SyncClock(time: clock.time + 1, counter: 0, member: otherMember)
+      let later = SyncClock(time: clock.time + 1, counter: 0, phone: otherMember)
       let photo = String(repeating: "a", count: 64)
       var pictured = item
       pictured.merge([.photo: SyncField(.string(photo), clock: later)])
@@ -124,7 +124,7 @@ struct RecordColumnsTests {
   }
 
   @Test func leaveFieldsNeverWrittenAbsent() throws {
-    try withHousehold(named: false) { household, _ in
+    try withHousehold(member: nil) { household, _ in
       let store = record(.store, storeID, clock, [.name: .string("Costco")])
       try household.receive(store)
       let saved = try #require(try household.record(.store, storeID))
@@ -135,8 +135,8 @@ struct RecordColumnsTests {
   }
 
   @Test func mergeWithTheSharedRule() throws {
-    try withHousehold(named: false) { household, _ in
-      let later = SyncClock(time: clock.time + 1, counter: 0, member: otherMember)
+    try withHousehold(member: nil) { household, _ in
+      let later = SyncClock(time: clock.time + 1, counter: 0, phone: otherMember)
       try household.receive(
         record(.store, storeID, later, [.name: .string("Later")]),
         record(.store, storeID, clock, [.name: .string("Earlier"), .deleted: .bool(false)])
@@ -148,7 +148,7 @@ struct RecordColumnsTests {
         try RecordColumns.merge(record(.store, storeID, clock, [.name: .string("Earlier")]), in: db)
       }
       #expect(unchanged == nil)
-      let renamed = SyncClock(time: later.time + 1, counter: 0, member: otherMember)
+      let renamed = SyncClock(time: later.time + 1, counter: 0, phone: otherMember)
       let name = [FieldName.name: SyncField(.string("Latest"), clock: renamed)]
       let changed = try household.database.writer.write { db in
         try RecordColumns.merge(
@@ -161,7 +161,7 @@ struct RecordColumnsTests {
   }
 
   @Test func refuseAValueOfTheWrongKind() throws {
-    try withHousehold(named: false) { household, _ in
+    try withHousehold(member: nil) { household, _ in
       #expect(throws: RecordColumns.Failure.wrongValue(type: .store, field: .name)) {
         try household.receive(record(.store, storeID, clock, [.name: .bool(true)]))
       }

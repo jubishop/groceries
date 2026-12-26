@@ -9,7 +9,7 @@ final class StoreTests: XCTestCase {
   @MainActor
   func testAddsAStoreWithItsAddressFromTheSearch() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.openStores()
     XCTAssertTrue(app.staticTexts["No Stores"].waitForExistence(timeout: 10))
     try app.performGroceriesAudit()
@@ -60,7 +60,7 @@ final class StoreTests: XCTestCase {
   @MainActor
   func testTheAddressSearchListsTheNearestPlacesFirst() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.openStores()
     app.buttons["Add Store"].tap()
     XCTAssertTrue(app.navigationBars["New Store"].waitForExistence(timeout: 10))
@@ -85,7 +85,7 @@ final class StoreTests: XCTestCase {
   @MainActor
   func testAStoresViewShowsItsItemsAndMarksNewOnes() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addItem("Salt")
     XCTAssertTrue(app.entry("Salt").waitForExistence(timeout: 10))
     app.addStore("Corner Market")
@@ -136,7 +136,7 @@ final class StoreTests: XCTestCase {
   @MainActor
   func testTheStoreMenuMarksTheStoresThatShowItemsWithNoStore() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.openStoreMenu()
     let all = app.buttons["All"]
     let heading = app.staticTexts["Stores"]
@@ -191,7 +191,7 @@ final class StoreTests: XCTestCase {
   @MainActor
   func testTheStoreMenuMarksStoresInWordsAtTheLargestTextSize() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addStore("Corner Market")
     app.addStore("Valley Grocers")
     app.setShowsItemsWithNoStore("Corner Market", false)
@@ -216,7 +216,7 @@ final class StoreTests: XCTestCase {
   @MainActor
   func testTheDetailsFormMarksAnItemsStores() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.addStore("Corner Market")
     app.addStore("Valley Grocers")
     let field = app.textFields["Add Item"]

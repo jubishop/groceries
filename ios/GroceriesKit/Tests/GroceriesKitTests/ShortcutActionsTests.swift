@@ -9,15 +9,15 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct ShortcutActionsTests {
-  // Runs `body` with the actions, on a named household unless `named` is false.
+  // Runs `body` with the actions, on a household whose phone `member` uses.
   private func withActions(
     transport: ScriptedTransport = ScriptedTransport(),
-    named: Bool = true,
+    member: Member? = .owner,
     _ body:
       @escaping @MainActor @Sendable (ShortcutActions, Household, SyncModel) async throws ->
       Void
   ) async throws {
-    try await withEngine(transport: transport, named: named) {
+    try await withEngine(transport: transport, member: member) {
       @MainActor household, engine, _ throws in
       try raiseMainThread()
       let sync = SyncModel(household: household, engine: engine)
@@ -41,8 +41,8 @@ struct ShortcutActionsTests {
       #expect(contents.onList.map(\.name) == ["Milk", "Whole wheat bread", "Eggs"])
       #expect(contents.onList.map(\.addedBy) == ["Alex", "Alex", "Alex"])
       #expect(contents.remembered.allSatisfy { $0.stores.isEmpty })
-      // One request is one edit, after the one that entered the name.
-      #expect(try household.outbox().pendingEdits == 2)
+      // One request is one edit.
+      #expect(try household.outbox().pendingEdits == 1)
     }
   }
 
@@ -100,11 +100,11 @@ struct ShortcutActionsTests {
     }
   }
 
-  @Test func asksForANameFirst() async throws {
-    try await withActions(named: false) { actions, household, sync in
-      #expect(throws: ShortcutActions.Failure.unnamed) { try actions.addItems(["Milk"]) }
-      let failure = ShortcutActions.Failure.unnamed.localizedStringResource
-      #expect(String(localized: failure) == "Open Groceries and enter your name first.")
+  @Test func asksWhoUsesThePhoneFirst() async throws {
+    try await withActions(member: nil) { actions, household, sync in
+      #expect(throws: ShortcutActions.Failure.noMember) { try actions.addItems(["Milk"]) }
+      let failure = ShortcutActions.Failure.noMember.localizedStringResource
+      #expect(String(localized: failure) == "Open Groceries and choose who you are first.")
       #expect(sync.background == nil)
       let remembered = try household.contents().remembered
       #expect(remembered.isEmpty)
@@ -136,12 +136,14 @@ struct ShortcutActionsTests {
       try await push(of: sync)
       #expect(sync.status == .offline)
       #expect(try household.contents().onList.map(\.name) == ["Milk"])
-      #expect(try household.outbox().pendingEdits == 2)
+      #expect(try household.outbox().pendingEdits == 1)
 
+      let failed = try transport.pushed().count
       transport.answer(ScriptedTransport.accepting)
       _ = try actions.addItems(["Eggs"])
       try await push(of: sync)
-      #expect(try transport.pushed().filter { $0.type == .entry }.count == 2)
+      let pushed = try transport.pushed().dropFirst(failed)
+      #expect(pushed.filter { $0.type == .entry }.count == 2)
       #expect(try household.outbox().pendingEdits == 0)
     }
   }

@@ -32,8 +32,6 @@ enum RecordColumns {
   // The fields of each record type, as the shared package's schema defines them.
   static func fields(_ type: RecordType) -> KeyValuePairs<FieldName, Kind> {
     switch type {
-    case .member:
-      [.name: .text]
     case .store:
       [
         .name: .text, .address: .text, .latitude: .numberOrNull, .longitude: .numberOrNull,

@@ -23,7 +23,6 @@ struct ReportingTests {
     }
     try await server.run { client in
       let phone = Phone(client: client)
-      try await phone.register()
       await server.clock.waitForSleepers(1)
 
       var named = HTTPFields()
@@ -120,7 +119,6 @@ struct ReportingTests {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let now = Int(server.clock.now.timeIntervalSince1970 * 1_000)
 
       // An hour ahead is within the allowance.

@@ -8,8 +8,6 @@ public enum SyncLimits {
   // The most pixels on a photo's long edge.
   public static let photoEdge = 1_600
   // Characters after trimming.
-  public static let memberName = 1...40
-  // Characters after trimming.
   public static let storeName = 1...60
   public static let address = 300
   // Characters after trimming.

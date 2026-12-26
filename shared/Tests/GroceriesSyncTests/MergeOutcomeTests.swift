@@ -19,7 +19,7 @@ struct MergeOutcomeTests {
       clock(1),
       [.name: .string("Costco"), .includesItemsWithoutStores: .bool(true)]
     ),
-    record(.item, milk, .zero(member: memberA), [.name: .string("Milk")]),
+    record(.item, milk, .zero(phone: memberA), [.name: .string("Milk")]),
     record(.item, milk, clock(1), [.deleted: .bool(false), .note: .string("2%")]),
     record(
       .entry,
@@ -74,7 +74,7 @@ struct MergeOutcomeTests {
     #expect(entry?.value(.addedBy) == .id(memberA))
     #expect(entry?.value(.addedAt) == .integer(20))
     #expect(entry?.value(.deleted) == .bool(false))
-    // Between two first-seen guesses the higher member ID wins, though its add was earlier.
+    // Between two first-seen guesses the higher phone ID wins, though its add was earlier.
     #expect(server[.item, eggs]?.value(.name) == .string("  eggs\n"))
   }
 
@@ -109,7 +109,7 @@ struct MergeOutcomeTests {
     let guess = record(
       .item,
       Self.milk,
-      .guess(from: 99, member: memberC),
+      .guess(from: 99, phone: memberC),
       [.art: .string("oat-milk")]
     )
     let choice = record(.item, Self.milk, clock(5, 0, memberA), [.art: .string("milk")])
@@ -121,14 +121,14 @@ struct MergeOutcomeTests {
     #expect(server[.item, Self.milk]?.value(.art) == .string("milk"))
   }
 
-  // The second phone's member ID ranks higher, which counts only between guesses from one set.
+  // The second phone's ID ranks higher, which counts only between guesses from one set.
   @Test(arguments: [true, false], [(2, 1, "oat-milk"), (1, 2, "milk"), (1, 1, "milk")])
   func aGuessFromTheNewerSetWins(
     firstPushesFirst: Bool,
     guesses: (first: Int, second: Int, art: String)
   ) {
-    let first = SyncClock.guess(from: guesses.first, member: memberA)
-    let second = SyncClock.guess(from: guesses.second, member: memberC)
+    let first = SyncClock.guess(from: guesses.first, phone: memberA)
+    let second = SyncClock.guess(from: guesses.second, phone: memberC)
     let server = sync(
       Self.base + [record(.item, Self.milk, first, [.art: .string("oat-milk")])],
       Self.base + [record(.item, Self.milk, second, [.art: .string("milk")])],
@@ -464,7 +464,7 @@ struct MergeOutcomeTests {
   // and the add itself.
   private static func firstAdd(name: String, member: UUID, clock: SyncClock) -> [SyncRecord] {
     let id = RecordID.item(name: name)
-    return [record(.item, id, .zero(member: member), [.name: .string(name)])]
+    return [record(.item, id, .zero(phone: member), [.name: .string(name)])]
       + add(id, member: member, clock: clock)
   }
 
@@ -547,11 +547,11 @@ struct MergeOutcomeTests {
     var purchase = record(
       .purchase,
       RecordID.purchase(itemID: item, boughtBy: member, at: time),
-      .zero(member: clock.member),
+      .zero(phone: clock.phone),
       [.itemID: .id(item), .boughtBy: .id(member), .boughtAt: .integer(time)]
     )
     if case .id(let store) = entry.value(.cartedIn) {
-      purchase.fields[.boughtIn] = SyncField(.id(store), clock: .zero(member: clock.member))
+      purchase.fields[.boughtIn] = SyncField(.id(store), clock: .zero(phone: clock.phone))
     }
     for field in [FieldName.addedBy, .addedAt] { purchase.fields[field] = entry.fields[field] }
     return [record(.entry, item, clock, [.deleted: .bool(true)]), purchase]

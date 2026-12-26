@@ -384,11 +384,11 @@ func withShoppers(
 ) async throws {
   try await withAsyncTemporaryDirectory { directory in
     var phones: [TestPhone] = []
-    for name in ["Alex", "Sam"] {
+    for member in Member.allCases {
       let time = FakeTime()
-      let database = try AppDatabase(directory: directory.appending(path: name))
+      let database = try AppDatabase(directory: directory.appending(path: testNames[member]))
       let household = Household(database: database, time: time.source)
-      try household.setName(name)
+      try household.choose(member)
       phones.append(TestPhone(household, time))
     }
     let alex = try Shopper(phones[0])

@@ -6,7 +6,7 @@ import GroceriesSync
 public enum FakeServer: String, Sendable, CaseIterable {
   // Accepts every request and holds no other phone's changes.
   case accepting
-  // Accepts every request, and holds Milk, which another member, Sam, put on the list.
+  // Accepts every request, and holds Milk, which the second member put on the list.
   case anotherMember = "another-member"
   // The phone has no network connection.
   case offline
@@ -23,17 +23,16 @@ public enum FakeServer: String, Sendable, CaseIterable {
   // Every record on the server.
   var records: [SyncRecord] {
     guard self == .anotherMember else { return [] }
-    let sam = UUID(uuid: (0x5A, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1))
+    let phone = UUID(uuid: (0x5A, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1))
     // Noon in San Francisco on June 1, 2026.
-    let clock = SyncClock(time: 1_780_340_400_000, counter: 0, member: sam)
+    let clock = SyncClock(time: 1_780_340_400_000, counter: 0, phone: phone)
     let milk = RecordID.item(name: "Milk")
     let writes: [(RecordType, UUID, [FieldName: FieldValue])] = [
-      (.member, sam, [.name: .string("Sam")]),
       (.item, milk, [.name: .string("Milk"), .deleted: .bool(false)]),
       (
         .entry, milk,
         [
-          .checked: .bool(false), .addedBy: .id(sam), .addedAt: .integer(clock.time),
+          .checked: .bool(false), .addedBy: .id(Member.second.id), .addedAt: .integer(clock.time),
           .deleted: .bool(false),
         ]
       ),
@@ -84,7 +83,7 @@ struct FakeServerTransport: HTTPTransport {
           to: url
         )
       }
-      return try respond(200, EmptyResponse(), to: url)
+      return (Data(), try response(204, to: url))
     }
   }
 

@@ -4,9 +4,9 @@
 Usage: bin/smoke-server [BINARY]
 
 It starts BINARY, build/groceries-server/groceries-server by default, on a free loopback port with a temporary data
-directory, and drives one phone through it: the health check, the app key and member checks, registration, a photo
-upload and download, a push, a pull, an unchanged pull, and pulls that the server holds: one for its whole wait, and one
-that a push answers. It then stops the server while it holds another, which must answer it and exit cleanly, rotates the
+directory, and drives one phone through it: the health check, the app key and member checks, a photo upload and
+download, a push, a pull, an unchanged pull, and pulls that the server holds: one for its whole wait, and one that a
+push answers. It then stops the server while it holds another, which must answer it and exit cleanly, rotates the
 feed, and checks that a restarted server kept every record and answers the old cursor with 410.
 
 The server's own tests cover each route in detail; this proves the binary itself runs. See
@@ -29,7 +29,9 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_KEY = "smoke-test-key"
-MEMBER = str(uuid.uuid4()).upper()
+# One of the household's two members, as in shared/Sources/GroceriesSync/Member.swift.
+MEMBER = "23B9A925-4D93-47F0-A6FA-EDB7C9D762DA"
+PHONE = str(uuid.uuid4()).upper()
 STORE = str(uuid.uuid4()).upper()
 CLIENT = "ios/1.0.0/1"
 
@@ -46,7 +48,7 @@ def jpeg():
 
 
 def clock(time_ms):
-    return f"{time_ms}:0:{MEMBER}"
+    return f"{time_ms}:0:{PHONE}"
 
 
 class Server:
@@ -156,8 +158,7 @@ def held_pulls(server, page, tag):
 
 def first_run(server):
     server.expect(401, "GET", "/v1/changes", extra={"Groceries-App-Key": "wrong"})
-    server.expect(403, "GET", "/v1/changes")
-    server.expect(200, "PUT", f"/v1/members/{MEMBER}", {"fields": {"name": {"value": "Smoke", "clock": clock(1000)}}})
+    server.expect(403, "GET", "/v1/changes", extra={"Groceries-Member": str(uuid.uuid4()).upper()})
 
     photo = jpeg()
     address = hashlib.sha256(photo).hexdigest()
@@ -172,7 +173,7 @@ def first_run(server):
 
     content, headers = server.expect(200, "GET", "/v1/changes")
     page = json.loads(content)
-    if [change["type"] for change in page["changes"]] != ["member", "store"] or page["more"]:
+    if [change["type"] for change in page["changes"]] != ["store"] or page["more"]:
         raise SmokeFailure(f"The pull returned {content!r}")
     server.expect(304, "GET", f"/v1/changes?after={page['cursor']}", extra={"If-None-Match": headers["ETag"]})
     held_pulls(server, page, headers["ETag"])
@@ -182,7 +183,7 @@ def first_run(server):
 def second_run(server, cursor):
     server.expect(410, "GET", f"/v1/changes?after={cursor}")
     content, _ = server.expect(200, "GET", "/v1/changes")
-    if [change["type"] for change in json.loads(content)["changes"]] != ["member", "store"]:
+    if [change["type"] for change in json.loads(content)["changes"]] != ["store"]:
         raise SmokeFailure(f"The restarted server's pull returned {content!r}")
 
 
@@ -195,7 +196,7 @@ def smoke(binary):
         except BaseException:
             server.kill()
             raise
-        print(f"Served registration, photos, a push, a pull, and held pulls on port {server.port}.", flush=True)
+        print(f"Served photos, a push, a pull, and held pulls on port {server.port}.", flush=True)
 
         rotation = subprocess.run([str(binary), "rotate-feed"], env=server.environment(), capture_output=True,
                                   text=True, timeout=30)

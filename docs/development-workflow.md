@@ -145,7 +145,7 @@ release that matches the toolchain from swift.org's release index when none
 is installed. The SDK needs an open-source toolchain, such as the
 `swift` Docker image's or one from swift.org, not Xcode's.
 `bin/smoke-server` then starts that binary, or one it is given, on a
-temporary data directory and drives registration, photos, a push, a pull,
+temporary data directory and drives the member check, photos, a push, a pull,
 [held pulls](sync-design.md#held-pulls--2026-12-22), a clean stop while it
 holds one, and `rotate-feed` through it.
 
@@ -207,8 +207,10 @@ can install the build. Its `--help` gives every step and what it needs.
 - **Retrying:** running it again on the same commit resumes a release that
   already uploaded its build, and `--distribute-only` retries what follows the
   upload once `main` has moved on.
-- **App key:** it reads `GROCERIES_APP_KEY` from
-  `~/.config/groceries/build.env`; see the [app key](ios-app.md#app-key).
+- **App key and names:** it reads `GROCERIES_APP_KEY`, `GROCERIES_OWNER_NAME`,
+  and `GROCERIES_SECOND_MEMBER_NAME` from `~/.config/groceries/build.env`, and
+  the archive fails without any of them; see the [app key](ios-app.md#app-key)
+  and the [members' names](ios-app.md#members-names).
 - **Version:** `bin/version` prints or changes the marketing version. A
   TestFlight version has three parts, such as 1.0.1.
 - **Testers:** `--testers` lists the group, with names and email addresses,
@@ -290,8 +292,10 @@ sys.stdout.buffer.write(live.serialize())
 PY
 ```
 
-This counts each kind of event by member. Reinstalling the app makes a new
-member, so one person can have several.
+This counts each kind of event by member, whose ID is one of the two in
+[`Member.swift`](../shared/Sources/GroceriesSync/Member.swift). Before builds
+later than 23, reinstalling the app made a new member, so older rows can hold
+others.
 
 ```sql
 SELECT member, kind, COUNT(*) AS events,

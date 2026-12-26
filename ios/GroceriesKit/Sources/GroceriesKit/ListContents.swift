@@ -13,18 +13,17 @@ public enum Placement: Hashable, Sendable {
 // time they did, with the add that had put it on the list.
 public struct Purchase: Identifiable, Hashable, Sendable {
   public let id: UUID
-  // The current name of the member who bought it, or nil for a member this phone doesn't know.
+  // The name of the member who bought it, or nil for anyone but the two members.
   public let boughtBy: String?
   public let boughtAt: Date
   // Nil when no add was recorded, as by an earlier build.
   public let added: Addition?
 
   public struct Addition: Hashable, Sendable {
-    // The current name of the member who added it, or nil for a member this phone doesn't know.
+    // The name of the member who added it, or nil for anyone but the two members.
     public let by: String?
     public let at: Date
-    // Whether that is who bought it: the same member, or another with the same name, since
-    // reinstalling the app makes a person a new member.
+    // Whether that is who bought it.
     public let byBuyer: Bool
   }
 }
@@ -50,7 +49,7 @@ public struct Entry: Identifiable, Hashable, Sendable, Named {
   public let name: String
   public let note: String
   public let image: ItemImage
-  // The current name of the member who added it, or nil for a member this phone doesn't know.
+  // The name of the member who added it, or nil for anyone but the two members.
   public let addedBy: String?
   public let addedAt: Date
 }
@@ -66,7 +65,7 @@ public struct ListContents: Equatable, Sendable {
   public let stores: [Store]
   // The store whose view the list shows, or nil for All, which shows every entry.
   public let store: Store?
-  // The latest drag of each member, so contents change when a view was rearranged.
+  // The latest drag of each phone, so contents change when a view was rearranged.
   let latestDrags: [SyncClock]
 }
 
@@ -82,9 +81,9 @@ extension Household {
   // The list's contents. An entry counts only while it and its item are live, and entries are in the
   // order they were added. A store's view shows only the entries its store shows; an item's
   // place on the list stays the same in every view.
-  static func contents(_ db: Database) throws -> ListContents {
-    let stores = try stores(db)
-    let store = try listStore(db, among: stores)
+  func contents(_ db: Database) throws -> ListContents {
+    let stores = try Self.stores(db)
+    let store = try Self.listStore(db, among: stores)
     let allItems = try RecordColumns.fetchAll(.item, in: db)
     let renames = Renames(allItems)
     let items = allItems.filter { !$0.deleted }
@@ -93,7 +92,6 @@ extension Household {
       entries.map { ($0.id, $0) },
       uniquingKeysWith: { first, _ in first }
     )
-    let names = try memberNames(db)
     let photos = try HeldPhotos.addresses(db)
     var purchases: [UUID: [SyncRecord]] = [:]
     for purchase in try RecordColumns.fetchAll(.purchase, in: db) {
@@ -105,18 +103,16 @@ extension Household {
     var remembered: [RememberedItem] = []
     for item in items {
       var placement = Placement.remembered
-      let itemStores = effectiveStores(of: item, among: stores)
+      let itemStores = Self.effectiveStores(of: item, among: stores)
       let shown = store?.shows(itemStores) ?? true
       let image = ItemImage(item, holding: photos)
       if let record = entriesByID[item.id] {
-        var addedBy: String?
-        if let member = record.id(.addedBy) { addedBy = names[member] }
         let entry = Entry(
           id: item.id,
           name: item.string(.name),
           note: item.string(.note),
           image: image,
-          addedBy: addedBy,
+          addedBy: names.name(record.id(.addedBy)),
           addedAt: Date(milliseconds: record.integer(.addedAt) ?? 0)
         )
         if record.bool(.checked) {
@@ -128,11 +124,7 @@ extension Household {
         }
       }
       let sources = renames.sources(of: item.id)
-      let history = history(
-        sources.keys.flatMap { purchases[$0] ?? [] },
-        from: sources,
-        names: names
-      )
+      let history = history(sources.keys.flatMap { purchases[$0] ?? [] }, from: sources)
       remembered.append(
         RememberedItem(
           id: item.id,
@@ -147,8 +139,8 @@ extension Household {
       )
     }
     return ListContents(
-      onList: onList.sorted(by: byAddition),
-      inCart: inCart.sorted(by: byAddition),
+      onList: onList.sorted(by: Self.byAddition),
+      inCart: inCart.sorted(by: Self.byAddition),
       remembered: remembered.sorted(by: byName),
       stores: stores,
       store: store,
@@ -157,28 +149,27 @@ extension Household {
   }
 
   // The remembered item, or nil when it is forgotten or unknown.
-  static func item(_ id: UUID, in db: Database) throws -> RememberedItem? {
+  func item(_ id: UUID, in db: Database) throws -> RememberedItem? {
     try contents(db).remembered.first { $0.id == id }
   }
 
   // The item's purchase history, or nil when it is forgotten or unknown.
-  static func history(of id: UUID, in db: Database) throws -> PurchaseHistory? {
+  func history(of id: UUID, in db: Database) throws -> PurchaseHistory? {
     guard let item = try RecordColumns.fetch(.item, id: id, in: db), !item.deleted else {
       return nil
     }
     let sources = Renames(try RecordColumns.fetchAll(.item, in: db)).sources(of: item.id)
     let purchases = try RecordColumns.purchases(of: sources.keys, in: db)
-    return history(purchases, from: sources, names: try memberNames(db))
+    return history(purchases, from: sources)
   }
 
   // An item's history from the purchases of its sources, leaving out those past each source's
   // reach. One move into the cart is one buy, so purchases with the same member and time count
   // once, though a rename racing Clear cart records that buy under both the old item and the new. Its
   // add is the later of theirs by its own time, since the rename gave the add it moved a new clock.
-  private static func history(
+  private func history(
     _ records: [SyncRecord],
-    from sources: [UUID: Reach],
-    names: [UUID: String]
+    from sources: [UUID: Reach]
   ) -> PurchaseHistory {
     let counted = records.filter { record in
       guard let itemID = record.id(.itemID), let reach = sources[itemID] else { return false }
@@ -200,34 +191,22 @@ extension Household {
     }
     let purchases = unique.map { record in
       let buy = Buy(record)
-      var boughtBy: String?
-      if let member = buy.member { boughtBy = names[member] }
       var added: Purchase.Addition?
       if let add = adds[buy] {
-        let name = names[add.member]
         added = Purchase.Addition(
-          by: name,
+          by: names.name(add.member),
           at: Date(milliseconds: add.time),
-          byBuyer: add.member == buy.member || (name != nil && name == boughtBy)
+          byBuyer: add.member == buy.member
         )
       }
       return Purchase(
         id: record.id,
-        boughtBy: boughtBy,
+        boughtBy: names.name(buy.member),
         boughtAt: Date(milliseconds: buy.time ?? 0),
         added: added
       )
     }
     return PurchaseHistory(purchases: purchases)
-  }
-
-  // The current name of each member this phone knows.
-  static func memberNames(_ db: Database) throws -> [UUID: String] {
-    var names: [UUID: String] = [:]
-    for member in try RecordColumns.fetchAll(.member, in: db) {
-      names[member.id] = member.string(.name)
-    }
-    return names
   }
 
   static func byAddition(_ lhs: Entry, _ rhs: Entry) -> Bool {

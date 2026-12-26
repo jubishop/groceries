@@ -164,9 +164,9 @@ struct SessionEventTests {
       list.start()
       list.draft = "Milk"
       list.add()
-      #expect(list.failure == Household.Failure.unnamed.localizedDescription)
+      #expect(list.failure == Household.Failure.noMember.localizedDescription)
       let error = try #require(try household.recorded(.error).first)
-      let shown = Household.Failure.unnamed as NSError
+      let shown = Household.Failure.noMember as NSError
       #expect(
         error.details == [
           "domain": .string(shown.domain), "code": .integer(shown.code), "screen": .string("list"),

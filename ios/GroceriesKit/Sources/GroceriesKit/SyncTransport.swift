@@ -175,7 +175,7 @@ public struct SyncServer: Sendable {
   func request(
     _ method: String,
     _ path: String,
-    member: UUID,
+    member: Member,
     query: [URLQueryItem] = [],
     body: Data? = nil,
     contentType: String = "application/json",
@@ -187,7 +187,7 @@ public struct SyncServer: Sendable {
     request.httpMethod = method
     request.setValue(appKey, forHTTPHeaderField: SyncAPI.Header.appKey)
     request.setValue(client.description, forHTTPHeaderField: SyncAPI.Header.client)
-    request.setValue(member.uuidString, forHTTPHeaderField: SyncAPI.Header.member)
+    request.setValue(member.id.uuidString, forHTTPHeaderField: SyncAPI.Header.member)
     request.setValue(UUID().uuidString, forHTTPHeaderField: SyncAPI.Header.requestID)
     if let body {
       request.httpBody = body

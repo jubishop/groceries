@@ -257,6 +257,23 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // The household has two fixed members, whose names the app holds, so no record names one, and
+    // nothing registers. A phone's clocks keep the ID they had, which was its member's, as the
+    // phone's own. One whose member isn't either of the two asks who uses it.
+    migrator.registerMigration("fixedMembers") { db in
+      try db.execute(
+        sql: """
+          DELETE FROM "outbox" WHERE json_extract("record", '$.type') = 'member';
+          DROP TABLE "member";
+          ALTER TABLE "syncState" DROP COLUMN "registered";
+          ALTER TABLE "syncState" RENAME COLUMN "memberID" TO "phoneID";
+          ALTER TABLE "syncState" ADD COLUMN "memberID" TEXT;
+          UPDATE "syncState" SET "memberID" = "phoneID" WHERE "phoneID" IN (
+            '23B9A925-4D93-47F0-A6FA-EDB7C9D762DA', 'F446543C-FBF8-41CB-BEC2-94E20C140F98'
+          );
+          """
+      )
+    }
     return migrator
   }
 
@@ -290,7 +307,7 @@ public struct AppDatabase: Sendable {
         arguments: [
           "id": RecordID.sighting(of: member, in: store, at: time).uuidString,
           "store": store.uuidString, "member": member.uuidString, "time": time,
-          "zero": SyncClock.zero(member: member).description,
+          "zero": SyncClock.zero(phone: member).description,
         ]
       )
     }

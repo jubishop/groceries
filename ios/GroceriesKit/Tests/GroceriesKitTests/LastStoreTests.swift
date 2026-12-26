@@ -188,6 +188,27 @@ struct LastStoreTests {
     }
   }
 
+  // A purchase keeps its buyer and still gets its store when someone corrects who uses the phone
+  // while the tap waits.
+  @Test func aTapThatWaitsOutlastsAChangeOfWhoUsesThePhone() async throws {
+    try await withShoppers { alex, _ in
+      let market = try #require(alex.storeID(alex.market))
+      try alex.add(["Milk"])
+      try await alex.enter(alex.market)
+      try await alex.leave()
+      alex.finder.close()
+      alex.finder.open()
+      try alex.tap("Milk")
+      try alex.household.clearCart([Self.milk])
+      try alex.household.choose(.second)
+      alex.time.advance(by: 11)
+      await until { alex.finder.whereabouts != .unknown }
+      let purchase = try #require(try alex.household.purchases().first)
+      #expect(purchase.id(.boughtBy) == Member.owner.id)
+      #expect(purchase.id(.boughtIn) == market)
+    }
+  }
+
   enum Change: CaseIterable {
     case movedBack
     // Moved back, then into the cart again once the time for the store just left had ended.

@@ -91,7 +91,9 @@ struct TestServer {
 // A phone's requests, with the headers every request but the health check needs.
 struct Phone: Sendable {
   let client: any TestClientProtocol
-  var member = UUID()
+  var member = Member.owner
+  // The phone's own ID, which its clocks carry.
+  var id = UUID()
   var build = 10
   var key = appKey
 
@@ -99,24 +101,13 @@ struct Phone: Sendable {
     var headers = HTTPFields()
     headers[header(SyncAPI.Header.appKey)] = key
     headers[header(SyncAPI.Header.client)] = "ios/1.0.0/\(build)"
-    headers[header(SyncAPI.Header.member)] = member.uuidString
+    headers[header(SyncAPI.Header.member)] = member.id.uuidString
     return headers
   }
 
   // A clock of this phone's at `time`.
   func clock(_ time: Int, counter: Int = 0) -> SyncClock {
-    SyncClock(time: time, counter: counter, member: member)
-  }
-
-  @discardableResult
-  func register(name: String = "Ann", time: Int = 1_000) async throws -> TestResponse {
-    try await send(
-      .put,
-      SyncAPI.Path.member(member),
-      json: RegistrationRequest(fields: [
-        "name": WireField(value: .string(name), clock: clock(time).description)
-      ])
-    )
+    SyncClock(time: time, counter: counter, phone: id)
   }
 
   func push(_ records: [SyncRecord], cursor: String? = nil) async throws -> TestResponse {
@@ -203,7 +194,7 @@ enum Records {
 
   // A purchase of the item, credited to the member at the time, as Clear cart records it.
   static func purchase(of itemID: UUID, by member: UUID, at time: Int) -> SyncRecord {
-    let zero = SyncClock.zero(member: member)
+    let zero = SyncClock.zero(phone: UUID())
     return SyncRecord(
       type: .purchase,
       id: RecordID.purchase(itemID: itemID, boughtBy: member, at: time),
@@ -233,7 +224,7 @@ enum Records {
     return SyncRecord(
       type: .event,
       id: RecordID.event(in: session, number: number),
-      fields: values.mapValues { SyncField($0, clock: .zero(member: member)) }
+      fields: values.mapValues { SyncField($0, clock: .zero(phone: UUID())) }
     )
   }
 }

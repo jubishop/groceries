@@ -70,12 +70,12 @@ struct PhotoSyncTests {
       let milk = try household.added("Milk")
       _ = try household.editItem(milk, note: "2%", image: ImageEdit(photo: .set(photo)))
       #expect(try household.contents().onList.map(\.image.photo) == [photo.address])
-      // The person's name, the add, and the edit.
-      #expect(try household.outbox().pendingEdits == 3)
+      // The add and the edit.
+      #expect(try household.outbox().pendingEdits == 2)
       #expect(await engine.syncWithPhotos() == .synced)
       #expect(server.photos == [photo.address: photo.jpeg])
       #expect(
-        transport.calls.dropFirst() == [
+        transport.calls == [
           "POST /v1/records", "GET /v1/changes", "PUT /v1/photos/\(photo.address)",
           "POST /v1/records", "GET /v1/changes",
         ]
@@ -168,6 +168,7 @@ struct PhotoSyncTests {
       await gate.arrival()
       await changes.began(1)
 
+      try raiseMainThread()
       try household.add("Eggs")
       #expect(await sleeper.requests(2) == [.zero, .milliseconds(500)])
       sleeper.wake()
@@ -177,7 +178,7 @@ struct PhotoSyncTests {
       let bread = record(
         .item,
         RecordID.item(name: "Bread"),
-        SyncClock(time: 5, counter: 0, member: otherMember),
+        SyncClock(time: 5, counter: 0, phone: otherMember),
         [.name: .string("Bread")]
       )
       transport.answer { request in
@@ -187,6 +188,7 @@ struct PhotoSyncTests {
       }
       changes.answer(.changed)
       await changes.began(3)
+      try raiseMainThread()
       #expect(try household.contents().remembered.contains { $0.name == "Bread" })
       #expect(model.status == .current)
       #expect(model.notice == nil)
@@ -196,6 +198,7 @@ struct PhotoSyncTests {
       #expect(await sleeper.requests(3).last == .zero)
       sleeper.wake()
       await changes.began(4)
+      try raiseMainThread()
       #expect(try transport.pushed().last { $0.type != .event }?.string(.photo) == photo.address)
       #expect(try household.outbox().pendingEdits == 0)
     }
@@ -591,7 +594,7 @@ private func itemNaming(_ photo: String, name: String, deleted: Bool = false) ->
   record(
     .item,
     RecordID.item(name: name),
-    SyncClock(time: 5, counter: 0, member: otherMember),
+    SyncClock(time: 5, counter: 0, phone: otherMember),
     [.name: .string(name), .photo: .string(photo), .deleted: .bool(deleted)]
   )
 }

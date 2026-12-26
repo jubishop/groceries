@@ -79,7 +79,7 @@ struct WaitForChangeTests {
     let bread = record(
       .item,
       RecordID.item(name: "Bread"),
-      SyncClock(time: 5, counter: 0, member: otherMember),
+      SyncClock(time: 5, counter: 0, phone: otherMember),
       [.name: .string("Bread")]
     )
     let next = FeedCursor(feedID: ScriptedTransport.feed, seq: 2)
@@ -105,10 +105,8 @@ struct WaitForChangeTests {
     }
   }
 
-  // A cycle registers again, reconciles, or asks for the update.
-  @Test(arguments: [
-    (403, SyncErrorCode.memberNotRegistered), (410, .feedReset), (426, .updateRequired),
-  ])
+  // A cycle reconciles or asks for the update.
+  @Test(arguments: [(410, SyncErrorCode.feedReset), (426, .updateRequired)])
   func aRefusalACycleHandlesStartsOne(status: Int, code: SyncErrorCode) async throws {
     let answer: ScriptedTransport.Handler = { _ in
       (status, try SyncJSON.encode(ErrorResponse(error: "No.", code: code)))

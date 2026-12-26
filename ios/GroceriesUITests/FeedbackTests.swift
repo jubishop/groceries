@@ -8,7 +8,7 @@ final class FeedbackTests: XCTestCase {
   @MainActor
   func testSendsFeedbackFromSettings() throws {
     let app = XCUIApplication.groceries()
-    app.enterName("Alex")
+    app.choose("Alex")
     app.buttons["Settings"].tap()
     let open = app.buttons["Send Feedback"]
     XCTAssertTrue(open.waitForExistence(timeout: 10))

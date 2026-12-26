@@ -13,7 +13,7 @@ struct AddEventTests {
   @Test func anAddTellsHowItWasMadeAndWhatWasSuggested() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       for name in ["Milk", "Oat Milk", "Milkshake"] {
         try household.add(name)
         try household.removeEntry(RecordID.item(name: name))
@@ -64,6 +64,7 @@ struct AddEventTests {
     let offline = ScriptedTransport { _ in throw URLError(.notConnectedToInternet) }
     try await withEngine(transport: offline) {
       @MainActor household, engine, _ throws in
+      try raiseMainThread()
       let sync = SyncModel(household: household, engine: engine)
       defer { sync.stop() }
       try household.add("Bread")
@@ -72,6 +73,7 @@ struct AddEventTests {
       #expect(throws: ShortcutActions.Failure.invalidName) { try actions.addItems(["milk", " "]) }
       #expect(throws: ShortcutActions.Failure.noItems) { try actions.addItems([]) }
       await sync.background?.value
+      try raiseMainThread()
 
       let adds = try household.recorded(.add)
       let siri = try household.recorded(.siri)

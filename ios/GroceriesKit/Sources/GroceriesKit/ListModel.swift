@@ -64,7 +64,7 @@ public final class ListModel {
   public func start() {
     guard observation == nil else { return }
     observation = household.observe(
-      Household.contents,
+      household.contents,
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
       },
@@ -321,7 +321,7 @@ public final class ListModel {
   // just added.
   private func outsideView(_ id: UUID) -> Notice? {
     do {
-      let contents = try household.read(Household.contents)
+      let contents = try household.read(household.contents)
       guard let store = contents.store, !contents.onList.contains(where: { $0.id == id }),
         let item = contents.remembered.first(where: { $0.id == id }), item.placement == .onList
       else { return nil }

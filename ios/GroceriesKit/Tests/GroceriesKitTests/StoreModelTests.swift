@@ -58,7 +58,7 @@ struct StoreModelTests {
   @Test func aNewStoreTakesItsAddressAndNameFromTheSearch() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let search = FakePlaceSearch(places)
       let stores = StoresModel(household: household, placeSearch: .fake(search))
       stores.addStore()
@@ -95,7 +95,7 @@ struct StoreModelTests {
   @Test func theSearchStartsWithTheStoresName() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let id = try household.addStore("Valley")
       let search = FakePlaceSearch(places)
       let form = StoreFormModel(household: household, placeSearch: .fake(search), storeID: id)
@@ -121,7 +121,7 @@ struct StoreModelTests {
   @Test func aFailedSearchSaysWhy() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let form = StoreFormModel(
         household: household,
         placeSearch: .fake(FakePlaceSearch(fails: true)),
@@ -182,7 +182,7 @@ struct StoreModelTests {
     try await withAsyncTemporaryDirectory { directory in
       let time = FakeTime()
       let household = Household(database: try AppDatabase(directory: directory), time: time.source)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let new = StoreFormModel(household: household, placeSearch: .fake(), storeID: nil)
       new.start()
       #expect(new.visits == nil)
@@ -210,7 +210,7 @@ struct StoreModelTests {
     try await withAsyncTemporaryDirectory { directory in
       let time = FakeTime()
       let household = Household(database: try AppDatabase(directory: directory), time: time.source)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let store = try household.addStore("Corner Market")
       try household.recordSighting(Stay(store: store, time: milliseconds(time.now)))
       try household.add("Milk")
@@ -251,7 +251,7 @@ struct StoreModelTests {
   @Test func theListShowsAndAddsInTheStoresView() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let market = try household.addStore("Market", includesItemsWithoutStores: false)
       let bakery = try household.addStore("Bakery")
       try household.add("Bread", stores: [bakery])
@@ -311,7 +311,7 @@ struct StoreModelTests {
   @Test func theOutsideViewNoticeGoesOnceItIsNoLongerTrue() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = Household(database: try AppDatabase(directory: directory), time: .system)
-      try household.setName("Alex")
+      try household.choose(.owner)
       let market = try household.addStore("Market", includesItemsWithoutStores: false)
       let bakery = try household.addStore("Bakery")
       try household.add("Bread", stores: [bakery])
@@ -375,7 +375,7 @@ struct StoreModelTests {
       model.openDetails()
       try #require(model.details).add()
       let eggs = try #require(try household.record(.item, RecordID.item(name: "Eggs")))
-      #expect(eggs.fields[.stores]?.clock == .zero(member: try household.member()))
+      #expect(eggs.fields[.stores]?.clock == .zero(phone: try household.phone()))
     }
   }
 
@@ -406,7 +406,7 @@ struct StoreModelTests {
       let milk = RecordID.item(name: "Milk")
       try household.add("Milk", stores: [market])
       let details = ItemDetailsModel(household: household, itemID: milk)
-      let clock = SyncClock(time: milliseconds(time.now), counter: 9, member: otherMember)
+      let clock = SyncClock(time: milliseconds(time.now), counter: 9, phone: otherMember)
       try household.receive(record(.item, milk, clock, [.stores: .ids([bakery])]))
       details.note = "2%"
       details.save()
@@ -423,7 +423,7 @@ struct StoreModelTests {
       try household.add("Milk")
       let details = ItemDetailsModel(household: household, itemID: milk)
       let renaming = ItemDetailsModel(household: household, itemID: milk)
-      let clock = SyncClock(time: milliseconds(time.now), counter: 9, member: otherMember)
+      let clock = SyncClock(time: milliseconds(time.now), counter: 9, phone: otherMember)
       try household.receive(
         record(.item, milk, clock, [.name: .string("MILK"), .note: .string("2%")])
       )
