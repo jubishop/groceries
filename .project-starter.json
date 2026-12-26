@@ -674,7 +674,22 @@
       }
     },
     "clip-art": {},
-    "app-sync": {}
+    "app-sync": {
+      "name": "Groceries",
+      "serverPackage": "server",
+      "serverProduct": "groceries-server",
+      "smokeTest": {
+        "member": "23B9A925-4D93-47F0-A6FA-EDB7C9D762DA",
+        "record": {
+          "type": "item",
+          "id": "BEDB500B-0392-8E58-B9AC-EA362432EA46",
+          "fields": {
+            "name": "Milk"
+          }
+        },
+        "photoField": "photo"
+      }
+    }
   },
   "production": [
     "Packages/AppSync/Package.swift",
