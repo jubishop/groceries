@@ -1,3 +1,4 @@
+import AppSync
 import CoreLocation
 import Foundation
 import GroceriesSync
@@ -66,7 +67,7 @@ public struct MapsPlaceSearch: PlaceSearch {
         ?? item.address?.fullAddress ?? ""
       let coordinate = item.location.coordinate
       let address = StoreAddress(
-        text: String(Names.trimmed(text).prefix(SyncLimits.address)),
+        text: String(SyncText.trimmed(text).prefix(SyncLimits.address)),
         latitude: coordinate.latitude,
         longitude: coordinate.longitude
       )

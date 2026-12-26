@@ -1,4 +1,5 @@
 import AppIntents
+import AppSyncPhone
 import ClipArt
 import GroceriesKit
 import SwiftUI
@@ -56,19 +57,17 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     do {
       let directory = URL.applicationSupportDirectory.appending(path: "Database")
       let database = try test.openDatabase(in: directory)
-      let household = Household(
+      let household = try Household(
         database: database,
         time: test.time,
         names: configuration.memberNames
       )
-      let engine = SyncEngine(
-        database: database,
+      let engine = household.syncEngine(
         server: server,
         transport: test.transport,
-        reporter: reporter,
-        events: household.events
+        reporter: reporter
       )
-      let sync = SyncModel(household: household, engine: engine)
+      let sync = SyncModel(store: household.store, engine: engine)
       launch = .ready(
         AppModel(
           household: household,

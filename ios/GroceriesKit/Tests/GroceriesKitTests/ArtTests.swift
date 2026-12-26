@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import ClipArt
 import Foundation
 import GRDB
@@ -27,10 +29,7 @@ struct ArtGuesserTests {
       let revision = try clipArt().revision
       #expect(art.clock == .guess(from: revision, phone: try household.phone()))
       #expect(try household.outbox().pendingEdits == edits)
-      let sent = try #require(
-        try household.read { db in try Outbox.nextBatch(db, through: .max, cursor: nil) }
-      )
-      #expect(sent.0.record(.item, id)?.string(.art) == "soda")
+      #expect(try household.waiting().last { $0.type == .item }?.string(.art) == "soda")
     }
   }
 
@@ -306,7 +305,7 @@ struct ArtGuesserTests {
     try await withGuesser { household, guesser, _ throws in
       for name in ["Milk", "Eggs", "Bread"] { try household.add(name) }
       let readsOnMain = ReadsOnMain()
-      let list = household.observe(
+      let list = household.store.observe(
         { db in
           readsOnMain.add(Thread.isMainThread)
           return try household.contents(db)
@@ -415,7 +414,7 @@ struct ArtGuesserTests {
   ) async throws {
     try await withAsyncTemporaryDirectory { directory in
       let time = FakeTime()
-      let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+      let household = try Household(database: AppDatabase(directory: directory), time: time.source)
       try household.choose(.owner)
       try await body(household, time)
     }

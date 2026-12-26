@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import ClipArt
 import Foundation
 import FoundationModels
@@ -56,7 +58,7 @@ public final class ArtGuesser {
     failed = []
     if observation == nil {
       let revision = picker.catalog.revision
-      observation = household.observe(
+      observation = household.store.observe(
         { db in try Household.itemsToGuess(db, from: revision) },
         onError: { [weak self] error in self?.log(error) },
         onChange: { [weak self] _ in self?.resume() }
@@ -85,7 +87,7 @@ public final class ArtGuesser {
     guard active else { return nil }
     let canAsk = wait == nil && picker.isAvailable
     let revision = picker.catalog.revision
-    let items = try household.read { db in try Household.itemsToGuess(db, from: revision) }
+    let items = try household.store.read { db in try Household.itemsToGuess(db, from: revision) }
     return items.first { item in
       !failed.contains(item.id) && (canAsk || picker.catalog.named(item.name) != nil)
     }

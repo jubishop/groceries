@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -9,7 +11,7 @@ let cornerMarket = StoreAddress(text: "1 Main Street, Springfield", latitude: 40
 
 extension Household {
   func stores() throws -> [Store] {
-    try read(Household.stores)
+    try store.read(Household.stores)
   }
 
   func store(named name: String) throws -> Store {
@@ -224,11 +226,11 @@ struct StoreViewTests {
   @Test func thePhoneRemembersTheViewAndFallsBackToAllWhenItsStoreIsDeleted() throws {
     try withTemporaryDirectory { directory in
       let time = FakeTime()
-      let household = Household(database: try AppDatabase(directory: directory), time: time.source)
+      let household = try Household(database: AppDatabase(directory: directory), time: time.source)
       try household.choose(.owner)
       let market = try household.addStore("Market")
       try household.showStore(market)
-      let reopened = Household(database: try AppDatabase(directory: directory), time: time.source)
+      let reopened = try Household(database: AppDatabase(directory: directory), time: time.source)
       #expect(try reopened.contents().store?.id == market)
       // The view is this phone's own: it writes no record and no clock.
       #expect(try reopened.syncState() == household.syncState())

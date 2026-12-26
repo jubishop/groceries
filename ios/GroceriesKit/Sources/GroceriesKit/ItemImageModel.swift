@@ -1,3 +1,4 @@
+import AppSync
 import ClipArt
 import CoreGraphics
 import Foundation
@@ -215,7 +216,7 @@ public final class ArtChooserModel: Identifiable, Hashable {
     picker: ArtPicker,
     onChoose: @escaping @MainActor (ClipArtCatalog.Drawing) -> Void
   ) {
-    self.name = Names.trimmed(name)
+    self.name = SyncText.trimmed(name)
     self.chosen = chosen
     self.picker = picker
     self.onChoose = onChoose

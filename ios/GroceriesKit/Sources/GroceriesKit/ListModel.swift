@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -63,7 +65,7 @@ public final class ListModel {
   // Starts showing the list, once.
   public func start() {
     guard observation == nil else { return }
-    observation = household.observe(
+    observation = household.store.observe(
       household.contents,
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
@@ -209,7 +211,7 @@ public final class ListModel {
   }
 
   public var canAdd: Bool {
-    SyncLimits.itemName.contains(Names.trimmed(draft).count)
+    SyncLimits.itemName.contains(SyncText.trimmed(draft).count)
   }
 
   // The remembered items whose names contain the draft, other than those already on the list, the
@@ -321,7 +323,7 @@ public final class ListModel {
   // just added.
   private func outsideView(_ id: UUID) -> Notice? {
     do {
-      let contents = try household.read(household.contents)
+      let contents = try household.store.read(household.contents)
       guard let store = contents.store, !contents.onList.contains(where: { $0.id == id }),
         let item = contents.remembered.first(where: { $0.id == id }), item.placement == .onList
       else { return nil }
@@ -390,7 +392,7 @@ public final class AddItemModel: Identifiable {
     var kept = Details(note: "", stores: [])
     var failure: String?
     do {
-      allStores = try household.read(Household.stores)
+      allStores = try household.store.read(Household.stores)
       kept = try Self.kept(name, viewing: viewed, in: household)
     } catch {
       failure = household.screens.describe(error)
@@ -404,8 +406,8 @@ public final class AddItemModel: Identifiable {
   }
 
   public var canAdd: Bool {
-    SyncLimits.itemName.contains(Names.trimmed(name).count)
-      && Names.trimmed(note).count <= SyncLimits.note
+    SyncLimits.itemName.contains(SyncText.trimmed(name).count)
+      && SyncText.trimmed(note).count <= SyncLimits.note
   }
 
   // How the person leaves the form.
@@ -463,9 +465,9 @@ public final class AddItemModel: Identifiable {
   ) throws -> Details {
     var fresh = Details(note: "", stores: [])
     if let viewed { fresh = Details(note: "", stores: [viewed.id]) }
-    guard !Names.trimmed(name).isEmpty else { return fresh }
+    guard !SyncText.trimmed(name).isEmpty else { return fresh }
     let id = RecordID.item(name: name)
-    return try household.read { db in
+    return try household.store.read { db in
       guard let item = try RecordColumns.fetch(.item, id: id, in: db) else { return fresh }
       if item.deleted {
         fresh.image = ItemImage(art: item.string(.art))

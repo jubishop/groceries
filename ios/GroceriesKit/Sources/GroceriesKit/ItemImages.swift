@@ -1,3 +1,4 @@
+import AppSyncPhone
 import ClipArt
 import CoreGraphics
 import Foundation
@@ -36,7 +37,7 @@ public final class ItemImages {
   public func loadPreview(of address: String, side: Int) async -> CGImage? {
     if let preview = preview(of: address, side: side) { return preview }
     do {
-      let jpeg = try await household.database.writer.read { db in
+      let jpeg = try await household.store.writer.read { db in
         try HeldPhotos.jpeg(address, in: db)
       }
       guard let jpeg, let preview = await PhotoPreparation.preview(of: jpeg, side: side) else {

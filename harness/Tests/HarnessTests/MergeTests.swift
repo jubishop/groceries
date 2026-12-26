@@ -1,3 +1,7 @@
+import AppSync
+import AppSyncHarness
+import AppSyncPhone
+import AppSyncServer
 import Foundation
 import GroceriesSync
 import Testing
@@ -78,7 +82,7 @@ struct MergeTests {
         // Credited to the later add.
         #expect(contents.onList.first?.addedBy == "Ben")
         // Between two first-seen guesses at the name, the higher phone ID's wins.
-        let winner = try ann.id.uuidString > ben.id.uuidString ? "Milk" : "milk"
+        let winner = try ann.phoneID.uuidString > ben.phoneID.uuidString ? "Milk" : "milk"
         #expect(contents.onList.first?.name == winner)
       }
     }
@@ -254,7 +258,7 @@ struct MergeTests {
       for phone in olderPushesFirst ? [ben, ann, ben] : [ann, ben, ann] {
         #expect(await phone.sync() == .synced)
       }
-      let purchases = try await server.records(asking: ann).filter { $0.type == .purchase }
+      let purchases = try await server.feed(of: ann).records.filter { $0.type == .purchase }
       #expect(purchases.map { $0.id(.addedBy) } == [try ann.member])
       let shown = try #require(try ann.history(of: milk)).purchases
       #expect(shown.map(\.added?.by) == ["Ann"])

@@ -1,3 +1,7 @@
+import AppSync
+import AppSyncHarness
+import AppSyncPhone
+import AppSyncServer
 import Foundation
 import GroceriesSync
 import Testing
@@ -16,7 +20,7 @@ struct OnePersonTests {
         for name in ["Apples", "Bread", "Cheese"] { _ = try first.add(name) }
         try await converge(first, second, on: server)
         #expect(try first.member == second.member)
-        #expect(try first.id != second.id)
+        #expect(try first.id() != second.id())
 
         var clocks: [SyncClock] = []
         for (phone, milk, order) in [

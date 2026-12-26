@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import Sentry
 import Synchronization

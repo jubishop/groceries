@@ -1,37 +1,18 @@
+import AppSync
+import AppSyncPhone
 import Foundation
-import GRDB
 import GroceriesSync
 import Testing
 
 @testable import GroceriesKit
 
+// The phone's tables hold every field of every type.
 struct RecordColumnsTests {
   private let clock = SyncClock(time: 1_765_931_234_567, counter: 2, phone: otherMember)
   private let storeID = uuid("6C000000-0000-4000-8000-000000000001")
   private let storeIDs = [
     uuid("6C000000-0000-4000-8000-000000000002"), uuid("6C000000-0000-4000-8000-000000000003"),
   ]
-
-  // Each type's columns are the shared schema's fields: a pushed field the schema doesn't know is
-  // refused as unknown, and any other is read or refused for its value.
-  @Test(arguments: RecordType.inFeed)
-  func coverTheSharedSchema(type: RecordType) {
-    let columns = Set(RecordColumns.fields(type).map(\.key))
-    for field in FieldName.allCases {
-      let wire = WireRecord(
-        type: type.rawValue,
-        id: UUID().uuidString,
-        fields: [field.rawValue: WireField(value: .null, clock: clock.description)]
-      )
-      var known = true
-      do {
-        _ = try SyncRecord(pushed: wire)
-      } catch {
-        known = error != .unknownField
-      }
-      #expect(known == columns.contains(field), "\(type).\(field)")
-    }
-  }
 
   @Test func keepEveryKindOfValueAndItsClock() throws {
     try withHousehold(member: nil) { household, _ in
@@ -42,7 +23,7 @@ struct RecordColumnsTests {
         [
           .name: .string("Milk"), .stores: .ids(storeIDs), .note: .string("2%"),
           .art: .string("milk"),
-          .photo: .null, .renamedTo: .renames([clock: storeID]), .deleted: .bool(false),
+          .photo: .null, .renamedTo: .idsByClock([clock: storeID]), .deleted: .bool(false),
         ]
       )
       let entry = record(
@@ -120,51 +101,6 @@ struct RecordColumnsTests {
       #expect(try household.record(.item, item.id) == pictured)
       #expect(try household.record(.store, storeID) == located)
       #expect(try household.record(.entry, entry.id) == carted)
-    }
-  }
-
-  @Test func leaveFieldsNeverWrittenAbsent() throws {
-    try withHousehold(member: nil) { household, _ in
-      let store = record(.store, storeID, clock, [.name: .string("Costco")])
-      try household.receive(store)
-      let saved = try #require(try household.record(.store, storeID))
-      #expect(saved == store)
-      #expect(saved.fields[.deleted] == nil)
-      #expect(saved.value(.latitude) == .null)
-    }
-  }
-
-  @Test func mergeWithTheSharedRule() throws {
-    try withHousehold(member: nil) { household, _ in
-      let later = SyncClock(time: clock.time + 1, counter: 0, phone: otherMember)
-      try household.receive(
-        record(.store, storeID, later, [.name: .string("Later")]),
-        record(.store, storeID, clock, [.name: .string("Earlier"), .deleted: .bool(false)])
-      )
-      let store = try #require(try household.record(.store, storeID))
-      #expect(store.string(.name) == "Later")
-      #expect(store.fields[.deleted] == SyncField(.bool(false), clock: clock))
-      let unchanged = try household.database.writer.write { db in
-        try RecordColumns.merge(record(.store, storeID, clock, [.name: .string("Earlier")]), in: db)
-      }
-      #expect(unchanged == nil)
-      let renamed = SyncClock(time: later.time + 1, counter: 0, phone: otherMember)
-      let name = [FieldName.name: SyncField(.string("Latest"), clock: renamed)]
-      let changed = try household.database.writer.write { db in
-        try RecordColumns.merge(
-          SyncRecord(type: .store, id: storeID, fields: store.fields.merging(name) { $1 }),
-          in: db
-        )
-      }
-      #expect(changed?.fields == name)
-    }
-  }
-
-  @Test func refuseAValueOfTheWrongKind() throws {
-    try withHousehold(member: nil) { household, _ in
-      #expect(throws: RecordColumns.Failure.wrongValue(type: .store, field: .name)) {
-        try household.receive(record(.store, storeID, clock, [.name: .bool(true)]))
-      }
     }
   }
 }

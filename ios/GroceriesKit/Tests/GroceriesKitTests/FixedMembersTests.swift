@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -58,13 +60,13 @@ struct FixedMembersTests {
             try db.execute(
               sql: "INSERT INTO outbox (edit, record) VALUES (?, ?)",
               arguments: [
-                index + 1, String(decoding: try SyncJSON.encode(write), as: UTF8.self),
+                index + 1, String(decoding: try JSONEncoder().encode(write), as: UTF8.self),
               ]
             )
           }
         }
       }
-      try body(Household(database: try AppDatabase(directory: directory), time: .system))
+      try body(Household(database: AppDatabase(directory: directory), time: .system))
     }
   }
 
@@ -75,21 +77,24 @@ struct FixedMembersTests {
     let state = try #require(try household.syncState())
     #expect(state.phoneID == phone)
     #expect(state.latest == LatestClock(time: Self.time, counter: 3))
-    #expect(try household.progress() == SyncProgress(cursor: "feed:7", reconciling: false))
+    let cursor = try household.store.read { db in
+      try String.fetchOne(db, sql: "SELECT cursor FROM syncState")
+    }
+    #expect(cursor == "feed:7")
+    #expect(try !household.store.isReconciling())
     #expect(try household.contents().onList.map(\.note) == ["2%"])
     #expect(try household.outbox().pendingEdits == 1)
-    let waiting = try #require(
-      try household.read { db in try Outbox.nextBatch(db, through: .max, cursor: nil) }
-    )
-    #expect(waiting.batch.request.records.map(\.type) == ["item"])
-    #expect(waiting.batch.record(.item, RecordID.item(name: "Milk"))?.string(.note) == "2%")
+    let waiting = try household.waiting()
+    #expect(waiting.map(\.type) == [.item])
+    #expect(waiting.map(\.id) == [RecordID.item(name: "Milk")])
+    #expect(waiting.map { $0.string(.note) } == ["2%"])
   }
 
   @Test(arguments: Member.allCases)
   func aPhoneOfEitherMemberKeepsThem(_ member: Member) throws {
     try withUpdatedPhone(of: member.id) { household in
       try expectEverythingKept(household, phone: member.id)
-      #expect(try household.syncState()?.member == member)
+      #expect(try household.syncState()?.member == member.id)
       // The build's name replaces the one the person typed.
       #expect(try household.contents().onList.map(\.addedBy) == [testNames[member]])
       let eggs = try household.added("Eggs")
@@ -122,10 +127,10 @@ struct FixedMembersTests {
       do {
         try AppDatabase.migrator.migrate(try DatabasePool(path: path), upTo: "waitingEvents")
       }
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       #expect(try household.syncState() == nil)
       try household.choose(.owner)
-      #expect(try household.syncState()?.member == .owner)
+      #expect(try household.syncState()?.member == Member.owner.id)
     }
   }
 }

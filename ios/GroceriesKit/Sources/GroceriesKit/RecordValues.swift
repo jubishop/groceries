@@ -1,51 +1,8 @@
+import AppSync
 import Foundation
 import GroceriesSync
 
-// Typed reads of a record's fields, where a field never written, or holding another kind of value,
-// reads as empty.
 extension SyncRecord {
-  func string(_ field: FieldName) -> String {
-    guard case .string(let text) = value(field) else { return "" }
-    return text
-  }
-
-  func bool(_ field: FieldName) -> Bool {
-    guard case .bool(let flag) = value(field) else { return false }
-    return flag
-  }
-
-  func integer(_ field: FieldName) -> Int? {
-    guard case .integer(let number) = value(field) else { return nil }
-    return number
-  }
-
-  func number(_ field: FieldName) -> Double? {
-    guard case .number(let number) = value(field) else { return nil }
-    return number
-  }
-
-  func id(_ field: FieldName) -> UUID? {
-    guard case .id(let id) = value(field) else { return nil }
-    return id
-  }
-
-  func ids(_ field: FieldName) -> [UUID] {
-    guard case .ids(let ids) = value(field) else { return [] }
-    return ids
-  }
-
-  func renames(_ field: FieldName) -> [SyncClock: UUID] {
-    guard case .renames(let renames) = value(field) else { return [:] }
-    return renames
-  }
-
-  func clocks(_ field: FieldName) -> [SyncClock] {
-    guard case .clocks(let clocks) = value(field) else { return [] }
-    return clocks
-  }
-
-  var deleted: Bool { bool(.deleted) }
-
   // The clock of the latest edit among these fields, which says when someone made it, or nil when none
   // says. A write that no person made says nothing of when it was: a guess or a sighting has a clock
   // without a time, and a store settled for a check-off has the check-off's own, so `cartedIn` never

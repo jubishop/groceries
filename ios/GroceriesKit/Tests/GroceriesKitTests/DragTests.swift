@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -583,7 +585,7 @@ struct Aisles {
   // Adds items a second apart. A new one is for every store, so each store's view shows it, or for the
   // one given.
   func add(_ names: String, at place: Place? = nil) throws {
-    let known = try household.read { db in
+    let known = try household.store.read { db in
       Set(try RecordColumns.fetchAll(.item, in: db).map(\.id))
     }
     var chosen = Set(stores.values)
@@ -635,7 +637,7 @@ struct Aisles {
 
   // The items whose drag in All holds in the stores that are part of it, each after its store's name.
   func held() throws -> Set<String> {
-    let (orders, names) = try household.read { db in
+    let (orders, names) = try household.store.read { db in
       let items = try RecordColumns.fetchAll(.item, in: db)
       return (
         try ListOrders(db),
@@ -657,13 +659,13 @@ struct Aisles {
   // What the phone keeps of each trip since the first drag in All, once All has opened.
   func keptOutcomes() throws -> Set<String> {
     _ = try order()
-    return Set(try household.read { db in try TripOutcome.fetchAll(db) }.keys)
+    return Set(try household.store.read { db in try TripOutcome.fetchAll(db) }.keys)
   }
 
   // What the phone kept of each trip is what it would work out now.
   func expectKeptOutcomesStand() throws {
     _ = try order()
-    let (kept, fresh) = try household.database.writer.write { db in
+    let (kept, fresh) = try household.store.writer.write { db in
       #expect(try ListOrders(db).newOutcomes == nil)
       let kept = try TripOutcome.fetchAll(db)
       try db.execute(sql: "DELETE FROM tripOutcome")

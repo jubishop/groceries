@@ -1,3 +1,7 @@
+import AppSync
+import AppSyncHarness
+import AppSyncPhone
+import AppSyncServer
 import ClipArt
 import Foundation
 import GRDB
@@ -53,7 +57,7 @@ extension TestPhone {
     let items = ValueObservation.tracking { db in
       try Household.itemsToGuess(db, from: catalog.revision)
     }
-    for try await left in items.values(in: household.database.writer) where left.isEmpty { break }
+    for try await left in items.values(in: store.writer) where left.isEmpty { break }
     guesser.setActive(false)
   }
 }

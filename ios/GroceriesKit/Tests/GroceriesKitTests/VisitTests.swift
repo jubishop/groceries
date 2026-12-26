@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import Testing
@@ -244,7 +246,9 @@ struct VisitTests {
       let market = try household.addStore("Market")
       let member = try household.member()
       func expect(_ timesVisited: String, _ gap: String?) throws {
-        let history = try #require(try household.read { try household.visits(to: market, in: $0) })
+        let history = try #require(
+          try household.store.read { try household.visits(to: market, in: $0) }
+        )
         #expect(history.timesVisited == timesVisited)
         #expect(history.typicalGap?.text == gap)
       }
@@ -270,7 +274,7 @@ struct VisitTests {
       try household.see(try household.member(), in: market, at: time.now)
       try household.deleteStore(market)
       for store in [market, UUID()] {
-        #expect(try household.read { try household.visits(to: store, in: $0) } == nil)
+        #expect(try household.store.read { try household.visits(to: store, in: $0) } == nil)
       }
     }
   }

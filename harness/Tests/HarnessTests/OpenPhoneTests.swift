@@ -1,3 +1,7 @@
+import AppSync
+import AppSyncHarness
+import AppSyncPhone
+import AppSyncServer
 import Foundation
 import GRDB
 import GroceriesServer
@@ -163,19 +167,19 @@ struct OpenPhoneTests {
       clock.advance(by: .milliseconds(500))
       try await ben.phone.shows("Milk")
       await clock.sleeping(for: .seconds(25), by: 2)
-      await ann.app.events?.value
+      await ann.app.apart?.value
       let pushes = ann.phone.link.made.filter { $0.httpMethod == "POST" }
       let last = try pushes.suffix(2)
         .map { push in
           let body = try #require(push.httpBody)
-          let records = try SyncJSON.decode(PushRequest.self, from: body).records
+          let records = try JSONDecoder().decode(PushRequest.self, from: body).records
           return Set(records.map { $0.type == RecordType.event.rawValue })
         }
       #expect(last == [[false], [true]])
 
       let made = ben.phone.link.made.count
       ann.phone.household.events.record(.listShown)
-      #expect(await ann.phone.engine.pushEvents() == false)
+      #expect(await ann.phone.engine.pushApart() == false)
       #expect(ann.phone.link.made.filter { $0.httpMethod == "POST" }.count == pushes.count + 1)
       // Ben's phone would hear of a change before time moves on.
       for _ in 0..<1_000 { await Task.yield() }
@@ -204,7 +208,7 @@ struct OpenPhoneTests {
   private func withOpenPhones(
     _ body: @MainActor (OpenPhone, OpenPhone, SharedClock) async throws -> Void
   ) async throws {
-    let server = TestServer()
+    let server = TestServer(GroceriesServer())
     let clock = SharedClock()
     let ann = try TestPhone(of: .owner, now: { clock.instant })
     let ben = try TestPhone(of: .second, now: { clock.instant })
@@ -222,7 +226,7 @@ struct OpenPhoneTests {
         phone.app.setActive(true)
       }
       await clock.sleeping(for: .seconds(25), by: 2)
-      for phone in open { await phone.app.events?.value }
+      for phone in open { await phone.app.apart?.value }
       try await body(open[0], open[1], clock)
       #expect(open.allSatisfy { $0.app.status == .current })
       #expect(ann.reporter.reported.isEmpty)
@@ -235,17 +239,12 @@ extension TestPhone {
   // The open app's model on the phone's engine.
   @MainActor
   fileprivate func model(waitingOn clock: SharedClock) -> SyncModel {
-    let engine = engine
-    return SyncModel(
-      household: household,
-      sync: { await engine.sync(for: $0) },
-      waitForChange: { await engine.waitForChange() },
-      movePhoto: { await engine.movePhoto($0) },
-      pushEvents: { await engine.pushEvents() },
+    SyncModel(
+      store: store,
+      engine: engine,
       sleeper: clock,
       photoSleeper: clock,
-      network: SteadyNetwork(),
-      activity: ProcessActivity()
+      network: SteadyNetwork()
     )
   }
 
@@ -253,10 +252,11 @@ extension TestPhone {
   fileprivate func sentSyncs() throws -> [[String: JSONValue]] {
     try link.made.filter { $0.httpMethod == "POST" }
       .flatMap { push in
-        try SyncJSON.decode(PushRequest.self, from: try #require(push.httpBody)).records
+        try JSONDecoder().decode(PushRequest.self, from: try #require(push.httpBody)).records
       }
       .compactMap { wire in
-        guard let event = try SyncRecord(pulled: wire), event.string(.kind) == "sync",
+        guard let event = try SyncRecord(pulled: wire, in: groceries),
+          event.string(.kind) == "sync",
           case .object(let payload) = event.value(.payload)
         else { return nil }
         return payload
@@ -266,7 +266,7 @@ extension TestPhone {
   // Returns once the phone's list shows an item by this name.
   fileprivate func shows(_ name: String) async throws {
     let lists = ValueObservation.tracking(household.contents)
-      .values(in: household.database.writer)
+      .values(in: store.writer)
     for try await list in lists where list.onList.contains(where: { $0.name == name }) { return }
   }
 }
@@ -274,109 +274,5 @@ extension TestPhone {
 private struct SteadyNetwork: NetworkMonitor {
   func paths() -> AsyncStream<Bool> {
     AsyncStream { $0.yield(true) }
-  }
-}
-
-// The time that the phones and the server share, which passes only when the test moves it.
-private final class SharedClock: ServerClock, SyncSleeper {
-  private struct Sleep {
-    let duration: Duration
-    let end: ContinuousClock.Instant
-    let continuation: CheckedContinuation<Void, any Error>
-  }
-
-  private struct Watch {
-    let id: UUID
-    let duration: Duration
-    let count: Int
-    let continuation: CheckedContinuation<Void, Never>
-  }
-
-  private struct State {
-    var instant = ContinuousClock.now
-    var sleeps: [UUID: Sleep] = [:]
-    var watches: [Watch] = []
-
-    func sleeping(for duration: Duration) -> Int {
-      sleeps.values.count { $0.duration == duration }
-    }
-
-    // Removes and returns the watches whose count of sleeps is reached.
-    mutating func endedWatches() -> [Watch] {
-      let ended = watches.filter { sleeping(for: $0.duration) == $0.count }
-      watches = watches.filter { sleeping(for: $0.duration) != $0.count }
-      return ended
-    }
-  }
-
-  private let state = Mutex(State())
-
-  var instant: ContinuousClock.Instant { state.withLock { $0.instant } }
-
-  // The server's wall-clock time, which nothing here depends on.
-  var now: Date { PhoneTime.start }
-
-  func sleep(for duration: Duration) async throws {
-    try Task.checkCancellation()
-    guard duration > .zero else { return }
-    let id = UUID()
-    try await withTaskCancellationHandler {
-      try await withCheckedThrowingContinuation {
-        (continuation: CheckedContinuation<Void, any Error>) in
-        let (cancelled, ready) = state.withLock { state in
-          // Cancelled before it was among the sleeps, `onCancel` found nothing to end.
-          guard !Task.isCancelled else { return (true, [Watch]()) }
-          state.sleeps[id] = Sleep(
-            duration: duration,
-            end: state.instant + duration,
-            continuation: continuation
-          )
-          return (false, state.endedWatches())
-        }
-        if cancelled { continuation.resume(throwing: CancellationError()) }
-        for watch in ready { watch.continuation.resume() }
-      }
-    } onCancel: {
-      let (sleep, ready) = state.withLock { state in
-        (state.sleeps.removeValue(forKey: id), state.endedWatches())
-      }
-      sleep?.continuation.resume(throwing: CancellationError())
-      for watch in ready { watch.continuation.resume() }
-    }
-  }
-
-  // Returns once exactly `count` sleeps of this length are under way, or the test's time is up.
-  func sleeping(for duration: Duration, by count: Int) async {
-    let id = UUID()
-    await withTaskCancellationHandler {
-      await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-        let ready = state.withLock { state in
-          guard state.sleeping(for: duration) != count, !Task.isCancelled else { return true }
-          state.watches.append(
-            Watch(id: id, duration: duration, count: count, continuation: continuation)
-          )
-          return false
-        }
-        if ready { continuation.resume() }
-      }
-    } onCancel: {
-      let watch = state.withLock { state -> Watch? in
-        guard let index = state.watches.firstIndex(where: { $0.id == id }) else { return nil }
-        return state.watches.remove(at: index)
-      }
-      watch?.continuation.resume()
-    }
-  }
-
-  // Moves the time forward, ending the sleeps it passes.
-  func advance(by duration: Duration) {
-    let (ended, ready) = state.withLock { state in
-      state.instant += duration
-      let ended = state.sleeps.filter { $0.value.end <= state.instant }
-      for id in ended.keys { state.sleeps.removeValue(forKey: id) }
-      return (Array(ended.values), state.endedWatches())
-    }
-    for sleep in ended { sleep.continuation.resume() }
-    for watch in ready { watch.continuation.resume() }
   }
 }

@@ -1,3 +1,4 @@
+import AppSync
 import GroceriesSync
 import Testing
 
@@ -23,10 +24,5 @@ struct NamesTests {
   )
   func normalizesAnItemName(_ name: String, _ normalized: String) {
     #expect(Array(Names.normalized(name).unicodeScalars) == Array(normalized.unicodeScalars))
-  }
-
-  @Test func trimsOnlyTheEnds() {
-    #expect(Names.trimmed("\n Oat  Milk \u{2003}") == "Oat  Milk")
-    #expect(Names.trimmed("\u{2028}\u{85}") == "")
   }
 }

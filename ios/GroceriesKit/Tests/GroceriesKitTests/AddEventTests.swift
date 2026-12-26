@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import Testing
@@ -12,7 +14,7 @@ struct AddEventTests {
 
   @Test func anAddTellsHowItWasMadeAndWhatWasSuggested() async throws {
     try await withAsyncTemporaryDirectory { directory in
-      let household = Household(database: try AppDatabase(directory: directory), time: .system)
+      let household = try Household(database: AppDatabase(directory: directory), time: .system)
       try household.choose(.owner)
       for name in ["Milk", "Oat Milk", "Milkshake"] {
         try household.add(name)
@@ -65,7 +67,7 @@ struct AddEventTests {
     try await withEngine(transport: offline) {
       @MainActor household, engine, _ throws in
       try raiseMainThread()
-      let sync = SyncModel(household: household, engine: engine)
+      let sync = SyncModel(store: household.store, engine: engine)
       defer { sync.stop() }
       try household.add("Bread")
       let actions = ShortcutActions(household: household, sync: sync)

@@ -20,6 +20,8 @@ let package = Package(
   ],
   dependencies: [
     .package(path: "../../shared"),
+    .package(path: "../../Packages/AppSync"),
+    .package(path: "../../Packages/AppSyncPhone"),
     .package(path: "../../Packages/AppTelemetry"),
     .package(path: "../../Packages/ClipArt"),
     .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
@@ -30,6 +32,8 @@ let package = Package(
     .target(
       name: "GroceriesKit",
       dependencies: [
+        .product(name: "AppSync", package: "AppSync"),
+        .product(name: "AppSyncPhone", package: "AppSyncPhone"),
         .product(name: "GroceriesSync", package: "shared"),
         .product(name: "AppTelemetry", package: "AppTelemetry"),
         .product(name: "ClipArt", package: "ClipArt"),
@@ -42,6 +46,8 @@ let package = Package(
       name: "GroceriesKitTests",
       dependencies: [
         "GroceriesKit",
+        .product(name: "AppSync", package: "AppSync"),
+        .product(name: "AppSyncPhone", package: "AppSyncPhone"),
         .product(name: "ClipArt", package: "ClipArt"),
         .product(name: "GroceriesSync", package: "shared"),
         .product(name: "GRDB", package: "GRDB.swift"),

@@ -1,4 +1,4 @@
-import GroceriesSync
+import AppSync
 import Testing
 
 // A photo's address is the hex SHA-256 of its bytes, so these check the package's SHA-256 against
@@ -36,15 +36,5 @@ struct PhotoAddressTests {
   )
   func hashesEachPaddingCase(_ count: Int, _ address: String) {
     #expect(PhotoAddress.of([UInt8](repeating: UInt8(ascii: "a"), count: count)) == address)
-  }
-
-  @Test func acceptsOnlyLowercaseHexOf64Digits() {
-    let address = PhotoAddress.of("abc".utf8)
-    #expect(PhotoAddress.isValid(address))
-    #expect(!PhotoAddress.isValid(address.uppercased()))
-    #expect(!PhotoAddress.isValid(String(address.dropLast())))
-    #expect(!PhotoAddress.isValid(address + "0"))
-    #expect(!PhotoAddress.isValid(String(address.dropLast()) + "g"))
-    #expect(!PhotoAddress.isValid(""))
   }
 }

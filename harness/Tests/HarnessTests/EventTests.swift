@@ -1,3 +1,7 @@
+import AppSync
+import AppSyncHarness
+import AppSyncPhone
+import AppSyncServer
 import Foundation
 import GRDB
 import GroceriesSync
@@ -31,12 +35,12 @@ struct EventTests {
           try ann.household.drag(cheese, in: nil, showing: showing, from: from, by: .drag)
         }
         #expect(await ann.sync() == .offline)
-        #expect(await ann.engine.pushEvents() == false)
+        #expect(await ann.engine.pushApart() == false)
         #expect(try server.events("drag").isEmpty)
 
         ann.link.reconnect()
         #expect(await ann.sync() == .synced)
-        let tag = try await server.feedTag(asking: ben)
+        let tag = try await server.feedTag(of: ben)
         await ann.sendEvents()
         let drags = try server.events("drag")
         #expect(drags.count == 2)
@@ -55,9 +59,9 @@ struct EventTests {
         #expect(Set(drags.map { $0["number"] as Int }).count == 2)
 
         // The events moved nothing that a pull carries.
-        #expect(try await server.feedTag(asking: ben) == tag)
+        #expect(try await server.feedTag(of: ben) == tag)
         try await converge(ben, ann, on: server)
-        #expect(try await server.records(asking: ben).allSatisfy { $0.type != .event })
+        #expect(try await server.feed(of: ben).records.allSatisfy { $0.type != .event })
         #expect(try ben.view(of: nil) == ["Apples", "Cheese", "Bread"])
         #expect(ann.reporter.reported.isEmpty)
         #expect(ben.reporter.reported.isEmpty)
@@ -172,7 +176,7 @@ struct EventTests {
         await ann.sendEvents()
         ann.household.events.record(.listShown)
         ann.link.fail(.lostResponse)
-        #expect(await ann.engine.pushEvents() == false)
+        #expect(await ann.engine.pushApart() == false)
         #expect(try server.events("listShown").count == 1)
         await ann.sendEvents()
         #expect(ann.link.handled.suffix(2) == ["POST /v1/records", "POST /v1/records"])
@@ -185,7 +189,7 @@ struct EventTests {
 extension TestPhone {
   // Sends every event that waits.
   fileprivate func sendEvents() async {
-    while await engine.pushEvents() {}
+    while await engine.pushApart() {}
   }
 }
 

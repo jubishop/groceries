@@ -607,6 +607,10 @@
         "shared",
         "server",
         "harness",
+        "Packages/AppSync",
+        "Packages/AppSyncServer",
+        "Packages/AppSyncPhone",
+        "Packages/AppSyncHarness",
         "Packages/ClipArt",
         ":(exclude,glob)**/*.md"
       ],

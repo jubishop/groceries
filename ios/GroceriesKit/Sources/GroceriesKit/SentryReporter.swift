@@ -1,3 +1,4 @@
+import AppSyncPhone
 import AppTelemetry
 import Foundation
 import Sentry
@@ -16,7 +17,7 @@ public struct SentryReporter: SyncReporter {
     "https://7284b8eee32297cf41252591d515e352@o4508469263663104.ingest.us.sentry.io/4512614188187648"
 
   private let telemetry: Telemetry
-  private let log = LoggingSyncReporter()
+  private let log = LoggingSyncReporter(subsystem: "com.artisanalsoftware.Groceries")
 
   // Starts Sentry for a build that reports. Call it once, as soon as UIApplication exists, so Sentry
   // can catch a crash in the rest of launch. Any sooner, as in App.init, Sentry takes an app that iOS

@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -227,7 +229,7 @@ public final class StoreFinder {
     }
     let watch = Stopwatch()
     do {
-      let addresses = try household.read(Household.stores).compactMap(\.address?.coordinate)
+      let addresses = try household.store.read(Household.stores).compactMap(\.address?.coordinate)
       let fix = addresses.isEmpty ? nil : try await fix()
       try Task.checkCancellation()
       finding = Finding(fix: fix, time: household.time.milliseconds)
@@ -361,7 +363,7 @@ public final class StoreFinder {
 extension Household {
   // Has a view the person just picked stay only until the phone leaves where it was last found.
   func keepPickedView() throws {
-    try database.writer.write { db in
+    try store.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
       guard settings.viewPick == .new else { return }
       settings.viewPick = .kept
@@ -371,7 +373,7 @@ extension Household {
 
   // The last look that found the phone in a store, or nil once that store is deleted.
   func lastStay() throws -> Stay? {
-    try read { db in
+    try store.read { db in
       guard let stay = try PhoneSettings.fetch(db).lastStay,
         let store = try RecordColumns.fetch(.store, id: stay.store, in: db), !store.deleted
       else { return nil }
@@ -381,11 +383,11 @@ extension Household {
 
   // The store the app last found the phone in, even in an earlier launch, or nil for none.
   func storeLastFoundIn() throws -> UUID? {
-    try read { db in try PhoneSettings.fetch(db).atStore }
+    try store.read { db in try PhoneSettings.fetch(db).atStore }
   }
 
   func keepStay(_ stay: Stay) throws {
-    try database.writer.write { db in
+    try store.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
       settings.lastStay = stay
       try settings.save(db)
@@ -394,7 +396,7 @@ extension Household {
 
   // The store the phone is in, by where it is, or nil when no store has an address to be at.
   func store(at fix: PhoneFix?) throws -> UUID? {
-    try read { db in try Self.store(at: fix, PhoneSettings.fetch(db), db) }
+    try store.read { db in try Self.store(at: fix, PhoneSettings.fetch(db), db) }
   }
 
   // Takes where the phone is, and returns the store it is in. Coming to a store shows its view, and
@@ -403,7 +405,7 @@ extension Household {
   // The event about a view that changes tells how long the person's use of the list held it back.
   func place(at fix: PhoneFix?, held: StoreFinder.HeldView? = nil) throws -> UUID? {
     let now = time.milliseconds
-    return try database.writer.write { db in
+    return try store.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
       let found = try Self.store(at: fix, settings, db)
       guard found != settings.atStore || settings.viewPick == .new else { return found }
@@ -432,7 +434,9 @@ extension Household {
   // How far inside a store's region the phone is at least, in meters, however far off the fix is, or
   // less than 0 when it can be outside it.
   func depth(of fix: PhoneFix, in store: UUID) throws -> Double {
-    guard let address = try read(Self.stores).first(where: { $0.id == store })?.address?.coordinate
+    guard
+      let address = try self.store.read(Self.stores).first(where: { $0.id == store })?.address?
+        .coordinate
     else { return -1 }
     return StoreFinder.regionRadius - fix.coordinate.distance(to: address) - fix.error
   }

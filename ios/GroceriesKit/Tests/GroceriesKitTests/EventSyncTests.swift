@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -12,7 +14,7 @@ struct EventLogTests {
   // An event that can't be written, as when the phone's storage fails, costs the edit nothing.
   @Test func anEventThatCannotBeWrittenFailsNoEdit() throws {
     try withHousehold { household, _ in
-      try household.database.writer.write { db in try db.execute(sql: "DROP TABLE waitingEvent") }
+      try household.store.writer.write { db in try db.execute(sql: "DROP TABLE waitingEvent") }
       let edits = try household.outbox().pendingEdits
       let milk = try household.added("Milk")
       try household.setInCart(milk, true)
@@ -48,7 +50,7 @@ struct EventLogTests {
       household.events.record(.launch)
       household.events.record(.open)
       _ = try household.recorded()
-      try household.database.writer.write { db in
+      try household.store.writer.write { db in
         try db.execute(
           sql: "UPDATE waitingEvent SET seq = seq + ? WHERE kind = 'open'",
           arguments: [WaitingEvents.limit - 3]
@@ -70,7 +72,7 @@ struct EventPushTests {
     try await withEngine(transport: transport, member: nil) { household, engine, reporter throws in
       household.events.record(.launch)
       // Until someone chooses who uses the phone, they are nobody's.
-      #expect(await engine.pushEvents() == false)
+      #expect(await engine.pushApart() == false)
       #expect(transport.requests.isEmpty)
       #expect(try household.recorded(.launch).count == 1)
       try household.choose(.owner)
@@ -86,7 +88,7 @@ struct EventPushTests {
       let recorded = try household.recorded()
       let calls = transport.requests.count
       var pushes = 1
-      while await engine.pushEvents() { pushes += 1 }
+      while await engine.pushApart() { pushes += 1 }
       #expect(pushes > 1)
       let sent = try transport.requests.dropFirst(calls)
         .flatMap { try ScriptedTransport.pushed($0) }
@@ -97,7 +99,7 @@ struct EventPushTests {
       #expect(sent.map { $0.value(.memberID) } == recorded.map { _ in .id(member) })
       for event in sent { #expect(throws: Never.self) { try event.validate(against: nil) } }
       #expect(try household.recorded().isEmpty)
-      #expect(await engine.pushEvents() == false)
+      #expect(await engine.pushApart() == false)
       #expect(transport.requests.count == calls + pushes)
       #expect(reporter.reported.isEmpty)
     }
@@ -110,7 +112,7 @@ struct EventPushTests {
       let text = String(repeating: "a", count: 10_000)
       for _ in 0..<13 { household.events.record(.siri, ["names": .string(text)]) }
       let calls = transport.requests.count
-      while await engine.pushEvents() {}
+      while await engine.pushApart() {}
       let sizes = transport.requests.dropFirst(calls).map { $0.httpBody?.count ?? 0 }
       #expect(sizes.count == 3)
       #expect(sizes.allSatisfy { $0 <= WaitingEvents.pushBytes })
@@ -131,10 +133,10 @@ struct EventPushTests {
       household.events.record(.launch)
       for failure in [URLError.Code.timedOut, .notConnectedToInternet] {
         transport.answer { _ in throw URLError(failure) }
-        #expect(await engine.pushEvents() == false)
+        #expect(await engine.pushApart() == false)
       }
       transport.answer { _ in (500, Data()) }
-      #expect(await engine.pushEvents() == false)
+      #expect(await engine.pushApart() == false)
       #expect(try household.recorded().count == 1)
       #expect(reporter.reported.isEmpty)
 
@@ -148,9 +150,9 @@ struct EventPushTests {
               current: nil
             )
           }
-        return (200, try SyncJSON.encode(PushResponse(rejections: rejections)))
+        return (200, try JSONEncoder().encode(PushResponse(rejections: rejections)))
       }
-      #expect(await engine.pushEvents() == false)
+      #expect(await engine.pushApart() == false)
       #expect(try household.recorded().isEmpty)
       #expect(reporter.reported == [.rejected(type: "event", reason: "INVALID_VALUE")])
     }
@@ -185,7 +187,7 @@ struct EventPushTests {
           cursor: FeedCursor(feedID: feed, seq: first ? 1 : 2).description,
           more: false
         )
-        return (200, try SyncJSON.encode(page))
+        return (200, try JSONEncoder().encode(page))
       }
       try household.add("Milk")
       #expect(await engine.sync(for: .opened) == .synced)
@@ -224,6 +226,41 @@ struct EventPushTests {
     }
   }
 
+  // Each try at a photo tells how long it took, how large it was, and what stopped it.
+  @Test func eachPhotoTellsHowItsTransferWent() async throws {
+    let photo = try await preparedPhoto()
+    let theirs = try await preparedPhoto(9)
+    let transport = ScriptedTransport()
+    try await withEngine(transport: transport) { household, engine, _ throws in
+      let milk = try household.added("Milk")
+      _ = try household.editItem(milk, image: ImageEdit(photo: .set(photo)))
+      transport.answer { request in
+        if request.httpMethod == "PUT" { throw URLError(.timedOut) }
+        return try ScriptedTransport.accepting(request)
+      }
+      #expect(await engine.sync() == .synced)
+      #expect(await engine.movePhoto(.upload) == .failed)
+      transport.answer(ScriptedTransport.accepting)
+      #expect(await engine.movePhoto(.upload) == .moved)
+      let eggs = record(
+        .item,
+        RecordID.item(name: "Eggs"),
+        SyncClock(time: household.time.milliseconds, counter: 0, phone: otherMember),
+        [.name: .string("Eggs"), .photo: .string(theirs.address)]
+      )
+      try household.receive(eggs)
+      #expect(await engine.movePhoto(.download) == .idle)
+
+      let photos = try household.recorded(.photo)
+      #expect(photos.map { $0["direction"]?.text } == ["upload", "upload", "download"])
+      #expect(
+        photos.map { $0["bytes"] } == [.integer(photo.jpeg.count), .integer(photo.jpeg.count), nil]
+      )
+      #expect(photos.map { $0["failure"]?.text } == ["NSURLErrorDomain -1001", nil, "status 404"])
+      #expect(photos.allSatisfy { $0["took"]?.milliseconds != nil })
+    }
+  }
+
   // Everything the household has is news to a new phone, however old it is, through the last page, even
   // when a request between two of them fails.
   @Test func aPullOfEverythingTimesNoArrival() async throws {
@@ -257,7 +294,7 @@ struct EventPushTests {
           cursor: FeedCursor(feedID: ScriptedTransport.feed, seq: index + 1).description,
           more: index == 0
         )
-        return (200, try SyncJSON.encode(page))
+        return (200, try JSONEncoder().encode(page))
       }
       #expect(await engine.sync() == .failed)
       #expect(await engine.sync() == .synced)
@@ -265,6 +302,24 @@ struct EventPushTests {
       let syncs = try household.recorded(.sync)
       #expect(syncs.map { $0["pulled"] } == [.integer(1), .integer(1), .integer(1)])
       #expect(syncs.map { $0["arrivals"] == nil } == [true, true, false])
+    }
+  }
+}
+
+// Refuses a set number of requests, then lets the rest through.
+final class Refusals: Sendable {
+  private let remaining: Mutex<Int>
+
+  init(count: Int) {
+    remaining = Mutex(count)
+  }
+
+  // Whether to refuse this request.
+  func take() -> Bool {
+    remaining.withLock { remaining in
+      guard remaining > 0 else { return false }
+      remaining -= 1
+      return true
     }
   }
 }

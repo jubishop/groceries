@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -90,9 +92,6 @@ public final class EventLog: Sendable {
     Self.write(kind, stamp(), in: db) { details }
   }
 
-  // How long ago a time was, in milliseconds, by the app's clock.
-  func milliseconds(since time: Int) -> Int { self.time.milliseconds - time }
-
   private func stamp() -> Stamp {
     let now = time.milliseconds
     return state.withLock { state in
@@ -171,41 +170,16 @@ enum WaitingEvents {
     try trim.execute(arguments: [db.lastInsertedRowID - limit])
   }
 
-  // The oldest events as one push, by who uses this phone, with the rows they come from and whether
-  // more wait after them, or nil when none waits.
-  static func nextBatch(
-    _ db: Database,
-    from member: Member,
-    on phone: UUID
-  ) throws -> (batch: PushBatch, rows: [Int64], more: Bool)? {
-    let waiting = try Row.fetchCursor(db, sql: "SELECT * FROM waitingEvent ORDER BY seq")
-    var batch = try PushBatch(cursor: nil, bytes: pushBytes)
-    var rows: [Int64] = []
-    while let row = try waiting.next() {
-      // A row that can't be read goes with the rest, or it would hold them up for good.
-      if let event = event(row, from: member, on: phone), try !batch.add(event) {
-        return (batch, rows, true)
-      }
-      rows.append(row["seq"])
-    }
-    return rows.isEmpty ? nil : (batch, rows, false)
-  }
-
-  static func remove(_ rows: [Int64], in db: Database) throws {
-    let delete = try db.makeStatement(sql: "DELETE FROM waitingEvent WHERE seq = ?")
-    for seq in rows { try delete.execute(arguments: [seq]) }
-  }
-
-  private static func event(
+  fileprivate static func event(
     _ row: Row,
-    from member: Member,
+    from member: UUID,
     on phone: UUID
   ) -> SyncRecord? {
     guard let session = UUID(uuidString: row["session"]), let payload = object(row["payload"])
     else { return nil }
     let number: Int = row["number"]
     var values: [FieldName: FieldValue] = [
-      .session: .id(session), .number: .integer(number), .memberID: .id(member.id),
+      .session: .id(session), .number: .integer(number), .memberID: .id(member),
       .happenedAt: .integer(row["time"]), .kind: .string(row["kind"]), .payload: .object(payload),
     ]
     if let text: String = row["location"] {
@@ -220,15 +194,84 @@ enum WaitingEvents {
   }
 
   private static func json(_ details: EventDetails) throws -> String {
-    String(decoding: try SyncJSON.encode(details.compactMapValues(\.self)), as: UTF8.self)
+    String(decoding: try JSONEncoder().encode(details.compactMapValues(\.self)), as: UTF8.self)
   }
 
   private static func object(_ text: String) -> [String: JSONValue]? {
     do {
-      return try SyncJSON.decode([String: JSONValue].self, from: Data(text.utf8))
+      return try JSONDecoder().decode([String: JSONValue].self, from: Data(text.utf8))
     } catch {
       return nil
     }
+  }
+}
+
+// Sends the events that wait.
+extension EventLog: ApartQueue {
+  public func next(from member: UUID, on phone: UUID, in db: Database) throws -> ApartBatch? {
+    let waiting = try Row.fetchCursor(db, sql: "SELECT * FROM waitingEvent ORDER BY seq")
+    var batch = try PushBatch(bytes: WaitingEvents.pushBytes)
+    var rows: [Int64] = []
+    while let row = try waiting.next() {
+      // A row that can't be read goes with the rest, or it would hold them up for good.
+      if let event = WaitingEvents.event(row, from: member, on: phone), try !batch.add(event) {
+        return ApartBatch(push: batch, rows: rows, more: true)
+      }
+      rows.append(row["seq"])
+    }
+    return rows.isEmpty ? nil : ApartBatch(push: batch, rows: rows, more: false)
+  }
+
+  public func remove(_ batch: ApartBatch, in db: Database) throws {
+    let delete = try db.makeStatement(sql: "DELETE FROM waitingEvent WHERE seq = ?")
+    for seq in batch.rows { try delete.execute(arguments: [seq]) }
+  }
+}
+
+// Records what sync did.
+extension EventLog: SyncObserver {
+  // How many arrivals the event about a cycle lists.
+  private static let mostArrivals = 100
+
+  // A cycle that moved nothing and didn't fail says nothing.
+  public func cycleEnded(_ report: CycleReport) {
+    guard report.failure != nil || report.pushed > 0 || report.pulled > 0 else { return }
+    // How long the oldest edit had waited once it was through, and how long other phones' edits took
+    // to get here, each by when it made the latest among what changed in its record.
+    let waited = report.edits.compactMap { edit in
+      edit.record.latestEdit.map { edit.at - $0.time }
+    }
+    let arrivals = report.news
+      .compactMap { news in
+        news.record.latestEdit.map { latest in
+          JSONValue.details([
+            "type": .string(news.record.type.rawValue), "id": .id(news.record.id),
+            "took": .integer(news.at - latest.time),
+          ])
+        }
+      }
+      .prefix(Self.mostArrivals)
+    record(
+      .sync,
+      [
+        "cause": .string(report.cause.rawValue), "took": .milliseconds(report.took),
+        "pushed": .integer(report.pushed), "pulled": .integer(report.pulled),
+        "oldestEditWaited": waited.max().map(JSONValue.integer),
+        "arrivals": arrivals.isEmpty ? nil : .array(Array(arrivals)),
+        "failure": report.failure.map(JSONValue.string),
+      ]
+    )
+  }
+
+  public func photoMoved(_ report: PhotoReport) {
+    record(
+      .photo,
+      [
+        "direction": .string(report.direction.rawValue), "took": .milliseconds(report.took),
+        "bytes": report.bytes.map(JSONValue.integer),
+        "failure": report.failure.map(JSONValue.string),
+      ]
+    )
   }
 }
 

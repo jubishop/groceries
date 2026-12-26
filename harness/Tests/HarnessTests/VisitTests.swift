@@ -1,3 +1,7 @@
+import AppSync
+import AppSyncHarness
+import AppSyncPhone
+import AppSyncServer
 import Foundation
 import GRDB
 import GroceriesSync
@@ -47,12 +51,7 @@ struct VisitTests {
 
         // Updating has the phone reconcile, as the migration that adds the records does.
         ben.link.hide([:])
-        try await ben.household.database.writer.write { db in
-          var progress = try #require(try SyncProgress.fetch(db))
-          progress.cursor = nil
-          progress.reconciling = true
-          try progress.save(db)
-        }
+        try await ben.store.writer.write(SyncTables.reconcile)
         try await converge(ben, ann, on: server)
         #expect(try ben.visits(to: store) == ann.visits(to: store))
         #expect(try ben.visits(to: store).map(\.who) == ["Ann"])
@@ -104,6 +103,6 @@ extension TestPhone {
   }
 
   func visits(to store: UUID) throws -> [Visit] {
-    try #require(try household.read { db in try household.visits(to: store, in: db) }).visits
+    try #require(try self.store.read { db in try household.visits(to: store, in: db) }).visits
   }
 }

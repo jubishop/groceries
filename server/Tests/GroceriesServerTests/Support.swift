@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncServer
 import Foundation
 import GroceriesServer
 import GroceriesSync
@@ -69,14 +71,14 @@ struct TestServer {
   func runKeepingFiles(_ body: @Sendable (any TestClientProtocol) async throws -> Void)
     async throws
   {
-    try await buildApplication(configuration).test(.router, body)
+    try await buildApplication(GroceriesServer(), configuration).test(.router, body)
   }
 
   // Runs `body` against the server listening on a port of its own, then shuts it down as SIGTERM
   // does, which returns once it has stopped.
   func runListening(_ body: @Sendable (any TestClientProtocol) async throws -> Void) async throws {
     defer { remove() }
-    try await buildApplication(configuration).test(.ahc(.http), body)
+    try await buildApplication(GroceriesServer(), configuration).test(.ahc(.http), body)
   }
 
   func remove() {
@@ -99,9 +101,9 @@ struct Phone: Sendable {
 
   var headers: HTTPFields {
     var headers = HTTPFields()
-    headers[header(SyncAPI.Header.appKey)] = key
-    headers[header(SyncAPI.Header.client)] = "ios/1.0.0/\(build)"
-    headers[header(SyncAPI.Header.member)] = member.id.uuidString
+    headers[header(groceries.headers.appKey)] = key
+    headers[header(groceries.headers.client)] = "ios/1.0.0/\(build)"
+    headers[header(groceries.headers.member)] = member.id.uuidString
     return headers
   }
 
@@ -167,7 +169,7 @@ extension TestResponse {
     }
   }
 
-  var requestID: String? { headers[header(SyncAPI.Header.requestID)] }
+  var requestID: String? { headers[header(groceries.headers.requestID)] }
 }
 
 // Records as phones write them.

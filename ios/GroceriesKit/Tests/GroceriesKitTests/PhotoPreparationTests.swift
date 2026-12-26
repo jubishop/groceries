@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import CoreGraphics
 import Foundation
 import GroceriesSync

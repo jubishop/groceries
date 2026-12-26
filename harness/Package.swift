@@ -22,11 +22,11 @@ let package = Package(
     .package(path: "../server"),
     .package(path: "../ios/GroceriesKit"),
     .package(path: "../Packages/ClipArt"),
-    .package(url: "https://github.com/hummingbird-project/hummingbird.git", from: "2.29.0"),
+    .package(path: "../Packages/AppSync"),
+    .package(path: "../Packages/AppSyncHarness"),
+    .package(path: "../Packages/AppSyncPhone"),
+    .package(path: "../Packages/AppSyncServer"),
     .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
-    // Hummingbird's own dependencies, which the harness imports directly.
-    .package(url: "https://github.com/apple/swift-http-types.git", from: "1.9.0"),
-    .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.1"),
   ],
   targets: [
     .testTarget(
@@ -37,9 +37,10 @@ let package = Package(
         .product(name: "GroceriesKit", package: "GroceriesKit"),
         .product(name: "ClipArt", package: "ClipArt"),
         .product(name: "GRDB", package: "GRDB.swift"),
-        .product(name: "HummingbirdTesting", package: "hummingbird"),
-        .product(name: "HTTPTypes", package: "swift-http-types"),
-        .product(name: "NIOCore", package: "swift-nio"),
+        .product(name: "AppSync", package: "AppSync"),
+        .product(name: "AppSyncHarness", package: "AppSyncHarness"),
+        .product(name: "AppSyncPhone", package: "AppSyncPhone"),
+        .product(name: "AppSyncServer", package: "AppSyncServer"),
       ],
       swiftSettings: swiftSettings
     )

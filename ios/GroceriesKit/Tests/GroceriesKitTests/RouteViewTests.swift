@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import Synchronization
@@ -387,7 +389,7 @@ func withShoppers(
     for member in Member.allCases {
       let time = FakeTime()
       let database = try AppDatabase(directory: directory.appending(path: testNames[member]))
-      let household = Household(database: database, time: time.source)
+      let household = try Household(database: database, time: time.source)
       try household.choose(member)
       phones.append(TestPhone(household, time))
     }

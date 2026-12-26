@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GroceriesSync
 import Observation
@@ -188,7 +190,7 @@ func withTown(
   _ body: @MainActor (Town) async throws -> Void
 ) async throws {
   try await withAsyncTemporaryDirectory { directory in
-    let household = Household(database: try AppDatabase(directory: directory), time: time)
+    let household = try Household(database: AppDatabase(directory: directory), time: time)
     try household.choose(.owner)
     let town = try Town(household, phone ?? CarriedPhone())
     try await body(town)

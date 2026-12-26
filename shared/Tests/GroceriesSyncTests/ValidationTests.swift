@@ -1,3 +1,4 @@
+import AppSync
 import Foundation
 import GroceriesSync
 import Testing
@@ -31,7 +32,7 @@ struct ValidationTests {
       [
         .name: .string("Milk"), .stores: .idSet([store, otherStore]), .note: .string("2%"),
         .art: .string("milk"), .photo: .string(photo),
-        .renamedTo: .renames([clock(4): oatMilk, clock(5): milk]),
+        .renamedTo: .idsByClock([clock(4): oatMilk, clock(5): milk]),
         .deleted: .bool(false),
       ]
     ),
@@ -117,7 +118,7 @@ struct ValidationTests {
 
   private static func reason(_ wire: WireRecord) -> RejectionReason? {
     do {
-      _ = try SyncRecord(pushed: wire)
+      _ = try SyncRecord(pushed: wire, in: groceries)
       return nil
     } catch {
       return error
@@ -137,17 +138,8 @@ struct ValidationTests {
 
   @Test(arguments: everyType)
   func readsEveryFieldOfEveryType(_ record: SyncRecord) throws {
-    #expect(try SyncRecord(pushed: WireRecord(record)) == record)
-    #expect(try SyncRecord(pulled: WireRecord(record)) == record)
-  }
-
-  @Test func refusesAnUnknownType() {
-    #expect(Self.reason(Self.wire("coupon", UUID().uuidString, [:])) == .unknownType)
-  }
-
-  @Test(arguments: ["", "milk", "40808DA4-A3A0-8261-9481-2A6FDD954DB"])
-  func refusesAMalformedID(_ id: String) {
-    #expect(Self.reason(Self.wire("item", id, [:])) == .invalidID)
+    #expect(try SyncRecord(pushed: WireRecord(record), in: groceries) == record)
+    #expect(try SyncRecord(pulled: WireRecord(record), in: groceries) == record)
   }
 
   // Lists, sections, and their orders are not records, and checked is a field of an entry, not of
@@ -214,7 +206,7 @@ struct ValidationTests {
   // JSON writes a whole number of degrees without a fraction.
   @Test func readsAWholeCoordinateAsANumber() throws {
     let wire = Self.wire("store", Self.store.uuidString, ["longitude": .integer(-122)])
-    #expect(try SyncRecord(pushed: wire).value(.longitude) == .number(-122))
+    #expect(try SyncRecord(pushed: wire, in: groceries).value(.longitude) == .number(-122))
   }
 
   @Test(
@@ -237,16 +229,6 @@ struct ValidationTests {
     #expect(Self.reason(Self.item(["stores": .array(sorted)])) == nil)
     #expect(Self.reason(Self.item(["stores": .array(sorted.reversed())])) == .invalidValue)
     #expect(Self.reason(Self.item(["stores": .array([sorted[0], sorted[0]])])) == .invalidValue)
-  }
-
-  @Test(arguments: ["", "5:0", "5:0:1A000000", "-5:0:1A000000-0000-4000-8000-000000000000"])
-  func refusesAMalformedClock(_ clock: String) {
-    let wire = WireRecord(
-      type: "item",
-      id: Self.milk.uuidString,
-      fields: ["note": WireField(value: .string("2%"), clock: clock)]
-    )
-    #expect(Self.reason(wire) == .invalidClock)
   }
 
   @Test(
@@ -381,8 +363,11 @@ struct ValidationTests {
       let order = JSONValue.array(ids.map { .string($0.uuidString) })
       return Self.wire("drag", Self.milk.uuidString, ["order": order])
     }
-    #expect(try SyncRecord(pushed: drag(ids)).value(.order) == .ids(ids))
-    #expect(try SyncRecord(pushed: drag(ids.reversed())).value(.order) == .ids(ids.reversed()))
+    #expect(try SyncRecord(pushed: drag(ids), in: groceries).value(.order) == .ids(ids))
+    #expect(
+      try SyncRecord(pushed: drag(ids.reversed()), in: groceries).value(.order)
+        == .ids(ids.reversed())
+    )
     #expect(Self.reason(drag([ids[0], ids[0]])) == .invalidValue)
   }
 
@@ -476,33 +461,5 @@ struct ValidationTests {
       clock: SyncClock.zero(phone: memberA).description
     )
     #expect(Self.reason(listed) == .invalidValue)
-  }
-
-  @Test func pulledSkipsATypeThisBuildDoesNotKnow() throws {
-    #expect(
-      try SyncRecord(pulled: Self.wire("coupon", UUID().uuidString, ["code": .string("x")])) == nil
-    )
-  }
-
-  // A newer server may add fields, raise limits, or give a known field to another type.
-  @Test func pulledLeavesOutFieldsThisBuildDoesNotKnowAndSkipsLimits() throws {
-    let long = String(repeating: "a", count: 200)
-    let pulled = try SyncRecord(
-      pulled: Self.wire(
-        "store",
-        Self.store.uuidString,
-        ["name": .string(long), "colour": .string("green"), "note": .string("weekly")]
-      )
-    )
-    #expect(pulled == record(.store, Self.store, clock(5), [.name: .string(long)]))
-  }
-
-  @Test func pulledRefusesAMalformedKnownField() {
-    #expect(throws: RejectionReason.invalidValue) {
-      try SyncRecord(pulled: Self.item(["deleted": .string("yes")]))
-    }
-    #expect(throws: RejectionReason.invalidID) {
-      try SyncRecord(pulled: Self.wire("item", "milk", [:]))
-    }
   }
 }

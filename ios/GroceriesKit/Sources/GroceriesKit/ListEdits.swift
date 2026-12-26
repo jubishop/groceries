@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -198,7 +200,7 @@ extension Household {
   // clock, as if the move had written it. A move that Clear cart has recorded as a purchase meanwhile
   // gives that its store. Those made at `end` or later, in milliseconds since the Unix epoch, wait on.
   func nameWaitingMoves(madeBefore end: Int = .max, madeIn: (CartMove) -> UUID?) throws {
-    let waiting = try read(CartMove.fetchAll).filter { $0.time < end }
+    let waiting = try store.read(CartMove.fetchAll).filter { $0.time < end }
     guard !waiting.isEmpty else { return }
     let last = try lastStay()
     try edit(byPerson: false) { edit in
@@ -360,9 +362,9 @@ extension Household {
         edit.write(.item, newID, [.art: art.value])
       }
       try edit.write(image, to: newID, replacing: item)
-      var renames = item.renames(.renamedTo)
+      var renames = item.idsByClock(.renamedTo)
       renames[edit.clock] = newID
-      edit.write(.item, id, [.deleted: .bool(true), .renamedTo: .renames(renames)])
+      edit.write(.item, id, [.deleted: .bool(true), .renamedTo: .idsByClock(renames)])
       if let entry = try edit.fetch(.entry, id), !entry.deleted {
         edit.write(.entry, id, [.deleted: .bool(true)])
         let movedFields: [FieldName] = [.checked, .addedBy, .addedAt, .cartedBy, .cartedAt]
@@ -396,13 +398,13 @@ extension Household {
   }
 
   static func itemName(_ text: String) throws -> String {
-    let name = Names.trimmed(text)
+    let name = SyncText.trimmed(text)
     guard SyncLimits.itemName.contains(name.count) else { throw Failure.invalidName }
     return name
   }
 
   static func itemNote(_ text: String) throws -> String {
-    let note = Names.trimmed(text)
+    let note = SyncText.trimmed(text)
     guard note.count <= SyncLimits.note else { throw Failure.invalidNote }
     return note
   }

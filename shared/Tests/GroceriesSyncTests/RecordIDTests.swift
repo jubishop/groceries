@@ -1,3 +1,4 @@
+import AppSync
 import Foundation
 import GroceriesSync
 import Testing
@@ -51,13 +52,5 @@ struct RecordIDTests {
     #expect(event == uuid("E7A71816-7BAF-8A8B-89EA-94EFDAE91DAC"))
     #expect(RecordID.event(in: memberA, number: 12) != event)
     #expect(RecordID.event(in: session, number: 13) != event)
-  }
-
-  @Test func setsTheVersion8AndVariantBits() {
-    for name in ["Milk", "Eggs", "Bread", "Oat milk", "Coffee"] {
-      let id = RecordID.item(name: name).uuid
-      #expect(id.6 >> 4 == 8)
-      #expect(id.8 >> 6 == 0b10)
-    }
   }
 }

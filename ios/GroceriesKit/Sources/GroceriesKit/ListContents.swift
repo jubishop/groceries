@@ -1,3 +1,5 @@
+import AppSync
+import AppSyncPhone
 import Foundation
 import GRDB
 import GroceriesSync
@@ -159,7 +161,12 @@ extension Household {
       return nil
     }
     let sources = Renames(try RecordColumns.fetchAll(.item, in: db)).sources(of: item.id)
-    let purchases = try RecordColumns.purchases(of: sources.keys, in: db)
+    let purchases = try RecordColumns.fetchAll(
+      .purchase,
+      where: .itemID,
+      isAmong: sources.keys,
+      in: db
+    )
     return history(purchases, from: sources)
   }
 
@@ -277,7 +284,7 @@ struct Renames {
 
   init(_ items: [SyncRecord]) {
     for item in items {
-      for (clock, target) in item.renames(.renamedTo).sorted(by: { $0.key < $1.key }) {
+      for (clock, target) in item.idsByClock(.renamedTo).sorted(by: { $0.key < $1.key }) {
         let current = item.fields[.deleted] == SyncField(.bool(true), clock: clock)
         let link = Link(source: item.id, target: target, clock: clock, current: current)
         links[target, default: []].append(link)
