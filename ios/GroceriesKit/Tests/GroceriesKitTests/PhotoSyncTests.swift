@@ -168,6 +168,7 @@ struct PhotoSyncTests {
       await gate.arrival()
       await changes.began(1)
 
+      try raiseMainThread()
       try household.add("Eggs")
       #expect(await sleeper.requests(2) == [.zero, .milliseconds(500)])
       sleeper.wake()
@@ -187,6 +188,7 @@ struct PhotoSyncTests {
       }
       changes.answer(.changed)
       await changes.began(3)
+      try raiseMainThread()
       #expect(try household.contents().remembered.contains { $0.name == "Bread" })
       #expect(model.status == .current)
       #expect(model.notice == nil)
@@ -196,6 +198,7 @@ struct PhotoSyncTests {
       #expect(await sleeper.requests(3).last == .zero)
       sleeper.wake()
       await changes.began(4)
+      try raiseMainThread()
       #expect(try transport.pushed().last { $0.type != .event }?.string(.photo) == photo.address)
       #expect(try household.outbox().pendingEdits == 0)
     }

@@ -64,6 +64,7 @@ struct AddEventTests {
     let offline = ScriptedTransport { _ in throw URLError(.notConnectedToInternet) }
     try await withEngine(transport: offline) {
       @MainActor household, engine, _ throws in
+      try raiseMainThread()
       let sync = SyncModel(household: household, engine: engine)
       defer { sync.stop() }
       try household.add("Bread")
@@ -72,6 +73,7 @@ struct AddEventTests {
       #expect(throws: ShortcutActions.Failure.invalidName) { try actions.addItems(["milk", " "]) }
       #expect(throws: ShortcutActions.Failure.noItems) { try actions.addItems([]) }
       await sync.background?.value
+      try raiseMainThread()
 
       let adds = try household.recorded(.add)
       let siri = try household.recorded(.siri)
