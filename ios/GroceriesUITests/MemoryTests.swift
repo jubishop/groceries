@@ -28,6 +28,8 @@ final class MemoryTests: XCTestCase {
     let note = app.textFields["Note"]
     note.tap()
     note.typeText("2% organic")
+    // Still found by its name, which VoiceOver reads.
+    XCTAssertEqual(note.label, "Note")
     app.navigationBars.buttons["Add"].tap()
     XCTAssertTrue(app.navigationBars["New Item"].waitForNonExistence(timeout: 10))
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
@@ -52,6 +54,8 @@ final class MemoryTests: XCTestCase {
     let note = app.textFields["Note"]
     note.tap()
     note.typeText("2% organic")
+    // Still found by its name, which VoiceOver reads.
+    XCTAssertEqual(note.label, "Note")
     app.navigationBars.buttons["Save"].tap()
     XCTAssertTrue(app.navigationBars["Remembered Items"].waitForExistence(timeout: 10))
     XCTAssertEqual(app.buttons["Milk"].text, "2% organic")

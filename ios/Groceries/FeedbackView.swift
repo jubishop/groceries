@@ -37,6 +37,7 @@ struct FeedbackView: View {
       }
       Section {
         TextField("Your Feedback", text: $model.message, axis: .vertical)
+          .accessibilityLabel("Your Feedback")
           .lineLimit(5...)
       } footer: {
         messageFooter

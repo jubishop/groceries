@@ -131,6 +131,7 @@ struct ItemDetailsView: View {
           TextField("Name", text: $model.name)
             .submitLabel(.done)
           TextField("Note", text: $model.note, axis: .vertical)
+            .accessibilityLabel("Note")
         }
         StoreToggles(stores: model.allStores, selection: $model.stores)
         if let history = model.history {
