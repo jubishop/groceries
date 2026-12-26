@@ -277,7 +277,7 @@ struct RouteTripTests {
       let clock = SyncClock(
         time: milliseconds(alex.time.now) + 60_000,
         counter: 0,
-        member: otherMember
+        phone: otherMember
       )
       try alex.household.receive(
         record(

@@ -10,7 +10,7 @@ public final class ShortcutActions {
     // The app launched without its database.
     case unopened
     // No name has been entered on this phone.
-    case unnamed
+    case noMember
     case noItems
     case invalidName
     case failed
@@ -18,7 +18,7 @@ public final class ShortcutActions {
     public var localizedStringResource: LocalizedStringResource {
       switch self {
       case .unopened: "Groceries couldn't open its list. Open the app to see why."
-      case .unnamed: "Open Groceries and enter your name first."
+      case .noMember: "Open Groceries and choose who you are first."
       case .noItems: "Nothing was added. Say which items to add."
       case .invalidName:
         "Nothing was added, because an item's name was empty or longer than \(SyncLimits.itemName.upperBound) characters. Try again with shorter names."
@@ -68,7 +68,7 @@ public final class ShortcutActions {
       )
       switch error {
       case let failure as Failure: throw failure
-      case Household.Failure.unnamed: throw .unnamed
+      case Household.Failure.noMember: throw .noMember
       case Household.Failure.invalidName: throw .invalidName
       default: throw .failed
       }

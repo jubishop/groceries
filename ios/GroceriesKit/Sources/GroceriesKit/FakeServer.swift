@@ -25,7 +25,7 @@ public enum FakeServer: String, Sendable, CaseIterable {
     guard self == .anotherMember else { return [] }
     let sam = UUID(uuid: (0x5A, 0, 0, 0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 1))
     // Noon in San Francisco on June 1, 2026.
-    let clock = SyncClock(time: 1_780_340_400_000, counter: 0, member: sam)
+    let clock = SyncClock(time: 1_780_340_400_000, counter: 0, phone: sam)
     let milk = RecordID.item(name: "Milk")
     let writes: [(RecordType, UUID, [FieldName: FieldValue])] = [
       (.member, sam, [.name: .string("Sam")]),

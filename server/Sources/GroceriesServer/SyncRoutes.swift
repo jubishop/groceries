@@ -4,48 +4,16 @@ import HTTPTypes
 import Hummingbird
 import ServiceLifecycle
 
-// Registration, push, and pull: the requests that move records between phones and the server.
+// Push and pull: the requests that move records between phones and the server.
 struct SyncRoutes: Sendable {
+  // The type of the records that held members' names, which builds through 23 push. The server drops
+  // them, since every later build holds the names itself.
+  private static let olderMemberType = "member"
+
   let store: Store
   let photos: PhotoStore
   let clock: any ServerClock
   let reporter: FailureReporter
-
-  // PUT /v1/members/<member ID>: merges the member's record like any pushed one, so a retry is
-  // harmless. The record must name the member.
-  func register(_ request: Request, context: ServerContext) async throws -> Response {
-    guard let id = context.parameters.get("member", as: UUID.self) else {
-      throw APIError.badRequest("The member ID is malformed.")
-    }
-    let body = try await request.json(RegistrationRequest.self, limit: SyncLimits.pushBytes)
-    guard body.fields[FieldName.name.rawValue] != nil else {
-      throw APIError.badRequest("A registration needs the member's name.")
-    }
-    let arrival = arrival(of: request, member: id.uuidString)
-    let record = try await store.write { transaction in
-      let record: SyncRecord
-      let current = try await transaction.record(.member, id)
-      do throws(RejectionReason) {
-        record = try SyncRecord(
-          pushed: WireRecord(
-            type: RecordType.member.rawValue,
-            id: id.uuidString,
-            fields: body.fields
-          )
-        )
-        try record.validate(against: current)
-      } catch {
-        throw APIError.badRequest("The member record was rejected: \(error.rawValue).")
-      }
-      let head = try await transaction.feed().head
-      var next = head
-      try await merge(record, from: arrival, current: current, head: &next, transaction)
-      if next != head { try await transaction.setHead(next) }
-      return record
-    }
-    reportClockAhead(in: [record], requestID: context.requestID)
-    return try Response.json(EmptyResponse())
-  }
 
   // POST /v1/records: validates each record and merges the valid ones in one transaction, answering
   // with the rejections. It keeps events apart from the records, out of the change feed.
@@ -68,6 +36,9 @@ struct SyncRoutes: Sendable {
       var head = feed.head
       var rejections: [Rejection] = []
       for wire in body.records {
+        // A phone deletes its copy of a record the server rejects, and an older build would then ask
+        // for its person's name again.
+        if wire.type == Self.olderMemberType { continue }
         do {
           let record = try SyncRecord(pushed: wire)
           let current = try await transaction.record(record.type, record.id)

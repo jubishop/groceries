@@ -51,5 +51,9 @@ enum Migrations {
       )
       """,
     ],
+    // The members are fixed, and the app holds their names, so no record does. This also drops the
+    // members that checks of production's server made. Should a deployment roll back, each phone
+    // registers its member again.
+    ["DELETE FROM records WHERE type = 'member'"],
   ]
 }

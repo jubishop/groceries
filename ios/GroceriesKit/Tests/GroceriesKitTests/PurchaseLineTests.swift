@@ -89,7 +89,7 @@ struct PurchaseLineTests {
       let milk = RecordID.item(name: "Milk")
       let buyerID = uuid("3C000000-0000-4000-8000-000000000000")
       let now = milliseconds(time.now)
-      let clock = SyncClock(time: now, counter: 0, member: otherMember)
+      let clock = SyncClock(time: now, counter: 0, phone: otherMember)
       for (id, name) in [(otherMember, adder), (buyerID, buyer)] {
         guard let name else { continue }
         try household.receive(record(.member, id, clock, [.name: .string(name)]))
@@ -121,7 +121,7 @@ struct PurchaseLineTests {
         record(
           .purchase,
           RecordID.purchase(itemID: milk, boughtBy: otherMember, at: now),
-          SyncClock(time: now, counter: 0, member: otherMember),
+          SyncClock(time: now, counter: 0, phone: otherMember),
           [
             .itemID: .id(milk), .boughtBy: .id(otherMember), .boughtAt: .integer(now),
             .addedBy: .id(otherMember), .addedAt: .integer(now),

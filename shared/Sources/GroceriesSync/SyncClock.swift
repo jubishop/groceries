@@ -1,17 +1,18 @@
 import Foundation
 
 // The hybrid logical clock of one write: a time in milliseconds since the Unix epoch, a counter,
-// and the member ID of the phone that made it. Clocks compare by time, then counter, then member ID
-// as its uppercase string, and on the wire one is "<time>:<counter>:<member ID>".
+// and the ID of the phone that made it, which no other phone has, not even another of the same
+// person's, so a clock names a single write. Clocks compare by time, then counter, then phone ID as its
+// uppercase string, and on the wire one is "<time>:<counter>:<phone ID>".
 public struct SyncClock: Hashable, Sendable, Comparable, LosslessStringConvertible {
   public let time: Int
   public let counter: Int
-  public let member: UUID
+  public let phone: UUID
 
-  public init(time: Int, counter: Int, member: UUID) {
+  public init(time: Int, counter: Int, phone: UUID) {
     self.time = time
     self.counter = counter
-    self.member = member
+    self.phone = phone
   }
 
   public init?(_ description: String) {
@@ -19,31 +20,31 @@ public struct SyncClock: Hashable, Sendable, Comparable, LosslessStringConvertib
     guard parts.count == 3,
       let time = parts[0].decimalNumber,
       let counter = parts[1].decimalNumber,
-      let member = UUID(uuidString: String(parts[2]))
+      let phone = UUID(uuidString: String(parts[2]))
     else { return nil }
-    self.init(time: time, counter: counter, member: member)
+    self.init(time: time, counter: counter, phone: phone)
   }
 
   // The zero clock ranks below every real clock. Phones write immutable fields and first-seen
   // guesses with it.
-  public static func zero(member: UUID) -> SyncClock {
-    SyncClock(time: 0, counter: 0, member: member)
+  public static func zero(phone: UUID) -> SyncClock {
+    SyncClock(time: 0, counter: 0, phone: phone)
   }
 
   // The clock of a guess at an item's art from the clip art set with this revision. It ranks below
   // every real clock and above every guess from an older set. Builds from before sets had revisions
   // guessed with the zero clock.
-  public static func guess(from revision: Int, member: UUID) -> SyncClock {
-    SyncClock(time: 0, counter: revision, member: member)
+  public static func guess(from revision: Int, phone: UUID) -> SyncClock {
+    SyncClock(time: 0, counter: revision, phone: phone)
   }
 
   // Whether an item's art with this clock is a guess, which no person chose.
   public var isGuess: Bool { time == 0 }
 
-  public var description: String { "\(time):\(counter):\(member.uuidString)" }
+  public var description: String { "\(time):\(counter):\(phone.uuidString)" }
 
   public static func < (lhs: SyncClock, rhs: SyncClock) -> Bool {
-    (lhs.time, lhs.counter, lhs.member.uuidString) < (rhs.time, rhs.counter, rhs.member.uuidString)
+    (lhs.time, lhs.counter, lhs.phone.uuidString) < (rhs.time, rhs.counter, rhs.phone.uuidString)
   }
 }
 
@@ -61,14 +62,14 @@ public struct LatestClock: Hashable, Sendable {
 
   // A clock for one user action, which stamps all its writes with it. Its time is the later of
   // `now` and `latest`'s, and its counter follows `latest`'s when the times are equal.
-  public mutating func next(now: Int, member: UUID) -> SyncClock {
+  public mutating func next(now: Int, phone: UUID) -> SyncClock {
     if now > time {
       time = now
       counter = 0
     } else {
       counter += 1
     }
-    return SyncClock(time: time, counter: counter, member: member)
+    return SyncClock(time: time, counter: counter, phone: phone)
   }
 
   public mutating func observe(_ clock: SyncClock) {

@@ -102,7 +102,7 @@ extension SyncRecord {
       where merged.fields[name] == nil {
         throw .invalidValue
       }
-    case .member, .store, .entry:
+    case .store, .entry:
       break
     }
   }
@@ -144,7 +144,7 @@ enum FieldKind {
   case idList
   // An object from distinct clocks to IDs.
   case renames
-  // Clocks of distinct members, sorted by those members' uppercase strings.
+  // Clocks of distinct phones, sorted by those phones' uppercase strings.
   case clocks
   // A photo address or null.
   case photo
@@ -216,7 +216,7 @@ enum FieldKind {
     var clocks: [SyncClock] = []
     for item in items {
       guard case .string(let text) = item, let clock = SyncClock(text) else { return nil }
-      if let last = clocks.last, last.member.uuidString >= clock.member.uuidString { return nil }
+      if let last = clocks.last, last.phone.uuidString >= clock.phone.uuidString { return nil }
       clocks.append(clock)
     }
     return .clocks(clocks)
@@ -251,8 +251,6 @@ struct FieldRule {
 extension RecordType {
   var schema: [FieldName: FieldRule] {
     switch self {
-    case .member:
-      [.name: .mutable(.name(SyncLimits.memberName))]
     case .store:
       [
         .name: .mutable(.name(SyncLimits.storeName)),

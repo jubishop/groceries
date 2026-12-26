@@ -17,12 +17,15 @@ struct HeldPullTests {
   private struct CaughtUp {
     let phone: Phone
     let clock: ManualClock
+    // What the server holds already.
+    let store: SyncRecord
     let cursor: String
 
     init(_ client: any TestClientProtocol, _ server: TestServer) async throws {
       phone = Phone(client: client)
       clock = server.clock
-      try await phone.register()
+      store = Records.store(name: "Safeway", clock: phone.clock(1_000))
+      _ = try await phone.push([store])
       cursor = try await phone.pull().decode(PullResponse.self).cursor
       await clock.waitForSleepers(1)
     }
@@ -80,21 +83,10 @@ struct HeldPullTests {
     }
   }
 
-  // Another phone's registration is a change too.
-  @Test func aRegistrationAnswersAHeldPull() async throws {
-    try await withCaughtUpPhone { caughtUp, _ in
-      let pull = await caughtUp.held()
-      try await Phone(client: caughtUp.phone.client).register(name: "Ben")
-      #expect(
-        try await pull.valueInTime.decode(PullResponse.self).changes.map(\.type) == ["member"]
-      )
-    }
-  }
-
   @Test func aPushThatChangesNothingLeavesAPullHeld() async throws {
     try await withCaughtUpPhone { caughtUp, _ in
       let pull = await caughtUp.held()
-      try await caughtUp.phone.register()
+      #expect(try await caughtUp.phone.push([caughtUp.store]).status == .ok)
       caughtUp.clock.advance(by: .seconds(25))
       #expect(try await pull.valueInTime.status == .notModified)
     }

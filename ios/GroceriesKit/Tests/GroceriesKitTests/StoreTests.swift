@@ -100,7 +100,7 @@ struct StoreEditTests {
       let later = SyncClock(
         time: milliseconds(time.now) + 3_600_000,
         counter: 0,
-        member: otherMember
+        phone: otherMember
       )
       try household.receive(record(.store, id, later, [.name: .string("Corner Market")]))
       var draft = original
@@ -267,7 +267,7 @@ struct StoreViewTests {
       let clock = SyncClock(
         time: milliseconds(time.now) + 3_600_000,
         counter: 0,
-        member: otherMember
+        phone: otherMember
       )
       try household.receive(record(.item, milk, clock, [.stores: .ids([unknown])]))
       #expect(try household.contents().remembered.first?.stores == [])
@@ -291,11 +291,11 @@ struct StoreTaggingTests {
       try household.add("Milk", viewing: market)
       let item = try #require(try household.record(.item, milk))
       let member = try household.member()
-      #expect(item.fields[.stores] == SyncField(.ids([market]), clock: .zero(member: member)))
+      #expect(item.fields[.stores] == SyncField(.ids([market]), clock: .zero(phone: member)))
       #expect(try household.shown().onList == ["Milk"])
 
       let bakery = try household.addStore("Bakery")
-      let clock = SyncClock(time: 1, counter: 0, member: otherMember)
+      let clock = SyncClock(time: 1, counter: 0, phone: otherMember)
       try household.receive(record(.item, milk, clock, [.stores: .ids([bakery])]))
       #expect(try household.record(.item, milk)?.ids(.stores) == [bakery])
     }
@@ -375,7 +375,7 @@ struct StoreTaggingTests {
       let market = try household.addStore("Market")
       let eggs = RecordID.item(name: "Eggs")
       try household.add("Eggs", stores: [], viewing: market)
-      let guess = SyncClock.zero(member: otherMember)
+      let guess = SyncClock.zero(phone: otherMember)
       try household.receive(record(.item, eggs, guess, [.stores: .ids([market])]))
       #expect(try household.record(.item, eggs)?.ids(.stores) == [])
       #expect(try household.contents().remembered.first?.stores == [])
@@ -389,7 +389,7 @@ struct StoreTaggingTests {
       let milk = RecordID.item(name: "Milk")
       try household.add("Milk", stores: [market])
       let unknown = uuid("6C000000-0000-4000-8000-0000000000D0")
-      let clock = SyncClock(time: milliseconds(time.now), counter: 9, member: otherMember)
+      let clock = SyncClock(time: milliseconds(time.now), counter: 9, phone: otherMember)
       try household.receive(record(.item, milk, clock, [.stores: .idSet([market, unknown])]))
       _ = try household.editItem(milk, name: "Milk", note: "", stores: [bakery])
       #expect(Set(try household.record(.item, milk)?.ids(.stores) ?? []) == [bakery, unknown])

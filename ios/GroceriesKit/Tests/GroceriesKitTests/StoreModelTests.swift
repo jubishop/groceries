@@ -375,7 +375,7 @@ struct StoreModelTests {
       model.openDetails()
       try #require(model.details).add()
       let eggs = try #require(try household.record(.item, RecordID.item(name: "Eggs")))
-      #expect(eggs.fields[.stores]?.clock == .zero(member: try household.member()))
+      #expect(eggs.fields[.stores]?.clock == .zero(phone: try household.member()))
     }
   }
 
@@ -406,7 +406,7 @@ struct StoreModelTests {
       let milk = RecordID.item(name: "Milk")
       try household.add("Milk", stores: [market])
       let details = ItemDetailsModel(household: household, itemID: milk)
-      let clock = SyncClock(time: milliseconds(time.now), counter: 9, member: otherMember)
+      let clock = SyncClock(time: milliseconds(time.now), counter: 9, phone: otherMember)
       try household.receive(record(.item, milk, clock, [.stores: .ids([bakery])]))
       details.note = "2%"
       details.save()
@@ -423,7 +423,7 @@ struct StoreModelTests {
       try household.add("Milk")
       let details = ItemDetailsModel(household: household, itemID: milk)
       let renaming = ItemDetailsModel(household: household, itemID: milk)
-      let clock = SyncClock(time: milliseconds(time.now), counter: 9, member: otherMember)
+      let clock = SyncClock(time: milliseconds(time.now), counter: 9, phone: otherMember)
       try household.receive(
         record(.item, milk, clock, [.name: .string("MILK"), .note: .string("2%")])
       )

@@ -104,7 +104,7 @@ public final class StoreFormModel: Identifiable {
   public func start() {
     guard observation == nil, let storeID else { return }
     observation = household.observe(
-      { db in try Household.visits(to: storeID, in: db) },
+      { [household] db in try household.visits(to: storeID, in: db) },
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)
       },

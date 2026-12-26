@@ -172,7 +172,7 @@ struct EventPushTests {
     try await withEngine(transport: transport) { household, engine, _ throws in
       let item = RecordID.item(name: "Bread")
       let now = household.time.milliseconds
-      let theirs = SyncClock(time: now - 4_000, counter: 0, member: otherMember)
+      let theirs = SyncClock(time: now - 4_000, counter: 0, phone: otherMember)
       let bread = record(.item, item, theirs, [.name: .string("Bread")])
       let feed = ScriptedTransport.feed
       transport.answer { request in
@@ -232,7 +232,7 @@ struct EventPushTests {
       let theirs = SyncClock(
         time: household.time.milliseconds - 9_000,
         counter: 0,
-        member: otherMember
+        phone: otherMember
       )
       transport.answer { request in
         guard request.httpMethod == "GET" else { return try ScriptedTransport.accepting(request) }

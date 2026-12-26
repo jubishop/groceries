@@ -79,7 +79,7 @@ struct WaitForChangeTests {
     let bread = record(
       .item,
       RecordID.item(name: "Bread"),
-      SyncClock(time: 5, counter: 0, member: otherMember),
+      SyncClock(time: 5, counter: 0, phone: otherMember),
       [.name: .string("Bread")]
     )
     let next = FeedCursor(feedID: ScriptedTransport.feed, seq: 2)

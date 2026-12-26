@@ -177,7 +177,7 @@ struct SyncEngineTests {
 
   @Test func pullsEveryPageAndRaisesLatest() async throws {
     let eggs = RecordID.item(name: "Eggs")
-    let clock = SyncClock(time: 9_000_000_000_000, counter: 3, member: otherMember)
+    let clock = SyncClock(time: 9_000_000_000_000, counter: 3, phone: otherMember)
     let item = record(.item, eggs, clock, [.name: .string("Eggs"), .deleted: .bool(false)])
     let entry = record(
       .entry,
@@ -215,7 +215,7 @@ struct SyncEngineTests {
     try await withEngine(transport: transport) { household, engine, reporter throws in
       let kept = try household.added("Milk")
       let removed = try household.added("Eggs")
-      let clock = SyncClock(time: 2_000, counter: 0, member: otherMember)
+      let clock = SyncClock(time: 2_000, counter: 0, phone: otherMember)
       let current = record(
         .item,
         kept,

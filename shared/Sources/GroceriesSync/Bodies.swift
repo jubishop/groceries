@@ -1,17 +1,3 @@
-// PUT /v1/members/<member ID>, a phone's first request: its member record's fields.
-public struct RegistrationRequest: Hashable, Sendable, Codable {
-  public var fields: [String: WireField]
-
-  public init(fields: [String: WireField]) {
-    self.fields = fields
-  }
-}
-
-// The {} that answers a registration.
-public struct EmptyResponse: Hashable, Sendable, Codable {
-  public init() {}
-}
-
 // POST /v1/records, of at most SyncLimits.pushRecords records and SyncLimits.pushBytes bytes.
 public struct PushRequest: Hashable, Sendable, Codable {
   // The phone's pull cursor, left out before its first pull and while it reconciles.
@@ -102,7 +88,7 @@ public struct SyncErrorCode: RawRepresentable, Hashable, Sendable, Codable {
   // 401
   public static let appKeyInvalid = SyncErrorCode(rawValue: "APP_KEY_INVALID")
   // 403
-  public static let memberNotRegistered = SyncErrorCode(rawValue: "MEMBER_NOT_REGISTERED")
+  public static let memberUnknown = SyncErrorCode(rawValue: "MEMBER_UNKNOWN")
   // 404
   public static let notFound = SyncErrorCode(rawValue: "NOT_FOUND")
   // 410

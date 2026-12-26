@@ -25,7 +25,7 @@ struct ArtGuesserTests {
       #expect(try household.contents().onList.map(\.image) == [ItemImage(art: "soda")])
       let art = try #require(try household.record(.item, id)?.fields[.art])
       let revision = try clipArt().revision
-      #expect(art.clock == .guess(from: revision, member: try household.member()))
+      #expect(art.clock == .guess(from: revision, phone: try household.member()))
       #expect(try household.outbox().pendingEdits == edits)
       let sent = try #require(
         try household.read { db in try Outbox.nextBatch(db, through: .max, cursor: nil) }

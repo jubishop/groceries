@@ -121,13 +121,13 @@ struct MergeTests {
   ]
 
   // Writes of one to three fields, each with a clock no other write has. Times and counters repeat
-  // across writes, so members break ties.
+  // across writes, so phones break ties.
   private static func writes(count: Int, using random: inout SplitMix64) -> [SyncRecord] {
     var clocks = Set<SyncClock>()
     while clocks.count < count {
-      let member = [memberA, memberB, memberC].randomElement(using: &random) ?? memberA
+      let phone = [memberA, memberB, memberC].randomElement(using: &random) ?? memberA
       clocks.insert(
-        clock(Int.random(in: 0...4, using: &random), Int.random(in: 0...2, using: &random), member)
+        clock(Int.random(in: 0...4, using: &random), Int.random(in: 0...2, using: &random), phone)
       )
     }
     return clocks.sorted()

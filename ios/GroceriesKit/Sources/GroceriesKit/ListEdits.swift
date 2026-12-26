@@ -150,7 +150,7 @@ extension Household {
       .entry,
       id,
       [
-        .checked: .bool(false), .addedBy: .id(edit.member), .addedAt: .integer(time),
+        .checked: .bool(false), .addedBy: .id(edit.member.id), .addedAt: .integer(time),
         .deleted: .bool(false),
       ]
     )
@@ -177,7 +177,7 @@ extension Household {
       edit.write(
         .entry,
         id,
-        [.checked: .bool(true), .cartedBy: .id(edit.member), .cartedAt: .integer(edit.now)]
+        [.checked: .bool(true), .cartedBy: .id(edit.member.id), .cartedAt: .integer(edit.now)]
       )
       if let store { edit.write(.entry, id, [.cartedIn: .id(store)]) }
       if rule == .waiting {
@@ -237,7 +237,7 @@ extension Household {
       edit.write(.entry, move.entry, [.cartedIn: .id(store)], clock: move.clock)
       takers.append(.entry)
     }
-    let purchase = RecordID.purchase(itemID: move.entry, boughtBy: edit.member, at: move.time)
+    let purchase = RecordID.purchase(itemID: move.entry, boughtBy: edit.member.id, at: move.time)
     if let record = try edit.fetch(.purchase, purchase), record.id(.boughtIn) == nil {
       edit.write(.purchase, purchase, [.boughtIn: .id(store)], clock: edit.zero)
       takers.append(.purchase)
@@ -276,7 +276,7 @@ extension Household {
         guard let entry = try Self.liveEntry(id, edit), entry.bool(.checked) else { continue }
         cleared.append(id)
         edit.write(.entry, id, [.deleted: .bool(true)])
-        let member = entry.id(.cartedBy) ?? edit.member
+        let member = entry.id(.cartedBy) ?? edit.member.id
         let time = entry.integer(.cartedAt) ?? edit.now
         let purchase = RecordID.purchase(itemID: id, boughtBy: member, at: time)
         edit.write(

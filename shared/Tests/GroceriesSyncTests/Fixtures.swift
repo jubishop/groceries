@@ -2,7 +2,8 @@ import Foundation
 import GroceriesSync
 import Testing
 
-// Members whose uppercase IDs sort A, then B, then C.
+// IDs of members, and of the phones their clocks come from, whose uppercase strings sort A, then B,
+// then C.
 let memberA = uuid("1A000000-0000-4000-8000-000000000000")
 let memberB = uuid("2B000000-0000-4000-8000-000000000000")
 let memberC = uuid("3C000000-0000-4000-8000-000000000000")
@@ -12,8 +13,8 @@ func uuid(_ text: String) -> UUID {
   return id
 }
 
-func clock(_ time: Int, _ counter: Int = 0, _ member: UUID = memberA) -> SyncClock {
-  SyncClock(time: time, counter: counter, member: member)
+func clock(_ time: Int, _ counter: Int = 0, _ phone: UUID = memberA) -> SyncClock {
+  SyncClock(time: time, counter: counter, phone: phone)
 }
 
 func record(

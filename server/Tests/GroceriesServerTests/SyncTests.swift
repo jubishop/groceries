@@ -8,54 +8,50 @@ import SQLiteNIO
 import Synchronization
 import Testing
 
-struct RegistrationTests {
-  @Test func registrationAddsTheMemberToTheFeed() async throws {
+// Builds through 23 kept each member's name in a record of its own, and registered it before anything
+// else.
+struct OlderBuildTests {
+  // A rejection would have the phone delete its own copy, and ask for the person's name again.
+  @Test func anOlderBuildsMemberRecordIsDroppedAndNotRejected() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      let response = try await phone.register(name: "Ann")
-      #expect(response.status == .ok)
-      #expect(response.text == "{}")
+      let before = try await phone.pull().headers[.eTag]
+      let member = WireRecord(
+        type: "member",
+        id: phone.member.id.uuidString,
+        fields: ["name": WireField(value: .string("Ann"), clock: phone.clock(1_000).description)]
+      )
+      let alone = try await phone.push(wire: [member])
+      #expect(try alone.decode(PushResponse.self).rejections.isEmpty)
+      #expect(try await phone.pull().headers[.eTag] == before)
 
+      let store = WireRecord(Records.store(name: "Costco", clock: phone.clock(2_000)))
+      let both = try await phone.push(wire: [member, store])
+      #expect(try both.decode(PushResponse.self).rejections.isEmpty)
       let pull = try await phone.pull().decode(PullResponse.self)
-      let member = try #require(pull.changes.first)
-      #expect(pull.changes.count == 1)
-      #expect(member.type == "member")
-      #expect(member.id == phone.member.uuidString)
-      #expect(member.fields["name"]?.value == .string("Ann"))
+      #expect(pull.changes.map(\.type) == ["store"])
     }
   }
 
-  @Test func repeatingARegistrationChangesNothing() async throws {
-    try await withServer { client in
+  // The members that registered with an earlier release are gone once this one starts, with everything
+  // else kept and every phone's cursor still good.
+  @Test func updatingDropsTheMembersThatRegistered() async throws {
+    let server = try TestServer()
+    defer { server.remove() }
+    let cursor = try await pullCursor(server)
+    try await server.edit([
+      "UPDATE records SET seq = seq + 1",
+      """
+      INSERT INTO records (type, id, fields, seq)
+      VALUES ('member', '\(UUID().uuidString)', '{}', 1), ('member', '\(Member.owner.id)', '{}', 3)
+      """,
+      "UPDATE metadata SET head = 3", "PRAGMA user_version = 2",
+    ])
+    try await server.runKeepingFiles { client in
       let phone = Phone(client: client)
-      try await phone.register()
-      let tag = try await phone.pull().headers[.eTag]
-      #expect(try await phone.register().status == .ok)
-      #expect(try await phone.pull().headers[.eTag] == tag)
-    }
-  }
-
-  @Test func registrationNeedsAValidName() async throws {
-    try await withServer { client in
-      let phone = Phone(client: client)
-      let long = try await phone.register(name: String(repeating: "a", count: 41))
-      #expect(long.status == .badRequest)
-      #expect(long.errorCode == .badRequest)
-
-      let nameless = try await phone.send(
-        .put,
-        SyncAPI.Path.member(phone.member),
-        json: RegistrationRequest(fields: [:])
-      )
-      #expect(nameless.status == .badRequest)
-
-      let malformedID = try await phone.send(
-        .put,
-        "\(SyncAPI.Path.members)/not-a-member",
-        json: RegistrationRequest(fields: [:])
-      )
-      #expect(malformedID.status == .badRequest)
-      #expect(try await phone.pull().status == .forbidden)
+      let pull = try await phone.pull().decode(PullResponse.self)
+      #expect(pull.changes.map(\.type) == ["store"])
+      #expect(try await phone.pull(after: cursor.description).status == .ok)
     }
   }
 }
@@ -64,9 +60,7 @@ struct PushTests {
   @Test func pushMergesRecordsByTheirClocks() async throws {
     try await withServer { client in
       let ann = Phone(client: client)
-      let bob = Phone(client: client)
-      try await ann.register()
-      try await bob.register(name: "Bob")
+      let bob = Phone(client: client, member: .second)
 
       let pushes = [
         Records.store(name: "Safeway", clock: ann.clock(2_000)),
@@ -92,7 +86,6 @@ struct PushTests {
   @Test func repeatingAPushChangesNothing() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let store = Records.store(name: "Costco", clock: phone.clock(2_000))
       _ = try await phone.push([store])
       let tag = try await phone.pull().headers[.eTag]
@@ -104,9 +97,8 @@ struct PushTests {
   @Test func invalidRecordsAreRejectedWithTheServersCopy() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let item = Records.item(name: "Milk", clock: phone.clock(2_000))
-      let purchase = Records.purchase(of: item.id, by: phone.member, at: 2_000)
+      let purchase = Records.purchase(of: item.id, by: phone.member.id, at: 2_000)
       _ = try await phone.push([item, purchase])
 
       var rebought = purchase
@@ -150,14 +142,13 @@ struct PushTests {
       #expect(rejections[0].id == purchase.id.uuidString)
 
       let changes = try await phone.pull().decode(PullResponse.self).changes
-      #expect(changes.map(\.type) == ["member", "item", "purchase", "store"])
+      #expect(changes.map(\.type) == ["item", "purchase", "store"])
     }
   }
 
   @Test func rejectionsWriteNullForARecordTheServerLacks() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       var record = WireRecord(Records.store(name: "Costco", clock: phone.clock(2_000)))
       record.fields["name"] = WireField(value: .integer(7), clock: phone.clock(2_000).description)
       let response = try await phone.push(wire: [record])
@@ -169,7 +160,6 @@ struct PushTests {
   @Test func unreadableBodiesAreBadRequests() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       for body in [#"{"records": [{"type": "store", "id": "x"}]}"#, "not json"] {
         let response = try await phone.send(
           .post,
@@ -187,7 +177,6 @@ struct PushTests {
   @Test func pushesBeyondTheLimitsAreTooLarge() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let stores = (0...SyncLimits.pushRecords)
         .map { _ in
           Records.store(UUID(), name: "Costco", clock: phone.clock(2_000))
@@ -203,18 +192,17 @@ struct PushTests {
       )
       #expect(tooBig.status == .contentTooLarge)
       #expect(tooBig.errorCode == .tooLarge)
-      #expect(try await phone.pull().decode(PullResponse.self).changes.count == 1)
+      #expect(try await phone.pull().decode(PullResponse.self).changes.isEmpty)
     }
   }
 
   @Test func aCursorFromAnotherFeedIsRefusedBeforeMerging() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let cursor = try await phone.pull().decode(PullResponse.self).cursor
       let feedID = try #require(FeedCursor(cursor)).feedID
       for stale in [
-        FeedCursor(feedID: UUID(), seq: 1), FeedCursor(feedID: feedID, seq: 2),
+        FeedCursor(feedID: UUID(), seq: 0), FeedCursor(feedID: feedID, seq: 1),
       ] {
         let response = try await phone.push(
           [Records.store(name: "Costco", clock: phone.clock(2_000))],
@@ -238,8 +226,7 @@ struct PullTests {
   @Test func pullsPageThroughTheFeedInOrder() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
-      let stores = (0..<SyncLimits.pullRecords + 1)
+      let stores = (0..<SyncLimits.pullRecords + 2)
         .map { index in
           Records.store(UUID(), name: "Store \(index)", clock: phone.clock(2_000))
         }
@@ -253,14 +240,14 @@ struct PullTests {
       let first = try await phone.pull().decode(PullResponse.self)
       #expect(first.changes.count == SyncLimits.pullRecords)
       #expect(first.more)
-      #expect(first.changes.first?.type == "member")
-      #expect(first.changes.last?.id == stores[SyncLimits.pullRecords - 1].id.uuidString)
+      #expect(first.changes.first?.id == stores[1].id.uuidString)
+      #expect(first.changes.last?.id == stores[SyncLimits.pullRecords].id.uuidString)
 
       let second = try await phone.pull(after: first.cursor).decode(PullResponse.self)
       #expect(!second.more)
       #expect(
         second.changes.map(\.id) == [
-          stores[SyncLimits.pullRecords].id.uuidString, stores[0].id.uuidString,
+          stores[SyncLimits.pullRecords + 1].id.uuidString, stores[0].id.uuidString,
         ]
       )
       #expect(second.changes.last?.fields["name"]?.value == .string("Renamed"))
@@ -275,7 +262,6 @@ struct PullTests {
   @Test func unchangedPollsAreNotModified() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let first = try await phone.pull()
       let tag = try #require(first.headers[.eTag])
       let cursor = try first.decode(PullResponse.self).cursor
@@ -297,7 +283,6 @@ struct PullTests {
   @Test func cursorsTheFeedCantContinueAreGone() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let cursor = try #require(
         FeedCursor(try await phone.pull().decode(PullResponse.self).cursor)
       )
@@ -318,16 +303,14 @@ struct FeedTests {
   @Test func recordsOutliveARestart() async throws {
     let server = try TestServer()
     defer { server.remove() }
-    let member = UUID()
     try await server.runKeepingFiles { client in
-      let phone = Phone(client: client, member: member)
-      try await phone.register()
+      let phone = Phone(client: client)
       _ = try await phone.push([Records.store(name: "Costco", clock: phone.clock(2_000))])
     }
     try await server.runKeepingFiles { client in
-      let phone = Phone(client: client, member: member)
+      let phone = Phone(client: client)
       let pull = try await phone.pull().decode(PullResponse.self)
-      #expect(pull.changes.map(\.type) == ["member", "store"])
+      #expect(pull.changes.map(\.type) == ["store"])
     }
   }
 
@@ -336,12 +319,11 @@ struct FeedTests {
   @Test func aRollbackServesTheNextReleasesDatabase() async throws {
     let server = try TestServer()
     defer { server.remove() }
-    let member = UUID()
-    let cursor = try await pullCursor(server, member: member)
+    let cursor = try await pullCursor(server)
     try await migrateToTheNextRelease(server)
 
     try await server.runKeepingFiles { client in
-      let phone = Phone(client: client, member: member)
+      let phone = Phone(client: client)
       _ = try await phone.push([Records.store(name: "Safeway", clock: phone.clock(3_000))])
       let pull = try await phone.pull(after: cursor.description).decode(PullResponse.self)
       #expect(pull.changes.map(\.type) == ["store"])
@@ -351,44 +333,61 @@ struct FeedTests {
   @Test func rotatingTheFeedMakesPhonesReconcile() async throws {
     let server = try TestServer()
     defer { server.remove() }
-    let member = UUID()
-    let cursor = try await pullCursor(server, member: member)
+    let cursor = try await pullCursor(server)
     let feedID = try await rotateFeed(databasePath: server.databasePath)
     #expect(feedID != cursor.feedID)
 
     try await server.runKeepingFiles { client in
-      let phone = Phone(client: client, member: member)
+      let phone = Phone(client: client)
       #expect(try await phone.pull(after: cursor.description).status == .gone)
       let fresh = try await phone.pull().decode(PullResponse.self)
-      #expect(fresh.changes.map(\.type) == ["member", "store"])
+      #expect(fresh.changes.map(\.type) == ["store"])
       #expect(try #require(FeedCursor(fresh.cursor)) == FeedCursor(feedID: feedID, seq: cursor.seq))
     }
   }
 
   private func migrateToTheNextRelease(_ server: TestServer) async throws {
-    let connection = try await SQLiteConnection.open(storage: .file(path: server.databasePath))
+    let version = try await server.schemaVersion()
+    try await server.edit([
+      "ALTER TABLE records ADD COLUMN added TEXT", "PRAGMA user_version = \(version + 1)",
+    ])
+  }
+}
+
+// The cursor of a phone that pushed a store to the server and pulled.
+private func pullCursor(_ server: TestServer) async throws -> FeedCursor {
+  let cursor = Mutex<FeedCursor?>(nil)
+  try await server.runKeepingFiles { client in
+    let phone = Phone(client: client)
+    _ = try await phone.push([Records.store(name: "Costco", clock: phone.clock(2_000))])
+    let text = try await phone.pull().decode(PullResponse.self).cursor
+    cursor.withLock { $0 = FeedCursor(text) }
+  }
+  return try #require(cursor.withLock { $0 })
+}
+
+extension TestServer {
+  // Runs statements on the stopped server's database, one after another.
+  fileprivate func edit(_ statements: [String]) async throws {
+    _ = try await query(statements)
+  }
+
+  fileprivate func schemaVersion() async throws -> Int {
+    let row = try await query(["PRAGMA user_version"]).first
+    return try #require(row?.column("user_version")?.integer)
+  }
+
+  // Returns the last statement's rows.
+  private func query(_ statements: [String]) async throws -> [SQLiteRow] {
+    let connection = try await SQLiteConnection.open(storage: .file(path: databasePath))
+    var rows: [SQLiteRow] = []
     do {
-      let version = try #require(
-        try await connection.query("PRAGMA user_version").first?.column("user_version")?.integer
-      )
-      _ = try await connection.query("ALTER TABLE records ADD COLUMN added TEXT")
-      _ = try await connection.query("PRAGMA user_version = \(version + 1)")
+      for statement in statements { rows = try await connection.query(statement) }
     } catch {
       try await connection.close()
       throw error
     }
     try await connection.close()
-  }
-
-  private func pullCursor(_ server: TestServer, member: UUID) async throws -> FeedCursor {
-    let cursor = Mutex<FeedCursor?>(nil)
-    try await server.runKeepingFiles { client in
-      let phone = Phone(client: client, member: member)
-      try await phone.register()
-      _ = try await phone.push([Records.store(name: "Costco", clock: phone.clock(2_000))])
-      let text = try await phone.pull().decode(PullResponse.self).cursor
-      cursor.withLock { $0 = FeedCursor(text) }
-    }
-    return try #require(cursor.withLock { $0 })
+    return rows
   }
 }

@@ -47,7 +47,7 @@ struct AppDatabaseTests {
             sql: "INSERT INTO item (id, name, nameClock) VALUES (?, 'Milk', ?)",
             arguments: [
               RecordID.item(name: "Milk").uuidString,
-              SyncClock(time: 5, counter: 0, member: member).description,
+              SyncClock(time: 5, counter: 0, phone: member).description,
             ]
           )
           try db.execute(sql: "INSERT INTO outbox (edit, record) VALUES (1, '{}')")
@@ -95,7 +95,7 @@ struct AppDatabaseTests {
       do {
         let old = try DatabasePool(path: path)
         try AppDatabase.migrator.migrate(old, upTo: "storeFinding")
-        let clock = SyncClock(time: 5, counter: 0, member: member).description
+        let clock = SyncClock(time: 5, counter: 0, phone: member).description
         try old.write { db in
           try db.execute(
             sql: """
@@ -176,7 +176,7 @@ struct AppDatabaseTests {
       do {
         let old = try DatabasePool(path: path)
         try AppDatabase.migrator.migrate(old, upTo: "lastStore")
-        let clock = SyncClock(time: 5, counter: 0, member: member).description
+        let clock = SyncClock(time: 5, counter: 0, phone: member).description
         try old.write { db in
           try db.execute(
             sql: """
@@ -277,7 +277,7 @@ struct AppDatabaseTests {
           )
           for (buyer, store, time) in checkOffs {
             let milk = RecordID.item(name: "Milk")
-            let zero = SyncClock.zero(member: buyer).description
+            let zero = SyncClock.zero(phone: buyer).description
             try db.execute(
               sql: """
                 INSERT INTO purchase (id, itemID, itemIDClock, boughtBy, boughtByClock, boughtAt,
@@ -302,7 +302,7 @@ struct AppDatabaseTests {
           record(
             .sighting,
             RecordID.sighting(of: member, in: store, at: time),
-            .zero(member: member),
+            .zero(phone: member),
             [.storeID: .id(store), .memberID: .id(member), .foundAt: .integer(time)]
           )
         }

@@ -7,8 +7,8 @@ import GroceriesSync
 // into the record tables with the shared merge in one transaction.
 public struct Household: Sendable {
   public enum Failure: Error, Equatable, LocalizedError {
-    // No name has been entered on this phone, so it has no member to stamp clocks with.
-    case unnamed
+    // Nobody has chosen who uses this phone, so it has no member to credit edits to.
+    case noMember
     case invalidName
     case invalidNote
     case invalidAddress
@@ -20,7 +20,7 @@ public struct Household: Sendable {
 
     public var errorDescription: String? {
       switch self {
-      case .unnamed: "Enter your name first."
+      case .noMember: "Choose who you are first."
       case .invalidName: "That name is empty or too long."
       case .invalidNote: "That note is too long."
       case .invalidAddress: "That address is too long."
@@ -32,13 +32,16 @@ public struct Household: Sendable {
 
   let database: AppDatabase
   let time: TimeSource
+  // What the app calls each member.
+  public let names: MemberNames
   // What happens in the app from its launch on.
   public let events: EventLog
   public let screens: ScreenTrail
 
-  public init(database: AppDatabase, time: TimeSource) {
+  public init(database: AppDatabase, time: TimeSource, names: MemberNames) {
     self.database = database
     self.time = time
+    self.names = names
     events = EventLog(writer: database.writer, time: time)
     screens = ScreenTrail(events: events)
   }
@@ -60,20 +63,19 @@ public struct Household: Sendable {
     try database.writer.read(fetch)
   }
 
-  // This phone's member, or nil before the person enters a name.
+  // Who uses this phone, or nil before anyone chooses.
   static func member(_ db: Database) throws -> Member? {
-    guard let state = try SyncState.fetch(db),
-      let record = try RecordColumns.fetch(.member, id: state.memberID, in: db)
-    else { return nil }
-    return Member(id: state.memberID, name: record.string(.name))
+    try SyncState.fetch(db)?.member
   }
 
-  // Sets the member's name. The first name entered on this phone makes its member.
-  public func setName(_ text: String) throws {
-    let name = Names.trimmed(text)
-    guard SyncLimits.memberName.contains(name.count) else { throw Failure.invalidName }
-    try edit(makingMember: true) { edit in
-      edit.write(.member, edit.member, [.name: .string(name)])
+  // Sets who uses this phone, whom its edits from then on credit. The first choice gives the phone its
+  // ID.
+  public func choose(_ member: Member) throws {
+    try database.writer.write { db in
+      var state =
+        try SyncState.fetch(db) ?? SyncState(phoneID: UUID(), member: nil, latest: LatestClock())
+      state.member = member
+      try state.save(db)
     }
   }
 
@@ -84,22 +86,16 @@ public struct Household: Sendable {
   // an item's art, isn't counted among the edits that wait to sync.
   @discardableResult
   func edit<Result>(
-    makingMember: Bool = false,
     byPerson: Bool = true,
     _ body: (inout Edit) throws -> Result
   ) throws -> Result {
     let now = time.milliseconds
     return try database.writer.write { db in
-      var state: SyncState
-      if let saved = try SyncState.fetch(db) {
-        state = saved
-      } else if makingMember {
-        state = SyncState(memberID: UUID(), latest: LatestClock())
-      } else {
-        throw Failure.unnamed
+      guard var state = try SyncState.fetch(db), let member = state.member else {
+        throw Failure.noMember
       }
-      let clock = state.latest.next(now: now, member: state.memberID)
-      var edit = Edit(db: db, clock: clock, member: state.memberID, now: now)
+      let clock = state.latest.next(now: now, phone: state.phoneID)
+      var edit = Edit(db: db, clock: clock, member: member, now: now)
       let result = try body(&edit)
       let writes = edit.writes
       for write in writes {
@@ -114,19 +110,14 @@ public struct Household: Sendable {
   }
 }
 
-// The person this phone belongs to: their opaque ID and the name the household sees.
-struct Member: Equatable {
-  let id: UUID
-  let name: String
-}
-
 // One user action's writes, all stamped with its clock except those it writes with the zero clock,
 // immutable fields and first-seen guesses, guesses at an item's art, and those that keep an earlier
 // write's clock.
 struct Edit {
   let db: Database
   let clock: SyncClock
-  let member: UUID
+  // Who made the edit.
+  let member: Member
   // Milliseconds since the Unix epoch when the action began, as `addedAt` holds.
   let now: Int
   // What to record of the action, in the order it happened.
@@ -134,14 +125,17 @@ struct Edit {
   private var order: [RecordKey] = []
   private var records: [RecordKey: SyncRecord] = [:]
 
-  init(db: Database, clock: SyncClock, member: UUID, now: Int) {
+  init(db: Database, clock: SyncClock, member: Member, now: Int) {
     self.db = db
     self.clock = clock
     self.member = member
     self.now = now
   }
 
-  var zero: SyncClock { .zero(member: member) }
+  // The phone the edit was made on.
+  var phone: UUID { clock.phone }
+
+  var zero: SyncClock { .zero(phone: phone) }
 
   // The action's writes, one per record, in the order the action first wrote each record.
   var writes: [SyncRecord] { order.compactMap { records[$0] } }

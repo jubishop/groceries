@@ -34,8 +34,7 @@ public func buildApplication(
     middleware: ClientCheck(appKey: configuration.appKey, minimumBuild: configuration.minimumBuild)
   )
   router.get(RouterPath(SyncAPI.Path.health)) { _, _ in "ok" }
-  router.put(RouterPath("\(SyncAPI.Path.members)/:member"), use: sync.register)
-  let members = router.group().add(middleware: MemberCheck(store: store))
+  let members = router.group().add(middleware: MemberCheck())
   members.post(RouterPath(SyncAPI.Path.records), use: sync.push)
   members.get(RouterPath(SyncAPI.Path.changes), use: sync.pull)
   members.put(RouterPath("\(SyncAPI.Path.photos)/:address"), use: photoRoutes.upload)

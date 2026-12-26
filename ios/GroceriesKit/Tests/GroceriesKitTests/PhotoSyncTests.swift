@@ -177,7 +177,7 @@ struct PhotoSyncTests {
       let bread = record(
         .item,
         RecordID.item(name: "Bread"),
-        SyncClock(time: 5, counter: 0, member: otherMember),
+        SyncClock(time: 5, counter: 0, phone: otherMember),
         [.name: .string("Bread")]
       )
       transport.answer { request in
@@ -591,7 +591,7 @@ private func itemNaming(_ photo: String, name: String, deleted: Bool = false) ->
   record(
     .item,
     RecordID.item(name: name),
-    SyncClock(time: 5, counter: 0, member: otherMember),
+    SyncClock(time: 5, counter: 0, phone: otherMember),
     [.name: .string(name), .photo: .string(photo), .deleted: .bool(deleted)]
   )
 }

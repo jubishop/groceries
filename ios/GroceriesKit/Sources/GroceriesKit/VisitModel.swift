@@ -32,7 +32,7 @@ public final class VisitModel {
     guard observation == nil else { return }
     observation = household.observe(
       { [storeID, day] db in
-        try Household.visits(to: storeID, in: db)?.visits.first { $0.day == day }
+        try household.visits(to: storeID, in: db)?.visits.first { $0.day == day }
       },
       onError: { [weak self, household] error in
         self?.failure = household.screens.describe(error)

@@ -224,7 +224,7 @@ struct VisitTests {
       let market = try household.addStore("Market")
       let members = (0..<5).map { _ in UUID() }
       for (member, name) in zip(members, ["Sam", "Sam", "Ben"]) {
-        let clock = SyncClock(time: 1, counter: 0, member: member)
+        let clock = SyncClock(time: 1, counter: 0, phone: member)
         try household.receive(record(.member, member, clock, [.name: .string(name)]))
       }
       for member in members { try household.see(member, in: market, at: time.now) }
@@ -291,7 +291,7 @@ extension Household {
     let sighting = GroceriesKitTests.record(
       .sighting,
       RecordID.sighting(of: member, in: store, at: time),
-      .zero(member: member),
+      .zero(phone: member),
       [.storeID: .id(store), .memberID: .id(member), .foundAt: .integer(time)]
     )
     try receive(sighting)

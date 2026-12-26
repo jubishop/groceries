@@ -524,7 +524,7 @@ struct StoreFinderTests {
       let elsewhere = record(
         .sighting,
         RecordID.sighting(of: otherMember, in: town.market, at: first),
-        .zero(member: otherMember),
+        .zero(phone: otherMember),
         [.storeID: .id(town.market), .memberID: .id(otherMember), .foundAt: .integer(first)]
       )
       try town.household.receive(elsewhere)
@@ -535,7 +535,7 @@ struct StoreFinderTests {
           record(
             .sighting,
             RecordID.sighting(of: member, in: store, at: time),
-            .zero(member: member),
+            .zero(phone: member),
             [.storeID: .id(store), .memberID: .id(member), .foundAt: .integer(time)]
           )
         }

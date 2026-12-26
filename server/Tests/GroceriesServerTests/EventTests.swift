@@ -12,20 +12,19 @@ struct EventTests {
   private static let session = uuid("5E000000-0000-4000-8000-000000000001")
 
   private static func event(_ number: Int, by phone: Phone) -> SyncRecord {
-    Records.event(number, in: session, by: phone.member)
+    Records.event(number, in: session, by: phone.member.id)
   }
 
   @Test func keepsEachEventOnceAsThePhoneSentIt() async throws {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let events = [
         Self.event(1, by: phone), Self.event(2, by: phone),
         Records.event(
           3,
           in: Self.session,
-          by: phone.member,
+          by: phone.member.id,
           kind: "launch",
           location: nil,
           payload: [:]
@@ -41,7 +40,7 @@ struct EventTests {
       #expect(rows.map { $0.column("kind")?.string } == ["drag", "drag", "launch"])
       let first = try #require(rows.first)
       #expect(first.column("session")?.string == Self.session.uuidString)
-      #expect(first.column("member")?.string == phone.member.uuidString)
+      #expect(first.column("member")?.string == phone.member.id.uuidString)
       #expect(first.column("time")?.integer == 1_765_931_000_001)
       #expect(first.column("location")?.string == #"{"latitude":12.345678,"longitude":-65.5}"#)
       #expect(first.column("payload")?.string == #"{"from":4,"to":1}"#)
@@ -56,12 +55,11 @@ struct EventTests {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client)
-      try await phone.register()
       let before = try await phone.pull()
       #expect(try await phone.push([Self.event(1, by: phone)]).status == .ok)
       let after = try await phone.pull()
       #expect(after.headers[.eTag] == before.headers[.eTag])
-      #expect(try after.decode(PullResponse.self).changes.map(\.type) == ["member"])
+      #expect(try after.decode(PullResponse.self).changes.isEmpty)
       #expect(try await server.rows("SELECT * FROM records WHERE type = 'event'").isEmpty)
     }
   }
@@ -70,7 +68,6 @@ struct EventTests {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client)
-      try await phone.register()
       var broken = Self.event(1, by: phone)
       broken.fields[.kind] = nil
       let push = try await phone.push([broken, Self.event(2, by: phone)])
@@ -86,7 +83,6 @@ struct EventTests {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client)
-      try await phone.register()
       _ = try await server.rows(
         """
         CREATE TRIGGER failure BEFORE INSERT ON events
@@ -108,7 +104,6 @@ struct EventTests {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client, build: 41)
-      try await phone.register(name: "Ann")
       let first = Records.item(name: "Milk", clock: phone.clock(3_000))
       _ = try await phone.push([first])
       server.clock.advance(by: .seconds(60))
@@ -119,16 +114,16 @@ struct EventTests {
       _ = try await phone.push([last])
 
       let rows = try await server.rows("SELECT * FROM writes ORDER BY rowid")
-      #expect(rows.map { $0.column("type")?.string } == ["member", "item", "item"])
+      #expect(rows.map { $0.column("type")?.string } == ["item", "item"])
       #expect(
         rows.map { $0.column("received")?.integer }
-          == [1_765_931_234_000, 1_765_931_234_000, 1_765_931_294_000]
+          == [1_765_931_234_000, 1_765_931_294_000]
       )
-      #expect(Set(rows.map { $0.column("member")?.string }) == [phone.member.uuidString])
+      #expect(Set(rows.map { $0.column("member")?.string }) == [phone.member.id.uuidString])
       #expect(Set(rows.map { $0.column("client")?.string }) == ["ios/1.0.0/41"])
       #expect(
         rows.map { $0.column("id")?.string }
-          == [phone.member.uuidString, last.id.uuidString, last.id.uuidString]
+          == [last.id.uuidString, last.id.uuidString]
       )
       let kept = try #require(rows.last?.column("fields")?.string)
       let fields = try JSONDecoder().decode([String: WireField].self, from: Data(kept.utf8))
@@ -140,10 +135,11 @@ struct EventTests {
     let server = try TestServer()
     try await server.run { client in
       let phone = Phone(client: client)
-      try await phone.register()
       // The sweep waits for its next day once its startup sweep is done.
       await server.clock.waitForSleepers(1)
-      _ = try await phone.push([Self.event(1, by: phone)])
+      _ = try await phone.push([
+        Self.event(1, by: phone), Records.item(name: "Bread", clock: phone.clock(2_000)),
+      ])
       func kept() async throws -> [Int] {
         var counts: [Int] = []
         for table in ["events", "writes"] {

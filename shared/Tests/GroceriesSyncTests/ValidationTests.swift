@@ -13,7 +13,6 @@ struct ValidationTests {
 
   // One record of each type with every field set.
   private static let everyType: [SyncRecord] = [
-    record(.member, memberA, clock(5), [.name: .string("Justin")]),
     record(
       .store,
       store,
@@ -51,7 +50,7 @@ struct ValidationTests {
     record(
       .purchase,
       purchase,
-      .zero(member: memberA),
+      .zero(phone: memberA),
       [
         .itemID: .id(milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
         .boughtIn: .id(store), .addedBy: .id(memberB), .addedAt: .integer(1_764),
@@ -75,7 +74,7 @@ struct ValidationTests {
     record(
       .sighting,
       RecordID.sighting(of: memberA, in: store, at: 1_765),
-      .zero(member: memberA),
+      .zero(phone: memberA),
       [.storeID: .id(store), .memberID: .id(memberA), .foundAt: .integer(1_765)]
     ),
     event(number: 3, kind: "tap", location: ["latitude": .number(1.5)]),
@@ -97,7 +96,7 @@ struct ValidationTests {
     return record(
       .event,
       RecordID.event(in: store, number: number),
-      .zero(member: memberA),
+      .zero(phone: memberA),
       values
     )
   }
@@ -252,11 +251,9 @@ struct ValidationTests {
 
   @Test(
     arguments: [
-      ("member", "name", String(repeating: "a", count: 40), true),
-      ("member", "name", String(repeating: "a", count: 41), false),
-      ("member", "name", "  " + String(repeating: "a", count: 40) + "\n", true),
-      ("member", "name", "", false),
-      ("member", "name", " \n\t", false),
+      ("store", "name", "  " + String(repeating: "a", count: 60) + "\n", true),
+      ("store", "name", "", false),
+      ("store", "name", " \n\t", false),
       ("store", "name", String(repeating: "\u{1F96C}", count: 60), true),
       ("store", "name", String(repeating: "a", count: 61), false),
       ("store", "address", "", true),
@@ -283,17 +280,17 @@ struct ValidationTests {
     let fields: [FieldName: FieldValue] = [
       .itemID: .id(Self.milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
     ]
-    let current = record(.purchase, Self.purchase, .zero(member: memberA), fields)
+    let current = record(.purchase, Self.purchase, .zero(phone: memberA), fields)
     let moved = record(.purchase, Self.purchase, clock(9), [.boughtBy: .id(memberB)])
     #expect(Self.reason(moved, against: current) == .immutableChanged)
-    let again = record(.purchase, Self.purchase, .zero(member: memberB), fields)
+    let again = record(.purchase, Self.purchase, .zero(phone: memberB), fields)
     #expect(Self.reason(again, against: current) == nil)
   }
 
   // A copy of a purchase that names its store adds it to one that doesn't, as an older build's, but
   // never changes it.
   @Test func addsAStoreToAPurchaseWithoutOne() {
-    let zero = SyncClock.zero(member: memberA)
+    let zero = SyncClock.zero(phone: memberA)
     let fields: [FieldName: FieldValue] = [
       .itemID: .id(Self.milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
     ]
@@ -338,7 +335,7 @@ struct ValidationTests {
   // Two phones that clear one entry can hold different adds of it, so a copy may change the add, or
   // leave it out, as an older build's does.
   @Test func takesAnotherAddOfAPurchase() {
-    let zero = SyncClock.zero(member: memberA)
+    let zero = SyncClock.zero(phone: memberA)
     let fields: [FieldName: FieldValue] = [
       .itemID: .id(Self.milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
     ]
@@ -363,7 +360,7 @@ struct ValidationTests {
     let fields: [FieldName: FieldValue] = [
       .itemID: .id(Self.milk), .boughtBy: .id(memberA), .boughtAt: .integer(1_765),
     ]
-    let zero = SyncClock.zero(member: memberA)
+    let zero = SyncClock.zero(phone: memberA)
     #expect(Self.reason(record(.purchase, Self.purchase, zero, fields), against: nil) == nil)
     #expect(Self.reason(record(.purchase, UUID(), zero, fields), against: nil) == .idNotDerived)
     var later = fields
@@ -403,7 +400,7 @@ struct ValidationTests {
 
   // A drag names its item and view for good, and its ID derives from both.
   @Test func refusesADragWhoseIDDoesNotDerive() {
-    let zero = SyncClock.zero(member: memberA)
+    let zero = SyncClock.zero(phone: memberA)
     let id = RecordID.drag(of: Self.milk, in: Self.store)
     let fields: [FieldName: FieldValue] = [.itemID: .id(Self.milk), .draggedIn: .id(Self.store)]
     let current = record(.drag, id, zero, fields)
@@ -426,7 +423,7 @@ struct ValidationTests {
 
   // A sighting names its store, member, and time for good, and its ID derives from all three.
   @Test func refusesASightingWhoseIDDoesNotDerive() {
-    let zero = SyncClock.zero(member: memberA)
+    let zero = SyncClock.zero(phone: memberA)
     let id = RecordID.sighting(of: memberA, in: Self.store, at: 1_765)
     let fields: [FieldName: FieldValue] = [
       .storeID: .id(Self.store), .memberID: .id(memberA), .foundAt: .integer(1_765),
@@ -476,7 +473,7 @@ struct ValidationTests {
     var listed = WireRecord(whole)
     listed.fields["payload"] = WireField(
       value: .array([]),
-      clock: SyncClock.zero(member: memberA).description
+      clock: SyncClock.zero(phone: memberA).description
     )
     #expect(Self.reason(listed) == .invalidValue)
   }

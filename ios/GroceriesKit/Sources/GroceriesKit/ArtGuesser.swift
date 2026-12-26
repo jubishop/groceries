@@ -163,7 +163,7 @@ extension Household {
   // The live items to guess art for from the set with this revision: those without art first, as
   // the others show their last guess, and then those on the list, the latest added first.
   static func itemsToGuess(_ db: Database, from revision: Int) throws -> [ItemToGuess] {
-    // A guess's clock is "0:<revision>:<member ID>", and the cast reads the digits up to the colon.
+    // A guess's clock is "0:<revision>:<phone ID>", and the cast reads the digits up to the colon.
     let rows = try Row.fetchAll(
       db,
       sql: """
@@ -204,7 +204,7 @@ extension Household {
         .item,
         id,
         [.art: .string(art)],
-        clock: .guess(from: catalog.revision, member: edit.member)
+        clock: .guess(from: catalog.revision, phone: edit.phone)
       )
       edit.record(
         .artGuess,

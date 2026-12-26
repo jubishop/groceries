@@ -225,15 +225,6 @@ final class Transaction: Sendable {
     )
   }
 
-  func isMember(_ id: UUID) async throws -> Bool {
-    try await
-      !connection.query(
-        "SELECT 1 FROM records WHERE type = ? AND id = ?",
-        [.text(RecordType.member.rawValue), .text(id.uuidString)]
-      )
-      .isEmpty
-  }
-
   // Up to `limit` records changed after feed position `seq`, in feed order.
   func changes(after seq: Int, limit: Int) async throws -> [FeedRecord] {
     let rows = try await connection.query(

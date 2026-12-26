@@ -14,7 +14,7 @@ struct NamingTests {
       let state = try #require(try household.syncState())
       #expect(try household.memberName() == "Alex")
       let member = try #require(try household.record(.member, state.memberID))
-      #expect(member.fields[.name]?.clock.member == state.memberID)
+      #expect(member.fields[.name]?.clock.phone == state.memberID)
       #expect(member.fields[.name]?.clock.time ?? 0 > 0)
     }
   }
@@ -61,7 +61,7 @@ struct ClockTests {
       // Its fields that never change take the zero clock, and its add keeps the entry's.
       let adds: Set<FieldName> = [.addedBy, .addedAt]
       for (field, written) in purchase.fields where !adds.contains(field) {
-        #expect(written.clock == .zero(member: clock.member), "\(field)")
+        #expect(written.clock == .zero(phone: clock.phone), "\(field)")
       }
       let state = try #require(try household.syncState())
       #expect(state.latest == LatestClock(time: clock.time, counter: clock.counter))
@@ -76,7 +76,7 @@ struct ClockTests {
       let ahead = SyncClock(
         time: milliseconds(time.now) + 3_600_000,
         counter: 4,
-        member: otherMember
+        phone: otherMember
       )
       try household.receive(record(.item, milk, ahead, [.note: .string("Theirs")]))
       _ = try household.editItem(milk, name: "Milk", note: "Ours")
@@ -113,10 +113,10 @@ struct OneListTests {
     try withHousehold { household, _ in
       try household.add("Milk")
       let eggs = RecordID.item(name: "Eggs")
-      let clock = SyncClock(time: 1, counter: 0, member: otherMember)
+      let clock = SyncClock(time: 1, counter: 0, phone: otherMember)
       try household.receive(
         record(.member, otherMember, clock, [.name: .string("Sam")]),
-        record(.item, eggs, .zero(member: otherMember), [.name: .string("eggs")]),
+        record(.item, eggs, .zero(phone: otherMember), [.name: .string("eggs")]),
         record(.item, eggs, clock, [.deleted: .bool(false)]),
         record(
           .entry,
@@ -145,7 +145,7 @@ struct EntryTests {
       #expect(try household.add("Milk") == .added(id))
       let member = try household.member()
       let item = try #require(try household.record(.item, id))
-      #expect(item.fields[.name] == SyncField(.string("Milk"), clock: .zero(member: member)))
+      #expect(item.fields[.name] == SyncField(.string("Milk"), clock: .zero(phone: member)))
       #expect(item.fields[.note] == nil)
       #expect(item.fields[.deleted]?.value == .bool(false))
       #expect(item.fields[.deleted]?.clock.time ?? 0 > 0)
@@ -184,7 +184,7 @@ struct EntryTests {
       let id = RecordID.item(name: "Milk")
       // Another phone added it a day ago.
       let addedAt = milliseconds(time.now) - 86_400_000
-      let clock = SyncClock(time: addedAt, counter: 0, member: otherMember)
+      let clock = SyncClock(time: addedAt, counter: 0, phone: otherMember)
       try household.receive(
         record(.member, otherMember, clock, [.name: .string("Sam")]),
         record(.item, id, clock, [.name: .string("Milk"), .note: .string("2%")]),
@@ -252,7 +252,7 @@ struct EntryTests {
       let milk = RecordID.item(name: "Milk")
       let storeID = uuid("6C000000-0000-4000-8000-0000000000D0")
       let photo = String(repeating: "b", count: 64)
-      let clock = SyncClock(time: 1, counter: 0, member: otherMember)
+      let clock = SyncClock(time: 1, counter: 0, phone: otherMember)
       try household.receive(
         record(.store, storeID, clock, [.name: .string("Costco")]),
         record(.item, milk, clock, [.photo: .string(photo)])
@@ -316,7 +316,7 @@ struct EntryTests {
       try household.add("Milk")
       let storeID = uuid("6C000000-0000-4000-8000-0000000000D0")
       let photo = String(repeating: "b", count: 64)
-      let clock = SyncClock(time: 1, counter: 0, member: otherMember)
+      let clock = SyncClock(time: 1, counter: 0, phone: otherMember)
       try household.receive(
         record(.item, id, clock, [.stores: .ids([storeID]), .photo: .string(photo)])
       )
@@ -334,7 +334,7 @@ struct EntryTests {
   @Test func addedByUnknownMemberReadsAsNobody() throws {
     try withHousehold { household, _ in
       let id = RecordID.item(name: "Milk")
-      let clock = SyncClock(time: 1, counter: 0, member: otherMember)
+      let clock = SyncClock(time: 1, counter: 0, phone: otherMember)
       try household.receive(
         record(.item, id, clock, [.name: .string("Milk")]),
         record(.entry, id, clock, [.addedBy: .id(otherMember)])
@@ -376,7 +376,7 @@ struct PurchaseTests {
       // Another phone moves it into the cart half an hour later, and this phone clears the cart
       // half an hour after that.
       let cartedAt = milliseconds(time.now) + 1_800_000
-      let clock = SyncClock(time: cartedAt, counter: 0, member: otherMember)
+      let clock = SyncClock(time: cartedAt, counter: 0, phone: otherMember)
       try household.receive(
         record(.member, otherMember, clock, [.name: .string("Sam")]),
         record(
@@ -459,7 +459,7 @@ struct MemoryTests {
       let id = RecordID.item(name: "Milk")
       try household.add("Milk")
       let storeID = uuid("6C000000-0000-4000-8000-0000000000D0")
-      let clock = SyncClock(time: 1, counter: 0, member: otherMember)
+      let clock = SyncClock(time: 1, counter: 0, phone: otherMember)
       try household.receive(record(.item, id, clock, [.stores: .ids([storeID])]))
       _ = try household.editItem(id, name: "Milk", note: "2%")
       try household.setInCart(id, true)
@@ -517,7 +517,7 @@ struct MemoryTests {
       try household.setInCart(old, true)
       let carted = try #require(try household.record(.entry, old))
       let storeID = uuid("6C000000-0000-4000-8000-0000000000D0")
-      let clock = SyncClock(time: 1, counter: 0, member: otherMember)
+      let clock = SyncClock(time: 1, counter: 0, phone: otherMember)
       try household.receive(record(.item, old, clock, [.stores: .ids([storeID])]))
       time.advance(by: 60)
       #expect(try household.editItem(old, name: "Oat Milk", note: "Barista") == .saved(new))

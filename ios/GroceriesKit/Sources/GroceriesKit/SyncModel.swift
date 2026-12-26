@@ -490,7 +490,7 @@ public final class SyncModel {
 
   private func apply(_ outcome: SyncOutcome) {
     switch outcome {
-    case .synced, .unnamed: status = .current
+    case .synced, .noMember: status = .current
     case .offline: status = .offline
     case .failed: status = .unreachable
     case .updateRequired:
@@ -536,7 +536,7 @@ struct SyncSchedule: Equatable {
     case .synced:
       failures = 0
       return active ? .change : nil
-    case .unnamed:
+    case .noMember:
       failures = 0
       return nil
     case .offline where !pathAvailable:

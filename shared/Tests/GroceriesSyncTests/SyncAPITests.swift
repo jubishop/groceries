@@ -4,9 +4,7 @@ import Testing
 
 struct SyncAPITests {
   @Test func namesThePaths() {
-    let member = uuid("5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718")
     #expect(SyncAPI.Path.health == "/health")
-    #expect(SyncAPI.Path.member(member) == "/v1/members/5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718")
     #expect(SyncAPI.Path.records == "/v1/records")
     #expect(SyncAPI.Path.changes == "/v1/changes")
     #expect(SyncAPI.Path.after == "after")

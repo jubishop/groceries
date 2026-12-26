@@ -1,7 +1,6 @@
 import Foundation
 
 public enum RecordType: String, CaseIterable, Hashable, Sendable {
-  case member
   case store
   case item
   case entry
@@ -53,7 +52,7 @@ public enum FieldName: String, CaseIterable, Hashable, Sendable {
 
 // A field's value. IDs are UUIDs on the phone and server, and uppercase UUID strings on the wire.
 // `renames` are the renames that moved an item, each one's clock with the item it moved to, `clocks`
-// are the latest writes seen of several members, one each, and `object` is any JSON object, which
+// are the latest writes seen of several phones, one each, and `object` is any JSON object, which
 // nothing here interprets.
 public enum FieldValue: Hashable, Sendable {
   case null

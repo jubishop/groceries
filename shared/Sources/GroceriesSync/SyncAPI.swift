@@ -3,7 +3,6 @@ import Foundation
 public enum SyncAPI {
   public enum Path {
     public static let health = "/health"
-    public static let members = "/v1/members"
     public static let records = "/v1/records"
     public static let changes = "/v1/changes"
     public static let photos = "/v1/photos"
@@ -13,8 +12,6 @@ public enum SyncAPI {
     // seconds, until something changes.
     public static let wait = "wait"
 
-    public static func member(_ id: UUID) -> String { "\(members)/\(id.uuidString)" }
-
     public static func photo(_ address: String) -> String { "\(photos)/\(address)" }
   }
 
@@ -22,7 +19,7 @@ public enum SyncAPI {
     public static let appKey = "Groceries-App-Key"
     // ClientHeader's value.
     public static let client = "Groceries-Client"
-    // The phone's member ID.
+    // The ID of the member who uses the phone.
     public static let member = "Groceries-Member"
     // A phone may name each request, as isRequestID allows, and every response echoes it.
     public static let requestID = "Groceries-Request-Id"

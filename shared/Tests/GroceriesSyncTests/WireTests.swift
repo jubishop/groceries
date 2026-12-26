@@ -35,7 +35,7 @@ struct WireTests {
       id: Self.entry,
       fields: [
         .stores: SyncField(.ids([Self.member]), clock: clock(7, 1, Self.member)),
-        .photo: SyncField(.null, clock: .zero(member: Self.member)),
+        .photo: SyncField(.null, clock: .zero(phone: Self.member)),
         .renamedTo: SyncField(
           .renames([clock(6, 0, Self.member): Self.entry]),
           clock: clock(7, 1, Self.member)
@@ -81,15 +81,15 @@ struct WireTests {
         type: .purchase,
         id: Self.entry,
         fields: [
-          .itemID: SyncField(.id(Self.member), clock: .zero(member: Self.member)),
-          .boughtAt: SyncField(.integer(1_765_931_234_567), clock: .zero(member: Self.member)),
+          .itemID: SyncField(.id(Self.member), clock: .zero(phone: Self.member)),
+          .boughtAt: SyncField(.integer(1_765_931_234_567), clock: .zero(phone: Self.member)),
         ]
       ),
       SyncRecord(
         type: .drag,
         id: Self.entry,
         fields: [
-          .draggedIn: SyncField(.null, clock: .zero(member: Self.member)),
+          .draggedIn: SyncField(.null, clock: .zero(phone: Self.member)),
           .order: SyncField(.ids([Self.member, Self.entry]), clock: clock(4)),
           .seen: SyncField(.clocks([clock(2, 1), clock(3, 0, memberB)]), clock: clock(4)),
         ]
@@ -205,26 +205,14 @@ struct WireTests {
     )
   }
 
-  @Test func writesARegistration() throws {
-    let name = SyncField(.string("Justin"), clock: clock(1, 0, Self.member))
-    let body = RegistrationRequest(
-      fields: WireRecord(SyncRecord(type: .member, id: Self.member, fields: [.name: name])).fields
-    )
-    #expect(
-      try json(body)
-        == #"{"fields":{"name":{"clock":"1:0:\#(Self.member.uuidString)","value":"Justin"}}}"#
-    )
-    #expect(try json(EmptyResponse()) == "{}")
-  }
-
   @Test func namesEveryErrorCode() {
     let codes: [SyncErrorCode] = [
-      .badRequest, .appKeyInvalid, .memberNotRegistered, .notFound, .feedReset, .tooLarge,
+      .badRequest, .appKeyInvalid, .memberUnknown, .notFound, .feedReset, .tooLarge,
       .updateRequired,
     ]
     #expect(
       codes.map(\.rawValue) == [
-        "BAD_REQUEST", "APP_KEY_INVALID", "MEMBER_NOT_REGISTERED", "NOT_FOUND", "FEED_RESET",
+        "BAD_REQUEST", "APP_KEY_INVALID", "MEMBER_UNKNOWN", "NOT_FOUND", "FEED_RESET",
         "TOO_LARGE", "UPDATE_REQUIRED",
       ]
     )

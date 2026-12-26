@@ -171,18 +171,19 @@ enum WaitingEvents {
     try trim.execute(arguments: [db.lastInsertedRowID - limit])
   }
 
-  // The oldest events as one push of this phone's member, with the rows they come from and whether more
+  // The oldest events as one push, by who uses this phone, with the rows they come from and whether more
   // wait after them, or nil when none waits.
   static func nextBatch(
     _ db: Database,
-    from member: UUID
+    from member: Member,
+    on phone: UUID
   ) throws -> (batch: PushBatch, rows: [Int64], more: Bool)? {
     let waiting = try Row.fetchCursor(db, sql: "SELECT * FROM waitingEvent ORDER BY seq")
     var batch = try PushBatch(cursor: nil, bytes: pushBytes)
     var rows: [Int64] = []
     while let row = try waiting.next() {
       // A row that can't be read goes with the rest, or it would hold them up for good.
-      if let event = event(row, from: member), try !batch.add(event) {
+      if let event = event(row, from: member, on: phone), try !batch.add(event) {
         return (batch, rows, true)
       }
       rows.append(row["seq"])
@@ -195,12 +196,16 @@ enum WaitingEvents {
     for seq in rows { try delete.execute(arguments: [seq]) }
   }
 
-  private static func event(_ row: Row, from member: UUID) -> SyncRecord? {
+  private static func event(
+    _ row: Row,
+    from member: Member,
+    on phone: UUID
+  ) -> SyncRecord? {
     guard let session = UUID(uuidString: row["session"]), let payload = object(row["payload"])
     else { return nil }
     let number: Int = row["number"]
     var values: [FieldName: FieldValue] = [
-      .session: .id(session), .number: .integer(number), .memberID: .id(member),
+      .session: .id(session), .number: .integer(number), .memberID: .id(member.id),
       .happenedAt: .integer(row["time"]), .kind: .string(row["kind"]), .payload: .object(payload),
     ]
     if let text: String = row["location"] {
@@ -210,7 +215,7 @@ enum WaitingEvents {
     return SyncRecord(
       type: .event,
       id: RecordID.event(in: session, number: number),
-      fields: values.mapValues { SyncField($0, clock: .zero(member: member)) }
+      fields: values.mapValues { SyncField($0, clock: .zero(phone: phone)) }
     )
   }
 
