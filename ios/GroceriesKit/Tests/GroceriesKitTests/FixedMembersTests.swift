@@ -13,10 +13,11 @@ struct FixedMembersTests {
   private static let time = 1_765_931_000_000
 
   // Runs `body` with the household of an updated phone whose earlier build had synced as `member`,
-  // and had since renamed them and noted 2% on Milk, which neither had reached the server.
+  // and had since renamed them and noted 2% on Milk, which neither had reached the server, and with
+  // what launches the app there again.
   private func withUpdatedPhone(
     of member: UUID,
-    _ body: (Household) throws -> Void
+    _ body: (Household, _ relaunch: () throws -> Household) throws -> Void
   ) throws {
     try withTemporaryDirectory { directory in
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -66,16 +67,20 @@ struct FixedMembersTests {
           }
         }
       }
-      try body(Household(database: AppDatabase(directory: directory), time: .system))
+      func launch() throws -> Household {
+        try Household(database: AppDatabase(directory: directory), time: .system)
+      }
+      try body(launch(), launch)
     }
   }
 
-  // Whoever used the phone, it keeps its list, its place in the feed, and the ID its clocks carry,
-  // and the edit that waited is still ready to go. The name that waited isn't, since the server
-  // holds none.
-  private func expectEverythingKept(_ household: Household, phone: UUID) throws {
+  // Whoever used the phone, it keeps its list and its place in the feed, and the edit that waited is
+  // still ready to go, with its clock. The name that waited isn't, since the server holds none. The
+  // phone's ID was its member's, which every phone set up from its backup had too, so it takes a new
+  // one.
+  private func expectEverythingKept(_ household: Household, from member: UUID) throws {
     let state = try #require(try household.syncState())
-    #expect(state.phoneID == phone)
+    #expect(state.phoneID != member)
     #expect(state.latest == LatestClock(time: Self.time, counter: 3))
     let cursor = try household.store.read { db in
       try String.fetchOne(db, sql: "SELECT cursor FROM syncState")
@@ -88,34 +93,38 @@ struct FixedMembersTests {
     #expect(waiting.map(\.type) == [.item])
     #expect(waiting.map(\.id) == [RecordID.item(name: "Milk")])
     #expect(waiting.map { $0.string(.note) } == ["2%"])
+    #expect(waiting.map { $0.fields[.note]?.clock.phone } == [member])
   }
 
   @Test(arguments: Member.allCases)
   func aPhoneOfEitherMemberKeepsThem(_ member: Member) throws {
-    try withUpdatedPhone(of: member.id) { household in
-      try expectEverythingKept(household, phone: member.id)
+    try withUpdatedPhone(of: member.id) { household, relaunch in
+      try expectEverythingKept(household, from: member.id)
+      let phone = try household.phone()
+      #expect(try relaunch().phone() == phone)
       #expect(try household.syncState()?.member == member.id)
       // The build's name replaces the one the person typed.
       #expect(try household.contents().onList.map(\.addedBy) == [testNames[member]])
       let eggs = try household.added("Eggs")
       let entry = try #require(try household.record(.entry, eggs))
       #expect(entry.id(.addedBy) == member.id)
-      #expect(entry.fields[.addedBy]?.clock.phone == member.id)
+      #expect(entry.fields[.addedBy]?.clock.phone == phone)
     }
   }
 
   // Such as one that a check of a release made.
   @Test func aPhoneOfNeitherMemberAsksWhoUsesIt() throws {
     let stranger = UUID()
-    try withUpdatedPhone(of: stranger) { household in
-      try expectEverythingKept(household, phone: stranger)
+    try withUpdatedPhone(of: stranger) { household, _ in
+      try expectEverythingKept(household, from: stranger)
+      let phone = try household.phone()
       #expect(try household.syncState()?.member == nil)
       #expect(throws: Household.Failure.noMember) { try household.add("Eggs") }
       try household.choose(.second)
-      try expectEverythingKept(household, phone: stranger)
+      try expectEverythingKept(household, from: stranger)
       let entry = try #require(try household.record(.entry, try household.added("Eggs")))
       #expect(entry.id(.addedBy) == Member.second.id)
-      #expect(entry.fields[.addedBy]?.clock.phone == stranger)
+      #expect(entry.fields[.addedBy]?.clock.phone == phone)
     }
   }
 

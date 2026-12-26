@@ -93,8 +93,13 @@ seen, whatever its clock says.
   `"1765931234567:0:5F0E1C2A-9B3D-4E8F-A1B2-C3D4E5F60718"`.
 - **Phone ID:** each install of the app makes a random one, apart from who uses
   the phone. One person can have two phones, and if both made the same clock for
-  different writes, each would keep its own for good. A phone set up by build
-  23 or earlier keeps the member ID it had then as its phone ID.
+  different writes, each would keep its own for good. iPhone backups and
+  phone-to-phone transfers copy the ID with the app's database, so a phone
+  [set up from another's backup](app-sync/README.md#a-phone-set-up-from-anothers-backup)
+  takes a new one as the app first opens there, and keeps everything else. So
+  does a phone that updates from build 25 or earlier, once, since nothing
+  recorded which device its ID was made on. Clocks already made keep the ID they
+  have.
 - **New writes:** each phone keeps `latest`, the greatest time and counter it
   has made or merged, in the same database transaction as its records. A new
   clock takes time `max(now, latest.time)`, with counter `latest.counter + 1`
@@ -767,7 +772,8 @@ migrations make:
 - **Database:** a GRDB table per record type, with a value column and a clock
   column per field, plus an append-only outbox of writes to push, the photos
   the phone holds, each with whether it has uploaded, and sync state: the
-  [phone ID](#clock-rules), the member who uses the phone, the cursor, whether
+  [phone ID](#clock-rules) and the device it was made on, which never leaves the
+  phone, the member who uses the phone, the cursor, whether
   it is [reconciling](#reconciling), and `latest`.
 - **Local edits:** one transaction stamps the clock, merges the writes into
   the tables with the shared merge, appends them to the outbox, and raises
@@ -948,8 +954,9 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
 - Offline edits on both phones, then reconnecting.
 - A push repeated after a lost response.
 - One person's two phones, which settle the same edits made offline at the same
-  times alike, and a new phone of theirs, which syncs as soon as they say who
-  they are and shows the same purchases and visits.
+  times alike, even when one was set up from the other's backup, and a new phone
+  of theirs, which syncs as soon as they say who they are and shows the same
+  purchases and visits.
 - Reconciling after a feed reset, with writes the server lost restored,
   including an edit queued to a record it lost, and a reconcile interrupted
   partway.

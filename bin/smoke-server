@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Check that a built groceries-server serves the sync API against a temporary database.
+"""Check that the app's built server serves the sync API against a temporary database.
 
 Usage: bin/smoke-server [BINARY]
 
-It starts BINARY, build/groceries-server/groceries-server by default, on a free loopback port with a temporary data
-directory, and drives one phone through it: the health check, the app key and member checks, a photo upload and
-download, a push, a pull, an unchanged pull, and pulls that the server holds: one for its whole wait, and one that a
-push answers. It then stops the server while it holds another, which must answer it and exit cleanly, rotates the
-feed, and checks that a restarted server kept every record and answers the old cursor with 410.
+It starts BINARY, by default the one bin/build-server built, on a free loopback port with a temporary data directory,
+and drives one phone through it with the member and record that the app-sync bundle's smokeTest setting gives: the
+health check, the app key and member checks, a photo upload, a push, the photo's download when the record names it, a
+pull, an unchanged pull, and pulls that the server holds: one for its whole wait, and one that a push answers. It then
+stops the server while it holds another, which must answer it and exit cleanly, rotates the feeds, and checks that a
+restarted server kept the record and answers the old cursor with 410.
 
-The server's own tests cover each route in detail; this proves the binary itself runs. See
-docs/development-workflow.md#static-linux-binary.
+Project Starter tests each route in detail; this proves that the binary itself runs, with the app's own parts. See
+docs/app-sync/README.md#the-static-binary.
 """
-
 import concurrent.futures
 import hashlib
 import json
@@ -27,64 +27,86 @@ import urllib.error
 import urllib.request
 import uuid
 
+from _checks import bundle_settings
+
 ROOT = Path(__file__).resolve().parents[1]
 APP_KEY = "smoke-test-key"
-# One of the household's two members, as in shared/Sources/GroceriesSync/Member.swift.
-MEMBER = "23B9A925-4D93-47F0-A6FA-EDB7C9D762DA"
 PHONE = str(uuid.uuid4()).upper()
-STORE = str(uuid.uuid4()).upper()
-CLIENT = "ios/1.0.0/1"
+# The markers of a 640 by 480 JPEG up to its frame header, which is all the server reads.
+PHOTO = (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+         b"\xff\xc0\x00\x11\x08\x01\xe0\x02\x80\x03\x01\x22\x00\x02\x11\x01\x03\x11\x01"
+         b"\xff\xda\x00\x02" + b"\x2a" * 16 + b"\xff\xd9")
+PHOTO_PATH = "/v1/photos/" + hashlib.sha256(PHOTO).hexdigest()
 
 
 class SmokeFailure(Exception):
     pass
 
 
-def jpeg():
-    """The markers of a 640 by 480 JPEG up to its frame header, which is all the server reads."""
-    return (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
-            b"\xff\xc0\x00\x11\x08\x01\xe0\x02\x80\x03\x01\x22\x00\x02\x11\x01\x03\x11\x01"
-            b"\xff\xda\x00\x02" + b"\x2a" * 16 + b"\xff\xd9")
+class App:
+    """What the bundle's settings say of the app: its name and server, and the smoke test's member and record."""
 
+    def __init__(self):
+        settings = bundle_settings("app-sync", "name", "serverProduct", "smokeTest")
+        self.name, self.product, test = settings["name"], settings["serverProduct"], settings["smokeTest"]
+        try:
+            self.member, record = test["member"], test["record"]
+            self.type, self.id, self.fields = record["type"], record["id"].upper(), dict(record["fields"])
+            self.photo_field = test.get("photoField")
+            self.environment = {name: str(value) for name, value in test.get("environment", {}).items()}
+        except (KeyError, TypeError, ValueError, AttributeError):
+            raise SmokeFailure("The app-sync bundle's smokeTest setting in .project-starter.json needs a member and a "
+                               "record with its type, id, and fields; see docs/app-sync/README.md#the-static-binary."
+                               ) from None
+        if self.photo_field:
+            self.fields[self.photo_field] = PHOTO_PATH.rpartition("/")[2]
 
-def clock(time_ms):
-    return f"{time_ms}:0:{PHONE}"
+    def push(self, time_ms):
+        """Return a push of the record with every field written at that time, which changes it for a later time."""
+        clock = f"{time_ms}:0:{PHONE}"
+        fields = {name: {"value": value, "clock": clock} for name, value in self.fields.items()}
+        return {"records": [{"type": self.type, "id": self.id, "fields": fields}]}
 
 
 class Server:
-    def __init__(self, binary, data):
-        self.binary = binary
-        self.data = data
+    def __init__(self, app, binary, data):
+        self.app = app
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             self.port = probe.getsockname()[1]
-        self.log = open(data / f"server-{self.port}.log", "w")
-        self.process = subprocess.Popen([str(binary)], env=self.environment(), stdout=self.log,
-                                        stderr=subprocess.STDOUT)
+        prefix = app.name.upper()
+        self.environment = {**app.environment, f"{prefix}_DATA_DIRECTORY": str(data / "data"),
+                            f"{prefix}_APP_KEY": APP_KEY, f"{prefix}_IOS_MINIMUM_BUILD": "1", "PORT": str(self.port),
+                            "PATH": "/usr/bin:/bin"}
+        self.log = data / f"server-{self.port}.log"
+        with self.log.open("w") as log:
+            self.process = subprocess.Popen([str(binary)], env=self.environment, stdout=log, stderr=subprocess.STDOUT)
+
+    def wait_until_healthy(self):
         deadline = time.monotonic() + 30
         while True:
             try:
-                if self.request("GET", "/health", headers={})[1] == b"ok":
+                if self.request("GET", "/health", key=None)[1] == b"ok":
                     return
-            except (OSError, urllib.error.URLError):
+            except OSError:
                 pass
             if self.process.poll() is not None or time.monotonic() > deadline:
-                self.kill()
-                raise SmokeFailure(f"The server didn't start; its log:\n{self.output()}")
+                raise SmokeFailure("The server didn't start.")
             time.sleep(0.2)
 
-    def environment(self):
-        return {"GROCERIES_DATA_DIRECTORY": str(self.data / "data"), "GROCERIES_APP_KEY": APP_KEY,
-                "PORT": str(self.port), "GROCERIES_IOS_MINIMUM_BUILD": "1", "PATH": "/usr/bin:/bin"}
-
-    def request(self, method, path, body=None, headers=None, extra=None):
-        """Return the status, body, and headers of a request with a phone's headers, or `headers` instead."""
-        if headers is None:
-            headers = {"Groceries-App-Key": APP_KEY, "Groceries-Client": CLIENT, "Groceries-Member": MEMBER}
-        headers = {**headers, **(extra or {})}
-        if isinstance(body, (dict, list)):
+    def request(self, method, path, body=None, key=APP_KEY, member=None, tag=None):
+        """Return the status, body, and headers of a request as a phone sends it."""
+        name = self.app.name
+        headers = {f"{name}-Client": "ios/1.0.0/1", f"{name}-Member": member or self.app.member}
+        if key:
+            headers[f"{name}-App-Key"] = key
+        if tag:
+            headers["If-None-Match"] = tag
+        if isinstance(body, dict):
             body = json.dumps(body).encode()
             headers["Content-Type"] = "application/json"
+        elif body:
+            headers["Content-Type"] = "image/jpeg"
         request = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=body, method=method,
                                          headers=headers)
         try:
@@ -99,55 +121,49 @@ class Server:
             raise SmokeFailure(f"{method} {path} answered {got}, not {status}: {content[:500]!r}")
         return content, headers
 
+    def pull(self):
+        """Pull from the beginning, requiring the record and nothing else, and return the cursor and ETag."""
+        content, headers = self.expect(200, "GET", "/v1/changes")
+        page = json.loads(content)
+        if [(change["type"], change["id"]) for change in page["changes"]] != [(self.app.type, self.app.id)] \
+                or page["more"]:
+            raise SmokeFailure(f"A pull should hold the {self.app.type} {self.app.id} alone, but returned {content!r}")
+        return page["cursor"], headers["ETag"]
+
     def stop(self):
         """Stop the server with SIGTERM, as systemd does, requiring a clean exit within 10 seconds."""
-        if self.process.poll() is None:
-            self.process.send_signal(signal.SIGTERM)
-            try:
-                self.process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                self.kill()
-                raise SmokeFailure(f"The server didn't stop within 10 seconds of SIGTERM; its log:\n{self.output()}")
-        self.log.close()
-        if self.process.returncode != 0:
-            raise SmokeFailure(f"The server exited with status {self.process.returncode}; its log:\n{self.output()}")
+        self.process.send_signal(signal.SIGTERM)
+        try:
+            status = self.process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            raise SmokeFailure("The server didn't stop within 10 seconds of SIGTERM.") from None
+        if status:
+            raise SmokeFailure(f"The server exited with status {status}.")
 
     def kill(self):
-        """Stop the server after a failure, which its stop would hide."""
         if self.process.poll() is None:
             self.process.kill()
             self.process.wait()
-        self.log.close()
-
-    def output(self):
-        if not self.log.closed:
-            self.log.flush()
-        return Path(self.log.name).read_text()
 
 
-def store(name, time_ms):
-    return {"type": "store", "id": STORE, "fields": {"name": {"value": name, "clock": clock(time_ms)}}}
-
-
-def held_pulls(server, page, tag):
+def held_pulls(server, cursor, tag):
     """Check that the server holds a pull until its wait is over, a push changes something, or it stops, as it then
     does."""
     def pull(cursor, tag, wait):
         started = time.monotonic()
-        status, content, headers = server.request("GET", f"/v1/changes?after={cursor}&wait={wait}",
-                                                  extra={"If-None-Match": tag})
+        status, content, headers = server.request("GET", f"/v1/changes?after={cursor}&wait={wait}", tag=tag)
         return status, time.monotonic() - started, content, headers["ETag"]
 
     def require(what, answer, status, least, most):
         if answer[0] != status or not least <= answer[1] <= most:
-            raise SmokeFailure(f"{what} answered {answer[0]} after {answer[1]:.1f} seconds, not {status} after {least} to "
-                               f"{most}.")
+            raise SmokeFailure(f"{what} answered {answer[0]} after {answer[1]:.1f} seconds, not {status} after {least} "
+                               f"to {most}.")
 
-    require("A pull held for a second", pull(page["cursor"], tag, 1), 304, 0.9, 10)
+    require("A pull held for a second", pull(cursor, tag, 1), 304, 0.9, 10)
     with concurrent.futures.ThreadPoolExecutor() as pool:
-        held = pool.submit(pull, page["cursor"], tag, 25)
+        held = pool.submit(pull, cursor, tag, 25)
         time.sleep(1)
-        server.expect(200, "POST", "/v1/records", {"records": [store("Bakery", 3000)]})
+        server.expect(200, "POST", "/v1/records", server.app.push(3000))
         answer = held.result()
         require("A held pull that a push should answer", answer, 200, 0.5, 15)
         held = pool.submit(pull, json.loads(answer[2])["cursor"], answer[3], 25)
@@ -157,61 +173,52 @@ def held_pulls(server, page, tag):
 
 
 def first_run(server):
-    server.expect(401, "GET", "/v1/changes", extra={"Groceries-App-Key": "wrong"})
-    server.expect(403, "GET", "/v1/changes", extra={"Groceries-Member": str(uuid.uuid4()).upper()})
-
-    photo = jpeg()
-    address = hashlib.sha256(photo).hexdigest()
-    server.expect(204, "PUT", f"/v1/photos/{address}", photo, extra={"Content-Type": "image/jpeg"})
-    content, _ = server.expect(200, "GET", f"/v1/photos/{address}")
-    if content != photo:
-        raise SmokeFailure("The downloaded photo differs from the upload.")
-
-    content, _ = server.expect(200, "POST", "/v1/records", {"records": [store("Market", 2000)]})
+    """Sync the record and stop the server, returning a cursor of the feed it served."""
+    server.expect(401, "GET", "/v1/changes", key="wrong")
+    server.expect(403, "GET", "/v1/changes", member=str(uuid.uuid4()).upper())
+    server.expect(204, "PUT", PHOTO_PATH, PHOTO)
+    content, _ = server.expect(200, "POST", "/v1/records", server.app.push(2000))
     if json.loads(content) != {"rejections": []}:
         raise SmokeFailure(f"The push was rejected: {content!r}")
-
-    content, headers = server.expect(200, "GET", "/v1/changes")
-    page = json.loads(content)
-    if [change["type"] for change in page["changes"]] != ["store"] or page["more"]:
-        raise SmokeFailure(f"The pull returned {content!r}")
-    server.expect(304, "GET", f"/v1/changes?after={page['cursor']}", extra={"If-None-Match": headers["ETag"]})
-    held_pulls(server, page, headers["ETag"])
-    return page["cursor"]
+    # Where people's feeds differ, the server serves a photo only to someone whose feed carries a record that names it.
+    if server.app.photo_field and server.expect(200, "GET", PHOTO_PATH)[0] != PHOTO:
+        raise SmokeFailure("The downloaded photo differs from the upload.")
+    cursor, tag = server.pull()
+    server.expect(304, "GET", f"/v1/changes?after={cursor}", tag=tag)
+    held_pulls(server, cursor, tag)
+    return cursor
 
 
 def second_run(server, cursor):
     server.expect(410, "GET", f"/v1/changes?after={cursor}")
-    content, _ = server.expect(200, "GET", "/v1/changes")
-    if [change["type"] for change in json.loads(content)["changes"]] != ["store"]:
-        raise SmokeFailure(f"The restarted server's pull returned {content!r}")
+    server.pull()
+    server.stop()
 
 
-def smoke(binary):
-    with tempfile.TemporaryDirectory(prefix="groceries-smoke-") as directory:
-        data = Path(directory)
-        server = Server(binary, data)
-        try:
-            cursor = first_run(server)
-        except BaseException:
-            server.kill()
-            raise
-        print(f"Served photos, a push, a pull, and held pulls on port {server.port}.", flush=True)
+def smoke(app, binary):
+    with tempfile.TemporaryDirectory(prefix=f"{app.name.lower()}-smoke-") as directory:
+        def run(steps, *arguments):
+            server = Server(app, binary, Path(directory))
+            try:
+                server.wait_until_healthy()
+                return steps(server, *arguments), server
+            except (SmokeFailure, OSError, ValueError, KeyError) as error:
+                raise SmokeFailure(f"{error}\nThe server's log:\n{server.log.read_text()}") from None
+            finally:
+                server.kill()
 
-        rotation = subprocess.run([str(binary), "rotate-feed"], env=server.environment(), capture_output=True,
+        cursor, server = run(first_run)
+        photo = "a photo" if app.photo_field else "a photo's upload, but no download, since no photoField is set"
+        print(f"Served a push, a pull, held pulls, and {photo}.", flush=True)
+
+        rotation = subprocess.run([str(binary), "rotate-feed"], env=server.environment, capture_output=True,
                                   text=True, timeout=30)
         if rotation.returncode:
             raise SmokeFailure(f"rotate-feed failed with status {rotation.returncode}:\n{rotation.stderr}")
         print(rotation.stdout.strip(), flush=True)
 
-        server = Server(binary, data)
-        try:
-            second_run(server, cursor)
-        except BaseException:
-            server.kill()
-            raise
-        server.stop()
-        print("After rotating the feed, a restarted server kept every record and answered the old cursor with 410.",
+        run(second_run, cursor)
+        print("After rotating the feeds, a restarted server kept the record and answered the old cursor with 410.",
               flush=True)
 
 
@@ -222,13 +229,13 @@ def main():
     if len(sys.argv) > 2:
         print("Usage: bin/smoke-server [BINARY]", file=sys.stderr)
         return 2
-    binary = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else ROOT / "build/groceries-server/groceries-server"
-    if not binary.is_file():
-        print(f"{binary} doesn't exist; build it with bin/build-server.", file=sys.stderr)
-        return 1
     try:
-        smoke(binary)
-    except (SmokeFailure, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        app = App()
+        binary = Path(sys.argv[1]).resolve() if len(sys.argv) == 2 else ROOT / ".build/server" / app.product
+        if not binary.is_file():
+            raise SmokeFailure(f"{binary} doesn't exist; build it with bin/build-server.")
+        smoke(app, binary)
+    except (SmokeFailure, OSError, subprocess.SubprocessError) as error:
         print(error, file=sys.stderr, flush=True)
         return 1
     print("The server binary passed its smoke test.", flush=True)

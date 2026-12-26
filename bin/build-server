@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Build the Groceries server as a static Linux binary for knight, an x86-64 VPS.
+"""Build the app's server as a static Linux binary for an x86-64 host.
 
-It builds server/'s groceries-server in release mode with the Swift Static Linux SDK, installing the SDK that matches
-the Swift toolchain from swift.org first when it is missing, and fails on any warning. The binary and a REVISION file
-naming the checkout's Git revision, which its Sentry reports give as their release, go to build/groceries-server/.
+Usage: bin/build-server
+
+It builds the serverProduct of the app-sync bundle's settings, from the Swift package in their serverPackage, in
+release mode with the Swift Static Linux SDK, and fails on any warning. When the SDK that matches the Swift toolchain
+is missing, it first installs that from swift.org. The binary and a REVISION file naming the checkout's Git revision,
+which the server's Sentry reports give as their release, go to .build/server/.
 
 The SDK needs an open-source Swift toolchain, such as one from swift.org or the swift Docker image's, never Xcode's.
-See docs/development-workflow.md#static-linux-binary.
+See docs/app-sync/README.md#the-static-binary.
 """
-
 import json
 from pathlib import Path
 import re
@@ -17,9 +19,11 @@ import subprocess
 import sys
 import urllib.request
 
+from _checks import bundle_settings
+
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "build/groceries-server"
-SCRATCH = ROOT / "build/server-static"
+OUTPUT = ROOT / ".build/server"
+SCRATCH = ROOT / ".build/server-static"
 TARGET = "x86_64-swift-linux-musl"
 RELEASES = "https://www.swift.org/api/v1/install/releases.json"
 WARNING = re.compile(r"warning:", re.IGNORECASE)
@@ -67,32 +71,37 @@ def install_sdk(tag):
         raise BuildFailure(f"Installing {url} failed.")
 
 
-def build():
-    print(f"==> Building groceries-server for {TARGET}", flush=True)
+def build(package, product):
+    print(f"==> Building {product} for {TARGET}", flush=True)
+    # First, so that a build that fails leaves no earlier binary to take for its own.
+    shutil.rmtree(OUTPUT, ignore_errors=True)
+    command = ["swift", "build", "--package-path", package, "--scratch-path", str(SCRATCH), "--swift-sdk", TARGET,
+               "--configuration", "release"]
     # Leaving out the debug information shrinks the binary several times over, and its symbols still name the
     # functions in a crash's backtrace.
-    command = ["swift", "build", "--package-path", "server", "--scratch-path", str(SCRATCH), "--swift-sdk", TARGET,
-               "--configuration", "release", "--product", "groceries-server", "-Xlinker", "--strip-debug"]
-    process = subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    process = subprocess.Popen([*command, "--product", product, "-Xlinker", "--strip-debug"], cwd=ROOT,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     warnings = []
     for line in process.stdout:
         sys.stdout.write(line)
         if WARNING.search(line):
             warnings.append(line.rstrip())
-    if process.wait():
+    process.wait()
+    if warnings:
+        # The next build would reuse what this one finished, even if it failed, and not print its warnings again.
+        shutil.rmtree(SCRATCH, ignore_errors=True)
+    if process.returncode:
         raise BuildFailure(f"The build failed with status {process.returncode}.")
     if warnings:
         raise BuildFailure("\n".join([*warnings, f"The build reported {len(warnings)} warning(s)."]))
-    binary = Path(output("swift", "build", "--package-path", "server", "--scratch-path", str(SCRATCH),
-                         "--swift-sdk", TARGET, "--configuration", "release", "--show-bin-path").strip())
-    shutil.rmtree(OUTPUT, ignore_errors=True)
-    OUTPUT.mkdir(parents=True)
-    shutil.copy2(binary / "groceries-server", OUTPUT / "groceries-server")
+    binary = Path(output(*command, "--show-bin-path").strip()) / product
     revision = output("git", "rev-parse", "HEAD").strip()
     if output("git", "status", "--porcelain"):
         revision += "-dirty"
+    OUTPUT.mkdir(parents=True)
+    shutil.copy2(binary, OUTPUT / product)
     (OUTPUT / "REVISION").write_text(revision + "\n")
-    print(f"Built {OUTPUT / 'groceries-server'} at revision {revision}.", flush=True)
+    print(f"Built {OUTPUT / product} at revision {revision}.", flush=True)
 
 
 def main():
@@ -102,11 +111,12 @@ def main():
     if sys.argv[1:]:
         print("Usage: bin/build-server", file=sys.stderr)
         return 2
+    settings = bundle_settings("app-sync", "serverPackage", "serverProduct")
     try:
         if not shutil.which("swift"):
             raise BuildFailure("Swift is required; see https://www.swift.org/install/.")
         install_sdk(toolchain())
-        build()
+        build(settings["serverPackage"], settings["serverProduct"])
     except (BuildFailure, OSError, ValueError) as error:
         print(error, file=sys.stderr, flush=True)
         return 1

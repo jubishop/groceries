@@ -142,16 +142,12 @@ immutable once a deployed server has run it; change the schema with a new one.
 
 ### Static Linux binary
 
-`bin/build-server` builds `build/groceries-server/groceries-server`, a fully
-static binary for `knight`'s x86-64 CPU, with the Swift Static Linux SDK, and
-writes the checkout's revision beside it in `REVISION`. It installs the SDK
-release that matches the toolchain from swift.org's release index when none
-is installed. The SDK needs an open-source toolchain, such as the
-`swift` Docker image's or one from swift.org, not Xcode's.
-`bin/smoke-server` then starts that binary, or one it is given, on a
-temporary data directory and drives the member check, photos, a push, a pull,
-[held pulls](sync-design.md#held-pulls--2026-12-22), a clean stop while it
-holds one, and `rotate-feed` through it.
+The [`app-sync` bundle](app-sync/README.md#the-static-binary)'s
+`bin/build-server` builds `.build/server/groceries-server` for `knight`'s
+x86-64 CPU, and its `bin/smoke-server` checks that binary, or one it is given.
+The bundle's `smokeTest` setting has it sync Milk, with a photo, as one of the
+two members. The item's ID [derives from its name](sync-design.md#item-identity),
+so change both together.
 
 ## Two-phone harness
 

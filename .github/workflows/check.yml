@@ -78,7 +78,7 @@ jobs:
       - name: Serve the API from the static binary
         run: bin/smoke-server
       - name: Package the release
-        run: bin/package-release build/groceries-server
+        run: bin/package-release .build/server
       - uses: actions/upload-artifact@v7
         if: steps.decision.outputs.deploy == 'true'
         with:

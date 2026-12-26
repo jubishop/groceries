@@ -66,6 +66,9 @@ private func remove(_ directory: URL) {
   }
 }
 
+// The device that a test's phone is on, each time it opens, unless the test gives another.
+let testDevice = UUID()
+
 // The names the tests' builds have for the two members.
 let testNames = MemberNames(owner: "Alex", second: "Sam")
 
@@ -132,8 +135,8 @@ func uuid(_ text: String) -> UUID {
 }
 
 extension Household {
-  init(database: AppDatabase, time: TimeSource) throws {
-    try self.init(database: database, time: time, names: testNames)
+  init(database: AppDatabase, device: UUID? = testDevice, time: TimeSource) throws {
+    try self.init(database: database, device: device, time: time, names: testNames)
   }
 
   // Merges records as if another phone's writes had arrived, raising `latest` as sync does.

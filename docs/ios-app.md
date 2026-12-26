@@ -164,9 +164,12 @@ and has the phone reconcile once. The `waitingMoves` migration adds
 clock and time, which never sync. The `waitingEvents` migration adds
 `waitingEvent`, the [events](#events) that wait to reach the server. The
 `fixedMembers` migration drops the `member` table and its waiting writes, since
-the app holds the two names, and keeps the member ID that the phone's clocks
-carried as its phone ID. The phone's member stays the same when it is one of the
-two, and is otherwise null until someone chooses.
+the app holds the two names. The phone's member stays the same when it is one of
+the two, and is otherwise null until someone chooses. The `phoneDevice` migration
+adds the device that the phone's ID was made on, the `identifierForVendor` that
+`GroceriesApp` gives `Household`. A phone that updates has none recorded, so it
+takes a [new phone ID](sync-design.md#clock-rules) once, as one set up from
+another's backup does.
 
 `Household` makes every edit as one user action: one transaction stamps a
 clock from `latest`, merges the action's writes into the record tables,

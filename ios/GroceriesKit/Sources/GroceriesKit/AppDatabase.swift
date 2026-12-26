@@ -276,6 +276,10 @@ public struct AppDatabase: Sendable {
           """
       )
     }
+    // The device that the phone's ID was made on, so that a phone set up from another's backup takes
+    // an ID of its own. Nothing recorded it on a phone that updates, whose copy may share its ID, so
+    // that phone takes a new one too, once.
+    migrator.registerMigration("phoneDevice") { db in try SyncTables.addDevice(in: db) }
     return migrator
   }
 

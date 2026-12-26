@@ -40,8 +40,15 @@ public struct Household: Sendable {
   public let events: EventLog
   public let screens: ScreenTrail
 
-  public init(database: AppDatabase, time: TimeSource, names: MemberNames) throws {
-    store = try PhoneStore(groceries, writer: database.writer, time: time)
+  // `device` is what iOS identifies this phone by, or nil when it gives nothing, by which the store
+  // tells a database copied from another phone.
+  public init(
+    database: AppDatabase,
+    device: UUID?,
+    time: TimeSource,
+    names: MemberNames
+  ) throws {
+    store = try PhoneStore(groceries, writer: database.writer, device: device, time: time)
     self.names = names
     events = EventLog(writer: database.writer, time: time)
     screens = ScreenTrail(events: events)
