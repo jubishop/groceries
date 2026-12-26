@@ -10,6 +10,14 @@ __pycache__/
 *.py[cod]
 worktrees/
 
+# app-sync bundle
+.build/
+.swiftpm/
+/Packages/AppSync/Package.resolved
+/Packages/AppSyncServer/Package.resolved
+/Packages/AppSyncPhone/Package.resolved
+/Packages/AppSyncHarness/Package.resolved
+
 # ios-app bundle
 .build/
 .swiftpm/
