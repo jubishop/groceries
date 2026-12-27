@@ -1,0 +1,4 @@
+{
+  "paths": ["ops/vps-service", "ops/host", "ops/Caddyfile", ".project-starter.json"],
+  "command": ["update-deploy-kit"]
+}

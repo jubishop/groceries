@@ -250,10 +250,14 @@ records it runs on.
   describes.
 - **Manual override:** run the Repository checks workflow on `main`, as
   `gh workflow run check.yml --ref main` does, which always deploys.
-- **Deploy kit:** a change to `ops/vps-service/`, `ops/Caddyfile`, or the
-  bundle's settings changes the kit, so install it before that change
-  deploys, from a trusted checkout, with
-  `bin/install-deploy-kit root@<knight's tailnet address> <revision>`.
+- **Deploy kit:** a change to `ops/vps-service/`, `ops/host/`, `ops/Caddyfile`,
+  or the bundle's settings changes the kit. Within minutes of one reaching
+  `main`, the owner's `~/bin/auto-deploy`, through `.auto-deploy.json`,
+  installs that kit on `knight` and reruns the deployment if it was refused
+  first; `~/bin/auto-deploy groceries` does so at once. To install one from
+  elsewhere, run
+  `bin/install-deploy-kit root@<knight's tailnet address> <revision>` in a
+  trusted checkout.
 - **Secrets:** `/etc/groceries/app.env`, readable only by root, holds
   `GROCERIES_APP_KEY` and `SENTRY_DSN`, plus `GROCERIES_IOS_MINIMUM_BUILD`
   when one is set, and `/etc/groceries/backup.env` the backup and alert
