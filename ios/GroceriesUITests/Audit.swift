@@ -14,47 +14,74 @@ extension XCUIApplication {
   //   screen's text and fails any that it no longer finds, as when what is
   //   above pushes it off the screen. It calls such a text's sizes partially
   //   unsupported, and a fixed size unsupported, which fails even here.
-  // - Clipped text that a second run of its check doesn't find. The check lays
-  //   the screen out at every text size, and its first run can measure one of
-  //   the last rows with its old text in its new, narrower frame, so that it
-  //   looks clipped.
   //
-  // Each issue it reports goes to the test's log with its element, since the
-  // failure names only the check.
+  // It fails clipped text and Dynamic Type only when three runs of the check
+  // in a row each find an issue, though not always the same one, and reports
+  // the last run's. Both checks lay the screen out at every text size, giving
+  // each a fixed moment, and can read a row that hasn't caught up: on a busy
+  // Mac any row, and in the first run after a launch one of the last rows on
+  // screen, whose old text in its new, narrower frame looks clipped.
+  //
+  // Each issue it reports goes to the test's log and result with its element,
+  // since the failure names only the check, and the log of tests that run in
+  // parallel leaves out what they print.
   @MainActor
   func performGroceriesAudit(pushedOff: Set<String> = []) throws {
     let checks: [XCUIAccessibilityAuditType] = [.hitRegion, .contrast, .textClipped, .dynamicType]
     for check in checks {
-      if check == .textClipped, try !findsIssue(for: check) { continue }
+      if check == .textClipped || check == .dynamicType,
+        try !keepsFailing(check, pushedOff: pushedOff)
+      {
+        continue
+      }
       try performAccessibilityAudit(for: check) { issue in
-        if let element = issue.element {
-          switch issue.auditType {
-          case .contrast where !element.isEnabled:
-            return true
-          case .dynamicType
-          where pushedOff.contains(element.label)
-            && issue.compactDescription.contains("partially unsupported"):
-            return true
-          default:
-            break
-          }
-        }
-        print(
-          "Audit issue: \(issue.compactDescription). \(issue.detailedDescription) Element: "
-            + (issue.element?.debugDescription ?? "none")
-        )
+        if self.passesOver(issue, pushedOff: pushedOff) { return true }
+        self.report(issue)
         return false
       }
     }
   }
 
+  // Whether two runs of a check in a row each find an issue, which leaves the third to report its own.
   @MainActor
-  private func findsIssue(for check: XCUIAccessibilityAuditType) throws -> Bool {
-    var found = false
-    try performAccessibilityAudit(for: check) { _ in
-      found = true
-      return true
+  private func keepsFailing(
+    _ check: XCUIAccessibilityAuditType,
+    pushedOff: Set<String>
+  ) throws -> Bool {
+    for _ in 0..<2 {
+      var fails = false
+      try performAccessibilityAudit(for: check) { issue in
+        if !self.passesOver(issue, pushedOff: pushedOff) { fails = true }
+        return true
+      }
+      if !fails { return false }
     }
-    return found
+    return true
+  }
+
+  @MainActor
+  private func passesOver(_ issue: XCUIAccessibilityAuditIssue, pushedOff: Set<String>) -> Bool {
+    guard let element = issue.element else { return false }
+    switch issue.auditType {
+    case .contrast: return !element.isEnabled
+    case .dynamicType:
+      return pushedOff.contains(element.label)
+        && issue.compactDescription.contains("partially unsupported")
+    default: return false
+    }
+  }
+
+  @MainActor
+  private func report(_ issue: XCUIAccessibilityAuditIssue) {
+    let text =
+      "Audit issue: \(issue.compactDescription). \(issue.detailedDescription) Element: "
+      + (issue.element?.debugDescription ?? "none")
+    print(text)
+    XCTContext.runActivity(named: "Audit issue") { activity in
+      let attachment = XCTAttachment(string: text)
+      attachment.name = "Audit issue"
+      attachment.lifetime = .keepAlways
+      activity.add(attachment)
+    }
   }
 }

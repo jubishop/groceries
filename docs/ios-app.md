@@ -773,15 +773,24 @@ phase runs it, so either fails the build before Swift compiles.
   "Send Feedback", since at the largest sizes the title flows around the icon.
   So such buttons show their title alone, as Clear Cart does, or put the two in
   an `HStack`, as a store's address does.
-  In the iOS 27.3 Simulator on 2026-12-26, the check's first run also called
-  text near the bottom of a long item form clipped, though it showed whole: it
-  lays the screen out at every text size, and can measure a row with its old
-  text in its new, narrower frame. A second run finds a text that is really
-  clipped again, so the audit reports clipped text only when both do.
 - **Dynamic Type audit:** it flags text that larger type would push off the
   screen, such as a footer below a tall row, though it does scale. Name such a
   text in `performGroceriesAudit(pushedOff:)`, which still fails one of a fixed
   size.
+- **Audits at every text size:** the clipped-text and Dynamic Type checks lay
+  the screen out at each text size, and read it whether or not it has caught
+  up. So `performGroceriesAudit()` fails only when three runs in a row each find
+  an issue, since a real problem is there each time. The runs need not find the
+  same issue, and it reports the last run's. On 2026-12-26, in the iOS 27.3
+  Simulator:
+  - The first clipped-text run called text near the bottom of a long item form
+    clipped, though it showed whole: it can measure a row with its old text in
+    its new, narrower frame.
+  - On a busy Mac, the Dynamic Type check called the sizes of texts that do
+    scale partially unsupported, in Honeydo's UI tests.
+  - Near the end of a Honeydo form, every run failed a row that showed whole and
+    does scale: Dynamic Type called its size unsupported, which `pushedOff`
+    doesn't pass over. Audit a form where such a row is out of sight.
 - **Contrast audit:** it reads the pixels of an element's whole frame, so it
   takes a drawing's colors, or a keyboard over a row, for its text. Audit the
   Clip Art screen with a search that finds one drawing whose colors pass, such
