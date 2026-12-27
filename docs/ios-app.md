@@ -788,9 +788,10 @@ phase runs it, so either fails the build before Swift compiles.
     its new, narrower frame.
   - On a busy Mac, the Dynamic Type check called the sizes of texts that do
     scale partially unsupported, in Honeydo's UI tests.
-  - Near the end of a Honeydo form, every run failed a row that showed whole and
-    does scale: Dynamic Type called its size unsupported, which `pushedOff`
-    doesn't pass over. Audit a form where such a row is out of sight.
+  - Near the end of a Honeydo form, every run of both checks failed a row that
+    showed whole and does scale. Dynamic Type called its size unsupported, which
+    `pushedOff` doesn't pass over. Audit a form where such a row is out of
+    sight.
 - **Contrast audit:** it reads the pixels of an element's whole frame, so it
   takes a drawing's colors, or a keyboard over a row, for its text. Audit the
   Clip Art screen with a search that finds one drawing whose colors pass, such
