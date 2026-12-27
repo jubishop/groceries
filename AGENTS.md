@@ -47,8 +47,8 @@ household, offline-first, with a sync server on the VPS `knight`. Read the
   [development workflow](docs/development-workflow.md), not here.
 - **Deployment:** a push to `main`
   [deploys the server](docs/development-workflow.md#deployment) unless every
-  commit since the last deployment changes only Markdown or carries the skip
-  trailers.
+  commit since the last deployment changes only Markdown and `deploySkipPaths`,
+  or carries the skip trailers.
 - **Mac checks:** run `bin/check --full` on a Mac before every push that changes
   `ios/`, `shared/`, `server/`, `harness/`, or `Packages/`, Markdown aside.
   Hosted CI runs it on Linux, which can't check formatting, the harness, or the

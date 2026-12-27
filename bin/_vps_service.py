@@ -3,12 +3,13 @@
 bin/install-deploy-kit installs the kit on the host from a revision, and bin/deploy-ci computes the same digest from
 the revision it deploys; the receiver refuses to deploy when the installed kit differs. The kit is every file in
 ops/vps-service/, the app's own host files in ops/host/ if it has any, its Caddy sites in ops/Caddyfile, and the
-bundle's settings from .project-starter.json, so a change to any of them needs a kit installation. See
-docs/vps-service/README.md.
+bundle's settings from .project-starter.json, except deploySkipPaths, so a change to any of them needs a kit
+installation. See docs/vps-service/README.md.
 """
 import io
 import json
 from pathlib import Path, PurePosixPath
+import re
 import subprocess
 import sys
 import tarfile
@@ -21,11 +22,24 @@ from _vps_kit import (BUNDLE, CADDY_SITES, HOST_FILE, HOST_FILES, RECEIVER, SCRI
 KIT = 'ops/vps-service'
 # Every file or directory in Git that the kit is built from.
 KIT_PATHS = (KIT, HOST_FILES, 'ops/' + CADDY_SITES, '.project-starter.json')
+# The optional setting that only bin/deployment-decision reads: paths that no release or kit holds.
+SKIP_SETTING = 'deploySkipPaths'
 
 
 def git(*args, text=True):
     return subprocess.run(('git', *args), check=True, cwd=ROOT, text=text, stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE).stdout
+
+
+def skip_paths(settings):
+    """Return the files and folders that deploySkipPaths lists, a folder with or without its final slash."""
+    paths = settings.get(SKIP_SETTING, [])
+    if not isinstance(paths, list) or not all(
+            isinstance(path, str) and not re.search(r'[*?]|^[:!]', path)
+            and not {'', '.', '..'}.intersection(path.removesuffix('/').split('/')) for path in paths):
+        raise ValueError(f'{SKIP_SETTING} must be a list of files and folders by their paths from the repository root, '
+                         'without patterns, such as ["ios/", "server/Tests/"].')
+    return paths
 
 
 def settings_text(manifest):
@@ -34,6 +48,9 @@ def settings_text(manifest):
         settings = json.loads(manifest)['bundles'][BUNDLE]
     except (ValueError, KeyError, TypeError):
         raise ValueError(f'.project-starter.json does not enable the {BUNDLE} bundle.') from None
+    if isinstance(settings, dict):
+        skip_paths(settings)
+        settings = {name: value for name, value in settings.items() if name != SKIP_SETTING}
     return json.dumps(check_settings(settings), indent=2, sort_keys=True) + '\n'
 
 

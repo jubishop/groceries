@@ -241,11 +241,13 @@ records it runs on.
   Cloudflare. The server migrates its database when it starts, so the
   settings list no activation commands, and a rollback keeps the migrations,
   so keep each compatible with the release before it.
-- **Skipping:** a push of only Markdown runs no checks and deploys nothing.
-  Any other commit that changes nothing a release or the deploy kit holds,
-  such as a test or a tooling change, skips deployment when it ends with the
-  trailers `Groceries-Deploy: skip` and `Groceries-Deploy-Reason: <why>`,
-  as [skipping a deployment](vps-service/README.md#skipping-a-deployment)
+- **Skipping:** a push of only Markdown runs no checks and deploys nothing. A
+  commit to only Markdown and the settings' `deploySkipPaths`, such as `ios/`,
+  [never deploys](vps-service/README.md#paths-that-never-deploy). Any other that
+  changes nothing a release or the deploy kit holds, such as tooling, skips
+  deployment with the trailers `Groceries-Deploy: skip` and
+  `Groceries-Deploy-Reason: <why>`, as
+  [skipping a deployment](vps-service/README.md#skipping-a-deployment)
   describes.
 - **Manual override:** run the Repository checks workflow on `main`, as
   `gh workflow run check.yml --ref main` does, which always deploys.

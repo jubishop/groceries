@@ -123,6 +123,9 @@ are. `.project-starter.json` takes them beside the settings above:
   report on the job. A file sits directly in a state directory of the app's,
   `/var/lib/SERVICE` or `/var/lib/SERVICE-NAME`, which only root may write,
   and holds nothing secret, since the workflow's log can be public.
+- `deploySkipPaths` lists files and folders that no release or deploy kit
+  holds, such as `["ios/", "server/Tests/"]`, so that a commit to only those
+  [skips deployment](#paths-that-never-deploy).
 
 A unit in `units` also takes:
 
@@ -264,7 +267,8 @@ The deploy kit is everything root runs or compares on the host:
 the settings at the revision. The receiver goes to
 `/usr/local/sbin/SERVICE-receive-release` and the rest to
 `/usr/local/lib/SERVICE-deploy`. Units, journal settings, and isolation are
-written from the kit during deployment, so changing a setting changes the kit.
+written from the kit during deployment, so changing a setting changes the kit,
+except [`deploySkipPaths`](#paths-that-never-deploy), which the kit leaves out.
 
 `bin/deploy-ci` computes the kit's digest from Git at the deployed revision
 and stops before uploading when the host's kit differs, naming
@@ -412,8 +416,9 @@ print secrets.
 
 On a push to `main`, `bin/deployment-decision` skips the deployment only
 when every commit since the last successful production deployment changes only
-Markdown outside the [deploy kit](#deploy-kit) or ends with both trailers,
-named for the service with its first letter capitalized:
+Markdown and [paths that never deploy](#paths-that-never-deploy), outside the
+[deploy kit](#deploy-kit), or ends with both trailers, named for the service
+with its first letter capitalized:
 
 ```text
 Groceries-Deploy: skip
@@ -434,6 +439,39 @@ unless it has the trailers. Markdown in the kit's paths, such as a file in
 Markdown runs no workflow, so it waits for the next push that does. The rule
 assumes that the release holds none of the repository's Markdown, so before an
 app packages some, change it in Project Starter.
+
+### Paths that never deploy
+
+`deploySkipPaths` lists files and folders by their paths from the repository
+root, without patterns, such as those of an app that the repository holds beside
+its server:
+
+```json
+"deploySkipPaths": ["harness/", "ios/", "server/Tests/", "shared/Tests/"]
+```
+
+A commit that changes only those and Markdown then skips deployment without the
+trailers, and the iOS release commands don't wait for it to deploy. One that
+also changes another path deploys, as does a file moved to or from one, a merge
+commit, and any change to the [deploy kit](#deploy-kit), even in a listed
+folder. A list that isn't plain paths fails the `release` job, in a pull
+request too.
+
+**A wrong list keeps a server change out of production,** and nothing reports
+it. So list only what neither the release's build nor the deploy kit reads,
+checked against what the `release` job runs before `bin/package-release`, such
+as `bin/build-server` and the manifests of the packages it builds, and against
+the folder that `bin/package-release` packs. When a build starts to read a
+listed path, remove that path in the same commit. Leave out any path you aren't
+sure of: its commits deploy, or carry the trailers.
+
+Each decision reads the list of the commit that would deploy or be released, so
+one added later never covers an older upload that the iOS release commands
+distribute.
+
+The kit leaves the list out, so changing it needs no kit installation. The
+commit that changes only the list deploys unless it has the trailers, since
+`.project-starter.json` holds the kit's settings too.
 
 ## Isolation
 
