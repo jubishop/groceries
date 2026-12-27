@@ -328,8 +328,9 @@ public actor SyncEngine {
   // any record is to be retried. A record naming a photo the server lacks, as after a restore, goes
   // back in the outbox to retry, with its other writes that are ready to go: its photo waits to
   // upload again when the phone holds it, and is left out otherwise, or cleared when feeds differ.
-  // For any other rejection, the server's copy replaces the phone's, or removes it when the server
-  // has none.
+  // One outside the limits that adds items to a field, as when two phones together add too many,
+  // loses those items, and the rest is retried the same way. For any other rejection, the server's
+  // copy replaces the phone's, or removes it when the server has none.
   private static func settle(
     _ rejections: [Rejection],
     of batch: PushBatch,
@@ -362,13 +363,22 @@ public actor SyncEngine {
         continue
       }
       lost.append(rejection)
+      let current = try rejection.current.flatMap { try SyncRecord(pulled: $0, in: definition) }
+      if let current { state?.latest.observe(current) }
+      if rejection.reason == .outsideLimits, var write = batch.record(key),
+        write.withoutItems(addedTo: current) != write
+      {
+        // Left to go by itself, a later write to one of those items would add it again, with only
+        // the fields it sets.
+        write.merge(try Outbox.takeReady(for: key, db, in: definition).fields)
+        let rest = write.withoutItems(addedTo: current)
+        if !rest.fields.isEmpty { retried.append(rest) }
+        try RecordColumns.replaceItems(of: key, with: current, and: rest, in: db)
+        continue
+      }
       try RecordColumns.delete(key, in: db)
       try Outbox.removePhotos(of: key, in: db)
-      guard let wire = rejection.current,
-        let current = try SyncRecord(pulled: wire, in: definition)
-      else { continue }
-      try RecordColumns.save(current, in: db)
-      state?.latest.observe(current)
+      if let current { try RecordColumns.save(current, in: db) }
     }
     try state?.save(db)
     try Outbox.append(retried, in: db, of: definition)
@@ -490,9 +500,9 @@ public actor SyncEngine {
       if observer != nil, !pullsEverything {
         let at = store.time.milliseconds
         // What this phone wrote is no news to it.
-        for var record in news {
-          record.fields = record.fields.filter { $0.value.clock.phone != phone }
-          if !record.fields.isEmpty { traffic.news.append(.init(record: record, at: at)) }
+        for record in news {
+          let theirs = record.writes { $0.phone != phone }
+          if !theirs.fields.isEmpty { traffic.news.append(.init(record: theirs, at: at)) }
         }
       }
       if !page.more {

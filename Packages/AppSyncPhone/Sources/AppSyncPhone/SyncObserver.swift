@@ -24,9 +24,9 @@ public struct CycleReport: Sendable {
   // The person's edits it pushed, each as they made it, but one that sets a photo still to upload
   // as two: the rest, which clears the photo when feeds differ, and then the photo.
   public let edits: [Moved]
-  // What other phones' writes changed here, with only the fields that changed. A pull of
-  // everything, as on a new phone or after reconciling, tells of none, since it says nothing of how
-  // long they took.
+  // What other phones' writes changed here, with only the fields that changed, and of a field of
+  // items, only the items and their fields that did. A pull of everything, as on a new phone or
+  // after reconciling, tells of none, since it says nothing of how long they took.
   public let news: [Moved]
   // What stopped it, such as "status 503" or an error's `reportedName`, or nil.
   public let failure: String?

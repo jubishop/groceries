@@ -9,7 +9,7 @@ import GRDB
 public enum SyncTables {
   // How a field's column is declared.
   public enum Column: String, Sendable {
-    // Text, digits, IDs, photos, and lists and objects of any kind.
+    // Text, digits, IDs, photos, items, and lists and objects of any kind.
     case text = "TEXT"
     // Booleans, as 0 or 1, and whole numbers.
     case integer = "INTEGER"
@@ -84,7 +84,8 @@ public enum SyncTables {
   }
 
   // Has the phone push every record it holds and then pull every one again, once, which brings a
-  // new type's or field's values that earlier builds skipped.
+  // new type's or field's values that earlier builds skipped. A new field of the items in a field
+  // needs only this, since it has no column of its own.
   public static func reconcile(in db: Database) throws {
     try db.execute(sql: "UPDATE \"syncState\" SET \"cursor\" = NULL, \"reconciling\" = 1")
   }

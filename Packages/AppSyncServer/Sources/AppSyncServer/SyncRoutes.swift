@@ -39,7 +39,8 @@ struct SyncRoutes<App: ServerApp>: Sendable {
         do {
           record = try SyncRecord(pushed: wire, in: app.definition)
           current = try await transaction.record(record.type, record.id)
-          try record.validate(against: current)
+          let isSeen = current.map { store.feeds.carries($0, in: feed) } ?? true
+          try record.validate(against: current, isSeen: isSeen)
           guard record.photos.allSatisfy(photos.contains) else {
             throw RejectionReason.photoMissing
           }
@@ -201,7 +202,8 @@ struct SyncRoutes<App: ServerApp>: Sendable {
   }
 
   // The server never makes clocks, but reports a phone's clock more than an hour ahead of its
-  // own, which would let that phone's writes win over later ones.
+  // own, which would let that phone's writes win over later ones. No clock inside a field of items
+  // is later than the field's.
   private func reportClockAhead(in records: [SyncRecord], requestID: String) {
     let limit = clock.milliseconds + 3_600_000
     guard records.contains(where: { $0.fields.values.contains { $0.clock.time > limit } }) else {

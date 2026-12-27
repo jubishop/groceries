@@ -50,6 +50,10 @@ public struct SyncDefinition: Sendable {
           },
         "\(type.rawValue) has a photo that can change but not be null"
       )
+      precondition(
+        type.fieldNames.compactMap(type.rule).allSatisfy(Self.canHold),
+        "\(type.rawValue) has a field of items that can't merge, or whose items can't be read"
+      )
       precondition(typesByName[type.rawValue] == nil, "Two record types are named \(type.rawValue)")
       typesByName[type.rawValue] = type
     }
@@ -58,6 +62,16 @@ public struct SyncDefinition: Sendable {
     self.feeds = feeds
     self.types = types
     self.typesByName = typesByName
+  }
+
+  // Whether a field that holds items can. They merge only in a field that anyone may change and that
+  // is never null, which begins with none, and only the fields of a record hold photos or items.
+  private static func canHold(_ rule: FieldRule) -> Bool {
+    guard case .items(let most, let fields) = rule.kind else { return !rule.kind.holdsItems }
+    return most > 0 && !rule.isImmutable && rule.absent == .items([:])
+      && fields.allSatisfy { name, kind in
+        isWord(name.rawValue) && !kind.isPhoto && !kind.holdsItems
+      }
   }
 
   // Whether text begins with an ASCII letter and holds only letters and digits, as the names of
