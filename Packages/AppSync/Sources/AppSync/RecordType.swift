@@ -127,12 +127,24 @@ public indirect enum FieldKind: Hashable, Sendable {
   case photo
   // Any JSON object, which nothing here interprets.
   case object
+  // At most this many items, not counting those removed, by their random IDs, each with these
+  // fields. Writes to different items, and to different fields of one, all survive a merge, which
+  // no other kind's do. Only a mutable field holds items, and none of theirs holds a photo or items.
+  case items(upTo: Int, [FieldName: FieldKind])
   // A value of the other kind, or null.
   case optional(FieldKind)
 
   var isPhoto: Bool {
     switch self {
     case .photo, .optional(.photo): true
+    default: false
+    }
+  }
+
+  var holdsItems: Bool {
+    switch self {
+    case .items: true
+    case .optional(let kind): kind.holdsItems
     default: false
     }
   }
@@ -146,11 +158,13 @@ public indirect enum FieldKind: Hashable, Sendable {
     case .idsByClock: .idsByClock([:])
     case .clocks: .clocks([])
     case .object: .object([:])
+    case .items: .items([:])
     case .integer, .number, .dateOrTime, .id, .member, .photo, .optional: .null
     }
   }
 
   // The value that JSON holds for a field of this kind, or nil when it holds another kind's.
+  // `FieldReader` reads items, whose fields it reads as it does a record's.
   func read(_ json: JSONValue) -> FieldValue? {
     switch (self, json) {
     case (.optional, .null):
@@ -195,7 +209,7 @@ public indirect enum FieldKind: Hashable, Sendable {
     }
   }
 
-  // Whether a value of this kind is within its limits.
+  // Whether a value of this kind, other than items, is within its limits.
   func allows(_ value: FieldValue) -> Bool {
     switch (self, value) {
     case (.optional(let kind), _):

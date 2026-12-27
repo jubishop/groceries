@@ -108,7 +108,7 @@ public struct PhoneStore: Sendable {
   }
 
   // Merges pulled records and raises `latest` past them, and returns those that changed anything,
-  // with only the fields that did.
+  // with only what did.
   @discardableResult
   static func receive(_ records: [SyncRecord], in db: Database) throws -> [SyncRecord] {
     var state = try SyncState.fetch(db)
@@ -203,15 +203,75 @@ public struct RecordEdit {
     _ values: [FieldName: FieldValue],
     clock: SyncClock? = nil
   ) {
+    let stamp = clock ?? self.clock
+    change(type, id) { record in
+      for (field, value) in values {
+        if case .items = value { preconditionFailure("\(field.rawValue)'s items go one by one") }
+        record.fields[field] = SyncField(value, clock: stamp)
+      }
+    }
+  }
+
+  // Writes fields of one item in a field that holds items, whether or not the phone holds the item,
+  // which the first write to it adds under a random ID. Otherwise as for a record's own fields.
+  // Nothing brings back an item that was removed.
+  public mutating func write(
+    _ type: RecordType,
+    _ id: UUID,
+    _ field: FieldName,
+    item: UUID,
+    _ values: [FieldName: FieldValue],
+    clock: SyncClock? = nil
+  ) {
+    let stamp = clock ?? self.clock
+    change(type, id, field, stamp) { items in
+      guard case .held(var fields) = items[item, default: .held([:])] else { return }
+      for (name, value) in values { fields[name] = SyncField(value, clock: stamp) }
+      items[item] = .held(fields)
+    }
+  }
+
+  // Removes an item for good, with the action's clock.
+  public mutating func remove(
+    _ type: RecordType,
+    _ id: UUID,
+    _ field: FieldName,
+    item: UUID
+  ) {
+    change(type, id, field, clock) { [clock] items in items[item] = .removed(clock) }
+  }
+
+  // Changes what the action writes of a record.
+  private mutating func change(
+    _ type: RecordType,
+    _ id: UUID,
+    _ body: (inout SyncRecord) -> Void
+  ) {
     precondition(!type.isApart, "A \(type.rawValue) waits in a queue of the app's own")
     let key = RecordKey(type: type, id: id)
-    let stamp = clock ?? self.clock
     var record = records[key] ?? SyncRecord(type: type, id: id)
     if records[key] == nil { order.append(key) }
-    for (field, value) in values {
-      record.fields[field] = SyncField(value, clock: stamp)
-    }
+    body(&record)
     records[key] = record
+  }
+
+  // Changes what the action writes of the items in a record's field, at `clock`.
+  private mutating func change(
+    _ type: RecordType,
+    _ id: UUID,
+    _ field: FieldName,
+    _ clock: SyncClock,
+    _ body: (inout [UUID: SyncItem]) -> Void
+  ) {
+    guard case .items? = type.rule(field)?.kind else {
+      preconditionFailure("\(type.rawValue) holds no items in \(field.rawValue)")
+    }
+    change(type, id) { record in
+      var items: [UUID: SyncItem] = [:]
+      if case .items(let written)? = record.fields[field]?.value { items = written }
+      body(&items)
+      record.fields[field] = SyncField(.items(items), clock: clock)
+    }
   }
 
   // The record as the database holds it, without this edit's writes.

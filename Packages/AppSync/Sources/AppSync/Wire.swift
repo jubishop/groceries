@@ -26,6 +26,27 @@ public enum JSONValue: Hashable, Sendable, Codable {
       self = .object(members)
     case .clocks(let clocks): self = .array(clocks.map { .string($0.description) })
     case .object(let members): self = .object(members)
+    case .items(let items):
+      var members: [String: JSONValue] = [:]
+      for (id, item) in items { members[id.uuidString] = JSONValue(item) }
+      self = .object(members)
+    }
+  }
+
+  // An item is an object of its fields, each as `WireField` writes one, or once it is removed, the
+  // text of its removal's clock.
+  private init(_ item: SyncItem) {
+    switch item {
+    case .held(let fields):
+      var members: [String: JSONValue] = [:]
+      for (name, field) in fields {
+        members[name.rawValue] = .object([
+          "value": JSONValue(field.value), "clock": .string(field.clock.description),
+        ])
+      }
+      self = .object(members)
+    case .removed(let clock):
+      self = .string(clock.description)
     }
   }
 
@@ -87,6 +108,14 @@ public struct WireField: Hashable, Sendable, Codable {
 
   public init(_ field: SyncField) {
     self.init(value: JSONValue(field.value), clock: field.clock.description)
+  }
+
+  // An item's field, or nil when the JSON isn't one.
+  init?(_ json: JSONValue) {
+    guard case .object(let members) = json, let value = members["value"],
+      case .string(let clock)? = members["clock"]
+    else { return nil }
+    self.init(value: value, clock: clock)
   }
 }
 

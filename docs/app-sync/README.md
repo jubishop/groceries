@@ -5,7 +5,8 @@ Project Starter's `app-sync` bundle manages this page, `Packages/AppSync*/`,
 [Project Starter](https://github.com/jubishop/project-starter/tree/main/bundles/app-sync),
 not here. It keeps an app's records in step between the phones of a few fixed
 people and a small server of the app's own. A phone works offline on its own
-copy, and edits made on two phones merge field by field.
+copy, and edits made on two phones merge field by field, or in a
+[field of items](#items), item by item.
 
 | Package | Who depends on it |
 | --- | --- |
@@ -73,6 +74,50 @@ Records, clocks, and field names on the wire are in
 [`Bodies.swift`](../../Packages/AppSync/Sources/AppSync/Bodies.swift). Never
 rename or remove a type or field that a build has shipped. An older build skips
 those it doesn't know, so add them freely.
+
+### Items
+
+A field keeps only its latest write, so two people who change one at once lose
+one's change. For a small set inside a record that both may change, such as a
+task's checklist, use a field of items, which merges each field of each item by
+itself:
+
+```swift
+"checklist": .mutable(
+  .items(upTo: 200, ["text": .name(1...200), "done": .bool, "position": .digits(100)])
+),
+```
+
+- **Define** it with the most items it may hold and the fields of an item, each of
+  any kind but a photo or more items. Its column is `.text`.
+- **Read** `task.items("checklist")`, the items by their random IDs, each with the
+  typed reads that a record has, such as `item.bool("done")`. They have no order,
+  so sort them by a field of theirs. As with a record, show an item only once it
+  has the fields it needs, such as its text.
+- **Write** only what the person changed, in `store.edit`:
+
+  ```swift
+  edit.write(.task, id, "checklist", item: UUID(), ["text": .string("Sand"), "position": place])
+  edit.write(.task, id, "checklist", item: sanding, ["done": .bool(true)])
+  edit.remove(.task, id, "checklist", item: painting)
+  ```
+
+- **A removal is for good.** It wins over any other write to the item, earlier or
+  later, so to undo one, add a new item. It leaves the item's ID and a clock, about
+  100 bytes, in the record.
+- **The limit** counts no removed item. The server refuses a push that adds items
+  past it, with `OUTSIDE_LIMITS`. The phone then drops the items that push added,
+  and sends the person's other edits to the record again. So that two phones that
+  each add items offline never lose one, have the app stop at half the limit, or
+  with more phones, at the limit divided by their number. A record that has just
+  left the person's [feed](#feeds) takes their items past the limit too. Keep the
+  largest record well within a push's 1 MiB.
+- **Later,** a migration adds the field to a table as it does any other, with
+  `addFields` and `reconcile`. A new field of the items themselves needs only
+  `reconcile`.
+- **To see what a change was,** as in the server's `recordChanged`, use
+  `change.after.changes(since: change.before)`, which holds only the items and
+  fields that changed.
 
 ### Feeds
 
