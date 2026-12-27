@@ -773,6 +773,11 @@ phase runs it, so either fails the build before Swift compiles.
   "Send Feedback", since at the largest sizes the title flows around the icon.
   So such buttons show their title alone, as Clear Cart does, or put the two in
   an `HStack`, as a store's address does.
+  In the iOS 27.3 Simulator on 2026-12-26, the check's first run also called
+  text near the bottom of a long item form clipped, though it showed whole: it
+  lays the screen out at every text size, and can measure a row with its old
+  text in its new, narrower frame. A second run finds a text that is really
+  clipped again, so the audit reports clipped text only when both do.
 - **Dynamic Type audit:** it flags text that larger type would push off the
   screen, such as a footer below a tall row, though it does scale. Name such a
   text in `performGroceriesAudit(pushedOff:)`, which still fails one of a fixed
