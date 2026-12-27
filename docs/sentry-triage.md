@@ -25,7 +25,7 @@ arose:
 
 | Type | Value |
 | --- | --- |
-| `LaunchFailure` | The domain and code of the error that kept the database from opening; from 1.0.1 (26) or earlier, `GRDB.DatabaseError 23` can mean only that the phone hadn't been unlocked since it restarted |
+| `LaunchFailure` | The domain and code of the error that kept the database from opening; from 1.0.1 (26) or earlier, `GRDB.DatabaseError 23` may just mean that the phone hadn't been unlocked since it restarted |
 | `SyncRejected` | The type of the record the server rejected in a push, and its reason |
 | `SyncRefused` | The status and code of a 4xx answer that sync can't recover from |
 | `SyncUnreadable` | The path whose response the app couldn't read |
@@ -38,7 +38,7 @@ It reports nothing when the phone is offline, its build is too old for the
 server, or a request times out or gets a 5xx: look in the phone's
 [events](#phone-events), and for a 5xx in the server's reports too.
 
-The user is the member's ID, from 1.0.1 (24) on one of the two in
+The user is the member's ID, from 1.0.1 (24) on, one of the two in
 `shared/Sources/GroceriesSync/Member.swift`, and before that a new one on each
 install. MetricKit's reports of an earlier run carry none.
 
@@ -68,8 +68,8 @@ The [server](development-workflow.md#sync-server) posts its own reports:
 
 ## Phone events
 
-From 1.0.1 (20) on, each phone also records its launches, screens, edits, each
-sync that failed and why, and the errors it shows as
+From 1.0.1 (20) on, each phone also records its launches, screens, edits, syncs
+and why any failed, and the errors it shows as
 [events](sync-design.md#events--2026-12-24), under the member ID, a Sentry
 event's `user.id`. They also give how long the other phone's edits took to
 arrive, right only from 1.0.1 (23) on. Since 2026-12-25 the server keeps each
