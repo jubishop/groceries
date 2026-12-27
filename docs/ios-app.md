@@ -577,7 +577,7 @@ The app starts, Sentry first, in `AppDelegate`'s
 `application(_:willFinishLaunchingWithOptions:)`, not in `GroceriesApp.init`,
 where `UIApplication` doesn't exist yet. Sentry started there takes an app that
 iOS launched in the background, as for Siri, for one on screen, and
-[reports fatal hangs that never happened](sentry-triage.md#false-fatal-hangs).
+[reports fatal hangs that never happened](https://github.com/getsentry/sentry-cocoa/issues/10161).
 Dev never starts Sentry, but stops at launch when it would start that early, so
 the UI tests catch a move back.
 

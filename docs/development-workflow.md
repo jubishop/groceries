@@ -298,9 +298,7 @@ PY
 ```
 
 This counts each kind of event by member, whose ID is one of the two in
-[`Member.swift`](../shared/Sources/GroceriesSync/Member.swift). Before builds
-later than 23, reinstalling the app made a new member, so older rows can hold
-others.
+[`Member.swift`](../shared/Sources/GroceriesSync/Member.swift).
 
 ```sql
 SELECT member, kind, COUNT(*) AS events,
