@@ -75,8 +75,7 @@ packages, except Markdown, and for the `.swift-format` and AppTelemetry code
 that Project Starter syncs, and lasts seven days. `bin/check-ios --reuse` skips
 a check that has passed, and `bin/pre-push-application` refuses a push from a
 Mac that changes those files without a recorded pass, so run `bin/check --full`
-or `bin/check-ios` first. Evidence from the last three runs is in
-`.build/xcode/check/`.
+first. Evidence from the last three runs is in `.build/xcode/check/`.
 
 At most two such checks run on the primary Mac at once, across every repository
 that uses the bundle; another waits. The Git config value `groceries.testHost`

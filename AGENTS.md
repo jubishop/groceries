@@ -36,18 +36,16 @@ household, offline-first, with a sync server on the VPS `knight`. Read the
 [product brief](docs/product-brief.md) before product work and the
 [architecture](docs/architecture.md) before technical work.
 
-- **Stack:** Swift throughout: the iPhone app in `ios/`, on Screenr's structure
-  plus GRDB, with its own [rules](ios/AGENTS.md) and [guide](docs/ios-app.md); a
-  Hummingbird server with SQLite in `server/`; and `shared/`, a package of the
-  records both sync, tested together by the two-phone harness in `harness/`. The
-  merge, feed, and sync engine are the [`app-sync`
-  bundle](docs/app-sync/README.md)'s. The server, `shared/`, and `harness/`
-  follow the app's [Swift](ios/AGENTS.md#swift) and [test](ios/AGENTS.md#tests)
-  rules.
-- **Commands:** the [development workflow](docs/development-workflow.md)
-  describes this project's commands, including how to
-  [release the app](docs/development-workflow.md#releasing-the-app). Record new
-  ones there, not here. A push to `main`
+- **Code:** the app in `ios/` has its own [rules](ios/AGENTS.md) and
+  [guide](docs/ios-app.md). Its [Swift](ios/AGENTS.md#swift) and
+  [test](ios/AGENTS.md#tests) rules also cover the server in `server/`, the
+  records both sync in `shared/`, and the two-phone tests in `harness/`.
+- **Shared code:** improve Project Starter's bundles, all of `Packages/`
+  included, in Project Starter, never in this repository's copy. The merge,
+  feed, and sync engine are the [`app-sync`](docs/app-sync/README.md) bundle's.
+- **Commands:** find and record this project's commands in the
+  [development workflow](docs/development-workflow.md), not here.
+- **Deployment:** a push to `main`
   [deploys the server](docs/development-workflow.md#deployment) unless every
   commit since the last deployment changes only Markdown or carries the skip
   trailers.
@@ -58,9 +56,8 @@ household, offline-first, with a sync server on the VPS `knight`. Read the
   check](docs/development-workflow.md#swift-checks).
 - **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
   improvement found in one to all three, except where an app's differences
-  call for its own approach. Improve the `ios-app`, `vps-service`, and
-  `app-sync` bundles in Project Starter, never in this repository's copy.
-  See [parity](docs/architecture.md#parity-with-podhaven-and-screenr--2026-12-16).
+  call for its own approach. See
+  [parity](docs/architecture.md#parity-with-podhaven-and-screenr--2026-12-16).
 - **Secrets:** this repository is public. Keep secrets, such as the app key,
   in `~/.config/groceries`, and household members' names and contact details
   out of commits, docs, and issues.
