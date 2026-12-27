@@ -71,14 +71,16 @@ final class DragTests: XCTestCase {
 }
 
 extension XCUIApplication {
-  // Picks an entry up with a long press, drags it to another's place, and lets go.
+  // Picks an entry up with a long press, drags it to another's place, and lets go. On a busy Mac, iOS
+  // can take most of a second to begin the drag, and drops an entry where it was if the finger has
+  // stopped by then, so it moves far slower than `.slow`, which passes a row in a fifth of a second.
   @MainActor
   fileprivate func drag(_ name: String, onto other: String) {
     entry(name)
       .press(
         forDuration: 1,
         thenDragTo: entry(other),
-        withVelocity: .slow,
+        withVelocity: XCUIGestureVelocity(30),
         thenHoldForDuration: 0.5
       )
   }
