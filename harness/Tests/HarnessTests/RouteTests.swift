@@ -110,6 +110,6 @@ extension TestPhone {
     try household.showStore(store)
     let shown = try household.arranged(try visible(), opening: true)
     try household.showStore(nil)
-    return shown.map(\.name)
+    return shown.onList.map(\.name)
   }
 }

@@ -258,6 +258,8 @@ final class MovedLocation: PhoneLocation {
 final class Shopper {
   let phone: TestPhone
   let location = MovedLocation()
+  // The list's own waits, so checked rows leave only when the test says.
+  let waits = Waits()
   private(set) var finder: StoreFinder
   private(set) var list: ListModel
   let market = Coordinate(latitude: 40, longitude: -100)
@@ -271,7 +273,7 @@ final class Shopper {
     self.phone = phone
     location.move(to: home)
     finder = StoreFinder(household: phone.household, location: location)
-    list = ListModel(household: phone.household, storeFinder: finder)
+    list = Self.list(phone.household, finder, waits)
     list.start()
   }
 
@@ -304,9 +306,17 @@ final class Shopper {
   func startAgain() {
     finder.close()
     finder = StoreFinder(household: household, location: location)
-    list = ListModel(household: household, storeFinder: finder)
+    list = Self.list(household, finder, waits)
     list.start()
     finder.open()
+  }
+
+  private static func list(
+    _ household: Household,
+    _ finder: StoreFinder,
+    _ waits: Waits
+  ) -> ListModel {
+    ListModel(household: household, storeFinder: finder) { try await waits.sleep(for: $0) }
   }
 
   func declineLocation() {

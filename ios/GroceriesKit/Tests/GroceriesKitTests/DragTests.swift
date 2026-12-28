@@ -600,7 +600,7 @@ struct Aisles {
   func order(_ place: Place? = nil) throws -> String {
     try household.showStore(store(place))
     let contents = try household.contents()
-    return try household.arranged(contents, opening: true).map(\.name).joined()
+    return try household.arranged(contents, opening: true).onList.map(\.name).joined()
   }
 
   // Drags an item in a view, which then shows the order given.

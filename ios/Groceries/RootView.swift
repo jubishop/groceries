@@ -115,7 +115,8 @@ private struct PhaseView: View {
       household: app.household,
       placeSearch: app.placeSearch,
       storeFinder: app.storeFinder,
-      feedback: app.feedback
+      feedback: app.feedback,
+      checkedWait: app.checkedWait
     )
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if let notice = sync.notice {
@@ -161,14 +162,17 @@ private struct HomeView: View {
   let placeSearch: NearbySearch
   let storeFinder: StoreFinder
   let feedback: (any FeedbackSender)?
+  let checkedWait: Duration?
   @State private var path: [Destination] = []
 
   var body: some View {
     NavigationStack(path: $path) {
-      ListView(household: household, storeFinder: storeFinder) { path.append($0) }
-        .navigationDestination(for: Destination.self) { destination in
-          screen(destination) { path.contains(destination) }
-        }
+      ListView(household: household, storeFinder: storeFinder, checkedWait: checkedWait) {
+        path.append($0)
+      }
+      .navigationDestination(for: Destination.self) { destination in
+        screen(destination) { path.contains(destination) }
+      }
     }
     .keyboardSafeNavigation(path)
     .recordsScreen(.list, in: household.screens)

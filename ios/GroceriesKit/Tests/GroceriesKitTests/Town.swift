@@ -80,7 +80,7 @@ final class CarriedPhone: nonisolated PhoneLocation {
   }
 }
 
-// The finder's waits, which end only when the test says or their task is cancelled.
+// A model's waits, which end only when the test says or their task is cancelled.
 @MainActor
 @Observable
 final class Waits {
@@ -90,6 +90,8 @@ final class Waits {
   }
 
   private var underWay: [UUID: Wait] = [:]
+  // How many waits have begun.
+  private(set) var begun = 0
   // How many waits between looks have begun, each of which a finished look came before.
   private(set) var rests = 0
 
@@ -100,6 +102,7 @@ final class Waits {
     let id = UUID()
     let (ended, end) = AsyncStream.makeStream(of: Void.self)
     underWay[id] = Wait(duration: duration, end: end)
+    begun += 1
     if duration == StoreFinder.interval { rests += 1 }
     for await _ in ended {}
     underWay[id] = nil

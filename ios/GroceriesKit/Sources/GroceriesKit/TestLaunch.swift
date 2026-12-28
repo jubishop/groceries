@@ -12,6 +12,9 @@ public struct TestLaunch: Equatable, Sendable {
   public let isLocked: Bool
   // `GROCERIES_ANIMATIONS=0`: change UIKit's views without animating them.
   public let animates: Bool
+  // `GROCERIES_CHECKED_WAIT=<seconds>`: how long checked rows wait before they leave the list, so a
+  // test can act on one however slow the Mac is.
+  public let checkedWait: Duration?
   // `GROCERIES_NOW=<milliseconds since the Unix epoch>`: the app's fixed time.
   public let now: Date?
   // `GROCERIES_SAMPLE_PLACES=1`: search made-up places rather than Apple Maps, around a
@@ -35,6 +38,7 @@ public struct TestLaunch: Equatable, Sendable {
       freshData = false
       isLocked = false
       animates = true
+      checkedWait = nil
       now = nil
       samplePlaces = false
       sampleLocation = nil
@@ -50,6 +54,11 @@ public struct TestLaunch: Equatable, Sendable {
     sampleLocation = environment["GROCERIES_SAMPLE_LOCATION"]
     sampleImages = environment["GROCERIES_SAMPLE_IMAGES"] == "1"
     fakeFeedback = environment["GROCERIES_FAKE_FEEDBACK"] == "1"
+    if let text = environment["GROCERIES_CHECKED_WAIT"], let seconds = Int(text) {
+      checkedWait = .seconds(seconds)
+    } else {
+      checkedWait = nil
+    }
     if let text = environment["GROCERIES_NOW"], let milliseconds = Int(text) {
       now = Date(milliseconds: milliseconds)
     } else {

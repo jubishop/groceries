@@ -26,6 +26,8 @@ public final class AppModel {
   public let images: ItemImages
   // Where the Send Feedback form sends, or nil in a build that sends none.
   public let feedback: (any FeedbackSender)?
+  // How long checked rows wait before they leave the list, or nil for as long as they should.
+  public let checkedWait: Duration?
   public private(set) var phase = Phase.loading
   private let artGuesser: ArtGuesser
   // Describes the build, the phone, and its settings.
@@ -42,6 +44,7 @@ public final class AppModel {
     placeSearch: NearbySearch,
     images: ItemImages,
     feedback: (any FeedbackSender)?,
+    checkedWait: Duration? = nil,
     onMember: @escaping @MainActor (UUID) -> Void
   ) {
     self.init(
@@ -49,6 +52,7 @@ public final class AppModel {
       placeSearch: placeSearch,
       images: images,
       feedback: feedback,
+      checkedWait: checkedWait,
       traits: PhoneTraits.current,
       onMember: onMember
     )
@@ -59,6 +63,7 @@ public final class AppModel {
     placeSearch: NearbySearch,
     images: ItemImages,
     feedback: (any FeedbackSender)?,
+    checkedWait: Duration? = nil,
     traits: @escaping @MainActor () -> EventDetails,
     onMember: @escaping @MainActor (UUID) -> Void
   ) {
@@ -69,6 +74,7 @@ public final class AppModel {
     self.images = images
     artGuesser = ArtGuesser(household: household, picker: images.picker)
     self.feedback = feedback
+    self.checkedWait = checkedWait
     observation = household.store.observe(
       Household.member,
       onError: { [weak self, household] error in

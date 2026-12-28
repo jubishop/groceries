@@ -327,6 +327,32 @@ To check it with the real Core Location, run Dev without
 `GROCERIES_SAMPLE_PLACES` and move the Simulator with
 `xcrun simctl location "$udid" set <latitude>,<longitude>`.
 
+## Checking entries off
+
+A checked entry's row stays on the list for a second, then fades, as the
+[product brief](product-brief.md#in-cart-and-clear-cart--2026-12-16) decided.
+The edit is made at the tap, so the database, sync, and everything that reads
+`ListContents` have the entry in the cart at once. Only `ListModel.rows`, which
+`ListView` draws, still holds it.
+
+- **`CheckedRows`** keeps the circles tapped here, the wait since the last tap,
+  and the fade. `ListModel` tells it of each tap, touch, drag, and change to the
+  contents, and it keeps rows while the list is in use.
+- **Contents from before a tap:** the database reports each edit a moment later,
+  so contents can arrive that don't hold the latest tap yet. A tap keeps its
+  edit's clock, and contents whose `checks` have an older one for the entry don't
+  change its circle.
+- **While the list is in use:** a wait that ends then holds the rows until the
+  touch or drag does, plus a short `pause`. As a drag begins, the system takes the
+  touch over, and for a moment the app sees neither; as it ends, the entry takes a
+  moment to land. A touch or drag that begins during the fade brings the rows
+  back.
+- **The other phone's check-offs** are the entries that move from the list to the
+  cart with no tap here. They fade at once, and leave no gap to close until the
+  list is out of use.
+- **Closing the gap:** rows first fade in place, and `departures` then has the
+  list animate their removal, unless Reduce Motion is on.
+
 ## The route through a store
 
 A store's view follows the order the household usually picks items up there, as
@@ -667,6 +693,9 @@ asked, `declined`, or `approximate`.
 `GROCERIES_ANIMATIONS=0`, which every UI test sets too, turns UIKit's
 animations off, so none can leave XCTest waiting for one to end; see
 [lost animation stops](#toolchain-notes).
+
+`GROCERIES_CHECKED_WAIT` has [checked rows](#checking-entries-off) wait that many
+seconds rather than one, so a test can act on one however slow the Mac is.
 
 In the Simulator, name the target and suite with `-only-testing`, such as
 `GroceriesKitTests/AppConfigurationTests`, `GroceriesAppTests`, or

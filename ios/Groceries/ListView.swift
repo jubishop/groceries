@@ -4,22 +4,30 @@ import SwiftUI
 // The household's list, in All or one store's view, which a menu picks and the title names: an add
 // field with suggestions from what the household remembers and a details button, the entries on
 // the list, which a long press picks up to drag, and a collapsed In Cart group at the bottom with
-// Clear Cart.
+// Clear Cart. An entry just checked off keeps its row a moment, then fades.
 struct ListView: View {
   @State private var model: ListModel
   @State private var cartExpanded = false
   @FocusState private var adding: Bool
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.dynamicTypeSize) private var textSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   // Shows a screen above the list.
   private let open: (Destination) -> Void
 
   init(
     household: Household,
     storeFinder: StoreFinder,
+    checkedWait: Duration?,
     open: @escaping (Destination) -> Void
   ) {
-    _model = State(initialValue: ListModel(household: household, storeFinder: storeFinder))
+    _model = State(
+      initialValue: ListModel(
+        household: household,
+        storeFinder: storeFinder,
+        checkedWait: checkedWait
+      )
+    )
     self.open = open
   }
 
@@ -64,8 +72,13 @@ struct ListView: View {
       List {
         addSection
         Section {
-          ForEach(contents.onList) { entry in
-            row(entry, inCart: false)
+          ForEach(model.rows) { entry in
+            row(entry, inCart: model.isChecked(entry))
+              .opacity(model.isFading(entry) ? 0 : 1)
+              .animation(
+                .easeOut(duration: ListModel.fade / .seconds(1)),
+                value: model.isFading(entry)
+              )
           }
           .reorderable()
         }
@@ -87,6 +100,8 @@ struct ListView: View {
           }
         }
       }
+      // The rows below close the gap that faded ones leave.
+      .animation(reduceMotion ? nil : .default, value: model.departures)
       .reorderContainer(for: Entry.self) { difference in
         guard let entry = difference.sources.first else { return }
         switch difference.destination.position {
@@ -221,8 +236,8 @@ struct ListView: View {
   }
 }
 
-// An entry: a circle that moves it to the cart or back, and its item's image, name, and note, who
-// added it, and when, which opens the item's details.
+// An entry: a circle that moves it to the cart or back, filled while it is there, and its item's
+// image, name, and note, who added it, and when, which opens the item's details.
 private struct EntryRow: View {
   let entry: Entry
   // The day it was added, as of now.

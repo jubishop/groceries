@@ -14,10 +14,9 @@ final class EntryTests: XCTestCase {
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
     try app.performGroceriesAudit()
 
-    app.cartButton("Milk").tap()
+    app.checkOff("Milk")
     let cart = app.buttons["In Cart (1)"]
-    XCTAssertTrue(cart.waitForExistence(timeout: 10))
-    XCTAssertFalse(app.entry("Milk").exists)
+    XCTAssertTrue(cart.exists)
     XCTAssertTrue(app.entry("Eggs").exists)
     // The cart is at the bottom of the list.
     XCTAssertGreaterThan(cart.frame.minY, app.entry("Eggs").frame.maxY)
@@ -28,6 +27,38 @@ final class EntryTests: XCTestCase {
     app.backToListButton("Milk").tap()
     XCTAssertTrue(cart.waitForNonExistence(timeout: 10))
     XCTAssertTrue(app.cartButton("Milk").exists)
+  }
+
+  // A checked entry's circle fills where it is while the cart already counts it, and another tap
+  // empties it again. Clear Cart takes it before its row has left.
+  @MainActor
+  func testACheckedEntryKeepsItsPlaceWhileItWaits() throws {
+    let adding = XCUIApplication.groceries()
+    adding.choose("Alex")
+    adding.addItem("Milk")
+    adding.addItem("Eggs")
+    XCTAssertTrue(adding.entry("Eggs").waitForExistence(timeout: 10))
+    adding.terminate()
+    // With no keyboard, which would cover part of Clear Cart.
+    let app = XCUIApplication.groceries(fresh: false, checkedWait: 600)
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
+    app.cartButton("Milk").tap()
+    XCTAssertTrue(app.backToListButton("Milk").waitForExistence(timeout: 10))
+    let cart = app.buttons["In Cart (1)"]
+    XCTAssertTrue(cart.waitForExistence(timeout: 10))
+    XCTAssertEqual(app.entryNames, ["Milk", "Eggs"])
+    try app.performGroceriesAudit()
+
+    app.backToListButton("Milk").tap()
+    XCTAssertTrue(cart.waitForNonExistence(timeout: 10))
+    XCTAssertTrue(app.cartButton("Milk").exists)
+    XCTAssertEqual(app.entryNames, ["Milk", "Eggs"])
+
+    app.cartButton("Milk").tap()
+    XCTAssertTrue(cart.waitForExistence(timeout: 10))
+    app.buttons["Clear Cart"].tap()
+    XCTAssertTrue(cart.waitForNonExistence(timeout: 10))
+    XCTAssertEqual(app.entryNames, ["Eggs"])
   }
 
   // Tapping an entry opens its item's details rather than moving it to the cart.
@@ -57,10 +88,10 @@ final class EntryTests: XCTestCase {
     app.choose("Alex")
     for name in ["Milk", "Eggs", "Bread"] { app.addItem(name) }
     XCTAssertTrue(app.entry("Bread").waitForExistence(timeout: 10))
-    app.cartButton("Milk").tap()
-    XCTAssertTrue(app.buttons["In Cart (1)"].waitForExistence(timeout: 10))
-    app.cartButton("Eggs").tap()
-    XCTAssertTrue(app.buttons["In Cart (2)"].waitForExistence(timeout: 10))
+    app.checkOff("Milk")
+    XCTAssertTrue(app.buttons["In Cart (1)"].exists)
+    app.checkOff("Eggs")
+    XCTAssertTrue(app.buttons["In Cart (2)"].exists)
 
     app.buttons["Clear Cart"].tap()
     XCTAssertTrue(app.buttons["In Cart (2)"].waitForNonExistence(timeout: 10))
@@ -91,9 +122,9 @@ final class EntryTests: XCTestCase {
     XCTAssertTrue(app.entry("Milk").waitForNonExistence(timeout: 10))
     XCTAssertTrue(app.entry("Eggs").exists)
 
-    app.cartButton("Eggs").tap()
+    app.checkOff("Eggs")
     let cart = app.buttons["In Cart (1)"]
-    XCTAssertTrue(cart.waitForExistence(timeout: 10))
+    XCTAssertTrue(cart.exists)
     cart.tap()
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
     app.entry("Eggs").swipeLeft()
