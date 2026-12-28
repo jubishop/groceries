@@ -685,15 +685,12 @@ env -u SDKROOT xcodebuild test -project ios/Groceries.xcodeproj \
 
 ## Run the Dev app
 
-Use a Simulator of your own rather than one another checkout may have booted:
+Use a [muted Simulator of your own](ios-app/README.md#simulators-of-your-own)
+rather than one another checkout may have booted:
 
 ```sh
-udid=$(xcrun simctl create groceries-dev "iPhone 18 Pro" \
-  com.apple.CoreSimulator.SimRuntime.iOS-27-3)
+udid=$(bin/new-simulator groceries-dev)
 xcrun simctl boot "$udid"
-# The keyboard's slide-to-type introduction would cover UI tests' taps.
-xcrun simctl spawn "$udid" defaults write com.apple.keyboard.preferences \
-  DidShowContinuousPathIntroduction -bool true
 open -a Simulator
 env -u SDKROOT xcodebuild build -project ios/Groceries.xcodeproj \
   -scheme Groceries -configuration Debug \
