@@ -35,7 +35,7 @@ The app sets AppTelemetry's `crashText: .drop`.
 
 The app reports each sync problem once a launch, so event counts understate it.
 It reports nothing when the phone is offline, its build is too old for the
-server, or a request times out or gets a 5xx: look in the phone's
+server, or a request gets no answer or a 5xx: look in the phone's
 [events](#phone-events), and for a 5xx in the server's reports too.
 
 The user is the member's ID, one of the two in
