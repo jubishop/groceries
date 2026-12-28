@@ -25,11 +25,11 @@ arose:
 
 | Type | Value |
 | --- | --- |
-| `LaunchFailure` | The domain and code of the error that kept the database from opening; from 1.0.1 (26) or earlier, `GRDB.DatabaseError 23` may just mean that the phone hadn't been unlocked since it restarted |
+| `LaunchFailure` | The domain and code of the error that kept the database from opening |
 | `SyncRejected` | The type of the record the server rejected in a push, and its reason |
 | `SyncRefused` | The status and code of a 4xx answer that sync can't recover from |
 | `SyncUnreadable` | The path whose response the app couldn't read |
-| `SyncFailure` | The domain and code of an error on the phone itself, such as its database's; before 1.0.1 (28), only its type |
+| `SyncFailure` | The domain and code of an error on the phone itself, such as its database's |
 
 The app sets AppTelemetry's `crashText: .drop`.
 
