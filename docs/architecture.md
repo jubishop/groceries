@@ -62,17 +62,16 @@ stays proportionate to a family grocery list.
 
 **Decision:** PodHaven, Screenr, and Groceries reach parity through Project
 Starter's `ios-app` and `vps-service` bundles, which carry their shared iOS
-release, Sentry, Swift check, and VPS service tooling.
+release, Sentry, Swift check, and VPS service tooling. Groceries adopted both
+first. Then PodHaven took `ios-app` and Screenr took both, which completed
 [jubishop/project-starter#114](https://github.com/jubishop/project-starter/issues/114)
-tracks the bundles. Groceries adopts them first, so its first TestFlight build
-and server deployment wait for them, while the app, server, and sync work
-proceed meanwhile.
+on 2026-12-22.
 
 **Why:** The owner wants an improvement found in any of the three apps to
-reach all three, allowing for the differences each app needs. Each app keeps
-its own drifted copy of this tooling today; copying it for Groceries would add
-a third copy to migrate later. Adopting first tests the bundles on a clean
-repository before PodHaven and Screenr migrate.
+reach all three, allowing for the differences each app needs. PodHaven and
+Screenr each kept a drifted copy of this tooling, and copying it for Groceries
+would have added a third to migrate later. Adopting first tested the bundles on
+a clean repository before the other two migrated.
 
 ### Names and identifiers — 2026-12-16
 
