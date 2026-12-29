@@ -149,8 +149,9 @@ final class ScreenshotTests: XCTestCase {
   }
 
   // Keeps what is on screen, status bar included, under this name in the result bundle, once two
-  // pictures half a second apart are the same, so nothing is still moving or fading. It is redrawn
-  // opaque in sRGB, so ImageIO leaves the alpha channel out of the PNG.
+  // pictures half a second apart are the same, so nothing is still moving or fading, and don't show
+  // the home indicator, which holds still for about a second. It is redrawn opaque in sRGB, so
+  // ImageIO leaves the alpha channel out of the PNG.
   @MainActor
   private func capture(_ name: String) throws {
     var screenshot = XCUIScreen.main.screenshot()
@@ -158,10 +159,11 @@ final class ScreenshotTests: XCTestCase {
     for _ in 0..<20 where !isStill {
       Thread.sleep(forTimeInterval: 0.5)
       let next = XCUIScreen.main.screenshot()
-      isStill = next.pngRepresentation == screenshot.pngRepresentation
+      isStill =
+        try next.pngRepresentation == screenshot.pngRepresentation && !showsHomeIndicator(next)
       screenshot = next
     }
-    XCTAssertTrue(isStill, "The screen never stopped changing")
+    XCTAssertTrue(isStill, "The screen kept changing, or kept showing the home indicator")
 
     let image = screenshot.image
     let format = UIGraphicsImageRendererFormat()
@@ -180,6 +182,26 @@ final class ScreenshotTests: XCTestCase {
     attachment.name = name
     attachment.lifetime = .keepAlways
     add(attachment)
+  }
+
+  // Whether the home indicator shows, as it does for a moment after the app opens: a bar in the
+  // middle of the bottom of the screen that contrasts, all along, with what is just above and below.
+  @MainActor
+  private func showsHomeIndicator(_ screenshot: XCUIScreenshot) throws -> Bool {
+    let image = screenshot.image
+    let pixels = try XCTUnwrap(image.cgImage)
+    let bytes = try XCTUnwrap(pixels.dataProvider?.data as Data?)
+    // How green the screen is this far, in points, right of its middle and up from its bottom.
+    func green(_ right: Double, _ up: Double) -> Int {
+      let column = Int((image.size.width / 2 + right) * image.scale)
+      let row = Int((image.size.height - up) * image.scale)
+      return Int(bytes[row * pixels.bytesPerRow + column * pixels.bitsPerPixel / 8 + 1])
+    }
+    return stride(from: -50.0, through: 50, by: 5)
+      .allSatisfy { right in
+        let bar = green(right, 10.7)
+        return [19, 3.3].allSatisfy { abs(bar - green(right, $0)) > 30 }
+      }
   }
 }
 
