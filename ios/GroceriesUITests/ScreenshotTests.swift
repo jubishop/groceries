@@ -185,7 +185,8 @@ final class ScreenshotTests: XCTestCase {
   }
 
   // Whether the home indicator shows, as it does for a moment after the app opens: a bar in the
-  // middle of the bottom of the screen that contrasts, all along, with what is just above and below.
+  // middle of the bottom of the screen, with a sharp edge above and below along most of it. What is
+  // behind it, such as a row's text, shows through and can hide the rest.
   @MainActor
   private func showsHomeIndicator(_ screenshot: XCUIScreenshot) throws -> Bool {
     let image = screenshot.image
@@ -197,11 +198,11 @@ final class ScreenshotTests: XCTestCase {
       let row = Int((image.size.height - up) * image.scale)
       return Int(bytes[row * pixels.bytesPerRow + column * pixels.bitsPerPixel / 8 + 1])
     }
-    return stride(from: -50.0, through: 50, by: 5)
-      .allSatisfy { right in
-        let bar = green(right, 10.7)
-        return [19, 3.3].allSatisfy { abs(bar - green(right, $0)) > 30 }
-      }
+    let places = Array(stride(from: -50.0, through: 50, by: 5))
+    let edged = places.filter { right in
+      [(14.0, 12.0), (9.0, 7.0)].allSatisfy { abs(green(right, $0) - green(right, $1)) > 30 }
+    }
+    return edged.count * 2 > places.count
   }
 }
 
