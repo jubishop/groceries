@@ -1,0 +1,204 @@
+import ImageIO
+import UIKit
+import UniformTypeIdentifiers
+import XCTest
+
+// The screenshots of the app that the README and the website show, of the made-up household on the
+// "showcase" server, on Alex's phone on a Saturday morning. ios/Screenshots/retake runs these under a
+// test plan of their own and keeps each one under its name.
+final class ScreenshotTests: XCTestCase {
+  override func setUp() {
+    continueAfterFailure = false
+  }
+
+  // The list in All and in two stores' views, the menu that switches between them, and suggestions.
+  @MainActor
+  func testList() throws {
+    let app = openShowcase()
+    try capture("all")
+
+    app.pickView("Valley Grocers")
+    try capture("store")
+
+    app.openStoreMenu()
+    try capture("store-menu")
+    app.storeChoice("Corner Market").tap()
+    XCTAssertTrue(app.navigationBars["Corner Market"].waitForExistence(timeout: 10))
+    try capture("other-store")
+
+    app.pickView("All")
+    app.textFields["Add Item"].tap()
+    app.textFields["Add Item"].typeText("ch")
+    XCTAssertTrue(app.buttons["Add Cherry tomatoes"].waitForExistence(timeout: 10))
+    try capture("suggestions")
+  }
+
+  @MainActor
+  func testCart() throws {
+    let app = openShowcase()
+    app.pickView("Valley Grocers")
+    for name in ["Bananas", "Avocados", "Spinach"] { app.checkOff(name) }
+    let cart = app.staticTexts["In Cart (3)"]
+    app.reveal(cart)
+    cart.tap()
+    XCTAssertTrue(app.backToListButton("Spinach").waitForExistence(timeout: 10))
+    app.reveal(app.buttons["Clear Cart"])
+    app.swipeUp()
+    try capture("cart")
+  }
+
+  // In a store with no signal, which the script has the status bar show too, with two entries just
+  // checked off.
+  @MainActor
+  func testOffline() throws {
+    openShowcase().terminate()
+    let app = XCUIApplication.groceries(
+      fresh: false,
+      now: Self.now,
+      server: "offline",
+      location: XCUIApplication.valleyGrocers,
+      checkedWait: 600
+    )
+    XCTAssertTrue(app.navigationBars["Valley Grocers"].waitForExistence(timeout: 10))
+    for name in ["Bananas", "Avocados"] {
+      app.cartButton(name).tap()
+      XCTAssertTrue(app.backToListButton(name).waitForExistence(timeout: 10))
+    }
+    XCTAssertTrue(app.descendants(matching: .any)["Sync Notice"].waitForExistence(timeout: 10))
+    try capture("offline")
+  }
+
+  // An item's photo, note, and stores, and another's purchases.
+  @MainActor
+  func testItems() throws {
+    let app = openShowcase()
+    app.entry("Coffee").tap()
+    XCTAssertTrue(app.itemImage.waitForValue("Photo"))
+    try capture("item")
+    app.goBack()
+
+    app.entry("Milk").tap()
+    let timesBought = app.staticTexts["Bought 13 times"]
+    app.reveal(timesBought)
+    app.scroll(timesBought, to: 190)
+    try capture("history")
+  }
+
+  @MainActor
+  func testClipArt() throws {
+    let app = openShowcase()
+    app.entry("Bananas").tap()
+    XCTAssertTrue(app.itemImage.waitForValue("Clip art, Bananas"))
+    app.changeImage("Choose Clip Art")
+    XCTAssertTrue(app.staticTexts["Suggested"].waitForExistence(timeout: 10))
+    try capture("clip-art")
+  }
+
+  @MainActor
+  func testVisits() throws {
+    let app = openShowcase()
+    app.openStores()
+    app.storeRow("Valley Grocers").tap()
+    let timesVisited = app.staticTexts["Visited 13 times"]
+    app.reveal(timesVisited)
+    app.scroll(timesVisited, to: 190)
+    try capture("visits")
+
+    app.buttons["Oct 3"].tap()
+    XCTAssertTrue(app.navigationBars["Oct 3"].waitForExistence(timeout: 10))
+    try capture("visit")
+  }
+
+  @MainActor
+  func testRememberedItems() throws {
+    let app = openShowcase()
+    app.buttons["Remembered Items"].tap()
+    XCTAssertTrue(app.navigationBars["Remembered Items"].waitForExistence(timeout: 10))
+    try capture("remembered")
+  }
+
+  // Saturday, October 10, 2026, at the time that the status bar shows.
+  private static let now = DateComponents(
+    calendar: .current,
+    year: 2026,
+    month: 10,
+    day: 10,
+    hour: 9,
+    minute: 41
+  )
+  .date
+
+  // Opens Alex's list, once its photo has arrived.
+  @MainActor
+  private func openShowcase() -> XCUIApplication {
+    let app = XCUIApplication.groceries(now: Self.now, server: "showcase")
+    app.choose("Alex")
+    XCTAssertTrue(app.entry("Coffee").waitForExistence(timeout: 10))
+    app.entry("Coffee").tap()
+    XCTAssertTrue(app.itemImage.waitForValue("Photo"))
+    app.goBack()
+    XCTAssertTrue(app.navigationBars["Groceries"].waitForExistence(timeout: 10))
+    return app
+  }
+
+  // Keeps what is on screen, status bar included, under this name in the result bundle, once two
+  // pictures half a second apart are the same, so nothing is still moving or fading. It is redrawn
+  // opaque in sRGB, so ImageIO leaves the alpha channel out of the PNG.
+  @MainActor
+  private func capture(_ name: String) throws {
+    var screenshot = XCUIScreen.main.screenshot()
+    var isStill = false
+    for _ in 0..<20 where !isStill {
+      Thread.sleep(forTimeInterval: 0.5)
+      let next = XCUIScreen.main.screenshot()
+      isStill = next.pngRepresentation == screenshot.pngRepresentation
+      screenshot = next
+    }
+    XCTAssertTrue(isStill, "The screen never stopped changing")
+
+    let image = screenshot.image
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = image.scale
+    format.opaque = true
+    format.preferredRange = .standard
+    let redrawn = UIGraphicsImageRenderer(size: image.size, format: format)
+      .image { _ in image.draw(at: .zero) }
+    let png = NSMutableData()
+    let destination = try XCTUnwrap(
+      CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)
+    )
+    CGImageDestinationAddImage(destination, try XCTUnwrap(redrawn.cgImage), nil)
+    XCTAssertTrue(CGImageDestinationFinalize(destination))
+    let attachment = XCTAttachment(data: png as Data, uniformTypeIdentifier: UTType.png.identifier)
+    attachment.name = name
+    attachment.lifetime = .keepAlways
+    add(attachment)
+  }
+}
+
+extension XCUIApplication {
+  // Scrolls down until an element shows, which a list makes only as it nears the screen.
+  @MainActor
+  fileprivate func reveal(_ element: XCUIElement) {
+    for _ in 0..<10 where !(element.exists && element.isHittable) { swipeUp() }
+    XCTAssertTrue(element.isHittable)
+  }
+
+  // Scrolls so that an element's top is this far down the screen, in points, without a fling.
+  @MainActor
+  fileprivate func scroll(_ element: XCUIElement, to top: Double) {
+    for _ in 0..<5 {
+      let distance = top - element.frame.minY
+      if abs(distance) < 4 { return }
+      // Within the part of the screen that scrolls, and more than a tap's wobble.
+      let step = distance < 0 ? max(distance, -400) : min(distance, 400)
+      let start = coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: step < 0 ? 0.75 : 0.3))
+      start.press(
+        forDuration: 0.05,
+        thenDragTo: start.withOffset(CGVector(dx: 0, dy: step)),
+        withVelocity: .slow,
+        thenHoldForDuration: 0.3
+      )
+    }
+  }
+}
