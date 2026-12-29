@@ -23,6 +23,7 @@ ROOT = SCREENSHOTS.parents[1]
 RESULTS = ROOT / "ios/build/Screenshots"
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "bin"))
+import _ios_simulators as simulators  # noqa: E402
 import _ios_stops as stops  # noqa: E402
 
 # The website frames screenshots of this phone's size.
@@ -110,9 +111,10 @@ def main():
             maker.wait()
         finally:
             # Let a stopped bin/new-simulator finish, so that it deletes its clone or prints which it is. subprocess.run
-            # would kill it instead, and leave the clone behind.
-            maker.terminate()
-            udid = maker.communicate()[0].strip()
+            # would kill it instead, and leave the clone behind. A stop that first comes now waits for the UDID.
+            with stops.held():
+                maker.terminate()
+                udid = maker.communicate()[0].strip()
         if maker.returncode:
             raise subprocess.CalledProcessError(maker.returncode, maker.args)
         bundles = take(udid)
@@ -120,7 +122,7 @@ def main():
             keep(bundles, Path(folder))
     finally:
         if udid:
-            run("xcrun", "simctl", "delete", udid)
+            simulators.delete_unfinished(udid)
 
 
 if __name__ == "__main__":
