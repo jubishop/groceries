@@ -71,9 +71,10 @@ Swift part of Groceries under the settings in `.project-starter.json`:
    run that the change since `origin/main` could affect.
 
 [`ios/ui-tests.json`](../ios/ui-tests.json) maps each UI test class to the files
-it exercises, as [landing checks](ios-app/README.md#landing-checks) describes. A
-new class needs its entry there. A TestFlight release first runs `bin/check-ios`
-alone, which runs every UI test.
+whose behavior or text it asserts, as
+[landing checks](ios-app/README.md#landing-checks) describes. A new class needs
+its entry there. A TestFlight release first runs `bin/check-ios` alone, which
+runs every UI test.
 
 A pass is recorded for the committed files under those four folders,
 `Packages/ClipArt`, and the [`app-sync` bundle](app-sync/README.md)'s four
