@@ -7,6 +7,8 @@ them through a small Swift server.
 Groceries is a private app, made for one household, so there is nothing to
 download. But anyone with an agent could repurpose it to
 [run their own](#run-your-own), from this source, on their own private server.
+[Its page on Artisanal Software](https://artisanalsoftware.com/groceries) explains
+the whole app, with more pictures.
 
 <p align="center">
   <img src="ios/Screenshots/store.png" width="24%" alt="The list in one store's view, in the order the household walks that store">
