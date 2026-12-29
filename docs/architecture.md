@@ -73,6 +73,10 @@ Screenr each kept a drifted copy of this tooling, and copying it for Groceries
 would have added a third to migrate later. Adopting first tested the bundles on
 a clean repository before the other two migrated.
 
+**Widened, 2026-12-29:** the owner now wants parity between every app with the
+`ios-app` bundle, which also carries the apps' shared rules, at the top of
+[`ios/AGENTS.md`](../ios/AGENTS.md).
+
 ### Names and identifiers — 2026-12-16
 
 **Decision (agent, routine):** The domain is `groceries.jubishop.com`, the

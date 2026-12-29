@@ -1,7 +1,7 @@
 {
-  "version": "4.55.0",
+  "version": "4.56.0",
   "source": "https://github.com/jubishop/project-starter",
-  "ref": "v4.55.0",
+  "ref": "v4.56.0",
   "managed": {
     ".agents/scripts/sentry-cli/README.md": "9d6d4a9be11105d27ffa128533a1b070c3e47edc56ad11607dfe5ad70a30d978",
     ".agents/scripts/sentry-cli/close_sentry_issue.py": "fd762e6a3dc23eb004f805aadbdf9af3996c795367d24aee859e4ad197c98634",
@@ -531,7 +531,7 @@
     "bin/_ios_release.py": "84f7f3298b28122dba0d4a24f35ab446e87da0f9dc9295ef3252b886d2877296",
     "bin/_ios_release_issue.py": "2c066dd379001bba9489f6e08a92e821ad7902952fff0edcaf58ba647ce9219c",
     "bin/_ios_simulators.py": "e850db7f5b849cbb65d73bf3260b3a861b995b7afedbedab9a7532db7f08e0be",
-    "bin/_ios_slots.py": "8dfc6de1661afc5c965c4f1a01ad36dd7c1f3a586ad17487a00766bd46391bf4",
+    "bin/_ios_slots.py": "22e5a2881bfa14524688251fdeb904b511dada689063b9e5a5f5d796a25a72ce",
     "bin/_ios_step.py": "c137761116d71602f58a346991b50ff6b31cc4a24c056b512c364ee185908e5f",
     "bin/_ios_stops.py": "eef259714027f3d764325851d6ddc6acc6eff2f780fd4a0b08ed4ed3e9fb423a",
     "bin/_ios_testflight.py": "7ba9af85a0a6aa79c91fb914fa9d7686606b2009d1dbef222327782d57f10143",
@@ -574,9 +574,9 @@
     "docs/app-sync/README.md": "063119c70bc298dd3adb88d11156b571069bc2e9ec0d6e5e0bf359cabbe22bad",
     "docs/clip-art/README.md": "e3551c512f6a0ec8373b06fd66d8b89f92991cd915a56a2ead3757eead589e3b",
     "docs/foundation/README.md": "4f95b4ffa4b64103d895ef3b7a8c047dfd94aceab91da630df8a6d3b4775c0cc",
-    "docs/foundation/engineering-policy.md": "6688cc1631a7af1a8bfd42de1f7e34242271bae710e6a2c22c85b61fd10961ab",
+    "docs/foundation/engineering-policy.md": "9c3040a0a2d722586cce43290f74a8b831efb0c5661c479ac8bde5231f607b2b",
     "docs/foundation/knowledge-search.md": "72bbb7f354d7d7870d57c67e74c464e597c7e91bd6a7a24adc3fc7f6795830e3",
-    "docs/ios-app/README.md": "2d4433af942d0e7180e95427bda699323d07e0f4d77e18fbd25f4503ca2599b7",
+    "docs/ios-app/README.md": "ff5bc9e093893f266c2f8523e81632f19e806823776f68c69b87aa6d58be9e46",
     "docs/vps-service/README.md": "e618e1d0d90d58011b2ce3cf9899bf6ecb763288cf9a8c80e1526212f7cdf4bb",
     "ops/vps-service/_vps_kit.py": "12d94f0fcc8f56d2e5a9f4a98328e60d391f553b3d7c04f8c509a0f60e4bd37e",
     "ops/vps-service/deploy-release": "2a4365a298e5266ebee834638ecccfe1923b7d75f1ae2f4a2c7f02fcf034e495",
@@ -588,7 +588,8 @@
   },
   "blocks": {
     "AGENTS.md": "3251f8ec9a9e97af8e26ea983163a49d35e748f2b95290b360887ee21bd90adb",
-    ".gitignore": "50c2ad6c3638914ba5c6d1932712f89c1baade9b6b390f933a5f625f7d9ff0dd"
+    ".gitignore": "50c2ad6c3638914ba5c6d1932712f89c1baade9b6b390f933a5f625f7d9ff0dd",
+    "ios/AGENTS.md": "a73ffad8cd99c5bc92ebad5b3400bffb771b7b922c9b86445bd6b59cc73e0826"
   },
   "overrides": {},
   "bundles": {
