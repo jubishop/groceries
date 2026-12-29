@@ -37,10 +37,16 @@ PHOTO = (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
          b"\xff\xc0\x00\x11\x08\x01\xe0\x02\x80\x03\x01\x22\x00\x02\x11\x01\x03\x11\x01"
          b"\xff\xda\x00\x02" + b"\x2a" * 16 + b"\xff\xd9")
 PHOTO_PATH = "/v1/photos/" + hashlib.sha256(PHOTO).hexdigest()
+START_SECONDS = 30
 
 
 class SmokeFailure(Exception):
     pass
+
+
+def ended(status):
+    """Say how a process with this subprocess status ended."""
+    return f"was ended by {signal.Signals(-status).name}" if status < 0 else f"exited with status {status}"
 
 
 class App:
@@ -83,15 +89,18 @@ class Server:
             self.process = subprocess.Popen([str(binary)], env=self.environment, stdout=log, stderr=subprocess.STDOUT)
 
     def wait_until_healthy(self):
-        deadline = time.monotonic() + 30
+        deadline = time.monotonic() + START_SECONDS
         while True:
             try:
                 if self.request("GET", "/health", key=None)[1] == b"ok":
                     return
             except OSError:
                 pass
-            if self.process.poll() is not None or time.monotonic() > deadline:
-                raise SmokeFailure("The server didn't start.")
+            status = self.process.poll()
+            if status is not None:
+                raise SmokeFailure(f"The server {ended(status)} as it started.")
+            if time.monotonic() > deadline:
+                raise SmokeFailure(f"The server didn't answer within {START_SECONDS} seconds of its start.")
             time.sleep(0.2)
 
     def request(self, method, path, body=None, key=APP_KEY, member=None, tag=None):
@@ -138,7 +147,7 @@ class Server:
         except subprocess.TimeoutExpired:
             raise SmokeFailure("The server didn't stop within 10 seconds of SIGTERM.") from None
         if status:
-            raise SmokeFailure(f"The server exited with status {status}.")
+            raise SmokeFailure(f"The server {ended(status)}.")
 
     def kill(self):
         if self.process.poll() is None:
@@ -214,7 +223,7 @@ def smoke(app, binary):
         rotation = subprocess.run([str(binary), "rotate-feed"], env=server.environment, capture_output=True,
                                   text=True, timeout=30)
         if rotation.returncode:
-            raise SmokeFailure(f"rotate-feed failed with status {rotation.returncode}:\n{rotation.stderr}")
+            raise SmokeFailure(f"rotate-feed {ended(rotation.returncode)}:\n{rotation.stderr}")
         print(rotation.stdout.strip(), flush=True)
 
         run(second_run, cursor)
