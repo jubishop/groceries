@@ -5,8 +5,8 @@ It needs Swift and fails on any warning. Everywhere, it runs the tests of these 
 builds the server's groceries-server natively and serves the sync API from it with bin/smoke-server, as CI's release job
 does from the static Linux binary, and runs bin/check-ios --landing --reuse, which checks the Swift formatting, runs
 every Swift package's tests, builds the iPhone app's Release variant, and runs its scheme's tests, of the UI tests only
-those the change could affect, unless they already passed for these files. Elsewhere, such as on Linux in GitHub Actions, where bin/check-ios can't run, it runs the shared sync
-package's and the sync server's tests with swift test.
+those the change could affect, unless they already passed for these files. Elsewhere, such as on Linux in GitHub
+Actions, where bin/check-ios can't run, it runs the shared sync package's and the sync server's tests with swift test.
 
 It stops a step that outlasts its time limit, which starts over once the step stops waiting for one of a Mac's build
 slots. The running step also ends with the check, however that ends: by Ctrl-C, a SIGTERM, a closed terminal, or even a

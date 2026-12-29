@@ -636,8 +636,9 @@ the UI tests catch a move back.
 `bin/check --full` on a Mac with Xcode checks the app with `bin/check-ios`,
 which fails on any warning, failed or skipped test, or runtime diagnostic, such
 as a priority inversion; see
-[Swift checks](development-workflow.md#swift-checks). Run `bin/check-ios`
-alone to skip everything else.
+[Swift checks](development-workflow.md#swift-checks). Run
+`bin/check-ios --landing` alone to skip everything else, or without `--landing`
+to run every UI test.
 
 ### Parallel UI tests
 
