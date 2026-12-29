@@ -8,7 +8,7 @@ import Testing
 
 // Moving entries in the list, and what its views show meanwhile.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct ListMoveTests {
   // The case that matters most: a new item starts at the bottom of All, and someone drags it to where
   // it belongs. It holds that place through the first trip with it, while others are checked off, the

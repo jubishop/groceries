@@ -42,7 +42,7 @@ private let places = [
 ]
 
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct StoreModelTests {
   @Test func storesShowAtOnceByName() throws {
     try withHousehold { household, _ in

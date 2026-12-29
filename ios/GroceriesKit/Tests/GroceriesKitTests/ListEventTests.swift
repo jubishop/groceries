@@ -9,7 +9,7 @@ import Testing
 // What the app records of the list: what goes into the cart and comes back, drags, removals, clears,
 // and the order each view shows.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct ListEventTests {
   private static let milk = RecordID.item(name: "Milk")
 

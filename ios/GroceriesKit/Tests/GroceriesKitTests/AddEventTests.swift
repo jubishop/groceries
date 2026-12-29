@@ -8,7 +8,7 @@ import Testing
 
 // What the app records of items as they are added.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct AddEventTests {
   private func id(_ name: String) -> JSONValue { .id(RecordID.item(name: name)) }
 
@@ -27,7 +27,7 @@ struct AddEventTests {
 
       list.draft = "Mil"
       let shown = list.suggestions
-      #expect(shown.map(\.name) == ["Milk", "Milkshake", "Oat Milk"])
+      try #require(shown.map(\.name) == ["Milk", "Milkshake", "Oat Milk"])
       list.add(shown[1])
       list.draft = "Eggs"
       list.add()

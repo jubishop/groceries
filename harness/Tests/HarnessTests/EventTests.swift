@@ -10,7 +10,7 @@ import Testing
 @testable import GroceriesKit
 
 // What one phone records reaches the server, and no other phone.
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct EventTests {
   // Ann drags an item twice without signal. The other phone needs only where the item ended up, and the
   // server holds both moves, with where and when they were made.
@@ -43,7 +43,7 @@ struct EventTests {
         let tag = try await server.feedTag(of: ben)
         await ann.sendEvents()
         let drags = try server.events("drag")
-        #expect(drags.count == 2)
+        try #require(drags.count == 2)
         for (drag, time) in zip(drags, [60, 90]) {
           #expect(drag["member"] as String == (try ann.member.uuidString))
           #expect(

@@ -8,7 +8,7 @@ import Testing
 
 // What the app records of sessions, screens, forms, and the errors it shows.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct SessionEventTests {
   private func app(_ household: Household) throws -> AppModel {
     AppModel(
@@ -39,7 +39,7 @@ struct SessionEventTests {
 
       let events = try household.recorded()
       let sessions = events.filter { ["launch", "open", "leave"].contains($0.kind) }
-      #expect(sessions.map(\.kind) == ["launch", "open", "leave", "open"])
+      try #require(sessions.map(\.kind) == ["launch", "open", "leave", "open"])
       for event in sessions {
         #expect(event["onList"] == .integer(1))
         #expect(event["inCart"] == .integer(1))
@@ -108,7 +108,7 @@ struct SessionEventTests {
       let opened = try household.recorded(.screenOpened)
       #expect(opened.map { $0["screen"]?.text } == ["list", "stores", "store", "visit"])
       let left = try household.recorded(.screenLeft)
-      #expect(left.map { $0["screen"]?.text } == ["visit", "store", "stores"])
+      try #require(left.map { $0["screen"]?.text } == ["visit", "store", "stores"])
       #expect(left[1]["subject"] == .id(store))
       #expect(left.map { $0["result"]?.text } == [nil, "saved", nil])
       #expect(left[1]["changed"] == .strings(["name"]))

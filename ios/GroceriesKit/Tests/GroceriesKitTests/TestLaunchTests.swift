@@ -78,6 +78,52 @@ struct TestLaunchTests {
     return TestLaunch(environment: environment, variant: .dev).location
   }
 
+  // Everything the app's screenshots show is there, as of any time.
+  @Test(.timeLimit(.minutes(5)))
+  func theShowcaseFillsEveryScreen() async throws {
+    let environment = [
+      "GROCERIES_FAKE_SERVER": "showcase", "GROCERIES_NOW": String(milliseconds(FakeTime().now)),
+    ]
+    let launch = TestLaunch(environment: environment, variant: .dev)
+    try await withEngine(transport: launch.transport) { household, engine, reporter in
+      #expect(await engine.sync() == .synced)
+      #expect(await engine.movePhoto(.download) == .moved)
+      #expect(reporter.reported.isEmpty)
+
+      // This week's list, in the order that the trips to Valley Grocers taught, in All and there.
+      let route = [
+        "Bananas", "Avocados", "Spinach", "Coffee", "Chicken breast", "Greek yogurt", "Milk",
+        "Eggs", "Pasta", "Frozen berries", "Dish soap",
+      ]
+      let all = try household.arranged(household.contents(), opening: true)
+      let elsewhere = ["Sourdough", "Cat food", "Toothpaste", "Batteries"]
+      #expect(all.onList.map(\.name) == route + elsewhere)
+      #expect(Set(all.onList.map(\.addedBy)) == ["Alex", "Sam"])
+      #expect(all.stores.map(\.name) == ["Corner Market", "Hilltop Bakery", "Valley Grocers"])
+      let valley = try #require(all.stores.last)
+      try household.showStore(valley.id)
+      let store = try household.arranged(household.contents(), opening: true)
+      #expect(store.onList.map(\.name) == route)
+      try household.showStore(try #require(all.stores.first).id)
+      let corner = try household.arranged(household.contents(), opening: true)
+      #expect(corner.onList.map(\.name) == ["Cat food", "Toothpaste", "Batteries", "Milk"])
+
+      let catalog = try clipArt()
+      for item in all.remembered {
+        #expect(catalog.drawing(item.image.art).key == item.image.art, "\(item.name)")
+        #expect(item.timesBought > 0, "\(item.name)")
+      }
+      #expect(all.remembered.filter { $0.image.photo != nil }.map(\.name) == ["Coffee"])
+      let milk = try #require(try household.history(of: RecordID.item(name: "Milk")))
+      #expect(milk.purchases.count == 13)
+      #expect(milk.typicalGap == .days(7))
+      let visits = try household.visits(to: valley.id)
+      #expect(visits.count == 13)
+      #expect(visits.first?.who == "Alex and Sam")
+      #expect(visits.allSatisfy { $0.items.count >= 5 })
+    }
+  }
+
   @Test func onlyDevCanTurnAnimationsOff() {
     let still = ["GROCERIES_ANIMATIONS": "0"]
     #expect(!TestLaunch(environment: still, variant: .dev).animates)

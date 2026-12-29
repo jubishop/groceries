@@ -83,10 +83,10 @@ extension TestServer {
     do {
       for statement in statements { rows = try await connection.query(statement) }
     } catch {
-      try await connection.close()
+      try await connection.closeEvenIfCancelled()
       throw error
     }
-    try await connection.close()
+    try await connection.closeEvenIfCancelled()
     return rows
   }
 }

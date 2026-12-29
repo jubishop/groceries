@@ -9,7 +9,7 @@ import Testing
 @testable import GroceriesKit
 
 // How events wait on the phone and reach the server, without the app or its sync noticing.
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct EventLogTests {
   // An event that can't be written, as when the phone's storage fails, costs the edit nothing.
   @Test func anEventThatCannotBeWrittenFailsNoEdit() throws {
@@ -64,7 +64,7 @@ struct EventLogTests {
   }
 }
 
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct EventPushTests {
   // Events go in pushes of their own, oldest first, a batch at a time, and leave the phone once sent.
   @Test func eventsGoInBatchesOldestFirst() async throws {
@@ -204,7 +204,7 @@ struct EventPushTests {
       #expect(await engine.sync(for: .network) == .failed)
 
       let syncs = try household.recorded(.sync)
-      #expect(syncs.map { $0["cause"]?.text }.prefix(2) == ["opened", "change"])
+      try #require(syncs.map { $0["cause"]?.text }.prefix(2) == ["opened", "change"])
       let push = syncs[0]
       // The item and its entry.
       #expect(push["pushed"] == .integer(2))

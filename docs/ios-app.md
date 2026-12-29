@@ -25,6 +25,8 @@ installs; the UI tests can't load in an older one, as the
 | `ios/GroceriesUITests/` | XCUITest UI tests. |
 | `ios/GroceriesKit/` | A local Swift package of the app's logic: `Sources/GroceriesKit` and `Tests/GroceriesKitTests`. |
 | `ios/Groceries.xctestplan` | The scheme's test plan, which the checks run. |
+| `ios/Screenshots/` | The app's [screenshots](#screenshots), and the script that retakes them. |
+| `ios/Screenshots.xctestplan` | The test plan that takes them. |
 | `ios/Icons/` | The script that draws the [app icons](#app-icons). |
 | `ios/build/` | Build output. Git ignores it. |
 
@@ -680,6 +682,7 @@ location, and `GROCERIES_SAMPLE_IMAGES=1` has a made-up model pick clip art and
 the photo library give a made-up picture. `GROCERIES_FAKE_SERVER` syncs with an
 in-process fake server instead of the network: `accepting`, which takes every
 edit, `another-member`, which also holds an entry of another member's,
+`showcase`, which holds the household of the [screenshots](#screenshots),
 `offline`, `photos-timing-out`, which takes every edit but no photo, or
 `update-required`, which answers 426. `GROCERIES_FAKE_FEEDBACK=1` has Send
 Feedback accept a report and drop it. Every UI test sets the last four, so none
@@ -711,6 +714,29 @@ env -u SDKROOT xcodebuild test -project ios/Groceries.xcodeproj \
   -parallel-testing-enabled NO \
   -only-testing:GroceriesUITests/LaunchTests
 ```
+
+## Screenshots
+
+`ios/Screenshots/retake` retakes every picture in `ios/Screenshots/`, which the
+[README](../README.md) and Groceries' page on the
+[studio's site](product-brief.md#shown-on-the-studios-site-with-no-download--2026-12-28)
+show. It takes them from Groceries Dev in a Simulator that it makes and deletes,
+with the `showcase` server and a fixed time, as opaque PNGs of 1206 × 2622 pixels.
+Run it after changing a screen that they show, look at each new picture, and
+commit them. The site keeps copies of its own, which its
+[content page](https://github.com/jubishop/artisanalsoftware.com/blob/main/docs/groceries-content.md#screenshots)
+says how to update.
+
+`ios/GroceriesUITests/ScreenshotTests.swift` takes them, under the `Screenshots`
+test plan, so the checks compile it but don't run it. To add a picture, call
+`capture` there with its name. The script takes `testOffline`'s with no signal in
+the status bar. When a test fails, its result bundle stays in
+`ios/build/Screenshots/`.
+
+The household is in GroceriesKit's `ShowcaseHousehold`, and its one photo is
+drawn, by `ShowcasePhoto`. Both repositories are public, so keep everything in
+them made up: Dev's two members, Alex and Sam, and no real name, store, address,
+or purchase.
 
 ## Run the Dev app
 

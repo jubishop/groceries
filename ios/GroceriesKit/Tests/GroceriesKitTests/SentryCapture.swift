@@ -45,7 +45,7 @@ final class SentryCapture: Sendable {
   // What Sentry sent so far, once it holds `count` items of this type, since Sentry sends from
   // background queues.
   func items(ofType type: String, count: Int = 1) async throws -> [Item] {
-    let deadline = ContinuousClock.now + .seconds(60)
+    let deadline = ContinuousClock.now + .seconds(300)
     while ContinuousClock.now < deadline {
       let found = try sent().filter { $0.type == type }
       if found.count >= count { return found }

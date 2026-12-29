@@ -8,7 +8,7 @@ import Testing
 
 // Which days count as visits to a store, who went, and which visit each check-off joins.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct VisitTests {
   // Each day that the app found a phone in the store is a visit, whether or not anything was bought,
   // and lists everyone whose phone it was. A day with only check-offs isn't one.

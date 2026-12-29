@@ -149,7 +149,7 @@ final class RecordingReporter: SyncReporter {
 // queues as user-initiated, would wait on the test's. The test's time limit ends this even while
 // `body` goes on, as when the engine's own tasks wait on each other.
 func withEngine<Result: Sendable>(
-  transport: ScriptedTransport = ScriptedTransport(),
+  transport: any HTTPTransport = ScriptedTransport(),
   member: Member? = .owner,
   _ body: @escaping @Sendable (Household, SyncEngine, RecordingReporter) async throws -> Result
 ) async throws -> Result {

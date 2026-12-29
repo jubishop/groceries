@@ -265,10 +265,4 @@ extension XCUIElement {
     let edge = inset + 10
     return PhotoEdges(left: try part(atX: edge), right: try part(atX: frame.width - edge))
   }
-
-  // Waits for the element to exist with this value.
-  @MainActor
-  fileprivate func waitForValue(_ value: String) -> Bool {
-    waitForExistence(timeout: 10) && wait(for: \.text, toEqual: value, timeout: 10)
-  }
 }

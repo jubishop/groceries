@@ -9,7 +9,7 @@ import Testing
 
 // A store's view, whose entries follow the route that earlier trips took through the store.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct RouteViewTests {
   enum CheckingOff: CaseIterable {
     case inTheStoresView

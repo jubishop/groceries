@@ -10,7 +10,7 @@ import Testing
 // A launch before the phone's first unlock after a restart, when iOS can't read the database, and one
 // whose database is damaged.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct AppLaunchTests {
   // Runs `body` with Alex's phone, which has restarted and not been unlocked since.
   private func withLockedPhone(

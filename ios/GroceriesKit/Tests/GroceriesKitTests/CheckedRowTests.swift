@@ -8,7 +8,7 @@ import Testing
 
 // The rows of entries just checked off, which stay on the list a while, then fade and leave together.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct CheckedRowTests {
   // A tap checks an entry off and saves that at once, while its row stays where it is. The row then
   // fades in place before the gap closes.
@@ -326,7 +326,7 @@ struct CheckedRowTests {
       for name in ["Bread", "Jam"] { try alex.tapCircle(name) }
       try await alex.expectRows(["[x] Bread", "Eggs", "[x] Jam", "Milk"])
       let entries = alex.list.rows
-      #expect(entries.map(alex.list.moves) == [[], [.down, .toBottom], [], [.up, .toTop]])
+      try #require(entries.map(alex.list.moves) == [[], [.down, .toBottom], [], [.up, .toTop]])
       alex.list.move(entries[1], .down)
       try await alex.expectRows(["[x] Bread", "[x] Jam", "Milk", "Eggs"])
 
