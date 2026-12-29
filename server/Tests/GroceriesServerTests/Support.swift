@@ -7,6 +7,7 @@ import HTTPTypes
 import Hummingbird
 import HummingbirdTesting
 import NIOCore
+import SQLiteNIO
 import Synchronization
 import Testing
 
@@ -20,6 +21,14 @@ func uuid(_ text: String) -> UUID {
 func header(_ name: String) -> HTTPField.Name {
   guard let field = HTTPField.Name(name) else { fatalError("\(name) is not a header name") }
   return field
+}
+
+extension SQLiteConnection {
+  // Closes the connection even once a test's time limit has cancelled its task, since a cancelled
+  // task runs nothing on the connection, and SQLiteNIO crashes when one is never closed.
+  func closeEvenIfCancelled() async throws {
+    try await Task { try await close() }.value
+  }
 }
 
 // Runs `body` against a new test server.

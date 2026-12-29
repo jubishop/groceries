@@ -177,10 +177,10 @@ extension TestServer {
     let connection = try await SQLiteConnection.open(storage: .file(path: databasePath))
     do {
       let rows = try await connection.query(sql)
-      try await connection.close()
+      try await connection.closeEvenIfCancelled()
       return rows
     } catch {
-      try await connection.close()
+      try await connection.closeEvenIfCancelled()
       throw error
     }
   }
