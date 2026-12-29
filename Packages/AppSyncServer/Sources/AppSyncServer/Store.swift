@@ -35,7 +35,7 @@ final class Store: Sendable {
     do {
       try await store.prepare(app.migrations)
     } catch {
-      try await connection.close()
+      try await store.close()
       throw error
     }
     return store
