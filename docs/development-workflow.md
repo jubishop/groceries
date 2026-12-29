@@ -34,7 +34,7 @@ On a Mac with Xcode, it then:
 1. Builds `groceries-server` natively and serves the API from it with
    `bin/smoke-server`, as CI's `release` job does from the
    [static binary](#static-linux-binary).
-2. Runs `bin/check-ios --reuse`, the [Swift checks](#swift-checks).
+2. Runs `bin/check-ios --landing --reuse`, the [Swift checks](#swift-checks).
 
 Elsewhere, such as in GitHub Actions on Linux, it instead runs the
 [shared sync package](#shared-sync-package)'s and the
@@ -67,13 +67,19 @@ Swift part of Groceries under the settings in `.project-starter.json`:
 4. The `Groceries` test plan, which runs GroceriesKit's tests again on iOS,
    the hosted tests, and the UI tests, in an iPhone Simulator that it creates
    and deletes afterward. The [UI tests](ios-app.md#parallel-ui-tests) run on
-   two or three clones of that Simulator at once.
+   two or three clones of that Simulator at once. With `--landing`, only those
+   run that the change since `origin/main` could affect.
+
+[`ios/ui-tests.json`](../ios/ui-tests.json) maps each UI test class to the files
+it exercises, as [landing checks](ios-app/README.md#landing-checks) describes. A
+new class needs its entry there. A TestFlight release first runs `bin/check-ios`
+alone, which runs every UI test.
 
 A pass is recorded for the committed files under those four folders,
 `Packages/ClipArt`, and the [`app-sync` bundle](app-sync/README.md)'s four
 packages, except Markdown, and for the `.swift-format` and AppTelemetry code
-that Project Starter syncs, and lasts seven days. `bin/check-ios --reuse` skips
-a check that has passed, and `bin/pre-push-application` refuses a push from a
+that Project Starter syncs, and lasts seven days. `--reuse` skips a check that
+has passed, and `bin/pre-push-application` refuses a push from a
 Mac that changes those files without a recorded pass, so run `bin/check --full`
 first. Evidence from the last three runs is in `.build/xcode/check/`.
 

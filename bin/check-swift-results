@@ -15,8 +15,9 @@ accessibility audit ran out of time in a check that doesn't hang, as its failure
 app ran before the Simulator said so, past XCTest's 60-second limit, as the runner's log shows, and under "bundles", a
 test bundle whose runner a Simulator didn't install or launch, so that not all of its tests ran. Any other UI test whose
 app left a query unanswered or got no process ID, or whose audit ran out of time, is a problem, printed last, with the
-end of the app's log for a query. With --ran NAME, the run also fails unless that test, or a test of that bundle,
-passed, failed as expected, or is one of those failures, and a run whose tests all failed as expected needs no pass.
+end of the app's log for a query. With --ran NAME, the run also fails unless that test, or a test of that class or
+bundle, passed, failed as expected, or is one of those failures, and a run whose tests all failed as expected needs no
+pass.
 """
 
 import argparse
@@ -249,7 +250,9 @@ def query_problem(name, texts, outputs):
                 if beside != path and Path(beside).parent == Path(path).parent:
                     lines = list(LOGGED.finditer(log))
                     found += unfinished_queries(log, lines, start, end)
-                    during = [line[0] for line in lines if start <= datetime.fromisoformat(line[1]) <= end]
+                    # A logged line can hold characters that also end a line, such as a carriage return.
+                    during = [app.LOG_QUOTE + part for line in lines if start <= datetime.fromisoformat(line[1]) <= end
+                              for part in line[0].splitlines()]
                     ends.append("\n".join([f"The end of its log in that test, from {beside}:", *during[-LAST_LINES:]]))
             problems += [problem for _, _, problem in found if problem]
             late = [((began - start).total_seconds() + STEP_SECONDS, (since - start).total_seconds())
@@ -381,8 +384,8 @@ def test_problems(summary, tests, outputs, outside=None, ran=(), sessions=list):
     visit(tests, "the test run", "")
     failed = {**outside["tests"], **outside["bundles"]} if outside else {}
     problems += [f"{name} did not pass" for name in ran
-                 if not any(test == name or test.startswith(name + "/") for test in succeeded)
-                 and name not in failed and name.partition("/")[0] not in failed]
+                 if not any(test == name or test.startswith(name + "/") for test in (*succeeded, *failed))
+                 and name.partition("/")[0] not in failed]
     if not any(text.strip() for text in outputs.values()) and (some_succeeded or not outside):
         problems.append("the tests' exported standard output and error are missing or empty, so nothing was scanned "
                         "for runtime diagnostics")
@@ -422,8 +425,8 @@ def main():
                         help=f"exit with status {app.OUTSIDE} when every problem is a failure from outside the tests, "
                              "naming them in this file")
     parser.add_argument("--ran", action="append", default=[], metavar="NAME",
-                        help="also fail unless this test, or a test in this test bundle, passed or failed as expected; "
-                             "may repeat")
+                        help="also fail unless this test, or a test in this class or test bundle, passed or failed as "
+                             "expected; may repeat")
     args = parser.parse_args()
     if not args.bundle.is_dir():
         print(f"check-swift-results: {args.bundle} is missing; see {args.build_log} for the launch or build failure",

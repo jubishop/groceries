@@ -1,0 +1,133 @@
+{
+  "target": "GroceriesUITests",
+  "folder": "ios/GroceriesUITests",
+  "smoke": [
+    "LaunchTests"
+  ],
+  "covers": {
+    "DragTests": [
+      "ios/Groceries/ListView.swift",
+      "ios/Groceries/TouchFollower.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Drag.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ListModel.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ListOrders.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ViewOrder.swift"
+    ],
+    "EntryTests": [
+      "ios/Groceries/ListView.swift",
+      "ios/Groceries/RememberedItemsView.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/CartMove.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/CheckedRows.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ListContents.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ListModel.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Purchase*",
+      "ios/GroceriesKit/Sources/GroceriesKit/RelativeDay.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ShownEntry.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Trip.swift"
+    ],
+    "FeedbackTests": [
+      "ios/Groceries/FeedbackView.swift",
+      "ios/Groceries/ScreenRecorder.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/EventLog.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Feedback.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ScreenTrail.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ScreenshotPreparation.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/SentryReporter.swift",
+      "Packages/AppTelemetry/Sources/*"
+    ],
+    "ImageTests": [
+      "Packages/ClipArt/*",
+      "ios/Groceries/ItemImage*",
+      "ios/GroceriesKit/Sources/GroceriesKit/ArtGuesser.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ImageCoding.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ItemImage*",
+      "ios/GroceriesKit/Sources/GroceriesKit/PhotoPreparation.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/SampleArtModel.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/SamplePicture.swift",
+      "shared/Sources/GroceriesSync/Guesses.swift"
+    ],
+    "LaunchTests": [
+      "ios/Groceries/GroceriesApp.swift",
+      "ios/Groceries/MemberViews.swift",
+      "ios/Groceries/RootView.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/AppDatabase.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/AppLaunch.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/AppModel.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Household.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/MemberNames.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/PhoneSettings.swift",
+      "shared/Sources/GroceriesSync/Member.swift"
+    ],
+    "MemoryTests": [
+      "ios/Groceries/KeyboardSafety.swift",
+      "ios/Groceries/ListView.swift",
+      "ios/Groceries/RememberedItemsView.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Purchase*",
+      "ios/GroceriesKit/Sources/GroceriesKit/RecordValues.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/RememberedItemsModel.swift",
+      "shared/Sources/GroceriesSync/Names.swift"
+    ],
+    "RouteTests": [
+      "ios/GroceriesKit/Sources/GroceriesKit/LearnedOrder.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ListOrders.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Trip.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ViewOrder.swift"
+    ],
+    "SiriTests": [
+      "ios/Groceries/AddItemsIntent.swift",
+      "ios/Groceries/GroceriesApp.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/AppLaunch.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ShortcutActions.swift"
+    ],
+    "StoreFinderTests": [
+      "ios/Groceries/RequirementView.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/NearbySearch.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/PhoneLocation.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/StoreFinder.swift"
+    ],
+    "StoreTests": [
+      "ios/Groceries/ListView.swift",
+      "ios/Groceries/RememberedItemsView.swift",
+      "ios/Groceries/StoresView.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/NearbySearch.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/PlaceSearch.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Stores*"
+    ],
+    "SyncTests": [
+      "Packages/AppSync/Sources/*",
+      "Packages/AppSyncPhone/Sources/*",
+      "ios/Groceries/RequirementView.swift",
+      "ios/Groceries/SyncViews.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/FakeServer.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Sync.swift",
+      "shared/Sources/GroceriesSync/Record*",
+      "shared/Sources/GroceriesSync/SyncLimits.swift"
+    ],
+    "VisitTests": [
+      "ios/Groceries/StoresView.swift",
+      "ios/Groceries/VisitsView.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Milliseconds.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/RelativeDay.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Trip.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/Visit*"
+    ]
+  },
+  "none": [
+    ".swift-format",
+    "Packages/AppSyncHarness/*",
+    "Packages/AppSyncServer/*",
+    "Packages/AppTelemetry/*",
+    "harness/*",
+    "ios/Config/Version.xcconfig",
+    "ios/GroceriesAppTests/*",
+    "ios/GroceriesKit/Sources/GroceriesKit/ShowcaseHousehold.swift",
+    "ios/GroceriesKit/Sources/GroceriesKit/ShowcasePhoto.swift",
+    "ios/GroceriesKit/Tests/*",
+    "ios/Icons/*",
+    "ios/ui-tests.json",
+    "server/*",
+    "shared/Tests/*"
+  ]
+}
