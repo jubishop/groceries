@@ -137,9 +137,10 @@ Make a Simulator for anything else with
 When tests fail only because something stopped their runner, as quitting
 Xcode's Simulator app does, or because a Simulator didn't launch it, the check
 runs those once more, says so, and passes if they pass. It does the same for a
-UI test that only a starved Mac made late, in a query or an
+UI test that only a starved Mac made late, in its app's launch, a query, or an
 [accessibility audit](#accessibility-audits), and for one that
-[VoiceOver](#voiceover-tests) didn't answer. Any other failure fails the check.
+[VoiceOver](#voiceover-tests) didn't answer or failed to double tap in. Any other
+failure fails the check.
 
 Each step's output goes only to the log that the check names as the step starts.
 Every 10 minutes in which that log grew, the check prints that the step is still
@@ -161,6 +162,15 @@ fail the test after that. `bin/check-ios` runs a test that failed so once more,
 on its own Simulator once that has settled, which can take longer than the wait
 would have. It can do that only when the test fails with that error itself, not
 with an assertion of its own.
+
+While VoiceOver runs late, a Simulator can also lose most double taps for minutes
+on end, or press twice for one, and XCTest reports neither. Have a helper repeat a
+double tap until what it should change has. Once some minutes have passed, or the
+element is no longer hittable since the second press opened something over it, have
+it call `XCTFail("VoiceOver failed to double tap: nothing changed in 6 minutes.")`,
+or give another reason. When the text begins "VoiceOver failed to double tap: ",
+`bin/check-ios` runs that test once more in the same way. A button that takes no
+double tap fails that run too.
 
 #### Accessibility audits
 
