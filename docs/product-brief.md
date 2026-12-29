@@ -514,6 +514,32 @@ Tapping an entry edits its details, so a separate circle moves it to the cart
 leave the list only with a false purchase or by forgetting its item, and
 adding the name again brings a removed entry back (agent).
 
+**How a checked entry leaves the list, 2026-12-28:** its circle fills at once and
+its row stays in place. One second after the last tap on a circle, every checked
+row fades away together, quickly, and the rows below close the gap once. The
+owner decided the second and that rows leave together. The rest is the agent's:
+
+- **Only the row waits.** The check-off is saved and synced at the tap, with that
+  tap's time and store, and In cart counts the entry at once.
+- **Tapping the circle again** during the wait unchecks the entry in place.
+- **Rows don't leave under a finger:** the wait lasts while someone touches the
+  list or drags an entry. A tap or touch during the fade brings the rows back.
+- **Clear cart** takes the waiting entries too.
+- **Changing views, or coming back to the app,** ends the wait with no fade.
+- **An entry the other phone checks off** fades with no wait, since nobody here
+  tapped it.
+- **Reduce Motion** keeps the wait and the fade, and closes the gap without
+  sliding.
+
+At first, the row left the moment its circle was tapped, so the check never
+showed and a tap on the wrong entry was easy to miss. Rows leave together because
+one leaving on its own would shift the others just as someone reaches for the
+next, and they would check off the wrong one. The accepted cost is that checked
+rows stay longer while someone keeps tapping.
+[jubishop/groceries#177](https://github.com/jubishop/groceries/issues/177)
+records the decisions, and the [app guide](ios-app.md#checking-entries-off) says
+how the app does it.
+
 ### Offline-first sync — 2026-12-16
 
 **Decision:** Each phone keeps a full local copy. Edits apply at once and sync

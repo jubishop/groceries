@@ -60,7 +60,7 @@ public struct Entry: Identifiable, Hashable, Sendable, Named {
 // the items the household remembers, and the household's stores.
 public struct ListContents: Equatable, Sendable {
   // In the order they were added, or as `ListModel` shows them, in the view's own order.
-  public internal(set) var onList: [Entry]
+  public private(set) var onList: [Entry]
   public let inCart: [Entry]
   public let remembered: [RememberedItem]
   // By name.
@@ -69,6 +69,18 @@ public struct ListContents: Equatable, Sendable {
   public let store: Store?
   // The latest drag of each phone, so contents change when a view was rearranged.
   let latestDrags: [SyncClock]
+  // The clock of the edit that last checked each entry the view shows off, or moved it back.
+  let checks: [UUID: SyncClock]
+  // Every entry the view shows, those in the cart included, in the view's own order once `ListModel`
+  // shows them.
+  private(set) var order: [UUID]
+
+  // Puts the entries on the list in an order that has every entry the view shows.
+  mutating func arrange(_ order: [UUID]) {
+    self.order = order
+    let byID = Dictionary(onList.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    onList = order.compactMap { byID[$0] }
+  }
 }
 
 // Every purchase of an item, newest first: those of its own ID, and those that the items renamed
@@ -103,6 +115,7 @@ extension Household {
     var onList: [Entry] = []
     var inCart: [Entry] = []
     var remembered: [RememberedItem] = []
+    var checks: [UUID: SyncClock] = [:]
     for item in items {
       var placement = Placement.remembered
       let itemStores = Self.effectiveStores(of: item, among: stores)
@@ -124,6 +137,7 @@ extension Household {
           placement = .onList
           if shown { onList.append(entry) }
         }
+        if shown { checks[item.id] = record.fields[.checked]?.clock }
       }
       let sources = renames.sources(of: item.id)
       let history = history(sources.keys.flatMap { purchases[$0] ?? [] }, from: sources)
@@ -140,13 +154,17 @@ extension Household {
         )
       )
     }
+    onList.sort(by: Self.byAddition)
+    inCart.sort(by: Self.byAddition)
     return ListContents(
-      onList: onList.sorted(by: Self.byAddition),
-      inCart: inCart.sorted(by: Self.byAddition),
+      onList: onList,
+      inCart: inCart,
       remembered: remembered.sorted(by: byName),
       stores: stores,
       store: store,
-      latestDrags: try ListOrders.latestDrags(db)
+      latestDrags: try ListOrders.latestDrags(db),
+      checks: checks,
+      order: (onList + inCart).map(\.id)
     )
   }
 

@@ -77,11 +77,11 @@ struct ViewOrder: Equatable {
 }
 
 extension Household {
-  // The entries on the list in the order the view of the contents shows them, which it keeps for the
-  // next time. As the view opens with nothing in the cart, it takes its order up afresh. Otherwise the
+  // The contents with their entries in the order their view shows them, which it keeps for the next
+  // time. As the view opens with nothing in the cart, it takes its order up afresh. Otherwise the
   // entries it showed last time stay in that order, whatever else comes or goes, except for the items
   // dragged since: All shows those at once, and a store's view as it opens.
-  func arranged(_ contents: ListContents, opening: Bool) throws -> [Entry] {
+  func arranged(_ contents: ListContents, opening: Bool) throws -> ListContents {
     let store = contents.store?.id
     let ids = Set((contents.onList + contents.inCart).map(\.id))
     let last = try self.store.read { db in try ViewOrder.fetch(store, db) }
@@ -123,11 +123,9 @@ extension Household {
     } else if let sorting {
       events.record(.order, sorting)
     }
-    let byID = Dictionary(
-      contents.onList.map { ($0.id, $0) },
-      uniquingKeysWith: { first, _ in first }
-    )
-    return order.entries.compactMap { byID[$0] }
+    var arranged = contents
+    arranged.arrange(order.entries)
+    return arranged
   }
 
   // Moves an entry on the list to where the person dragged it in a view, All for nil, and records the

@@ -49,6 +49,7 @@ public final class ListModel {
   public var failure: String?
   private let household: Household
   private let storeFinder: StoreFinder
+  private let checkedRows: CheckedRows
   @ObservationIgnored private var observation: AnyDatabaseCancellable?
   @ObservationIgnored private var isTouching = false
   @ObservationIgnored private var isDragging = false
@@ -57,9 +58,16 @@ public final class ListModel {
   // What changed while the person was dragging an entry, which waits until they let go.
   @ObservationIgnored private var waiting: ListContents?
 
-  public init(household: Household, storeFinder: StoreFinder) {
+  // `checkedWait` is how long checked rows wait before they leave, or nil for as long as they should.
+  public init(
+    household: Household,
+    storeFinder: StoreFinder,
+    checkedWait: Duration? = nil,
+    sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+  ) {
     self.household = household
     self.storeFinder = storeFinder
+    checkedRows = CheckedRows(waiting: checkedWait ?? CheckedRows.wait, sleep: sleep)
   }
 
   // Starts showing the list, once.
@@ -106,14 +114,46 @@ public final class ListModel {
   private func show(_ contents: ListContents, opening: Bool) {
     var contents = contents
     do {
-      contents.onList = try household.arranged(contents, opening: opening)
+      contents = try household.arranged(contents, opening: opening)
     } catch {
       failure = household.screens.describe(error)
     }
     if state == .loading {
       household.events.record(.listShown, ["sinceLaunch": household.events.sinceLaunch.elapsed])
     }
+    if !opening, case .shown(let last) = state {
+      checkedRows.follow(contents, after: last)
+    } else {
+      checkedRows.end()
+    }
     state = .shown(contents)
+  }
+
+  // The entries whose rows the list shows, in the view's order: those on the list, and those just
+  // checked off, which are in the cart already but keep their rows until those leave.
+  public var rows: [Entry] {
+    guard case .shown(let contents) = state else { return [] }
+    let entries = contents.onList + contents.inCart.filter { checkedRows.contains($0.id) }
+    let byID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    return contents.order.compactMap { byID[$0] }
+  }
+
+  // Whether an entry's row shows it checked off.
+  public func isChecked(_ entry: Entry) -> Bool { checkedRows.isChecked(entry.id) }
+
+  // Whether an entry's row is fading, which takes `fade`.
+  public func isFading(_ entry: Entry) -> Bool { checkedRows.isFading(entry.id) }
+
+  public static var fade: Duration { CheckedRows.fade }
+
+  // Changes as rows that have faded leave the list, which has the ones below close the gap.
+  public var departures: Int { checkedRows.departures }
+
+  // The entries on the list, leaving out any just checked off that the contents don't show in the cart
+  // yet.
+  private var unchecked: [Entry] {
+    guard case .shown(let contents) = state else { return [] }
+    return contents.onList.filter { !isChecked($0) }
   }
 
   // The store whose view the list shows, or nil for All.
@@ -133,6 +173,7 @@ public final class ListModel {
   public func setTouching(_ touching: Bool) {
     isTouching = touching
     storeFinder.setTouching(isTouching || isDragging)
+    checkedRows.isInUse = isTouching || isDragging
   }
 
   // Follows whether the person is dragging an entry, during which nothing else changes the list. The
@@ -153,55 +194,55 @@ public final class ListModel {
     }
     dragged = entry
     storeFinder.setTouching(isTouching || isDragging)
-    guard !dragging, let contents = waiting else { return }
-    waiting = nil
-    update(contents)
+    if !dragging, let contents = waiting {
+      waiting = nil
+      update(contents)
+    }
+    checkedRows.isInUse = isTouching || isDragging
   }
 
-  // Moves an entry on the list to just before another, or to the end for nil, and has the view keep
-  // it there.
+  // Moves an entry on the list to just before another's row, or to the end for nil, and has the view
+  // keep it there.
   public func move(_ id: UUID, before next: UUID?) { move(id, before: next, by: .drag) }
 
   private func move(_ id: UUID, before next: UUID?, by way: DragWay) {
-    guard case .shown(var contents) = state, id != next,
-      let index = contents.onList.firstIndex(where: { $0.id == id })
-    else { return }
-    let last = contents.onList
-    let entry = contents.onList.remove(at: index)
-    let place = contents.onList.firstIndex { $0.id == next } ?? contents.onList.endIndex
-    contents.onList.insert(entry, at: place)
-    guard contents.onList != last else { return }
+    let last = unchecked.map(\.id)
+    guard case .shown(var contents) = state, id != next, let index = last.firstIndex(of: id) else {
+      return
+    }
+    // The other row can be one just checked off, which leaves, so the first below it that stays counts.
+    let below = rows.map(\.id).drop { $0 != next }.first { $0 != id && last.contains($0) }
+    var order = last
+    order.remove(at: index)
+    let place = order.firstIndex { $0 == below } ?? order.endIndex
+    order.insert(id, at: place)
+    guard order != last else { return }
     dragged = nil
     perform {
-      try household.drag(
-        id,
-        in: contents.store?.id,
-        showing: contents.onList.map(\.id),
-        from: index,
-        by: way
-      )
+      try household.drag(id, in: contents.store?.id, showing: order, from: index, by: way)
+      var view = contents.order
+      if view.place(id, after: order[..<place].reversed(), orBefore: order[(place + 1)...]) {
+        contents.arrange(view)
+      }
       state = .shown(contents)
     }
   }
 
   // The ways an entry on the list can move from where it is.
   public func moves(of entry: Entry) -> [Move] {
-    guard case .shown(let contents) = state,
-      let index = contents.onList.firstIndex(where: { $0.id == entry.id })
-    else { return [] }
+    let entries = unchecked
+    guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return [] }
     return Move.allCases.filter { move in
       switch move {
       case .up, .toTop: index > 0
-      case .down, .toBottom: index < contents.onList.count - 1
+      case .down, .toBottom: index < entries.count - 1
       }
     }
   }
 
   public func move(_ entry: Entry, _ move: Move) {
-    guard case .shown(let contents) = state,
-      let index = contents.onList.firstIndex(where: { $0.id == entry.id })
-    else { return }
-    let ids = contents.onList.map(\.id)
+    let ids = unchecked.map(\.id)
+    guard let index = ids.firstIndex(of: entry.id) else { return }
     switch move {
     case .up: self.move(entry.id, before: ids[..<index].last, by: .up)
     case .down: self.move(entry.id, before: ids.dropFirst(index + 2).first, by: .down)
@@ -268,20 +309,22 @@ public final class ListModel {
     }
   }
 
+  // Checks an entry off, which is in the cart and saved at once though its row stays for a while, or
+  // moves it back to the list.
   public func setInCart(_ entry: Entry, _ inCart: Bool) {
     perform {
-      if inCart {
-        try storeFinder.moveToCart(entry.id, viewing: store?.id, from: shown(entry))
-      } else {
-        try household.setInCart(entry.id, false, from: shown(entry))
-      }
+      let clock =
+        inCart
+        ? try storeFinder.moveToCart(entry.id, viewing: store?.id, from: shown(entry))
+        : try household.setInCart(entry.id, false, from: shown(entry))
+      checkedRows.tap(entry.id, checked: inCart, at: clock)
     }
   }
 
   // Where the list shows an entry.
   private func shown(_ entry: Entry) -> ShownEntry? {
     guard case .shown(let contents) = state else { return nil }
-    for section in [contents.onList, contents.inCart] {
+    for section in [unchecked, contents.inCart] {
       guard let place = section.firstIndex(where: { $0.id == entry.id }) else { continue }
       return ShownEntry(view: contents.store?.id, place: place, count: section.count)
     }
@@ -293,14 +336,16 @@ public final class ListModel {
     perform { try household.removeEntry(entry.id, from: shown(entry)) }
   }
 
-  // Removes the entries the cart shows, recording their purchases.
+  // Removes the entries in the cart, those whose rows the list still shows included, recording their
+  // purchases.
   public func clearCart() {
     guard case .shown(let contents) = state else { return }
+    let inCart = contents.inCart + contents.onList.filter(isChecked)
     perform {
       try household.clearCart(
-        contents.inCart.map(\.id),
+        inCart.map(\.id),
         viewing: contents.store?.id,
-        leaving: contents.onList.map(\.id)
+        leaving: unchecked.map(\.id)
       )
     }
   }

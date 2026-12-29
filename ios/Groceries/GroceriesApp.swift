@@ -91,6 +91,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
           samplePicture: test.samplePicture
         ),
         feedback: test.feedback(reporter.feedback),
+        checkedWait: test.checkedWait,
         onMember: { reporter.setMember($0) }
       )
       return (app, SyncModel(store: household.store, engine: engine))

@@ -11,6 +11,7 @@ extension XCUIApplication {
   // `declined`, or `approximate`. A made-up model picks its clip art, the photo library gives a
   // made-up picture, and its feedback goes nowhere. Its text is the default size, unless `textSize`
   // gives another. `locked` launches it as before the phone's first unlock after a restart.
+  // `checkedWait` has checked rows wait that many seconds before they leave the list.
   @MainActor
   static func groceries(
     fresh: Bool = true,
@@ -18,7 +19,8 @@ extension XCUIApplication {
     server: String = "accepting",
     location: String? = nil,
     textSize: UIContentSizeCategory? = nil,
-    locked: Bool = false
+    locked: Bool = false,
+    checkedWait: Int? = nil
   ) -> XCUIApplication {
     let app = XCUIApplication()
     if let textSize {
@@ -30,6 +32,7 @@ extension XCUIApplication {
     app.launchEnvironment["GROCERIES_FAKE_FEEDBACK"] = "1"
     if fresh { app.launchEnvironment["GROCERIES_FRESH_DATA"] = "1" }
     if locked { app.launchEnvironment["GROCERIES_LOCKED"] = "1" }
+    if let checkedWait { app.launchEnvironment["GROCERIES_CHECKED_WAIT"] = String(checkedWait) }
     if let now {
       app.launchEnvironment["GROCERIES_NOW"] = String(Int(now.timeIntervalSince1970 * 1000))
     }
@@ -188,27 +191,31 @@ extension XCUIApplication {
     button.tap()
   }
 
-  // The circle beside an entry on the list, which moves it to the cart.
+  // The circle beside an entry on the list, which checks it off.
   @MainActor
   func cartButton(_ name: String) -> XCUIElement {
     buttons["Move \(name) to Cart"]
   }
 
-  // The circle beside an entry in the cart, which moves it back to the list.
+  // Checks an entry off, and waits until its row has left the list, so no row moves under the next tap.
+  @MainActor
+  func checkOff(_ name: String) {
+    let button = cartButton(name)
+    XCTAssertTrue(button.waitForExistence(timeout: 10), name)
+    button.tap()
+    XCTAssertTrue(entry(name).waitForNonExistence(timeout: 10), name)
+  }
+
+  // The circle beside an entry in the cart, or just checked off, which moves it back to the list.
   @MainActor
   func backToListButton(_ name: String) -> XCUIElement {
     buttons["Move \(name) Back to List"]
   }
 
-  // Buys entries on the list: moves each to the cart, then clears it.
+  // Buys entries on the list: checks each off, then clears the cart.
   @MainActor
   func buy(_ names: String...) {
-    for name in names {
-      let button = cartButton(name)
-      XCTAssertTrue(button.waitForExistence(timeout: 10), name)
-      button.tap()
-      XCTAssertTrue(button.waitForNonExistence(timeout: 10), name)
-    }
+    for name in names { checkOff(name) }
     buttons["Clear Cart"].tap()
     XCTAssertTrue(buttons["Clear Cart"].waitForNonExistence(timeout: 10))
   }

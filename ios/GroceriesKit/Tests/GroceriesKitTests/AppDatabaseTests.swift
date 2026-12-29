@@ -212,7 +212,7 @@ struct AppDatabaseTests {
       let household = try Household(database: AppDatabase(directory: directory), time: .system)
       #expect(try household.store.isReconciling())
       let shown = try household.arranged(try household.contents(), opening: true)
-      #expect(shown.map(\.name) == ["Milk", "Bread"])
+      #expect(shown.onList.map(\.name) == ["Milk", "Bread"])
     }
   }
 

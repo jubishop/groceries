@@ -429,7 +429,7 @@ as events, and the server keeps them in a table of its own.
 | `whereabouts` | The phone came to a store or left one, even while the app was closed | `from` and `to`, stores |
 | `permission` | The location permission differs from the last look's | `from` and `to`: `notAsked`, `declined`, `approximate`, or `allowed` |
 | `view` | The list changed view, or a person picked one | `from` and `to`, views; `why`: `picked`, `arrived`, or `left`; for the last two, how long it `waited` for the list to be left alone |
-| `checkOff` | An entry went into the cart | `item`; `view`, `place` from 0, and `count` of entries shown; the `store` it names; the `rule` that named it: `view`, `inStore`, `lastStore`, `waiting` until the app finds the phone, or `none` |
+| `checkOff` | An entry went into the cart | `item`; `view`, `place` from 0, and `count` of the unchecked entries shown; the `store` it names; the `rule` that named it: `view`, `inStore`, `lastStore`, `waiting` until the app finds the phone, or `none` |
 | `checkOffSettled` | A check-off stopped waiting | `item`, `madeAt`, how long it `waited`, `store`, `rule`, and `takenBy`, the records it named the store in: `entry`, `purchase`, both, or none |
 | `moveBack` | An entry went back to the list | `item`; `view`, `place`, and `count` in the cart |
 | `drag` | An entry was moved, or let go where it began | `item`, `view`, `count`; places `from` and `to`; `by`: `drag`, or VoiceOver's `up`, `down`, `toTop`, or `toBottom` |

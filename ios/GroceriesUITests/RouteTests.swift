@@ -19,11 +19,7 @@ final class RouteTests: XCTestCase {
     for name in ["Bread", "Milk", "Eggs"] { app.addItem(name) }
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
     XCTAssertEqual(app.entryNames, ["Bread", "Milk", "Eggs"])
-    for name in ["Eggs", "Milk", "Bread"] {
-      let button = app.cartButton(name)
-      button.tap()
-      XCTAssertTrue(button.waitForNonExistence(timeout: 10), name)
-    }
+    for name in ["Eggs", "Milk", "Bread"] { app.checkOff(name) }
     app.buttons["Clear Cart"].tap()
     XCTAssertTrue(app.buttons["Clear Cart"].waitForNonExistence(timeout: 10))
 

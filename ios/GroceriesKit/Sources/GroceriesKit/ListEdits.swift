@@ -162,19 +162,21 @@ extension Household {
   // Moves an entry to the cart, crediting this phone's member at this time, or back to the list.
   // `store` is the one whose route the move teaches, or nil for none or when it isn't known, and
   // `rule` what named it. A waiting move into the cart waits for `nameWaitingMoves` to settle that.
+  // Returns the edit's clock.
+  @discardableResult
   func setInCart(
     _ id: UUID,
     _ inCart: Bool,
     in store: UUID? = nil,
     by rule: StoreRule = .none,
     from shown: ShownEntry? = nil
-  ) throws {
+  ) throws -> SyncClock {
     try edit { edit in
       guard try Self.liveEntry(id, edit) != nil else { throw Failure.missing }
       guard inCart else {
         edit.write(.entry, id, [.checked: .bool(false), .cartedIn: .null])
         edit.record(.moveBack, (shown?.details ?? [:]).adding(["item": .id(id)]))
-        return
+        return edit.clock
       }
       edit.write(
         .entry,
@@ -192,6 +194,7 @@ extension Household {
             "item": .id(id), "store": store.map(JSONValue.id), "rule": .string(rule.rawValue),
           ])
       )
+      return edit.clock
     }
   }
 

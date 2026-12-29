@@ -131,22 +131,23 @@ public final class StoreFinder {
   // until the time for that ends. People often open the app, tap an item, and put the phone away
   // before the app has found it, so a move made in All meanwhile waits for the next look that finds
   // the phone, which can be in another store by now, or until the move is too old to have been made
-  // where a later one finds it, once a look fails or the app leaves the screen.
+  // where a later one finds it, once a look fails or the app leaves the screen. Returns the edit's clock.
+  @discardableResult
   func moveToCart(
     _ entry: UUID,
     viewing viewed: UUID?,
     from shown: ShownEntry? = nil
-  ) throws {
+  ) throws -> SyncClock {
     if let viewed {
-      try household.setInCart(entry, true, in: viewed, by: .view, from: shown)
-    } else if whereabouts == .unknown {
-      try household.setInCart(entry, true, by: .waiting, from: shown)
-    } else {
-      let last = try household.lastStay()?.store(at: household.time.milliseconds)
-      var rule = StoreRule.none
-      if last != nil { rule = last == store ? .inStore : .lastStore }
-      try household.setInCart(entry, true, in: last, by: rule, from: shown)
+      return try household.setInCart(entry, true, in: viewed, by: .view, from: shown)
     }
+    guard whereabouts != .unknown else {
+      return try household.setInCart(entry, true, by: .waiting, from: shown)
+    }
+    let last = try household.lastStay()?.store(at: household.time.milliseconds)
+    var rule = StoreRule.none
+    if last != nil { rule = last == store ? .inStore : .lastStore }
+    return try household.setInCart(entry, true, in: last, by: rule, from: shown)
   }
 
   // Follows whether the person's finger is on the list, whose view then stays as it is until they
