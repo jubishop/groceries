@@ -24,7 +24,6 @@
       "ios/GroceriesKit/Sources/GroceriesKit/ListModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Purchase*",
       "ios/GroceriesKit/Sources/GroceriesKit/RelativeDay.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/RememberedItemsModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ShownEntry.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Trip.swift",
       "shared/Sources/GroceriesSync/Names.swift"
@@ -43,16 +42,10 @@
     "ImageTests": [
       "Packages/ClipArt/*",
       "ios/Groceries/ItemImage*",
-      "ios/Groceries/ListView.swift",
-      "ios/Groceries/RememberedItemsView.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/AppModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ArtGuesser.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ImageCoding.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ItemImage*",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/PhotoPreparation.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/RememberedItemsModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/SampleArtModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/SamplePicture.swift",
       "ios/GroceriesUITests/LabelContrast.swift",
@@ -72,21 +65,15 @@
     ],
     "MemoryTests": [
       "ios/Groceries/KeyboardSafety.swift",
-      "ios/Groceries/ListView.swift",
       "ios/Groceries/RememberedItemsView.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/FakeServer.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListContents.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Purchase*",
-      "ios/GroceriesKit/Sources/GroceriesKit/RelativeDay.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/RememberedItemsModel.swift",
       "shared/Sources/GroceriesSync/Names.swift"
     ],
     "RouteTests": [
       "ios/GroceriesKit/Sources/GroceriesKit/LearnedOrder.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ListOrders.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/RecordValues.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/StoreFinder.swift",
@@ -97,7 +84,6 @@
       "ios/Groceries/AddItemsIntent.swift",
       "ios/Groceries/GroceriesApp.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/AppLaunch.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ShortcutActions.swift"
     ],
     "StoreFinderTests": [
@@ -110,16 +96,8 @@
       "ios/GroceriesKit/Sources/GroceriesKit/StoreFinder.swift"
     ],
     "StoreTests": [
-      "ios/Groceries/ListView.swift",
-      "ios/Groceries/RememberedItemsView.swift",
       "ios/Groceries/StoresView.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListContents.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListModel.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/NearbySearch.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/PhoneSettings.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/PlaceSearch.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/RememberedItemsModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Stores*"
     ],
     "SyncTests": [
@@ -134,15 +112,11 @@
       "shared/Sources/GroceriesSync/SyncLimits.swift"
     ],
     "VisitTests": [
-      "ios/Groceries/StoresView.swift",
       "ios/Groceries/VisitsView.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Milliseconds.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/PurchaseGap.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/RecordValues.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/RelativeDay.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/StoreFinder.swift",
-      "ios/GroceriesKit/Sources/GroceriesKit/StoresModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Trip.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Visit*"
     ]

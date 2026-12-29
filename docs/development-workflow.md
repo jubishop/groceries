@@ -72,9 +72,12 @@ Swift part of Groceries under the settings in `.project-starter.json`:
 
 [`ios/ui-tests.json`](../ios/ui-tests.json) maps each UI test class to the files
 it tests most directly, as [landing checks](ios-app/README.md#landing-checks)
-describes. A new class needs its entry there. A UI bug outside a change's own
-screens may sit on `main` until a TestFlight release, which first runs
-`bin/check-ios` alone, with every UI test.
+describes. A file that most changes touch, such as `ListModel.swift`, selects at
+most about a quarter of the UI tests' time. A new class needs its entry there. A
+UI bug outside a change's own screens may sit on `main` until a TestFlight
+release, which first runs `bin/check-ios` alone, with every UI test. So a pair
+the map leaves out is no defect. When a change does break a class that its files
+don't select, add them to that class's entry.
 
 A pass is recorded for the committed files under those four folders,
 `Packages/ClipArt`, and the [`app-sync` bundle](app-sync/README.md)'s four
