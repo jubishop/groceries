@@ -158,6 +158,30 @@ feed.
 An app that began with one feed can't add a rule without moving its stored feed
 itself, since the two keep it in different tables.
 
+### Erasing a record
+
+`deleted` keeps a deleted record. An app with a feed rule can also erase one, such
+as a record that a test made, from its server and every phone. A script of the
+app's own does that in the server's database, even while the server runs, in one
+`BEGIN IMMEDIATE` transaction:
+
+```sql
+UPDATE feeds SET head = head + 1 WHERE name IN
+  (SELECT feed FROM entries WHERE type = :type AND id = :id AND removed = 0);
+UPDATE entries SET removed = 1, seq = (SELECT head FROM feeds WHERE name = feed)
+  WHERE type = :type AND id = :id AND removed = 0;
+DELETE FROM records WHERE type = :type AND id = :id;
+```
+
+Each phone deletes its copy at its next pull. The removals stay for good, and one
+whose record is gone tells the server that the record was erased. When a phone
+pushes the record anyway, such as one that reconciles before it pulls, the server
+stores nothing and sends that phone the removal. So nothing can use the ID again,
+even one derived from a field. Only restoring a backup from before the erasure
+undoes it.
+
+With one feed, the server keeps no removals, so nothing can be erased.
+
 ## The server
 
 ```swift

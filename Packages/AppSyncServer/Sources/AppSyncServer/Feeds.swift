@@ -114,6 +114,20 @@ extension Transaction {
     }
   }
 
+  // Whether a record that isn't stored was erased, which leaves its removal in each feed that carried
+  // it. A record that the server never held, or that a restored backup lacks, has no entry in any
+  // feed, and one that a feed only stopped carrying is still stored. With one feed, nothing tells.
+  func wasErased(_ key: RecordKey) async throws -> Bool {
+    guard feeds.haveRule else { return false }
+    let entries = try await execute(
+      """
+      SELECT 1 FROM entries WHERE feed IN (SELECT name FROM feeds) AND type = ? AND id = ? LIMIT 1
+      """,
+      [.text(key.type.rawValue), .text(key.id.uuidString)]
+    )
+    return !entries.isEmpty
+  }
+
   // Makes sure a phone hears that its feed doesn't carry a record it pushed, since it may hold a
   // copy. The feed gets a removal unless it has one that the phone's next pull brings.
   func remove(_ key: RecordKey, from feed: String, pulledTo cursor: FeedCursor?) async throws {

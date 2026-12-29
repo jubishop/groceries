@@ -50,7 +50,8 @@ public struct Migration: Sendable {
     "CREATE UNIQUE INDEX records_by_seq ON records (seq)",
   ]
 
-  // With a rule, each feed has at most one entry for a record: the record itself, or its removal.
+  // With a rule, each feed has at most one entry for a record: the record itself, or its removal. A
+  // removal whose record isn't stored says that the record was erased, so nothing else may leave one.
   private static let feedTables = [
     """
     CREATE TABLE feeds (

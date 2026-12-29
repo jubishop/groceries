@@ -39,6 +39,11 @@ struct SyncRoutes<App: ServerApp>: Sendable {
         do {
           record = try SyncRecord(pushed: wire, in: app.definition)
           current = try await transaction.record(record.type, record.id)
+          // Before the checks, since a refusal could have the phone upload the record's photo again.
+          if current == nil, try await transaction.wasErased(record.key) {
+            try await transaction.remove(record.key, from: feed, pulledTo: cursor)
+            continue
+          }
           let isSeen = current.map { store.feeds.carries($0, in: feed) } ?? true
           try record.validate(against: current, isSeen: isSeen)
           guard record.photos.allSatisfy(photos.contains) else {
@@ -175,7 +180,10 @@ struct SyncRoutes<App: ServerApp>: Sendable {
     _ transaction: Transaction
   ) async throws -> SyncRecord {
     var merged = current ?? SyncRecord(type: record.type, id: record.id)
-    guard merged.merge(record.fields) else { return merged }
+    // With a rule, a new record is saved even when the push sets no field of it, since the removal
+    // that the pusher's feed then gets would otherwise say that the record was erased.
+    let isNew = current == nil && store.feeds.haveRule
+    guard merged.merge(record.fields) || isNew else { return merged }
     try await transaction.save(merged)
     try await app.recordChanged(
       RecordChange(before: current, after: merged, pushed: record, arrival: arrival),
