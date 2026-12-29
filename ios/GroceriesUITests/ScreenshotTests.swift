@@ -9,6 +9,13 @@ import XCTest
 final class ScreenshotTests: XCTestCase {
   override func setUp() {
     continueAfterFailure = false
+    // The app that each test opens draws its cursor without blinking, so any moment looks the same.
+    CFPreferencesSetAppValue(
+      "PrefersNonBlinkingCursorIndicator" as CFString,
+      kCFBooleanTrue,
+      "com.apple.Accessibility" as CFString
+    )
+    XCTAssertTrue(CFPreferencesAppSynchronize("com.apple.Accessibility" as CFString))
   }
 
   // The list in All and in two stores' views, the menu that switches between them, and suggestions.
@@ -80,7 +87,7 @@ final class ScreenshotTests: XCTestCase {
     app.entry("Milk").tap()
     let timesBought = app.staticTexts["Bought 13 times"]
     app.reveal(timesBought)
-    app.scroll(timesBought, to: 190)
+    app.scroll(timesBought, to: 200)
     try capture("history")
   }
 
@@ -101,7 +108,7 @@ final class ScreenshotTests: XCTestCase {
     app.storeRow("Valley Grocers").tap()
     let timesVisited = app.staticTexts["Visited 13 times"]
     app.reveal(timesVisited)
-    app.scroll(timesVisited, to: 190)
+    app.scroll(timesVisited, to: 200)
     try capture("visits")
 
     app.buttons["Oct 3"].tap()
@@ -184,21 +191,24 @@ extension XCUIApplication {
     XCTAssertTrue(element.isHittable)
   }
 
-  // Scrolls so that an element's top is this far down the screen, in points, without a fling.
+  // Scrolls so that an element's top is this far down the screen, in points, to the pixel. The list
+  // stays put for a drag's first 10 points. A faster drag can lose more, and a short one flings it.
   @MainActor
   fileprivate func scroll(_ element: XCUIElement, to top: Double) {
+    let tolerance = 0.2
     for _ in 0..<5 {
       let distance = top - element.frame.minY
-      if abs(distance) < 4 { return }
-      // Within the part of the screen that scrolls, and more than a tap's wobble.
-      let step = distance < 0 ? max(distance, -400) : min(distance, 400)
+      if abs(distance) < tolerance { break }
+      // Within the part of the screen that scrolls.
+      let step = distance < 0 ? max(distance - 10, -400) : min(distance + 10, 400)
       let start = coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: step < 0 ? 0.75 : 0.3))
       start.press(
         forDuration: 0.05,
         thenDragTo: start.withOffset(CGVector(dx: 0, dy: step)),
-        withVelocity: .slow,
+        withVelocity: 100,
         thenHoldForDuration: 0.3
       )
     }
+    XCTAssertEqual(element.frame.minY, top, accuracy: tolerance, "\(element) is out of place")
   }
 }
