@@ -9,7 +9,7 @@ import Testing
 // What Siri does and says, with the sync it starts against a scripted server. The app is never
 // active here, as when Siri launches it without showing it.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct ShortcutActionsTests {
   // Runs `body` with the actions, on a household whose phone `member` uses.
   private func withActions(

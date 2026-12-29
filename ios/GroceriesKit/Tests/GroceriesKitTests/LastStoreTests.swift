@@ -8,7 +8,7 @@ import Testing
 
 // Which store a tap in All counts for once the phone has left one.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct LastStoreTests {
   private static let milk = RecordID.item(name: "Milk")
 

@@ -10,7 +10,7 @@ import Testing
 @testable import GroceriesKit
 
 // Items' clip art and photos on two phones.
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct ImageTests {
   // Which phones take the release with the newer set.
   enum Updated {

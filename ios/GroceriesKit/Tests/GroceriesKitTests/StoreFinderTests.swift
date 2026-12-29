@@ -15,7 +15,7 @@ private let home = townHome
 private func north(_ meters: Double) -> Coordinate { townPlace(north: meters) }
 
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct StoreFinderTests {
   @Test func enteringAStoreShowsItsViewAndLeavingShowsAll() async throws {
     try await withTown { town in

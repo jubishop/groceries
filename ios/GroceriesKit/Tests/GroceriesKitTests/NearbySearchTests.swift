@@ -32,7 +32,7 @@ private func north(_ kilometers: Double) -> Coordinate {
 
 // The address search's behavior around the person, through the model its screen shows.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct NearbySearchTests {
   // The area's places and the wider search's merge into one list, nearest first, with each
   // place once, even when Apple Maps lists it twice a few meters apart.

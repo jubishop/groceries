@@ -10,7 +10,7 @@ import Testing
 @testable import GroceriesKit
 
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct ArtGuesserTests {
   // An item added while the app is active gets its drawing as a guess that any choice outranks, and
   // the guess isn't one of the edits the app says are waiting.

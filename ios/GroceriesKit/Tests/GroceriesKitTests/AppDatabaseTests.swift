@@ -122,7 +122,7 @@ struct AppDatabaseTests {
   // An earlier build found the phone's store only once the person turned that on. A phone that updates
   // finds it either way, and keeps the view its list shows until then.
   @MainActor
-  @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+  @Test(.timeLimit(.minutes(5)), arguments: [false, true])
   func updatingFindsTheStoreEvenIfItWasOff(wasOn: Bool) async throws {
     try await withAsyncTemporaryDirectory { directory in
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

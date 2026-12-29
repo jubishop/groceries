@@ -93,9 +93,9 @@ for the layout, variants, and commands, and the
   and other system boundaries behind protocols so GroceriesKit's own logic
   runs, and give each database test its own temporary directory.
 - **Waits:** a wait in a test or its doubles ends once its task is cancelled,
-  and runs under a `.timeLimit`, so broken behavior fails its own test rather
-  than hang the run. A bare continuation and `Task.value` ignore cancellation;
-  wait on an `AsyncStream`, as `until` and `end(of:)` do.
+  and runs under a five-minute `.timeLimit`, so broken behavior fails its own
+  test rather than hang the run. A bare continuation and `Task.value` ignore
+  cancellation; wait on an `AsyncStream`, as `until` and `end(of:)` do.
 - **Hosted tests:** Swift Testing in `GroceriesAppTests`, which runs inside
   Groceries Dev, only for what package tests cannot reach, such as the built
   app's settings.

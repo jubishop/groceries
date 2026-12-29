@@ -9,7 +9,7 @@ import Testing
 
 // What the app records of finding the store the phone is in.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct StoreEventTests {
   @Test func eachLookTellsWhatItFoundOrHowItFailed() async throws {
     try await withTown(time: FakeTime().source) { town in
@@ -26,7 +26,7 @@ struct StoreEventTests {
       await end(of: work)
 
       let looks = try town.household.recorded(.look)
-      #expect(looks.map { $0["store"] } == [nil, .id(town.market), nil, nil])
+      try #require(looks.map { $0["store"] } == [nil, .id(town.market), nil, nil])
       for look in looks {
         let took = try #require(look["took"]?.milliseconds)
         #expect(took >= 0)

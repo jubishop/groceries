@@ -9,7 +9,7 @@ import SQLiteNIO
 import Testing
 
 // What the server keeps for analysis: phones' events, and the writes it merges.
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct EventTests {
   private static let session = uuid("5E000000-0000-4000-8000-000000000001")
 

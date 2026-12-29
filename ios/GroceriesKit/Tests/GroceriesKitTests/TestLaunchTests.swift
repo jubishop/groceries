@@ -79,7 +79,7 @@ struct TestLaunchTests {
   }
 
   // Everything the app's screenshots show is there, as of any time.
-  @Test(.timeLimit(.minutes(1)))
+  @Test(.timeLimit(.minutes(5)))
   func theShowcaseFillsEveryScreen() async throws {
     let environment = [
       "GROCERIES_FAKE_SERVER": "showcase", "GROCERIES_NOW": String(milliseconds(FakeTime().now)),

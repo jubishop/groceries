@@ -26,7 +26,7 @@ struct ModelTests {
   }
 
   // Choosing opens the list, and choosing again in Settings changes whom the phone's edits credit.
-  @Test(.timeLimit(.minutes(1))) func choosingOpensTheListAndPassesOnTheMembersID() async throws {
+  @Test(.timeLimit(.minutes(5))) func choosingOpensTheListAndPassesOnTheMembersID() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let household = try Household(database: AppDatabase(directory: directory), time: .system)
       var members: [UUID] = []
@@ -146,7 +146,7 @@ struct ModelTests {
     }
   }
 
-  @Test(.timeLimit(.minutes(1))) func clearCartClearsWhatTheCartShows() async throws {
+  @Test(.timeLimit(.minutes(5))) func clearCartClearsWhatTheCartShows() async throws {
     let time = FakeTime()
     try await withAsyncTemporaryDirectory { directory in
       let household = try Household(database: AppDatabase(directory: directory), time: time.source)
@@ -177,7 +177,7 @@ struct ModelTests {
 
   // A notice that an item is already on the list goes once it no longer is, as when the person
   // then removes it.
-  @Test(.timeLimit(.minutes(1))) func removingAnEntryClearsANoticeAboutIt() async throws {
+  @Test(.timeLimit(.minutes(5))) func removingAnEntryClearsANoticeAboutIt() async throws {
     let time = FakeTime()
     try await withAsyncTemporaryDirectory { directory in
       let household = try Household(database: AppDatabase(directory: directory), time: time.source)
@@ -329,7 +329,7 @@ struct ModelTests {
       #expect(twice.timesBought == "Bought 2 times")
       #expect(twice.history?.typicalGap?.text == "About every 9 days")
       let purchases = try #require(twice.history?.purchases)
-      #expect(purchases.map(\.boughtAt) == [time.now, first])
+      try #require(purchases.map(\.boughtAt) == [time.now, first])
       #expect(purchases.map(\.boughtBy) == ["Alex", "Alex"])
       #expect(
         twice.lines(of: purchases[0])

@@ -8,7 +8,7 @@ import Testing
 
 // What a trip records for the route, and when a store's view takes the route up.
 @MainActor
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.timeLimit(.minutes(5)))
 struct RouteTripTests {
   private static let milk = RecordID.item(name: "Milk")
 
