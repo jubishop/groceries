@@ -34,6 +34,9 @@
     },
     {
       "parallelizable" : true,
+      "skippedTests" : [
+        "ScreenshotTests"
+      ],
       "target" : {
         "containerPath" : "container:Groceries.xcodeproj",
         "identifier" : "6C000000000000000000000B",

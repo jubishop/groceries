@@ -27,8 +27,8 @@ public struct TestLaunch: Equatable, Sendable {
   // `GROCERIES_SAMPLE_IMAGES=1`: pick art with a made-up model rather than Apple Intelligence, and
   // give a made-up picture in place of the photo library's picker.
   public let sampleImages: Bool
-  // `GROCERIES_FAKE_SERVER=<accepting, another-member, offline, photos-timing-out, or
-  // update-required>`: sync with an in-process fake server instead of the network.
+  // `GROCERIES_FAKE_SERVER=<one of FakeServer's names>`: sync with an in-process fake server instead of
+  // the network.
   public let fakeServer: FakeServer?
   // `GROCERIES_FAKE_FEEDBACK=1`: accept feedback and send it nowhere.
   public let fakeFeedback: Bool
@@ -99,7 +99,7 @@ public struct TestLaunch: Equatable, Sendable {
   // The fake server's transport, or the network's.
   public var transport: any HTTPTransport {
     guard let fakeServer else { return URLSessionTransport() }
-    return fakeServer.transport
+    return fakeServer.transport(at: time.now())
   }
 
   // The fake feedback sender, or the build's own, which only a build that reports has.

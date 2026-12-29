@@ -641,6 +641,37 @@ becomes its own issue later, as
 **Why:** The core offline-first list ships first, and extras follow once the
 household has used it.
 
+### Shown on the studio's site, with no download — 2026-12-28
+
+**Decision:** Groceries has a page on the studio's site, at
+`artisanalsoftware.com/groceries`, that shows and explains the whole app with
+screenshots, and this repository's README shows it too. The owner decided:
+
+- **Nobody can download it, and the page says so.** Groceries stays private to
+  one household. Anyone else who wants it would have to install it themselves,
+  with their own private server, from the source on GitHub, which the page's main
+  button opens. It isn't a single-click install, but anyone with an agent could
+  repurpose it to run for themselves.
+- **The studio homepage gives it a small entry:** a card in a "Private apps" group
+  that it shares with Honeydo, below the full entries of the public apps. The
+  footer links its page, and the top menu doesn't.
+- **The page looks like the rest of the site.**
+
+The rest is the agent's:
+
+- **One page,** with no feature pages or guides, since nobody can install the app
+  to follow one.
+- **The README says how to run a private copy,** since the page sends people there.
+- **The screenshots show only made-up data,** from a
+  [test that retakes them](ios-app.md#screenshots), since both repositories are
+  public.
+
+**Why:** The owner wants Groceries presented on the site as PodHaven and Screenr
+are. [jubishop/groceries#180](https://github.com/jubishop/groceries/issues/180)
+records the decisions, and
+[jubishop/honeydo#101](https://github.com/jubishop/honeydo/issues/101) Honeydo's,
+which were made together.
+
 ## Non-goals
 
 An App Store release, accounts or sign-in, a web client, Android, push
