@@ -8,6 +8,7 @@ kept under the name its test gives it, and one that no test takes any more is de
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -40,15 +41,16 @@ ADDED = re.compile(r"_\d+_[0-9A-F-]{36}\.png$")
 OPAQUE = 2
 
 
-def run(*command):
-    subprocess.run(command, cwd=ROOT, check=True)
+def run(*command, env=None):
+    subprocess.run(command, cwd=ROOT, env=env, check=True)
 
 
 def xcodebuild(udid, *arguments):
     # SDKROOT from a shell would make clang warn as it links the tests.
-    run("env", "-u", "SDKROOT", "xcodebuild", "-project", "ios/Groceries.xcodeproj", "-scheme", "Groceries",
+    run("xcodebuild", "-project", "ios/Groceries.xcodeproj", "-scheme", "Groceries",
         "-testPlan", "Screenshots", "-destination", f"platform=iOS Simulator,id={udid}",
-        "-derivedDataPath", "ios/build/DerivedData", "-quiet", *arguments)
+        "-derivedDataPath", "ios/build/DerivedData", "-quiet", *arguments,
+        env={name: value for name, value in os.environ.items() if name != "SDKROOT"})
 
 
 def take(udid):
@@ -100,14 +102,25 @@ def keep(bundles, folder):
 def main():
     argparse.ArgumentParser(prog="ios/Screenshots/retake", description=__doc__,
                             formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
-    udid = subprocess.run([ROOT / "bin/new-simulator", "groceries-screenshots", "--device-type", DEVICE], check=True,
-                          stdout=subprocess.PIPE, text=True).stdout.strip()
+    maker = subprocess.Popen([ROOT / "bin/new-simulator", "groceries-screenshots", "--device-type", DEVICE],
+                             stdout=subprocess.PIPE, text=True)
+    udid = None
     try:
+        try:
+            maker.wait()
+        finally:
+            # Let a stopped bin/new-simulator finish, so that it deletes its clone or prints which it is. subprocess.run
+            # would kill it instead, and leave the clone behind.
+            maker.terminate()
+            udid = maker.communicate()[0].strip()
+        if maker.returncode:
+            raise subprocess.CalledProcessError(maker.returncode, maker.args)
         bundles = take(udid)
         with tempfile.TemporaryDirectory() as folder:
             keep(bundles, Path(folder))
     finally:
-        run("xcrun", "simctl", "delete", udid)
+        if udid:
+            run("xcrun", "simctl", "delete", udid)
 
 
 if __name__ == "__main__":
