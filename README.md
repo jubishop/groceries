@@ -72,9 +72,9 @@ examples.
    `ios/GroceriesKit/Sources/GroceriesKit/SentryReporter.swift` to a project of
    your own before the first Release build, or have it start nothing. Otherwise
    your phones' crashes and feedback go to this app's owner.
-5. **Server:** build it with
-   [`bin/build-server`](docs/development-workflow.md#static-linux-binary) and run
-   it as a service, with `GROCERIES_DATA_DIRECTORY` and an app key from
+5. **Server:** build it with [`bin/build-server`](docs/app-sync/README.md#the-static-binary)
+   in the `swift:latest` container, as CI does, since it refuses Xcode's Swift, and
+   run it as a service, with `GROCERIES_DATA_DIRECTORY` and an app key from
    `openssl rand -hex 32` in `GROCERIES_APP_KEY`. Put HTTPS in front of it, which
    the app requires, and back up its data folder. Put its address in
    `GROCERIES_SERVER_URL` in `ios/Config/Release.xcconfig`.
