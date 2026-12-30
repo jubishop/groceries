@@ -347,18 +347,35 @@ commit, and say what production lacks. When they can't tell, they stop too.
 
 #### A failed TestFlight release
 
-When `bin/testflight` fails, it files a GitHub issue in this repository, labeled
-`bug` and `p1` where those labels exist, or comments on the open one that tracks
-the same failure. The issue gives the commit, the version, the last step, and
-the error, and for a release gate that ran `bin/check-ios`, what that check
-found, such as the failing tests. An app's repository may be public, so it leaves
-out email addresses and home folders, and copies only the errors from the logs it
-names. What a failed test printed can be among them, so give tests only sample
-data.
+When `bin/testflight` or `bin/appstore` fails, it files a GitHub issue in this
+repository, labeled `bug` and `p1` where those labels exist, or comments on the
+open one that tracks the same failure, even one that the other command filed. The
+issue names the command and gives the commit, the version being released, the last
+step, and the error, and for a release gate that ran `bin/check-ios`, what that
+check found, such as the failing tests. An app's repository may be public, so it
+leaves out email addresses and home folders, and copies only the errors from the
+logs it names. What a failed test printed can be among them, so give tests only
+sample data.
 
-It files nothing when someone stops the release, or when only the person who ran
-it can go on: with uncommitted changes, off `origin/main`, while another release
-runs, without the drafted notes, or while `gh` isn't signed in.
+Neither files anything when someone stops the release, or when only the person who
+ran it can go on: with uncommitted changes, off `origin/main`, while another
+release runs, without the drafted notes, or while `gh` isn't signed in.
+`bin/appstore` leaves these to that person too:
+
+- app changes that the testers lack, or no build in testing
+- arguments that don't match an unfinished release, a version that isn't newer, or
+  a version change still to be pushed
+- an app whose `appStore` setting is `false`
+- no `--notes`, and no live version for a draft to start from
+- a build or version that Apple rejected, that waits for an answer in App Store
+  Connect, or that the versions and reviews already there rule out, and an Apple
+  agreement to accept
+
+`bin/appstore --status` files nothing.
+
+An issue about an App Store release asks whoever fixes it to show that without
+running `bin/appstore`, since only the person releasing the app submits it to App
+Review.
 
 #### A TestFlight-only app
 
