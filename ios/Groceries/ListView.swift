@@ -200,11 +200,7 @@ struct ListView: View {
         TextField("Add Item", text: $model.draft)
           .submitLabel(.done)
           .focused($adding)
-          .onSubmit {
-            model.add()
-            // Keep the keyboard for the next item.
-            adding = true
-          }
+          .onSubmit { model.add() }
         Button("Add with Details", systemImage: "info.circle") {
           model.openDetails()
         }
@@ -216,6 +212,7 @@ struct ListView: View {
       ForEach(model.suggestions) { item in
         Button {
           model.add(item)
+          adding = false
         } label: {
           Label(item.name, systemImage: "plus.circle")
         }

@@ -52,12 +52,24 @@ extension XCUIApplication {
     XCTAssertTrue(navigationBars["Groceries"].waitForExistence(timeout: 10))
   }
 
-  // Adds an item through the list's add field, which keeps the keyboard for the next one.
+  // Adds an item through the list's add field, and waits until its keyboard has gone, so the next one
+  // taps the field again.
   @MainActor
   func addItem(_ name: String) {
     let field = textFields["Add Item"]
     if !field.hasKeyboardFocus { field.tap() }
     field.typeText(name + "\n")
+    waitForKeyboardToClose()
+  }
+
+  // Waits until the keyboard has gone, and fails if it comes back when `forGood`.
+  @MainActor
+  func waitForKeyboardToClose(forGood: Bool = false) {
+    let keyboard = keyboards.firstMatch
+    XCTAssertTrue(keyboard.waitForNonExistence(timeout: 10), "The keyboard stayed")
+    if forGood {
+      XCTAssertFalse(keyboard.waitForExistence(timeout: 2), "The keyboard came back")
+    }
   }
 
   // Opens the Stores screen from the list's store menu.
