@@ -1,6 +1,7 @@
 {
   "revision": 1,
   "fallback": "grocery-bag",
+  "shopping": true,
   "categories": [
     {"key": "produce", "name": "Produce"},
     {"key": "dairy-and-eggs", "name": "Dairy and eggs"},
@@ -2518,6 +2519,13 @@
       "synonyms": ["chardonnay", "sauvignon blanc", "pinot grigio", "riesling", "rose"]
     },
     {
+      "key": "grocery-bag",
+      "name": "Grocery bag",
+      "category": "other",
+      "expires": false,
+      "synonyms": ["groceries", "shopping bag", "paper bag", "bag"]
+    },
+    {
       "key": "air-freshener",
       "name": "Air freshener",
       "category": "household",
@@ -3013,13 +3021,6 @@
       "category": "other",
       "expires": false,
       "synonyms": ["greeting card", "birthday card", "card", "cards", "gift card"]
-    },
-    {
-      "key": "grocery-bag",
-      "name": "Grocery bag",
-      "category": "other",
-      "expires": false,
-      "synonyms": ["groceries", "shopping bag", "paper bag", "bag"]
     }
   ]
 }

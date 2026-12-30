@@ -15,6 +15,7 @@ docs/app-sync/README.md#the-static-binary.
 """
 import concurrent.futures
 import hashlib
+import http.client
 import json
 from pathlib import Path
 import signal
@@ -211,7 +212,7 @@ def smoke(app, binary):
             try:
                 server.wait_until_healthy()
                 return steps(server, *arguments), server
-            except (SmokeFailure, OSError, ValueError, KeyError) as error:
+            except (SmokeFailure, OSError, ValueError, KeyError, http.client.HTTPException) as error:
                 raise SmokeFailure(f"{error}\nThe server's log:\n{server.log.read_text()}") from None
             finally:
                 server.kill()

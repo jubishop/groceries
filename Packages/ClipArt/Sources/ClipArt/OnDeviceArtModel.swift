@@ -2,16 +2,25 @@ import Foundation
 import FoundationModels
 
 // Apple's on-device Foundation Model, which needs Apple Intelligence. Item names never leave the
-// phone for it. Each question starts a new session, so one item's answer never colors another's.
+// phone for it. Each question starts a new session, so one item's answer never colors another's. An
+// ArtPicker fits its questions to the catalog: about a shopping list's products, or, without the
+// groceries set, about names that can also be places and things to do.
 public struct OnDeviceArtModel: ArtModel {
   // Items can name products the default guardrails can refuse, such as medicine.
   private let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
   // The likeliest answer every time, cut short should the model ramble.
   private let options = GenerationOptions(samplingMode: .greedy, maximumResponseTokens: 60)
+  private(set) var isShopping = true
 
   public init() {}
 
   public var isAvailable: Bool { model.isAvailable }
+
+  public func fitting(_ catalog: ClipArtCatalog) -> Self {
+    var fitted = self
+    fitted.isShopping = catalog.isShopping
+    return fitted
+  }
 
   @Generable
   struct Product {
@@ -19,7 +28,14 @@ public struct OnDeviceArtModel: ArtModel {
     var product: String
   }
 
+  @Generable
+  struct Subject {
+    @Guide(description: "The one thing that best pictures the name, one to three lowercase words")
+    var thing: String
+  }
+
   public func product(named name: String) async throws -> String? {
+    guard isShopping else { return try await subject(of: name) }
     let session = LanguageModelSession(
       model: model,
       instructions: """
@@ -47,6 +63,33 @@ public struct OnDeviceArtModel: ArtModel {
     }
   }
 
+  private func subject(of name: String) async throws -> String? {
+    let session = LanguageModelSession(
+      model: model,
+      instructions: """
+        You read the names in a person's list. A name can be a thing, a place, or something to do, \
+        and can be in any language. For each, say what one thing a simple picture of it would show, \
+        in plain words, never a brand name. For something to do, that is the thing or place it is \
+        about, or else the tool it is known by.
+        Examples:
+        Clean the oven: oven
+        Tidy the garage: garage
+        Mop the kitchen: mop
+        Fly to Denver: airplane
+        Morning workout: dumbbell
+        Back to school: school
+        Feed Rex: dog food
+        Nana's birthday: gift
+        Fix the leaky faucet: faucet
+        Take vitamins: vitamins
+        """
+    )
+    return try await Self.answer {
+      try await session.respond(to: name, generating: Subject.self, options: options).content
+        .thing
+    }
+  }
+
   @Generable
   struct Kind {
     @Guide(
@@ -60,6 +103,11 @@ public struct OnDeviceArtModel: ArtModel {
     of term: String,
     shownBy drawing: ClipArtCatalog.Drawing
   ) async throws -> Bool {
+    // The drawing's own name tells apart what a one-word synonym leaves open, such as cups.
+    let shown = drawing.name.lowercased()
+    let isClear = term == shown || term.contains(" ")
+    let product = isClear ? "\"\(term)\"" : "\"\(term)\", as in \"\(shown)\""
+    guard isShopping else { return try await isAbout(name, product) }
     let session = LanguageModelSession(
       model: model,
       instructions: """
@@ -70,10 +118,6 @@ public struct OnDeviceArtModel: ArtModel {
         shaker, and lemon juice isn't orange juice.
         """
     )
-    // The drawing's own name tells apart what a one-word synonym leaves open, such as cups.
-    let shown = drawing.name.lowercased()
-    let isClear = term == shown || term.contains(" ")
-    let product = isClear ? "\"\(term)\"" : "\"\(term)\", as in \"\(shown)\""
     return try await Self.answer {
       try await session.respond(
         to: "Is \"\(name)\" a kind of \(product)?",
@@ -84,6 +128,32 @@ public struct OnDeviceArtModel: ArtModel {
     } ?? false
   }
 
+  @Generable
+  struct Fit {
+    @Guide(description: "Whether a picture of that thing would suit the name")
+    var suits: Bool
+  }
+
+  private func isAbout(_ name: String, _ thing: String) async throws -> Bool {
+    let session = LanguageModelSession(
+      model: model,
+      instructions: """
+        You check pictures for the names in a person's list. A name can be a thing, a place, or \
+        something to do. Say whether a picture of the thing given would suit the name: a car suits \
+        washing the car, and a tent suits a camping trip. A different thing with the same word \
+        doesn't: a house plant isn't a house, and a book club doesn't need a golf club.
+        """
+    )
+    return try await Self.answer {
+      try await session.respond(
+        to: "Would a picture of \(thing) suit \"\(name)\"?",
+        generating: Fit.self,
+        options: options
+      )
+      .content.suits
+    } ?? false
+  }
+
   public func choice(
     for name: String,
     product: String?,
@@ -91,9 +161,14 @@ public struct OnDeviceArtModel: ArtModel {
   ) async throws -> ClipArtCatalog.Drawing? {
     let session = LanguageModelSession(
       model: model,
-      instructions: """
+      instructions: isShopping
+        ? """
         You choose the picture that shows a shopping list item. Answer None when no picture shows \
         that product or its kind.
+        """
+        : """
+        You choose the picture that suits a name in a person's list, which can be a thing, a place, \
+        or something to do. Answer None when no picture shows what the name is about.
         """
     )
     var item = name

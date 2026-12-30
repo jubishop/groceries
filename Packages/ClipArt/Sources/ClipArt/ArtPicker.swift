@@ -6,6 +6,9 @@ public protocol ArtModel: Sendable {
   // Whether the model can answer on this phone now.
   var isAvailable: Bool { get }
 
+  // This model, asking about names as the app's sets call for, such as a shopping list's.
+  func fitting(_ catalog: ClipArtCatalog) -> Self
+
   // What product an item is, in a few plain words, such as "diapers" for a brand of them, or nil when
   // the model won't say.
   func product(named name: String) async throws -> String?
@@ -29,6 +32,9 @@ public protocol ArtModel: Sendable {
 }
 
 extension ArtModel {
+  // An app's own model for tests can answer the same whatever the sets.
+  public func fitting(_ catalog: ClipArtCatalog) -> Self { self }
+
   // Trusts the name's ending and nothing else, as an app's own model for tests can.
   public func isKind(
     _ name: String,
@@ -60,7 +66,7 @@ public struct ArtPicker: Sendable {
 
   public init(catalog: ClipArtCatalog, model: any ArtModel) {
     self.catalog = catalog
-    self.model = model
+    self.model = model.fitting(catalog)
   }
 
   // Whether the model can pick on this phone now. Without Apple Intelligence it never can.

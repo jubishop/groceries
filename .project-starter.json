@@ -1,7 +1,7 @@
 {
-  "version": "4.58.0",
+  "version": "4.59.0",
   "source": "https://github.com/jubishop/project-starter",
-  "ref": "v4.58.0",
+  "ref": "v4.59.0",
   "managed": {
     ".agents/scripts/sentry-cli/README.md": "9d6d4a9be11105d27ffa128533a1b070c3e47edc56ad11607dfe5ad70a30d978",
     ".agents/scripts/sentry-cli/close_sentry_issue.py": "fd762e6a3dc23eb004f805aadbdf9af3996c795367d24aee859e4ad197c98634",
@@ -517,11 +517,11 @@
     "Packages/ClipArt/Drawings/zip-top-bags.svg": "39e389ec6431c04e358cdb1e6a0446f4b2d38ccae4e588d63c1b26da89757a68",
     "Packages/ClipArt/Drawings/zucchini.svg": "513492fdcc98e29c5b2ee56c3fb7404bb321154be3ad37b5077f0d136993ad09",
     "Packages/ClipArt/Package.swift": "cad44dea1c4bd4608911563e7fbcf1b8ada4a663133eb8d1627c7edf83195bd8",
-    "Packages/ClipArt/Sources/ClipArt/ArtPicker.swift": "56fa1240cb71c0c22df216ada252735886af167ff3ba5c5f7bd504154b335f90",
-    "Packages/ClipArt/Sources/ClipArt/ClipArtCatalog.swift": "020469899894fd4b4a31ed51007b896466d480ffdd0d5e8da605d2442211c158",
-    "Packages/ClipArt/Sources/ClipArt/OnDeviceArtModel.swift": "a65569365f9f623a36fdae1c5b13bf8f213351a6f852eec15d4085095fbf037b",
+    "Packages/ClipArt/Sources/ClipArt/ArtPicker.swift": "562516674ed8b93761db885dcc7a9f8a29f56b166d8cd5e1440b58e02dac826b",
+    "Packages/ClipArt/Sources/ClipArt/ClipArtCatalog.swift": "ac359cf0e71321279189c2587d2b6648274b69d25e12d45bcd33c15ae36ffa33",
+    "Packages/ClipArt/Sources/ClipArt/OnDeviceArtModel.swift": "1bc6dcc2368cbd8c927ebf0ca56349e4ff97d3e5541445dd33ddf531594c7bab",
     "Packages/ClipArt/bundle-clip-art": "3526a65460323eb1d91d7e39455a0c3e5f692fd3efa2438e4935b64889a8a5ee",
-    "Packages/ClipArt/catalog.json": "7c63d3720868417654197df9dc23eefff63ca55eccfa65d5ce1ce58612cad0c5",
+    "Packages/ClipArt/catalog.json": "000e782e395af52866a3529adeeeb823fac4a152040f90be90897ebb3e5fab47",
     "bin/_app_store_connect.py": "fc0e3b645475051a9d7be86ab851eda32b1dc25c9e1d7a36d22bef25b5699164",
     "bin/_checks.py": "c18a22270cc6dc832bbf4c1ea4c4e4cce40c600bce61e0459b38cde33554a271",
     "bin/_ios_app.py": "10843856ed1faa2569bd54b334b68323e526c33874296546cecb0a679450f5e2",
@@ -541,7 +541,7 @@
     "bin/_sentry_events.py": "effe06fe5ca4ee48f4a324f166f5176ee93e01dd033dc863af3bedcdf3303c62",
     "bin/_vps_service.py": "2468ca013e1fc48a2d94b508bd6e8e297f1731aeeaddb55b568cf3aa71f579a6",
     "bin/appstore": "38a7b40787c0ce80ae2f7f26212fb60591992d10965cce0ac136f6fc91118518",
-    "bin/build-server": "131c99408b1508eb9f439ef9bc7d96e72bfbb53e5566b6dfe0003119ea7b7fb8",
+    "bin/build-server": "c9601edf4a7e0a59713f0ad961134e58a20ad3371155c13c7bdf921c0e440226",
     "bin/check": "1eb794b0695f4840553f89d5be40060c58a749e9b3a261ac6992b5617c3ab57f",
     "bin/check-ios": "9ae8774e8153a8130ec7ef5021d597ac6e59ca9cee92c7542af217fd1f08c552",
     "bin/check-swift-results": "5b3b0d95afa469c35dd10bf555b63c2c4711c8bed43f23c287fd07fc8ccff855",
@@ -566,13 +566,13 @@
     "bin/sentry-intake": "e6572a53acb3e3ca6a3caeb0f51c5914eea1fa07a29c7780077df642d2cca2c4",
     "bin/setup": "22a1ba1d1cf981957dad1fce20da692d276b864e5e1bf0aa9d70fcc336c6332b",
     "bin/shipit": "d7e695aedf2e92468a3a169abaa7208fcd3903fe516df24996fec01f52db3b2c",
-    "bin/smoke-server": "6bb570254b5606d1baec3a7dc1ae23cdddcd54eee913a07938773c028a01b684",
+    "bin/smoke-server": "10b80c6b7b8fb533d99f498650ed51d122fef0790ec1647a2a06b2158b291c82",
     "bin/snfeedback": "ac164be56aebf43ee8e4ded3335feba61e33aef2d01390ae157ea6b6a16c112e",
     "bin/snissue": "bc385ae03bdfb7fe724159c39b5e7fd0c3fdfd9f768769b3c69540c2fd076520",
     "bin/testflight": "0cb432e1c3e220eae5e6c835cdf0517f173e8479052b78bd6953e5ecc82c0aaa",
     "bin/version": "b9ba638b4d0314d51ea90fce6a50264879c5b1824d0b463143b65c5cf83ce39f",
     "docs/app-sync/README.md": "063119c70bc298dd3adb88d11156b571069bc2e9ec0d6e5e0bf359cabbe22bad",
-    "docs/clip-art/README.md": "e3551c512f6a0ec8373b06fd66d8b89f92991cd915a56a2ead3757eead589e3b",
+    "docs/clip-art/README.md": "174e288df6af088ecc184254dea816092c627eb25804829248836f14967d449b",
     "docs/foundation/README.md": "4f95b4ffa4b64103d895ef3b7a8c047dfd94aceab91da630df8a6d3b4775c0cc",
     "docs/foundation/engineering-policy.md": "9c3040a0a2d722586cce43290f74a8b831efb0c5661c479ac8bde5231f607b2b",
     "docs/foundation/knowledge-search.md": "72bbb7f354d7d7870d57c67e74c464e597c7e91bd6a7a24adc3fc7f6795830e3",
@@ -580,7 +580,7 @@
     "docs/vps-service/README.md": "e618e1d0d90d58011b2ce3cf9899bf6ecb763288cf9a8c80e1526212f7cdf4bb",
     "ops/vps-service/_vps_kit.py": "12d94f0fcc8f56d2e5a9f4a98328e60d391f553b3d7c04f8c509a0f60e4bd37e",
     "ops/vps-service/deploy-release": "2a4365a298e5266ebee834638ecccfe1923b7d75f1ae2f4a2c7f02fcf034e495",
-    "ops/vps-service/host-job": "4e3fce91ca36ed57637b432a932e2af6949f1eed344b1c36e674abe7f061c9be",
+    "ops/vps-service/host-job": "53354f8e3a19e09067eafbbb86d2052a5b27417da31ef78e4295d6e0c6282439",
     "ops/vps-service/isolation-generator": "080bdcaba11f88993c411f0a430b6b1c3aafe29020f3c78a958329f4ed6c8003",
     "ops/vps-service/prune-releases": "135b0ffd1744054eecc44b52fa4db4cd7caf0f47d2ba9cd6cf70328d0ae4bac3",
     "ops/vps-service/receive-release": "ec26240608e9cb83b5ba4760655889fe6adeeefe70a614aa32533771df00a618",
@@ -691,7 +691,12 @@
         "warnAbove": "1G"
       }
     },
-    "clip-art": {},
+    "clip-art": {
+      "sets": [
+        "groceries",
+        "household"
+      ]
+    },
     "app-sync": {
       "name": "Groceries",
       "serverPackage": "server",

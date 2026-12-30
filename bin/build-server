@@ -12,6 +12,7 @@ The SDK needs an open-source Swift toolchain, such as one from swift.org or the 
 See docs/app-sync/README.md#the-static-binary.
 """
 import hashlib
+import http.client
 import json
 from pathlib import Path
 import re
@@ -129,7 +130,7 @@ def main():
             raise BuildFailure("Swift is required; see https://www.swift.org/install/.")
         install_sdk(toolchain())
         build(settings["serverPackage"], settings["serverProduct"])
-    except (BuildFailure, OSError, ValueError) as error:
+    except (BuildFailure, OSError, ValueError, http.client.HTTPException) as error:
         print(error, file=sys.stderr, flush=True)
         return 1
     return 0
