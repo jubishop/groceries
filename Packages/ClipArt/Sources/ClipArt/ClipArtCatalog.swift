@@ -1,7 +1,7 @@
 import Foundation
 
-// The clip art set, as catalog.json describes it: every drawing, grouped by category in the order the
-// catalog lists them, and the drawing that shows when nothing else fits.
+// The app's clip art, as catalog.json describes it: every drawing of the sets the app takes, grouped by
+// category in the order the catalog lists them, and the drawing that shows when nothing else fits.
 public struct ClipArtCatalog: Equatable, Sendable {
   public struct Drawing: Identifiable, Hashable, Sendable {
     // What an app stores for an item, which never changes once a build ships it.
@@ -26,15 +26,20 @@ public struct ClipArtCatalog: Equatable, Sendable {
   public enum Failure: Error, Equatable {
     case unknownCategory(String)
     case missingFallback(String)
+    // None of the app's sets names a fallback, so the app must.
+    case noFallback
   }
 
-  // Goes up with each release that changes the set, so of two picks for an item, the one from the
-  // higher revision is from the newer set.
+  // Goes up with each release that changes a set, so of two picks for an item, the one from the
+  // higher revision is from the newer drawings.
   public let revision: Int
+  // Whether the app's items are a shopping list's, as they are for one that takes the groceries set.
+  public let isShopping: Bool
   public let categories: [Category]
-  // The grocery bag, for an item without a drawing or with one this build lacks.
+  // For an item without a drawing or with one this build lacks: the app's choice, or else that of the
+  // first of its sets to name one, such as groceries' grocery bag.
   public let fallback: Drawing
-  // Every drawing in the set by its key, whatever the categories leave out.
+  // Every drawing the app has by its key, whatever the categories leave out.
   private let drawings: [String: Drawing]
   // Each drawing in the categories but the fallback, with the words of its name and of each synonym.
   private let terms: [Terms]
@@ -42,11 +47,13 @@ public struct ClipArtCatalog: Equatable, Sendable {
   // otherwise the first in the catalog wins.
   private let listed: [String: Drawing]
 
-  public init(contentsOf url: URL) throws {
-    try self.init(json: Data(contentsOf: url))
+  // `fallback` is the key of the drawing to show when nothing fits, for an app whose sets name none,
+  // or one that doesn't suit it.
+  public init(contentsOf url: URL, fallback: String? = nil) throws {
+    try self.init(json: Data(contentsOf: url), fallback: fallback)
   }
 
-  init(json: Data) throws {
+  init(json: Data, fallback: String? = nil) throws {
     let file = try JSONDecoder().decode(File.self, from: json)
     var grouped: [String: [Drawing]] = [:]
     var drawings: [String: Drawing] = [:]
@@ -64,15 +71,16 @@ public struct ClipArtCatalog: Equatable, Sendable {
       Category(
         key: category.key,
         name: category.name,
-        drawings: grouped.removeValue(forKey: category.key) ?? []
+        // Several sets can share a category, such as Other.
+        drawings: (grouped.removeValue(forKey: category.key) ?? []).sorted { $0.key < $1.key }
       )
     }
     if let unknown = grouped.keys.min() { throw Failure.unknownCategory(unknown) }
-    guard let fallback = drawings[file.fallback] else {
-      throw Failure.missingFallback(file.fallback)
-    }
+    guard let key = fallback ?? file.fallback else { throw Failure.noFallback }
+    guard let fallback = drawings[key] else { throw Failure.missingFallback(key) }
     self.init(
       revision: file.revision,
+      isShopping: file.shopping ?? false,
       categories: categories,
       fallback: fallback,
       drawings: drawings
@@ -81,11 +89,13 @@ public struct ClipArtCatalog: Equatable, Sendable {
 
   private init(
     revision: Int,
+    isShopping: Bool,
     categories: [Category],
     fallback: Drawing,
     drawings: [String: Drawing]
   ) {
     self.revision = revision
+    self.isShopping = isShopping
     self.categories = categories
     self.fallback = fallback
     self.drawings = drawings
@@ -95,9 +105,9 @@ public struct ClipArtCatalog: Equatable, Sendable {
     listed = Dictionary(names + synonyms) { first, _ in first }
   }
 
-  // The set limited to what expires, for an app that tracks expiration dates: its categories, its
+  // The drawings limited to what expires, for an app that tracks expiration dates: its categories, its
   // searches, and the drawings an ArtPicker picks from it hold nothing else. It still finds every
-  // drawing by key, so an item keeps the one it has, and still falls back to the grocery bag.
+  // drawing by key, so an item keeps the one it has, and has the same fallback.
   public var expiring: ClipArtCatalog {
     let kept = categories.compactMap { category -> Category? in
       let drawings = category.drawings.filter(\.expires)
@@ -106,6 +116,7 @@ public struct ClipArtCatalog: Equatable, Sendable {
     }
     return ClipArtCatalog(
       revision: revision,
+      isShopping: isShopping,
       categories: kept,
       fallback: fallback,
       drawings: drawings
@@ -224,7 +235,7 @@ public struct ClipArtCatalog: Equatable, Sendable {
     }
   }
 
-  // catalog.json's form, which Project Starter checks.
+  // catalog.json's form, which Project Starter checks and joins from the app's sets.
   private struct File: Decodable {
     struct Category: Decodable {
       let key: String
@@ -240,7 +251,8 @@ public struct ClipArtCatalog: Equatable, Sendable {
     }
 
     let revision: Int
-    let fallback: String
+    let fallback: String?
+    let shopping: Bool?
     let categories: [Category]
     let items: [Item]
   }
