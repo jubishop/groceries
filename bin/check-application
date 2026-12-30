@@ -3,10 +3,11 @@
 
 It needs Swift and fails on any warning. Everywhere, it runs the tests of these scripts in tests/. On a Mac, it then
 builds the server's groceries-server natively and serves the sync API from it with bin/smoke-server, as CI's release job
-does from the static Linux binary, and runs bin/check-ios --landing --reuse, which checks the Swift formatting, runs
-every Swift package's tests, builds the iPhone app's Release variant, and runs its scheme's tests, of the UI tests only
-those the change could affect, unless they already passed for these files. Elsewhere, such as on Linux in GitHub
-Actions, where bin/check-ios can't run, it runs the shared sync package's and the sync server's tests with swift test.
+does from the static Linux binary, unless both already passed for the committed files they read, with this toolchain, in
+the last 7 days. It then runs bin/check-ios --landing --reuse, which checks the Swift formatting, runs every Swift
+package's tests, builds the iPhone app's Release variant, and runs its scheme's tests, of the UI tests only those the
+change could affect, unless they already passed for these files. Elsewhere, such as on Linux in GitHub Actions, where
+bin/check-ios can't run, it runs the shared sync package's and the sync server's tests with swift test.
 
 It stops a step that outlasts its time limit, which starts over once the step stops waiting for one of a Mac's build
 slots. The running step also ends with the check, however that ends: by Ctrl-C, a SIGTERM, a closed terminal, or even a
@@ -37,6 +38,9 @@ BUILD = ROOT / "build"
 OUTPUT = BUILD / "check"
 # Where bin/check-ios builds the server's tests, which hold most of what groceries-server needs.
 SERVER_BUILD = ROOT / ".build/xcode/packages/server"
+# What the server's build and smoke test read besides its packages: the scripts that run them, and their settings.
+SERVER_CHECK_FILES = ("bin/check-application", "bin/smoke-server", ":(glob)bin/_*.py", ".project-starter.json")
+LOCAL_PACKAGE = re.compile(r'\.package\([^)]*\bpath:\s*"([^"]+)"')
 # The minutes each step may take before the check stops it. Tests shorten the server build's.
 STEP_MINUTES = {"Script tests": 5, "Shared package tests": 15, "Server tests": 15,
                 "Server build": float(os.environ.get("GROCERIES_CHECK_SERVER_BUILD_MINUTES", 15)),
@@ -155,9 +159,31 @@ def start_over_after_warning(builds):
         warned.unlink()
 
 
+def server_packages():
+    """Name the server's package folder and those of the local packages it builds on, as their manifests name them."""
+    folders = ["server"]
+    # This also visits each folder it appends.
+    for folder in folders:
+        for path in LOCAL_PACKAGE.findall((ROOT / folder / "Package.swift").read_text()):
+            dependency = os.path.normpath(os.path.join(folder, path))
+            if dependency not in folders:
+                folders.append(dependency)
+    return folders
+
+
 def smoke_server():
     """Build groceries-server natively and serve the sync API from it with bin/smoke-server, catching a smoke script the
-    server no longer agrees with before CI's release job does."""
+    server no longer agrees with before CI's release job does. Skip both when they passed for these files, in a record
+    kept beside bin/check-ios's, as it keeps its own: only for committed files, by toolchain, and for 7 days."""
+    # The server runs on this Mac, so a pass depends on its macOS version, as a My Mac test's does.
+    covered = {"checkedPaths": [*server_packages(), *SERVER_CHECK_FILES, ":(exclude,glob)**/*.md"],
+               "destinations": [_ios_app.MY_MAC]}
+    key, tools = _ios_app.working_key(covered), _ios_app.toolchain(covered)
+    earlier = _ios_app.passed(key, tools)
+    if earlier:
+        print(f"The server build and smoke test already passed for the files they read with {tools} at "
+              f"{earlier['passedAt']}, in {earlier['checkout']} at commit {earlier['commit'][:12]}.", flush=True)
+        return
     package = ["--package-path", "server", "--scratch-path", str(SERVER_BUILD)]
     # As bin/check-ios does before each build, or it would delete this one, whose package versions nothing recorded.
     _ios_app.prepare_builds(SERVER_BUILD, _ios_app.settings("project", "packageTests"))
@@ -167,6 +193,12 @@ def smoke_server():
     folder = subprocess.run(["swift", "build", *package, "--show-bin-path"], cwd=ROOT, env=ENVIRONMENT, check=True,
                             capture_output=True, text=True, timeout=300).stdout.strip()
     run("Server smoke test", [sys.executable, str(ROOT / "bin/smoke-server"), str(Path(folder) / "groceries-server")])
+    # Not if the files changed meanwhile.
+    if key and tools and _ios_app.working_key(covered) == key:
+        try:
+            _ios_app.record(key, tools, OUTPUT)
+        except (OSError, subprocess.CalledProcessError) as error:
+            print(f"The server's pass could not be recorded: {error}", flush=True)
 
 
 def check():
