@@ -1,7 +1,7 @@
 {
-  "version": "4.66.1",
+  "version": "4.67.0",
   "source": "https://github.com/jubishop/project-starter",
-  "ref": "v4.66.1",
+  "ref": "v4.67.0",
   "managed": {
     ".agents/scripts/sentry-cli/README.md": "9d6d4a9be11105d27ffa128533a1b070c3e47edc56ad11607dfe5ad70a30d978",
     ".agents/scripts/sentry-cli/close_sentry_issue.py": "fd762e6a3dc23eb004f805aadbdf9af3996c795367d24aee859e4ad197c98634",
@@ -568,6 +568,7 @@
     "bin/build-server": "c9601edf4a7e0a59713f0ad961134e58a20ad3371155c13c7bdf921c0e440226",
     "bin/check": "1eb794b0695f4840553f89d5be40060c58a749e9b3a261ac6992b5617c3ab57f",
     "bin/check-ios": "6d73dd83ae2b47985af8bfeebde05e61df5dd32aa7130ebab7e8e5e3f0a18a7b",
+    "bin/check-server": "1f2ae20fdf2eaadad6c15f5d8cf358fc6ddf0fd38178a6ea332aef5de3672b6c",
     "bin/check-swift-results": "5b3b0d95afa469c35dd10bf555b63c2c4711c8bed43f23c287fd07fc8ccff855",
     "bin/deploy-ci": "4b6038705e5cfd1c4a691373fca1e8f6165147a208527bc9c9bf70fd38a76b80",
     "bin/deployment-decision": "58bf92cbe5b5e2a5516ea590861e1c1ab3ef13cc5e68861de77a8c46a7c77326",
@@ -583,7 +584,7 @@
     "bin/knowledge-hook": "c91ebb3dd7f4096d0e08945dee8b3acda2b555756a8678af89b6ebd257215a95",
     "bin/new-simulator": "9018f40ce70a3bd8d5429429a8e2e55154ffe76e13f6994f2e69e128380e82a8",
     "bin/package-release": "a327158b420d548ea2bea1bc73b19b72791e05ec8bbcc69c2912c342940a1212",
-    "bin/pre-push-ios": "18f01911346886518e22abecd4f31d6fd9f083fdd35bfdfbccfed1dd6885c2ea",
+    "bin/pre-push-ios": "3f8f8883a59ddf4267c990bda3459db616f7f3e75b26e38930772a8fa0ba27d4",
     "bin/prep-worktree": "b95e77ebc0ef3bae7d868f5e5bcdb35a05e94aa2695dfc5fd44117edc72f9294",
     "bin/qmd-index": "8e7de8dcc353a768878f52c9fa5b4b9bbfab6db00a0d229f55b7af3a6f008fc5",
     "bin/refresh-testflight": "882168f30576383f0adcb5e94a6a4cc5a9dba3ea9f1619f85d12ecdc51b0b64a",
@@ -596,7 +597,7 @@
     "bin/test-ios": "27849b2044db787c1b59a7a85fb2870358972918c920b6f0495096e519ff7e45",
     "bin/testflight": "0cb432e1c3e220eae5e6c835cdf0517f173e8479052b78bd6953e5ecc82c0aaa",
     "bin/version": "b9ba638b4d0314d51ea90fce6a50264879c5b1824d0b463143b65c5cf83ce39f",
-    "docs/app-sync/README.md": "ab9ffb69f5d94f00b5b3d7fdc1b2e4cda729b73ed59ba49340fad5976ff9c357",
+    "docs/app-sync/README.md": "a0ecfce9d5f5fb85091300308738253af47c2601d3d04249fe7beeeaa96db23c",
     "docs/clip-art/README.md": "20047bdae3ad9d83135f8ef62b42d82a91b5f32b726847fdfb6e263357ac5cc3",
     "docs/foundation/README.md": "4f95b4ffa4b64103d895ef3b7a8c047dfd94aceab91da630df8a6d3b4775c0cc",
     "docs/foundation/engineering-policy.md": "83087ad0e3230a06a0d861e2338344b94dda5eeef0f71dcc8f480ffe511d9406",
@@ -1279,6 +1280,7 @@
     "bin/_ios_ui_tests.py",
     "bin/build-server",
     "bin/check-ios",
+    "bin/check-server",
     "bin/check-swift-results",
     "bin/format-swift",
     "bin/smoke-server"

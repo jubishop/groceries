@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Build the app's server on this Mac and smoke test it, unless both already passed for the files they read.
+
+Usage: bin/check-server [COMMAND [ARGUMENT ...]]
+
+It builds the serverProduct of the app-sync bundle's settings, from the Swift package in their serverPackage, failing on
+any warning, and serves the sync API from it with bin/smoke-server, so a server that the smoke test rejects fails here
+rather than in CI. It then becomes COMMAND, if given one: a script that ends with
+`exec bin/check-server bin/check-ios --landing --reuse` runs both in its own process, which a stop of the script reaches.
+
+It needs the ios-app bundle, whose modules run its steps and keep its passes. It builds where bin/check-ios builds the
+same package's tests, in .build/xcode/packages/, so neither compiles again what the other did, under one of the Mac's
+build slots where a wrapper limits builds. Its logs are in .build/xcode/check-server/.
+
+A pass counts for 7 days, in every worktree, for the same Xcode, macOS, and check scripts, app-sync settings, and
+committed files: the server's package, the local packages it builds on, bin/smoke-server, and this script.
+See docs/app-sync/README.md#checking-the-server-on-a-mac.
+"""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+from _checks import bundle_settings  # noqa: E402
+
+try:
+    import _ios_app as app
+    import _ios_build_slot as build_slot
+    import _ios_slots as slots
+    import _ios_tests as tests
+except ModuleNotFoundError as error:
+    sys.exit(f"bin/check-server needs Project Starter's ios-app bundle, which has {error.name}.py; enable it with "
+             "bin/sync --bundle ios-app.")
+
+ROOT = app.ROOT
+OUTPUT = app.XCODE_OUTPUT / "check-server"
+# What decides a pass besides the packages, the app-sync settings, and what app.toolchain() names.
+CHECK_FILES = ("bin/check-server", "bin/smoke-server")
+LOCAL_PACKAGE = re.compile(r'\.package\([^)]*\bpath:\s*"([^"]+)"')
+SMOKE_MINUTES = 5
+
+
+def package_folders(package):
+    """Name the folder of this package and those of the local packages it builds on, as their manifests name them."""
+    folders = [os.path.normpath(package)]
+    # This also visits each folder it appends.
+    for folder in folders:
+        manifest = ROOT / folder / "Package.swift"
+        for path in LOCAL_PACKAGE.findall(manifest.read_text() if manifest.is_file() else ""):
+            dependency = os.path.normpath(os.path.join(folder, path))
+            if dependency not in folders:
+                folders.append(dependency)
+    return folders
+
+
+def pass_key():
+    """Identify what a pass covers besides the toolchain, or return None when that isn't all committed."""
+    settings = bundle_settings("app-sync", "serverPackage", "serverProduct")
+    key = app.working_key({"checkedPaths": [*package_folders(settings["serverPackage"]), *CHECK_FILES,
+                                            ":(exclude,glob)**/*.md"]})
+    # A key means that the settings match HEAD too. They count by themselves, since each sync changes others beside them.
+    return key and hashlib.sha256(f"{key}\n{json.dumps(settings, sort_keys=True)}".encode()).hexdigest()
+
+
+def build(package, product):
+    """Build the server's product and return its path."""
+    # bin/check-ios's folder for this package, and its compiler flag.
+    builds = app.XCODE_OUTPUT / "packages" / tests.slug(package)
+    command = ["swift", "build", "--package-path", package, "--scratch-path", str(builds), "--product", product,
+               "-Xswiftc", "-warnings-as-errors"]
+    with build_slot.held(app.environment(), ROOT) as descriptor:
+        if descriptor is not None:
+            tests.held_descriptors.append(descriptor)
+        app.prepare_builds(builds, app.settings("project", "packageTests"))
+        tests.checked("Server build", command, OUTPUT / "build.log", tests.BUILD_MINUTES, builds)
+    tests.held_descriptors.clear()
+    folder = subprocess.run([*command, "--show-bin-path"], cwd=ROOT, env=app.environment(), check=True,
+                            capture_output=True, text=True, timeout=300).stdout.strip()
+    return Path(folder) / product
+
+
+def check():
+    if not shutil.which("xcodebuild", path=app.environment().get("PATH")):
+        raise tests.CheckFailure("bin/check-server needs macOS with Xcode.")
+    # The server runs on this Mac, so a pass depends on its macOS, as one of tests on My Mac does.
+    tools = app.toolchain({"destinations": [app.MY_MAC]})
+    if not tools:
+        raise tests.CheckFailure("bin/check-server could not read the selected Xcode's or macOS's version.")
+    key = pass_key()
+    if not app.passed(key, tools) and slots.hold_checkout(
+            app.git("rev-parse", "--path-format=absolute", "--git-dir").strip(),
+            str(app.XCODE_OUTPUT.relative_to(ROOT))):
+        # The run it waited for may have recorded a pass, and the files may have changed meanwhile.
+        key = pass_key()
+    earlier = app.passed(key, tools)
+    if earlier:
+        print(f"The server's build and smoke test already passed for the files they read with {tools} at "
+              f"{earlier['passedAt']}, in {earlier['checkout']} at commit {earlier['commit'][:12]}.", flush=True)
+        return
+    shutil.rmtree(OUTPUT, ignore_errors=True)
+    OUTPUT.mkdir(parents=True)
+    settings = bundle_settings("app-sync", "serverPackage", "serverProduct")
+    binary = build(settings["serverPackage"], settings["serverProduct"])
+    tests.checked("Server smoke test", [sys.executable, str(ROOT / "bin/smoke-server"), str(binary)],
+                  OUTPUT / "smoke-test.log", SMOKE_MINUTES)
+    print(f"The server built with no warnings and passed its smoke test. Logs: {OUTPUT}", flush=True)
+    if not key or pass_key() != key:
+        print("This pass is not recorded, since the files it covers differ from HEAD or changed during the check.",
+              flush=True)
+        return
+    try:
+        app.record(key, tools, OUTPUT)
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"This pass could not be recorded: {error}", flush=True)
+
+
+def main():
+    command = sys.argv[1:]
+    if command in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return
+    if command and command[0].startswith("-"):
+        print("Usage: bin/check-server [COMMAND [ARGUMENT ...]]", file=sys.stderr)
+        sys.exit(2)
+    check()
+    if command:
+        os.execvp(command[0], command)
+
+
+if __name__ == "__main__":
+    tests.command(main)

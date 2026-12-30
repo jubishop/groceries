@@ -1,7 +1,7 @@
 # App sync
 
 Project Starter's `app-sync` bundle manages this page, `Packages/AppSync*/`,
-`bin/build-server`, and `bin/smoke-server`; change them in
+`bin/build-server`, `bin/check-server`, and `bin/smoke-server`; change them in
 [Project Starter](https://github.com/jubishop/project-starter/tree/main/bundles/app-sync),
 not here. It keeps an app's records in step between the phones of a few fixed
 people and a small server of the app's own. A phone works offline on its own
@@ -29,7 +29,9 @@ server's, as long as only the harness's package depends on both.
 4. **With the `ios-app` bundle,** add `Packages/AppSync`,
    `Packages/AppSyncServer`, `Packages/AppSyncPhone`, and
    `Packages/AppSyncHarness` to `checkedPaths`, and the app's own packages to
-   `packageTests` and `lintRoots`.
+   `packageTests` and `lintRoots`. Then have `bin/check-application`
+   [check the server on a Mac](#checking-the-server-on-a-mac), which needs that
+   bundle: without it, `bin/check-server` stops and names it.
 
 A sync that changes the first three packages changes what the app and its
 server ship, so it lands as their other production code does.
@@ -351,9 +353,31 @@ steps:
 
 The binary goes to `.build/server/`, beside the `REVISION` file that its reports
 name as their release; the `vps-service` bundle's
-`bin/package-release .build/server` packages both. On a Mac, build the product
-with `swift build` and give `bin/smoke-server` its path, such as in
-`bin/check-application`.
+`bin/package-release .build/server` packages both. `bin/smoke-server` also takes
+the path of another build of the server.
+
+### Checking the server on a Mac
+
+`bin/check-server` builds the server for the Mac itself and runs
+`bin/smoke-server` on it, so a server that the smoke test rejects fails before a
+push rather than in CI. It fails on any build warning. Run it from
+`bin/check-application`, where it then becomes the command it is given, so a stop
+of the check reaches whichever of the two is running:
+
+```sh
+if command -v xcodebuild >/dev/null; then
+  exec bin/check-server bin/check-ios --landing --reuse
+fi
+```
+
+It skips both steps, naming the pass it reuses, when they passed in the last
+seven days, in any worktree, for the same Xcode, macOS, and check scripts, the
+same `app-sync` settings, and the same committed files: the server's package,
+the local packages it builds on, `bin/smoke-server`, and `bin/check-server`.
+Markdown doesn't count. So a change only to the app builds no server.
+
+It builds in the folder where `bin/check-ios` tests the same package, so neither
+compiles again what the other did. Its logs are in `.build/xcode/check-server/`.
 
 ## The phone
 
