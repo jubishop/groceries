@@ -691,7 +691,12 @@
         "warnAbove": "1G"
       }
     },
-    "clip-art": {},
+    "clip-art": {
+      "sets": [
+        "groceries",
+        "household"
+      ]
+    },
     "app-sync": {
       "name": "Groceries",
       "serverPackage": "server",
