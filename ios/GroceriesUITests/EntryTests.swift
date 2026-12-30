@@ -33,15 +33,11 @@ final class EntryTests: XCTestCase {
   // empties it again. Clear Cart takes it before its row has left.
   @MainActor
   func testACheckedEntryKeepsItsPlaceWhileItWaits() throws {
-    let adding = XCUIApplication.groceries()
-    adding.choose("Alex")
-    adding.addItem("Milk")
-    adding.addItem("Eggs")
-    XCTAssertTrue(adding.entry("Eggs").waitForExistence(timeout: 10))
-    adding.terminate()
-    // With no keyboard, which would cover part of Clear Cart.
-    let app = XCUIApplication.groceries(fresh: false, checkedWait: 600)
-    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
+    let app = XCUIApplication.groceries(checkedWait: 600)
+    app.choose("Alex")
+    app.addItem("Milk")
+    app.addItem("Eggs")
+    XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
     app.cartButton("Milk").tap()
     XCTAssertTrue(app.backToListButton("Milk").waitForExistence(timeout: 10))
     let cart = app.buttons["In Cart (1)"]
@@ -155,6 +151,36 @@ final class EntryTests: XCTestCase {
     XCTAssertTrue(app.staticTexts["Milk is already on the list."].waitForExistence(timeout: 10))
     XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Milk'")).count, 1)
     try app.performGroceriesAudit()
+  }
+
+  // The add field's check key puts the keyboard away with nothing typed and after adding an item, and
+  // so does tapping a suggestion.
+  @MainActor
+  func testFinishingWithTheAddFieldClosesTheKeyboard() {
+    let app = XCUIApplication.groceries()
+    app.choose("Alex")
+    let field = app.textFields["Add Item"]
+    let check = app.keyboards.buttons["Done"]
+    field.tap()
+    XCTAssertTrue(check.waitForExistence(timeout: 10))
+    check.tap()
+    app.waitForKeyboardToClose(forGood: true)
+
+    field.tap()
+    field.typeText("Milk")
+    check.tap()
+    app.waitForKeyboardToClose(forGood: true)
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
+
+    app.buy("Milk")
+    field.tap()
+    field.typeText("mi")
+    let suggestion = app.buttons["Add Milk"]
+    XCTAssertTrue(suggestion.waitForExistence(timeout: 10))
+    suggestion.tap()
+    app.waitForKeyboardToClose(forGood: true)
+    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
+    XCTAssertEqual(field.text, "Add Item")
   }
 
   // Entries read Today, Yesterday, then a calendar date, and adding an entry in the cart moves it
