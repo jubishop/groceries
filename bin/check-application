@@ -2,19 +2,17 @@
 """Run Groceries' application checks; bin/check --full calls this after the foundation checks.
 
 It needs Swift and fails on any warning. Everywhere, it runs the tests of these scripts in tests/. On a Mac, it then
-builds the server's groceries-server natively and serves the sync API from it with bin/smoke-server, as CI's release job
-does from the static Linux binary, unless both already passed for the committed files they read, with this toolchain, in
-the last 7 days. It then runs bin/check-ios --landing --reuse, which checks the Swift formatting, runs every Swift
+becomes bin/check-server, which builds the server natively and smoke tests it unless both already passed for the files
+they read, and which then becomes bin/check-ios --landing --reuse. That checks the Swift formatting, runs every Swift
 package's tests, builds the iPhone app's Release variant, and runs its scheme's tests, of the UI tests only those the
 change could affect, unless they already passed for these files. Elsewhere, such as on Linux in GitHub Actions, where
-bin/check-ios can't run, it runs the shared sync package's and the sync server's tests with swift test.
+neither can run, it runs the shared sync package's and the sync server's tests with swift test.
 
-It stops a step that outlasts its time limit, which starts over once the step stops waiting for one of a Mac's build
-slots. The running step also ends with the check, however that ends: by Ctrl-C, a SIGTERM, a closed terminal, or even a
-SIGKILL.
+It stops a step that outlasts its time limit. The running step also ends with the check, however that ends: by Ctrl-C, a
+SIGTERM, a closed terminal, or even a SIGKILL.
 
-Its own steps' logs from the last run are in build/check/, and bin/check-ios's are in .build/xcode/check/. See
-docs/development-workflow.md#checks.
+Its own steps' logs from the last run are in build/check/, bin/check-server's are in .build/xcode/check-server/, and
+bin/check-ios's are in .build/xcode/check/. See docs/development-workflow.md#checks.
 """
 
 from collections import deque
@@ -36,19 +34,10 @@ import _ios_step as steps  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 OUTPUT = BUILD / "check"
-# Where bin/check-ios builds the server's tests, which hold most of what groceries-server needs.
-SERVER_BUILD = ROOT / ".build/xcode/packages/server"
-# What the server's build and smoke test read besides its packages: the scripts that run them, and their settings.
-SERVER_CHECK_FILES = ("bin/check-application", "bin/smoke-server", ":(glob)bin/_*.py", ".project-starter.json")
-LOCAL_PACKAGE = re.compile(r'\.package\([^)]*\bpath:\s*"([^"]+)"')
-# The minutes each step may take before the check stops it. Tests shorten the server build's.
-STEP_MINUTES = {"Script tests": 5, "Shared package tests": 15, "Server tests": 15,
-                "Server build": float(os.environ.get("GROCERIES_CHECK_SERVER_BUILD_MINUTES", 15)),
-                "Server smoke test": 5}
-# How the swift wrapper that limits how many builds run at once on a Mac starts each report that a call still waits to
-# start; a report's other lines are indented. The wrapper ends its own wait, after 2 hours by default. Without such a
-# wrapper, no step prints this.
-SLOT_WAIT = "swift: waiting for "
+# The minutes each step may take before the check stops it. Tests shorten the shared package's.
+STEP_MINUTES = {"Script tests": 5,
+                "Shared package tests": float(os.environ.get("GROCERIES_CHECK_SHARED_MINUTES", 15)),
+                "Server tests": 15}
 WARNING = re.compile(r"warning:", re.IGNORECASE)
 # Git's repository variables, such as the GIT_DIR Git exports to hooks, would send SwiftPM's package checkouts to this
 # repository.
@@ -60,8 +49,7 @@ class CheckFailure(Exception):
 
 
 def run(label, command, builds=None):
-    """Run a step with its output in a log, and fail on an error status, a warning line, or its time limit, which starts
-    over after a wait for a build slot. A wait's reports are printed too, so a long one doesn't look like a hang.
+    """Run a step with its output in a log, and fail on an error status, a warning line, or its time limit.
 
     A warning marks builds, the folder the step builds in, as bin/check-ios marks it, so the next build there starts it
     over: one that keeps its output wouldn't print the warning again."""
@@ -70,14 +58,14 @@ def run(label, command, builds=None):
     minutes = STEP_MINUTES[label]
     recent = deque(maxlen=40)
     warnings = []
-    waiting = expired = False
+    expired = False
     with log.open("w", buffering=1) as stream:
         step = steps.Step(command, cwd=ROOT, env=ENVIRONMENT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         output = step.process.stdout.fileno()
         deadline = time.monotonic() + minutes * 60
 
         def left():
-            return None if waiting else max(0, deadline - time.monotonic())
+            return max(0, deadline - time.monotonic())
 
         def expire():
             nonlocal expired
@@ -110,11 +98,6 @@ def run(label, command, builds=None):
             for line in lines():
                 stream.write(line)
                 recent.append(line)
-                waited, waiting = waiting, line.startswith(SLOT_WAIT) or waiting and line[0].isspace()
-                if waited or waiting:
-                    print(line, end="", flush=True)
-                if waited and not waiting:
-                    deadline = time.monotonic() + minutes * 60
                 if WARNING.search(line):
                     warnings.append(line.rstrip())
                     if builds:
@@ -138,8 +121,8 @@ def run(label, command, builds=None):
 
 
 def lock_checkout():
-    """Hold this checkout's check lock until the process ends or becomes bin/check-ios, which takes its own, waiting
-    while another check holds it, since each replaces build/check/."""
+    """Hold this checkout's check lock until the process ends or becomes bin/check-server, which takes its own,
+    waiting while another check holds it, since each replaces build/check/."""
     BUILD.mkdir(parents=True, exist_ok=True)
     descriptor = os.open(BUILD / "check.lock", os.O_RDWR | os.O_CREAT, 0o644)
     try:
@@ -159,48 +142,6 @@ def start_over_after_warning(builds):
         warned.unlink()
 
 
-def server_packages():
-    """Name the server's package folder and those of the local packages it builds on, as their manifests name them."""
-    folders = ["server"]
-    # This also visits each folder it appends.
-    for folder in folders:
-        for path in LOCAL_PACKAGE.findall((ROOT / folder / "Package.swift").read_text()):
-            dependency = os.path.normpath(os.path.join(folder, path))
-            if dependency not in folders:
-                folders.append(dependency)
-    return folders
-
-
-def smoke_server():
-    """Build groceries-server natively and serve the sync API from it with bin/smoke-server, catching a smoke script the
-    server no longer agrees with before CI's release job does. Skip both when they passed for these files, in a record
-    kept beside bin/check-ios's, as it keeps its own: only for committed files, by toolchain, and for 7 days."""
-    # The server runs on this Mac, so a pass depends on its macOS version, as a My Mac test's does.
-    covered = {"checkedPaths": [*server_packages(), *SERVER_CHECK_FILES, ":(exclude,glob)**/*.md"],
-               "destinations": [_ios_app.MY_MAC]}
-    key, tools = _ios_app.working_key(covered), _ios_app.toolchain(covered)
-    earlier = _ios_app.passed(key, tools)
-    if earlier:
-        print(f"The server build and smoke test already passed for the files they read with {tools} at "
-              f"{earlier['passedAt']}, in {earlier['checkout']} at commit {earlier['commit'][:12]}.", flush=True)
-        return
-    package = ["--package-path", "server", "--scratch-path", str(SERVER_BUILD)]
-    # As bin/check-ios does before each build, or it would delete this one, whose package versions nothing recorded.
-    _ios_app.prepare_builds(SERVER_BUILD, _ios_app.settings("project", "packageTests"))
-    # With bin/check-ios's compiler flag, so that neither build compiles again what the other did.
-    run("Server build", ["swift", "build", *package, "--product", "groceries-server", "-Xswiftc",
-                         "-warnings-as-errors"], SERVER_BUILD)
-    folder = subprocess.run(["swift", "build", *package, "--show-bin-path"], cwd=ROOT, env=ENVIRONMENT, check=True,
-                            capture_output=True, text=True, timeout=300).stdout.strip()
-    run("Server smoke test", [sys.executable, str(ROOT / "bin/smoke-server"), str(Path(folder) / "groceries-server")])
-    # Not if the files changed meanwhile.
-    if key and tools and _ios_app.working_key(covered) == key:
-        try:
-            _ios_app.record(key, tools, OUTPUT)
-        except (OSError, subprocess.CalledProcessError) as error:
-            print(f"The server's pass could not be recorded: {error}", flush=True)
-
-
 def check():
     if not shutil.which("swift"):
         raise CheckFailure("Swift is required. Install its latest release, as https://www.swift.org/install/ "
@@ -210,14 +151,13 @@ def check():
     OUTPUT.mkdir(parents=True)
     run("Script tests", [sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests"])
     if shutil.which("xcodebuild"):
-        smoke_server()
-        # In place of this process, so a signal that stops the check reaches it and it deletes its Simulator.
-        os.execv(ROOT / "bin/check-ios", ["bin/check-ios", "--landing", "--reuse"])
+        # In place of this process, so a signal that stops the check reaches whichever of the two is running.
+        os.execv(ROOT / "bin/check-server", ["bin/check-server", "bin/check-ios", "--landing", "--reuse"])
     for label, package in (("Shared package tests", "shared"), ("Server tests", "server")):
         start_over_after_warning(BUILD / package)
         run(label, ["swift", "test", "--package-path", package, "--scratch-path", str(BUILD / package)],
             BUILD / package)
-    print("Skipped the server's smoke test and bin/check-ios, which run only on a Mac with Xcode.", flush=True)
+    print("Skipped bin/check-server and bin/check-ios, which run only on a Mac with Xcode.", flush=True)
     print(f"The application checks passed with no warnings. Logs are in {OUTPUT}.", flush=True)
 
 

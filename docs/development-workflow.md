@@ -31,24 +31,17 @@ which needs Swift and fails on any warning, from the compiler, linker, or
 tools. It starts with the tests of the repository's own scripts, in `tests/`.
 On a Mac with Xcode, it then:
 
-1. Builds `groceries-server` natively and serves the API from it with
-   `bin/smoke-server`, as CI's `release` job does from the
-   [static binary](#static-linux-binary). It skips both, naming the pass it
-   reuses, when they passed in the last seven days, in any worktree, for the
-   same toolchain and committed files: the server, the local packages it builds
-   on, `.project-starter.json`, and the scripts that run them.
+1. Runs `bin/check-server`, which
+   [builds the server and smoke tests it](app-sync/README.md#checking-the-server-on-a-mac),
+   as CI's `release` job does with the [static binary](#static-linux-binary),
+   unless both already passed for the files they read.
 2. Runs `bin/check-ios --landing --reuse`, the [Swift checks](#swift-checks).
 
 Elsewhere, such as in GitHub Actions on Linux, it instead runs the
 [shared sync package](#shared-sync-package)'s and the
-[sync server](#sync-server)'s tests with `swift test`. Logs of its own steps
+[sync server](#sync-server)'s tests with `swift test`. It stops one of its own
+steps that outlasts its time limit, 15 minutes for a package's tests. Their logs
 are in `build/check/`.
-
-It stops one of its own steps that outlasts its time limit, 15 minutes for a
-build. On a Mac whose `swift` wrapper limits how many builds run at once, an
-unattended step may first wait for a build slot: the check prints what the wait
-is for, and starts the step's limit over once it ends. The wrapper gives up on
-its own, after 2 hours by default, and then the step fails with its message.
 
 Hosted CI's `repository` job runs `bin/check --full` in the `swift:latest`
 container, so it checks neither formatting, since Xcode's `swift-format` is

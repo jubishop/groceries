@@ -1,8 +1,7 @@
 """Verify the time limits bin/check-application gives its steps, that a stop ends the running one and reaches only the
-main thread, that a build's warning fails every run until it is fixed, that bin/check-ios builds on the server build,
-and that a pass of the server's build and smoke test is reused until a file they read changes, with simulated tools."""
+main thread, that a build's warning fails every run until it is fixed, and that on a Mac it becomes bin/check-server,
+with simulated tools."""
 
-import json
 import os
 from pathlib import Path
 import shutil
@@ -14,20 +13,12 @@ import time
 import unittest
 
 SOURCE = Path(__file__).resolve().parents[1]
-# The Server build step's limit in these tests, and a wait longer than it.
+# The Shared package tests step's limit in these tests.
 LIMIT_SECONDS = 4
-WAIT_SECONDS = 6
+# What the check prints once every step has passed.
+PASSED = "The application checks passed"
 # Past any of these runs, even on a busy machine.
 HANG_SECONDS = 120
-# What a Mac's swift wrapper prints while an unattended call waits for a build slot, and once it takes one.
-WAITING = """\
-echo 'swift: waiting for one of 2 build slots, held by:' >&2
-echo '  pid 101 since 2026-12-21 14:02:11 PST, unattended: xcodebuild test in /example/one' >&2
-echo '  pid 102 since 2026-12-21 14:09:40 PST, unattended: xcodebuild test in /example/two' >&2
-echo '  It gives up after 120m00s.' >&2
-"""
-TOOK_SLOT = "echo 'swift: took a build slot after waiting 0m06s' >&2\n"
-GAVE_UP = "echo 'swift: gave up after waiting 120m00s for one of 2 build slots' >&2\nexit 75\n"
 BUILD = "echo 'Building for debugging...'\necho 'Build complete!'\n"
 HANG = "echo 'Building for debugging...'\nexec sleep 600\n"
 # Ends at once, but leaves a process running in its group that holds its output open for a minute.
@@ -47,11 +38,6 @@ BUILD_WHEN_TOLD = """\
 echo $$ > "$0.pid"
 while [ ! -e "$0.finish" ]; do sleep 0.1; done
 """ + BUILD
-BUILD_PROGRAM = """\
-while [ "$1" != --scratch-path ]; do shift; done
-mkdir -p "$2"
-: > "$2/program"
-"""
 # Like a real build, this prints the linker's warning only when it links, which it skips once its folder holds a program.
 WARN_WHEN_LINKING = """\
 while [ "$1" != --scratch-path ]; do shift; done
@@ -79,8 +65,8 @@ def first(_frame, _event, _argument):
 open(os.environ["THREADS"], "a").close()
 threading.setprofile(first)
 """
-# Python loads this as it starts. Once the check has started its server build, which alone gets a --scratch-path, it
-# makes the file STARTED names and goes no further until a stop.
+# Python loads this as it starts. Once the check has started its first package's tests, whose command has a
+# --scratch-path, it makes the file STARTED names and goes no further until a stop.
 START_HOOK = """
 import os, subprocess, time
 
@@ -110,47 +96,20 @@ class ApplicationCheckTests(unittest.TestCase):
             folder.mkdir(parents=True)
         for name in ("check-application", "_ios_app.py", "_ios_step.py", "_checks.py", "_knowledge.py"):
             shutil.copy2(SOURCE / "bin" / name, self.checkout / "bin")
-        (self.checkout / "bin/smoke-server").write_text("")
-        self.script(self.checkout / "bin/check-ios", "echo 'iPhone checks ran'\n")
         (self.checkout / "tests/test_nothing.py").write_text(
             "import unittest\n\n\nclass Nothing(unittest.TestCase):\n    def test_nothing(self):\n        pass\n")
-        # With xcodebuild on PATH, the check takes its Mac path on any system.
-        self.script(self.tools / "xcodebuild", "")
-        # The check reads the package versions from the files these settings name, once Git tracks them.
-        settings = {"project": "ios/App.xcodeproj", "packageTests": ["server"]}
-        (self.checkout / ".project-starter.json").write_text(json.dumps({"bundles": {"ios-app": settings}}))
-        self.versions = self.checkout / "server/Package.resolved"
-        self.versions.parent.mkdir()
-        self.versions.write_text("1.0.0\n")
-        # The server builds on AppSync only through the shared package.
-        for package, manifest in (("server", '.package(path: "../shared")'),
-                                  ("shared", '.package(path: "../Packages/AppSync")'), ("Packages/AppSync", "")):
-            folder = self.checkout / package
-            folder.mkdir(parents=True, exist_ok=True)
-            (folder / "Package.swift").write_text(manifest)
-        (self.tools / "git").symlink_to(shutil.which("git"))
-        (self.checkout / ".gitignore").write_text("build/\n.build/\n")
-        self.git("init", "--quiet")
-        self.git("add", "server/Package.resolved")
-
-    def git(self, *command):
-        # Git's hooks export variables that would name another repository, and the user's own configuration may add
-        # hooks and signing.
-        environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *command],
-                       cwd=self.checkout, env={**environment, "GIT_CONFIG_GLOBAL": os.devnull}, check=True)
 
     def script(self, path, body):
         path.write_text("#!/bin/sh\n" + body)
         path.chmod(0o755)
 
     def start(self, build, limit=LIMIT_SECONDS, environment=None, **options):
-        """Start the check with a swift whose build runs these shell commands within a limit in seconds, and with these
-        environment variables added."""
-        self.script(self.tools / "swift", 'case "$*" in *--show-bin-path*) echo /example/bin; exit ;; esac\n' + build)
-        # Without /usr/bin, where every Mac has an xcodebuild, a test can take the check's other path.
+        """Start the check with a swift that runs these shell commands, for the shared package within a limit in
+        seconds, and with these environment variables added."""
+        self.script(self.tools / "swift", build)
+        # Without /usr/bin, where every Mac has an xcodebuild, the check runs its own steps on any system.
         environment = {**os.environ, "PATH": f"{self.tools}:/bin", "PYTHONDONTWRITEBYTECODE": "1",
-                       "GROCERIES_CHECK_SERVER_BUILD_MINUTES": str(limit / 60), **(environment or {})}
+                       "GROCERIES_CHECK_SHARED_MINUTES": str(limit / 60), **(environment or {})}
         # From the checkout's root, as bin/check runs it.
         process = subprocess.Popen([sys.executable, "bin/check-application"], cwd=self.checkout, env=environment,
                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options)
@@ -222,7 +181,7 @@ class ApplicationCheckTests(unittest.TestCase):
         (hooks / "sitecustomize.py").write_text(START_HOOK)
         process, step = self.start_in_build(HANG_WITH_ID,
                                             environment={"PYTHONPATH": str(hooks), "STARTED": str(started)})
-        self.wait_for(started.exists, "the check to start its build")
+        self.wait_for(started.exists, "the check to start its step")
         process.terminate()
         output = process.communicate(timeout=HANG_SECONDS)[0]
         self.assertEqual(process.returncode, 128 + signal.SIGTERM, output)
@@ -240,9 +199,7 @@ class ApplicationCheckTests(unittest.TestCase):
         hooks, threads = self.tools / "hooks", self.tools / "threads"
         hooks.mkdir()
         (hooks / "sitecustomize.py").write_text(THREAD_HOOK)
-        # The wait for a build slot starts the build's time limit a second time.
-        status, output = self.check(WAITING + TOOK_SLOT + BUILD,
-                                    environment={"PYTHONPATH": str(hooks), "THREADS": str(threads)})
+        status, output = self.check(BUILD, environment={"PYTHONPATH": str(hooks), "THREADS": str(threads)})
         self.assertEqual(status, 0, output)
         # Reading the file fails if Python never loaded the hook.
         reachable = [line for line in threads.read_text().splitlines() if "\t" in line]
@@ -256,137 +213,55 @@ class ApplicationCheckTests(unittest.TestCase):
         (self.tools / "swift.finish").touch()
         output = process.communicate(timeout=HANG_SECONDS)[0]
         self.assertEqual(process.returncode, 0, output)
-        self.assertIn("iPhone checks ran", output)
+        self.assertIn(PASSED, output)
 
-    def test_a_wait_for_a_build_slot_does_not_count(self):
-        status, output = self.check(WAITING + f"sleep {WAIT_SECONDS}\n" + TOOK_SLOT + BUILD)
-        self.assertEqual(status, 0, output)
-        self.assertIn("iPhone checks ran", output)
-        # The run itself says what it waits for, and when it stops waiting.
-        self.assertIn("swift: waiting for one of 2 build slots", output)
-        self.assertIn("pid 102 since", output)
-        self.assertIn("swift: took a build slot", output)
-        self.assertNotIn("Build complete!", output)
-
-    def test_a_build_that_hangs_after_its_wait_is_stopped(self):
-        status, output = self.check(WAITING + TOOK_SLOT + HANG)
-        self.assertEqual(status, 1, output)
-        self.assertIn("without finishing", output)
-        self.assertNotIn("iPhone checks ran", output)
-
-    def test_a_build_that_hangs_without_a_wait_is_stopped(self):
+    def test_a_build_that_hangs_is_stopped(self):
         status, output = self.check(HANG)
         self.assertEqual(status, 1, output)
         self.assertIn("without finishing", output)
-        self.assertNotIn("iPhone checks ran", output)
+        self.assertNotIn(PASSED, output)
 
     def test_a_build_that_never_stops_printing_is_stopped(self):
         status, output = self.check(NEVER_QUIET)
         self.assertEqual(status, 1, output)
         self.assertIn("without finishing", output)
-        self.assertNotIn("iPhone checks ran", output)
+        self.assertNotIn(PASSED, output)
 
     def test_a_build_that_hangs_after_closing_its_output_is_stopped(self):
         status, output = self.check(CLOSE_OUTPUT)
         self.assertEqual(status, 1, output)
         self.assertIn("without finishing", output)
         self.assertIn("Build complete!", output)
-        self.assertNotIn("iPhone checks ran", output)
+        self.assertNotIn(PASSED, output)
 
     def test_a_finished_build_whose_output_stays_open_fails_at_its_limit(self):
         status, output = self.check(LEAVE_A_PROCESS)
         self.kill_group(int((self.tools / "swift.pid").read_text()))
         self.assertEqual(status, 1, output)
         self.assertIn("without finishing", output)
-        self.assertNotIn("iPhone checks ran", output)
+        self.assertNotIn(PASSED, output)
 
-    def test_a_wait_that_gives_up_says_so(self):
-        status, output = self.check(WAITING + GAVE_UP)
-        self.assertEqual(status, 1, output)
-        self.assertIn("gave up after waiting", output)
-        self.assertIn("failed with status 75", output)
-        self.assertNotIn("without finishing", output)
-
-    def assert_warning_fails_until_fixed(self, step):
+    def test_a_warning_fails_every_run_until_it_is_fixed(self):
         for _ in range(2):
             status, output = self.check(WARN_WHEN_LINKING)
             self.assertEqual(status, 1, output)
             self.assertIn("ld: warning: search path '/example/missing' not found", output)
-            self.assertIn(f"{step} reported 1 warning(s)", output)
+            self.assertIn("Shared package tests reported 1 warning(s)", output)
         status, output = self.check(BUILD)
         self.assertEqual(status, 0, output)
         # Once a build printed none, later ones keep its output again.
         self.assertNotIn("from scratch", self.check(BUILD)[1])
 
-    def test_a_server_build_warning_fails_every_run_until_it_is_fixed(self):
-        self.assert_warning_fails_until_fixed("Server build")
-
-    def test_the_ios_check_builds_on_the_server_build(self):
-        # What bin/check-ios does before the server's tests.
-        self.script(self.checkout / "bin/check-ios", f"""exec '{sys.executable}' - <<'END'
-import sys
-sys.path.insert(0, "bin")
-import _ios_app as app
-builds = app.XCODE_OUTPUT / "packages/server"
-app.prepare_builds(builds, app.settings("project", "packageTests"))
-print("The iPhone checks build on:", *(path.name for path in builds.glob("*")))
-END
-""")
-        status, output = self.check(BUILD_PROGRAM)
-        self.assertEqual(status, 0, output)
-        self.assertNotIn("from scratch", output)
-        self.assertIn("The iPhone checks build on: program", output)
-        # An updated package starts the build over once, before the server's build and not again after it.
-        self.versions.write_text("1.0.1\n")
-        status, output = self.check(BUILD_PROGRAM)
-        self.assertEqual(status, 0, output)
-        self.assertEqual(output.count("from scratch"), 1, output)
-        self.assertLess(output.index("from scratch"), output.index("==> Server build"), output)
-        self.assertIn("The iPhone checks build on: program", output)
-
-    def commit(self):
-        self.git("add", "--all")
-        self.git("commit", "--quiet", "--message", "Change")
-
-    def assert_server_steps(self, ran):
-        """Run the check and report whether it built the server and ran its smoke test, returning its output."""
-        status, output = self.check(BUILD)
-        self.assertEqual(status, 0, output)
-        for step in ("==> Server build", "==> Server smoke test"):
-            (self.assertIn if ran else self.assertNotIn)(step, output)
-        self.assertIn("iPhone checks ran", output)
-        return output
-
-    def test_a_server_pass_is_reused_until_a_file_it_covers_changes(self):
-        def use_tools(xcode):
-            self.script(self.tools / "xcodebuild", f"echo 'Xcode {xcode}'\n")
-        use_tools("27.3")
-        self.script(self.tools / "sw_vers", "echo 27.0\n")
-        self.commit()
-        self.assert_server_steps(ran=True)
-        app = self.checkout / "ios/App.swift"
-        app.parent.mkdir()
-        app.write_text("// Changed\n")
-        self.commit()
-        output = self.assert_server_steps(ran=False)
-        self.assertRegex(output, r"already passed .* with Xcode 27\.3; macOS 27\.0; .* at \d{4}-\d\d-\d\dT")
-        for name in ("server/Sources/main.swift", "Packages/AppSync/Sources/Wire.swift", "bin/smoke-server",
-                     ".project-starter.json"):
-            with self.subTest(changed=name):
-                changed = self.checkout / name
-                changed.parent.mkdir(parents=True, exist_ok=True)
-                changed.write_text((changed.read_text() if changed.exists() else "") + "\n")
-                # A pass of uncommitted changes isn't recorded, so their commit runs both again.
-                self.assert_server_steps(ran=True)
-                self.commit()
-                self.assert_server_steps(ran=True)
-                self.assert_server_steps(ran=False)
-        use_tools("27.4")
-        self.assert_server_steps(ran=True)
-
-    def test_a_package_test_warning_without_xcode_fails_every_run_until_it_is_fixed(self):
-        (self.tools / "xcodebuild").unlink()
-        self.assert_warning_fails_until_fixed("Shared package tests")
+    def test_on_a_mac_it_becomes_the_server_check_after_its_script_tests(self):
+        self.script(self.tools / "xcodebuild", "")
+        self.script(self.checkout / "bin/check-server", "echo \"Process $$ runs: $*\"\n")
+        process = self.start(BUILD)
+        output = process.communicate(timeout=HANG_SECONDS)[0]
+        self.assertEqual(process.returncode, 0, output)
+        self.assertIn("==> Script tests", output)
+        # In the check's own process, so that a stop of the check reaches it.
+        self.assertIn(f"Process {process.pid} runs: bin/check-ios --landing --reuse", output)
+        self.assertNotIn("==> Shared package tests", output)
 
 
 if __name__ == "__main__":
