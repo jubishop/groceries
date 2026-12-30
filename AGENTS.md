@@ -54,10 +54,6 @@ household, offline-first, with a sync server on the VPS `knight`. Read the
   Hosted CI runs it on Linux, which can't check formatting, the harness, or the
   app, and the push gate refuses such a push without a recorded [Swift
   check](docs/development-workflow.md#swift-checks).
-- **Parity:** keep Groceries at parity with PodHaven and Screenr. Carry an
-  improvement found in one to all three, except where an app's differences
-  call for its own approach. See
-  [parity](docs/architecture.md#parity-with-podhaven-and-screenr--2026-12-16).
 - **Secrets:** this repository is public. Keep secrets, such as the app key,
   in `~/.config/groceries`, and household members' names and contact details
   out of commits, docs, and issues.
