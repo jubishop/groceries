@@ -97,7 +97,7 @@ struct ItemImageModelTests {
     try await withHouseholdAndImages { household, images throws in
       let id = try household.added("Milk")
       let details = ItemDetailsModel(household: household, itemID: id)
-      let library = try file(try picture(900, 300))
+      let library = try await file(picture(900, 300))
       await details.image.open { library }
       let crop = try #require(details.image.crop)
       #expect(!details.image.hasPhoto)
@@ -124,7 +124,7 @@ struct ItemImageModelTests {
 
   @Test func panningAndZoomingChangeTheSquare() async throws {
     let image = ItemImageModel(ItemImage())
-    let library = try file(try picture(900, 300))
+    let library = try await file(picture(900, 300))
     await image.open { library }
     let crop = try #require(image.crop)
     // One gesture, whose updates each replace the last.
@@ -206,7 +206,7 @@ struct ItemImageModelTests {
       form.name = "Acme Fizz"
       form.image.chooseArt(for: form.name, from: images)
       form.image.chooser?.choose(images.catalog.drawing("soda"))
-      let library = try file(try picture(300, 300))
+      let library = try await file(picture(300, 300))
       await form.image.open { library }
       await form.image.crop?.finish()
       form.add()
