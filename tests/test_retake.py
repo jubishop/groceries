@@ -1,6 +1,7 @@
-"""Verify that ios/Screenshots/retake leaves no Simulator behind when it is stopped while bin/new-simulator makes it or
-while it deletes it, and that it names a failing xcodebuild, with simulated tools."""
+"""Verify that ios/Screenshots/retake leaves no Simulator behind when it is stopped while bin/new-simulator makes it, at
+any line after that, or while it deletes it, and that it names a failing xcodebuild, with simulated tools."""
 
+import itertools
 import os
 from pathlib import Path
 import shutil
@@ -60,23 +61,27 @@ except KeyboardInterrupt:
         SIMULATOR.unlink()
     sys.exit(130)
 """
-# Runs retake, and sends it a stop at its first line after bin/new-simulator's end.
+# Runs retake, and sends it a stop at the Nth line that its main runs after bin/new-simulator's end, whose line number it
+# prints. It prints none when main runs fewer.
 STOP_ONCE_MADE = """\
 import runpy
 import signal
 import sys
 
-RETAKE = sys.argv.pop(1)
+lines, RETAKE = int(sys.argv.pop(1)), sys.argv.pop(1)
 
 
 def trace(frame, event, _argument):
+    global lines
     if frame.f_code.co_filename != RETAKE:
         return None
     maker = frame.f_locals.get("maker")
     if event == "line" and maker and maker.returncode is not None:
-        sys.settrace(None)
-        print("stopped", flush=True)
-        signal.raise_signal(signal.SIGTERM)
+        lines -= 1
+        if not lines:
+            sys.settrace(None)
+            print(frame.f_lineno, flush=True)
+            signal.raise_signal(signal.SIGTERM)
     return trace
 
 
@@ -152,12 +157,17 @@ class RetakeTests(unittest.TestCase):
                     self.assertEqual(process.returncode, 130, error)
                     self.assertFalse(self.simulator.exists(), "The Simulator was left")
 
-    def test_a_stop_between_the_makers_end_and_the_read_of_its_udid_leaves_none(self):
-        process = self.start("-c", STOP_ONCE_MADE)
-        output, error = process.communicate(timeout=HANG_SECONDS)
-        self.assertEqual(output, "stopped\n", error)
-        self.assertEqual(process.returncode, 130, error)
-        self.assertFalse(self.simulator.exists(), "The Simulator was left")
+    def test_a_stop_at_any_line_once_the_simulator_is_made_leaves_none(self):
+        for count in itertools.count(1):
+            self.simulator.unlink(missing_ok=True)
+            process = self.start("-c", STOP_ONCE_MADE, str(count))
+            line, error = process.communicate(timeout=HANG_SECONDS)
+            if not line:
+                break
+            with self.subTest(line=int(line)):
+                self.assertEqual(process.returncode, 130, error)
+                self.assertFalse(self.simulator.exists(), "The Simulator was left")
+        self.assertGreater(count, 1, error)
 
     def test_a_failing_xcodebuild_is_named(self):
         process = self.start(SDKROOT="/example/sdk")

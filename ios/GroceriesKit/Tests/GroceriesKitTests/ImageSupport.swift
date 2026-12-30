@@ -125,19 +125,22 @@ func itemImages(_ household: Household, model: FakeArtModel = FakeArtModel()) th
 }
 
 // A picture `width` by `height` whose left, middle, and right thirds are red, green, and blue, or
-// noise, which compresses badly.
-func picture(_ width: Int, _ height: Int, noise: Bool = false) throws -> CGImage {
-  var random = SplitMix64(seed: 7)
+// noise, which compresses badly. Made off the main actor, as `file` is, since every other test there
+// waits meanwhile, with its time limit running.
+@concurrent
+func picture(_ width: Int, _ height: Int, noise: Bool = false) async throws -> CGImage {
   var pixels = Data(capacity: width * height * 4)
-  for _ in 0..<height {
-    for column in 0..<width {
-      if noise {
-        withUnsafeBytes(of: random.next()) { unsafe pixels.append(contentsOf: $0.prefix(4)) }
-      } else {
+  if noise {
+    var random = SplitMix64(seed: 7)
+    let pairs = (0..<(width * height + 1) / 2).map { _ in random.next() }
+    pairs.withUnsafeBytes { unsafe pixels.append(contentsOf: $0.prefix(width * height * 4)) }
+  } else {
+    let row = (0..<width)
+      .flatMap { column -> [UInt8] in
         let third = min(column * 3 / width, 2)
-        pixels.append(contentsOf: [0, 1, 2].map { $0 == third ? 230 : 20 } + [255])
+        return [0, 1, 2].map { $0 == third ? 230 : 20 } + [255]
       }
-    }
+    for _ in 0..<height { pixels.append(contentsOf: row) }
   }
   let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
   let provider = try #require(CGDataProvider(data: pixels as CFData))
@@ -157,12 +160,17 @@ func picture(_ width: Int, _ height: Int, noise: Bool = false) throws -> CGImage
   return try #require(image)
 }
 
-// The picture as a file from the photo library, with where it was taken and how the camera was
-// held, as an EXIF orientation.
-func file(_ image: CGImage, orientation: CGImagePropertyOrientation = .up) throws -> Data {
+// The picture as a file from the photo library, a JPEG photo unless it is a PNG screenshot, with
+// where it was taken and how the camera was held, as an EXIF orientation.
+@concurrent
+func file(
+  _ image: CGImage,
+  as type: UTType = .jpeg,
+  orientation: CGImagePropertyOrientation = .up
+) async throws -> Data {
   let data = NSMutableData()
   let destination = try #require(
-    CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil)
+    CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil)
   )
   let properties: [CFString: Any] = [
     kCGImagePropertyOrientation: orientation.rawValue,
@@ -207,7 +215,7 @@ func color(_ image: CGImage, atX x: Double, y: Double = 0.5) throws -> String {
 
 // A small photo ready to upload, different for each seed.
 func preparedPhoto(_ seed: Int = 0) async throws -> PreparedPhoto {
-  let image = try picture(60 + seed * 3, 60 + seed * 3)
+  let image = try await picture(60 + seed * 3, 60 + seed * 3)
   return try await PhotoPreparation.photo(
     from: image,
     cropped: SquareCrop(width: image.width, height: image.height)

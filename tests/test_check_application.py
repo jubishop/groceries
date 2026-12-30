@@ -1,6 +1,6 @@
 """Verify the time limits bin/check-application gives its steps, that a stop ends the running one and reaches only the
-main thread, that a build's warning fails every run until it is fixed, and that bin/check-ios builds on the server build,
-with simulated tools."""
+main thread, that a build's warning fails every run until it is fixed, that bin/check-ios builds on the server build,
+and that a pass of the server's build and smoke test is reused until a file they read changes, with simulated tools."""
 
 import json
 import os
@@ -122,11 +122,23 @@ class ApplicationCheckTests(unittest.TestCase):
         self.versions = self.checkout / "server/Package.resolved"
         self.versions.parent.mkdir()
         self.versions.write_text("1.0.0\n")
+        # The server builds on AppSync only through the shared package.
+        for package, manifest in (("server", '.package(path: "../shared")'),
+                                  ("shared", '.package(path: "../Packages/AppSync")'), ("Packages/AppSync", "")):
+            folder = self.checkout / package
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "Package.swift").write_text(manifest)
         (self.tools / "git").symlink_to(shutil.which("git"))
-        # Git's hooks export variables that would name another repository.
+        (self.checkout / ".gitignore").write_text("build/\n.build/\n")
+        self.git("init", "--quiet")
+        self.git("add", "server/Package.resolved")
+
+    def git(self, *command):
+        # Git's hooks export variables that would name another repository, and the user's own configuration may add
+        # hooks and signing.
         environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
-        for command in (["init", "--quiet"], ["add", "server/Package.resolved"]):
-            subprocess.run(["git", *command], cwd=self.checkout, env=environment, check=True)
+        subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.com", *command],
+                       cwd=self.checkout, env={**environment, "GIT_CONFIG_GLOBAL": os.devnull}, check=True)
 
     def script(self, path, body):
         path.write_text("#!/bin/sh\n" + body)
@@ -331,6 +343,46 @@ END
         self.assertEqual(output.count("from scratch"), 1, output)
         self.assertLess(output.index("from scratch"), output.index("==> Server build"), output)
         self.assertIn("The iPhone checks build on: program", output)
+
+    def commit(self):
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "--message", "Change")
+
+    def assert_server_steps(self, ran):
+        """Run the check and report whether it built the server and ran its smoke test, returning its output."""
+        status, output = self.check(BUILD)
+        self.assertEqual(status, 0, output)
+        for step in ("==> Server build", "==> Server smoke test"):
+            (self.assertIn if ran else self.assertNotIn)(step, output)
+        self.assertIn("iPhone checks ran", output)
+        return output
+
+    def test_a_server_pass_is_reused_until_a_file_it_covers_changes(self):
+        def use_tools(xcode):
+            self.script(self.tools / "xcodebuild", f"echo 'Xcode {xcode}'\n")
+        use_tools("27.3")
+        self.script(self.tools / "sw_vers", "echo 27.0\n")
+        self.commit()
+        self.assert_server_steps(ran=True)
+        app = self.checkout / "ios/App.swift"
+        app.parent.mkdir()
+        app.write_text("// Changed\n")
+        self.commit()
+        output = self.assert_server_steps(ran=False)
+        self.assertRegex(output, r"already passed .* with Xcode 27\.3; macOS 27\.0; .* at \d{4}-\d\d-\d\dT")
+        for name in ("server/Sources/main.swift", "Packages/AppSync/Sources/Wire.swift", "bin/smoke-server",
+                     ".project-starter.json"):
+            with self.subTest(changed=name):
+                changed = self.checkout / name
+                changed.parent.mkdir(parents=True, exist_ok=True)
+                changed.write_text((changed.read_text() if changed.exists() else "") + "\n")
+                # A pass of uncommitted changes isn't recorded, so their commit runs both again.
+                self.assert_server_steps(ran=True)
+                self.commit()
+                self.assert_server_steps(ran=True)
+                self.assert_server_steps(ran=False)
+        use_tools("27.4")
+        self.assert_server_steps(ran=True)
 
     def test_a_package_test_warning_without_xcode_fails_every_run_until_it_is_fixed(self):
         (self.tools / "xcodebuild").unlink()

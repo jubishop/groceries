@@ -33,7 +33,10 @@ On a Mac with Xcode, it then:
 
 1. Builds `groceries-server` natively and serves the API from it with
    `bin/smoke-server`, as CI's `release` job does from the
-   [static binary](#static-linux-binary).
+   [static binary](#static-linux-binary). It skips both, naming the pass it
+   reuses, when they passed in the last seven days, in any worktree, for the
+   same toolchain and committed files: the server, the local packages it builds
+   on, `.project-starter.json`, and the scripts that run them.
 2. Runs `bin/check-ios --landing --reuse`, the [Swift checks](#swift-checks).
 
 Elsewhere, such as in GitHub Actions on Linux, it instead runs the
