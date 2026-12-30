@@ -703,18 +703,15 @@ seconds rather than one, so a test can act on one however slow the Mac is.
 
 In the Simulator, name the target and suite with `-only-testing`, such as
 `GroceriesKitTests/AppConfigurationTests`, `GroceriesAppTests`, or
-`GroceriesUITests/LaunchTests`, with `udid` set as in
-[run the Dev app](#run-the-dev-app). `-parallel-testing-enabled NO` runs UI
-tests on that Simulator, where you can watch them, rather than on a clone:
+`GroceriesUITests/LaunchTests`:
 
 ```sh
-env -u SDKROOT xcodebuild test -project ios/Groceries.xcodeproj \
-  -scheme Groceries -configuration Debug \
-  -destination "platform=iOS Simulator,id=$udid" \
-  -derivedDataPath ios/build/DerivedData \
-  -parallel-testing-enabled NO \
-  -only-testing:GroceriesUITests/LaunchTests
+bin/test-ios -only-testing:GroceriesUITests/LaunchTests
 ```
+
+It makes and deletes its own Simulator, on the second Mac when a lane there is
+free. See [focused runs](ios-app/README.md#focused-runs) for its other options,
+such as testing an older revision or repeating a test.
 
 ## Screenshots
 
