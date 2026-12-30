@@ -160,10 +160,71 @@ itself, since the two keep it in different tables.
 
 ### Erasing a record
 
-`deleted` keeps a deleted record. An app with a feed rule can also erase one, such
-as a record that a test made, from its server and every phone. A script of the
-app's own does that in the server's database, even while the server runs, in one
-`BEGIN IMMEDIATE` transaction:
+`deleted` keeps a deleted record. An app with a feed rule can also erase one for
+good, as when a person empties its trash, from its server and every phone. With one
+feed, the server keeps no removals to tell the phones by, so nothing can be erased.
+
+**A phone** erases records in an edit, each call as one unit of at most 500, so a
+project and its tasks can go together:
+
+```swift
+try store.edit { edit in
+  try edit.erase([project] + tasks)  // Each a RecordKey(type:id:)
+}
+```
+
+They leave the phone at once, and nothing the person does or the phone pulls brings
+them back while the erasure waits to sync, as an edit does. Only their photos stay in
+its database until the server answers, and then go unless another record names them.
+
+The server takes up the whole unit in the transaction of the push that brings it,
+after everything the phone wrote before. The app supplies what decides, since until
+it does, a phone can erase nothing:
+
+```swift
+func recordsToErase(
+  _ request: ErasureRequest,
+  in transaction: Transaction
+) async throws -> [SyncRecord] {
+  // Someone may have brought the project back meanwhile.
+  guard try await transaction.record(.project, request.asked[0].id)?.deleted != false else {
+    return []
+  }
+  return request.records.filter(\.deleted)
+}
+```
+
+- **`request.records`** are the server's copies as they now are. It leaves out one
+  that the server doesn't have and one that the person's feed doesn't carry, which
+  isn't erased, though it leaves their phone. `request.asked` names every record
+  that the phone did.
+- **What it returns goes.** The rest of `records` stays, and the phone gets it back
+  whole, with its photo, even one that the phone had yet to upload.
+- **A unit can come twice,** as after a lost response. The second time, `records`
+  holds only what stayed the first time, so decide by what it holds, never by what
+  is missing.
+- **A server from before 4.64.0** takes up no erasure, so it waits on the phone, with
+  the person's other edits going ahead, until the server is updated.
+
+**The server's own code,** such as a daily service, erases records in a write
+transaction of its own, whoever's feeds carry them:
+
+```swift
+try await server.write { transaction in
+  let expired = try await transaction.records(.task).filter { … }
+  try await transaction.erase(expired.map(\.key))
+}
+```
+
+**Either way,** the app's `recordErased` runs in the same transaction for each record
+that went, with the server's last copy, to delete the app's own rows about it. Its
+`arrival` is the push that asked, or nil for the server's own code. Each other phone
+deletes its copy at its next pull, which a held one hears of at once. The server's
+sweep then deletes the photo, unless another record names it.
+
+**A script** beside the server, as for records that a test made, can do the same in
+the server's database in one `BEGIN IMMEDIATE` transaction, but the app hears nothing
+of it:
 
 ```sql
 UPDATE feeds SET head = head + 1 WHERE name IN
@@ -173,14 +234,11 @@ UPDATE entries SET removed = 1, seq = (SELECT head FROM feeds WHERE name = feed)
 DELETE FROM records WHERE type = :type AND id = :id;
 ```
 
-Each phone deletes its copy at its next pull. The removals stay for good, and one
-whose record is gone tells the server that the record was erased. When a phone
-pushes the record anyway, such as one that reconciles before it pulls, the server
-stores nothing and sends that phone the removal. So nothing can use the ID again,
-even one derived from a field. Only restoring a backup from before the erasure
-undoes it.
-
-With one feed, the server keeps no removals, so nothing can be erased.
+The removals stay for good, and one whose record is gone tells the server that the
+record was erased. When a phone pushes the record anyway, such as one that edited it
+offline or reconciles before it pulls, the server stores nothing and sends that phone
+the removal. So nothing can use the ID again, even one derived from a field. Only
+restoring a backup from before the erasure undoes it.
 
 ## The server
 
@@ -214,6 +272,8 @@ has room for the rest, each off by default:
 - **`recordChanged`,** the merge hook, runs in the push's transaction for each
   record it changed, after saving it, with the record before and after, the
   pushed fields, and who sent it. Throwing rolls the push back.
+- **`recordsToErase`** and **`recordErased`** decide what a phone may
+  [erase](#erasing-a-record) and hear of whatever was.
 - **`feedsRotated`** runs in the transaction that rotates the feeds.
 - **`routes`** go through the same checks, request IDs, error bodies, and failure
   reports as sync's. `needsMember: false` answers a phone whose person hasn't
@@ -228,7 +288,8 @@ has room for the rest, each off by default:
   builds still push, which the server drops without a rejection.
 
 Any code given a `Transaction` can read records with `record` and `records`, but
-only a push changes them. Code that reads rows of the app's own tables also
+only a push changes them, and code outside a push's hooks can
+[erase](#erasing-a-record) them. Code that reads rows of the app's own tables also
 imports `SQLiteNIO`, so its target depends on that package itself.
 
 ### The static binary
@@ -364,6 +425,7 @@ try store.edit { edit in
 - **Edit** only through `store.edit`. One call is one action with one clock, so
   its fields stay together through a merge. It can write some fields of a record
   the phone doesn't hold. `byPerson: false` marks a write that no person made.
+  `edit.erase` [erases records](#erasing-a-record) for good.
 - **Photos:** in the edit that names one, keep its JPEG with `HeldPhotos.keep`,
   and show it from `HeldPhotos.jpeg`.
 - **`SyncModel`** decides when to sync and gives the app its `status`, `notice`,
@@ -446,7 +508,7 @@ what each cycle and photo came to.
 - **`SyncModel`** takes doubles for its waits, the network, and the time iOS
   allows. Its `background` and `apart` tasks end once their pushes have.
 - **`FakeServerTransport`** stands in for the server in UI tests: one that holds
-  given records, can't be reached, or requires an update.
+  given records and lets a phone erase any, can't be reached, or requires an update.
 
 ## The harness
 

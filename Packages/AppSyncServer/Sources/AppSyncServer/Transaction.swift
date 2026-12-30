@@ -3,17 +3,26 @@ import Foundation
 import SQLiteNIO
 import Synchronization
 
-// The statements a store transaction runs. An app's own code reads records and uses its own tables
-// through it.
+// The statements a store transaction runs. An app's own code reads and erases records and uses its
+// own tables through it.
 public final class Transaction: Sendable {
   let feeds: SyncFeeds
   let definition: SyncDefinition
+  // Tells the app of a record erased.
+  let recordErased: ErasureHook
   private let connection: SQLiteConnection
   private let moved = Mutex<Set<String>>([])
 
-  init(connection: SQLiteConnection, definition: SyncDefinition) {
+  typealias ErasureHook = @Sendable (RecordErasure, Transaction) async throws -> Void
+
+  init(
+    connection: SQLiteConnection,
+    definition: SyncDefinition,
+    recordErased: @escaping ErasureHook
+  ) {
     self.connection = connection
     self.definition = definition
+    self.recordErased = recordErased
     feeds = definition.feeds
   }
 

@@ -12,11 +12,15 @@ struct SyncRoutes<App: ServerApp>: Sendable {
   let clock: any ServerClock
   let reporter: FailureReporter
 
-  // POST /v1/records: validates each record and merges the valid ones in one transaction, answering
-  // with the rejections.
+  // POST /v1/records: validates each record, merges the valid ones, and then erases what the phone
+  // erased and the app lets go, all in one transaction, answering with the rejections and with what
+  // came of each erasure.
   func push(_ request: Request, context: ServerContext) async throws -> Response {
     let body = try await request.json(PushRequest.self, limit: SyncLimits.pushBytes)
-    guard body.records.count <= SyncLimits.pushRecords else { throw APIError.tooLarge }
+    let units = body.erasures ?? []
+    guard body.records.count <= SyncLimits.pushRecords,
+      units.reduce(0, { $0 + $1.records.count }) <= SyncLimits.pushRecords
+    else { throw APIError.tooLarge }
     var cursor: FeedCursor?
     if let text = body.cursor {
       guard let parsed = FeedCursor(text) else {
@@ -27,12 +31,14 @@ struct SyncRoutes<App: ServerApp>: Sendable {
     let feed = try context.feed(of: store.feeds)
     let arrival = try context.arrival(at: clock.milliseconds)
     var accepted: [SyncRecord] = []
-    let rejections = try await store.write { transaction in
+    let answer = try await store.write { transaction in
       // After a restore, a phone reconciles before it pushes edits to records the server lost.
       if let cursor, try await !transaction.feed(feed).continues(cursor) {
         throw APIError.feedReset
       }
       var rejections: [Rejection] = []
+      // What the server lacked until this push.
+      var added: Set<RecordKey> = []
       for wire in body.records where !app.retiredTypes.contains(wire.type) {
         let record: SyncRecord
         let current: SyncRecord?
@@ -61,14 +67,90 @@ struct SyncRoutes<App: ServerApp>: Sendable {
         // Saved from here on, so whatever the app's hook throws, even a reason to reject, has to
         // roll back the push.
         let merged = try await merge(record, from: arrival, current: current, transaction)
+        if current == nil { added.insert(record.key) }
         if !store.feeds.carries(merged, in: feed) {
           try await transaction.remove(record.key, from: feed, pulledTo: cursor)
         }
       }
-      return rejections
+      // With one feed, nothing could tell the other phones, so the server says nothing of erasures,
+      // as one that knows nothing of them does.
+      guard body.erasures != nil, store.feeds.haveRule else {
+        return PushResponse(rejections: rejections)
+      }
+      let refused = rejections.compactMap {
+        RecordKey(type: $0.type, id: $0.id, in: app.definition)
+      }
+      var answers: [ErasureAnswer?] = []
+      for unit in units {
+        // The app has to see the phone's writes, such as the one that deleted the record, so a unit
+        // waits when this push had one refused, which the phone settles first.
+        guard let keys = keys(of: unit), Set(keys).isDisjoint(with: refused) else {
+          answers.append(nil)
+          continue
+        }
+        answers.append(
+          try await erase(
+            keys,
+            added: added,
+            from: arrival,
+            in: feed,
+            pulledTo: cursor,
+            transaction
+          )
+        )
+      }
+      return PushResponse(rejections: rejections, erasures: answers)
     }
     reportClockAhead(in: accepted, requestID: context.requestID)
-    return try Response.json(PushResponse(rejections: rejections))
+    return try Response.json(answer)
+  }
+
+  // The records that a unit names, each once, or nil when it names one of a type that this release
+  // doesn't know, which it may still store for a later release whose deployment rolled back.
+  private func keys(of unit: WireErasure) -> [RecordKey]? {
+    var keys: [RecordKey] = []
+    var seen: Set<RecordKey> = []
+    for wire in unit.records where !app.retiredTypes.contains(wire.type) {
+      guard let key = RecordKey(type: wire.type, id: wire.id, in: app.definition) else {
+        return nil
+      }
+      if seen.insert(key).inserted { keys.append(key) }
+    }
+    return keys
+  }
+
+  // Erases what the app lets go of the records that a phone erased as one unit, and answers with the
+  // rest. The phone can erase what its feed carries, and what its own push has just added, which
+  // nobody else has seen, so no feed but its own keeps a removal of that. A record that the server
+  // doesn't have stays unknown to it: a removal would have it drop the record when another phone
+  // brings it back after a restore, though the app never let it go.
+  private func erase(
+    _ keys: [RecordKey],
+    added: Set<RecordKey>,
+    from arrival: Arrival,
+    in feed: String,
+    pulledTo cursor: FeedCursor?,
+    _ transaction: Transaction
+  ) async throws -> ErasureAnswer {
+    var records: [SyncRecord] = []
+    for key in keys {
+      guard let record = try await transaction.record(key.type, key.id) else { continue }
+      if added.contains(key) || store.feeds.carries(record, in: feed) {
+        records.append(record)
+      } else {
+        try await transaction.remove(key, from: feed, pulledTo: cursor)
+      }
+    }
+    guard !records.isEmpty else { return ErasureAnswer() }
+    let request = ErasureRequest(asked: keys, records: records, arrival: arrival)
+    let chosen = Set(try await app.recordsToErase(request, in: transaction).map(\.key))
+    let going = records.map(\.key).filter(chosen.contains)
+    try await transaction.erase(going, askedBy: arrival)
+    for key in going where added.contains(key) {
+      try await transaction.forget(key, exceptIn: feed)
+    }
+    let kept = records.filter { !chosen.contains($0.key) && store.feeds.carries($0, in: feed) }
+    return ErasureAnswer(kept: kept.map { WireRecord($0) })
   }
 
   // GET /v1/changes?after=<cursor>&wait=<seconds>: up to a page of the entries after the cursor in

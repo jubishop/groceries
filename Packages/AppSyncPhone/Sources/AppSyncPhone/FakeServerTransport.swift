@@ -41,7 +41,13 @@ public struct FakeServerTransport: HTTPTransport {
       throw URLError(.timedOut)
     case .accepting, .photosTimingOut:
       if request.httpMethod == "POST" {
-        return try respond(200, PushResponse(rejections: []), to: url)
+        var response = PushResponse(rejections: [])
+        if url.path() == SyncAPI.Path.records, let body = request.httpBody {
+          // It lets go of whatever a phone erases.
+          response.erasures = try SyncJSON.decode(PushRequest.self, from: body).erasures?
+            .map { _ in ErasureAnswer() }
+        }
+        return try respond(200, response, to: url)
       }
       if request.httpMethod == "GET", url.path().hasPrefix(SyncAPI.Path.photos) {
         return try respond(404, ErrorResponse(error: "Not found.", code: .notFound), to: url)

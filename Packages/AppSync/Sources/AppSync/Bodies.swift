@@ -5,18 +5,46 @@ public struct PushRequest: Hashable, Sendable, Codable {
   // The phone's pull cursor, left out before its first pull and while it reconciles.
   public var cursor: String?
   public var records: [WireRecord]
+  // What the phone erased, which the server takes up once it has merged the records, in order. They
+  // name at most SyncLimits.pushRecords records between them. Left out when there are none.
+  public var erasures: [WireErasure]?
 
-  public init(cursor: String?, records: [WireRecord]) {
+  public init(cursor: String?, records: [WireRecord], erasures: [WireErasure]? = nil) {
     self.cursor = cursor
     self.records = records
+    self.erasures = erasures
   }
 }
 
 public struct PushResponse: Hashable, Sendable, Codable {
   public var rejections: [Rejection]
+  // An answer to each of the push's erasures, in their order, or null for one that the server hasn't
+  // taken up, which the phone keeps and sends again. Left out for a push without any, and by a server
+  // that knows nothing of them, which has taken up none.
+  public var erasures: [ErasureAnswer?]?
 
-  public init(rejections: [Rejection]) {
+  public init(rejections: [Rejection], erasures: [ErasureAnswer?]? = nil) {
     self.rejections = rejections
+    self.erasures = erasures
+  }
+}
+
+// The records that a phone erased as one unit.
+public struct WireErasure: Hashable, Sendable, Codable {
+  public var records: [WireKey]
+
+  public init(records: [WireKey]) {
+    self.records = records
+  }
+}
+
+// What came of a unit that the server took up: its copies of the records that it kept and that the
+// phone's feed carries. The others are gone, or the feed doesn't carry them.
+public struct ErasureAnswer: Hashable, Sendable, Codable {
+  public var kept: [WireRecord]
+
+  public init(kept: [WireRecord] = []) {
+    self.kept = kept
   }
 }
 
@@ -107,6 +135,15 @@ public struct WireKey: Hashable, Sendable, Codable {
 
   public init(_ key: RecordKey) {
     self.init(type: key.type.rawValue, id: key.id.uuidString)
+  }
+}
+
+extension RecordKey {
+  // The record that a type's name and an ID on the wire name, or nil for a type this build doesn't
+  // know or a malformed ID.
+  public init?(type: String, id: String, in definition: SyncDefinition) {
+    guard let type = definition.type(type), let id = UUID(uuidString: id) else { return nil }
+    self.init(type: type, id: id)
   }
 }
 

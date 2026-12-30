@@ -13,12 +13,14 @@ final class Store: Sendable {
   // Sent once each transaction that moved a feed's `head` has committed, by the feed's name.
   private let feedCommits: [String: CommitSignal]
   private let definition: SyncDefinition
+  private let recordErased: Transaction.ErasureHook
   private let connection: SQLiteConnection
   private let lock = AsyncLock()
 
-  private init(connection: SQLiteConnection, definition: SyncDefinition) {
+  private init(connection: SQLiteConnection, app: some ServerApp) {
     self.connection = connection
-    self.definition = definition
+    definition = app.definition
+    recordErased = { try await app.recordErased($0, in: $1) }
     feeds = definition.feeds
     feedCommits = Dictionary(
       uniqueKeysWithValues: definition.feeds.names.map { ($0, CommitSignal()) }
@@ -31,7 +33,7 @@ final class Store: Sendable {
       storage: .file(path: path),
       logger: Logger(label: "\(app.definition.identifier)-server.sqlite")
     )
-    let store = Store(connection: connection, definition: app.definition)
+    let store = Store(connection: connection, app: app)
     do {
       try await store.prepare(app.migrations)
     } catch {
@@ -60,7 +62,8 @@ final class Store: Sendable {
       let value = try await body(transaction)
       return (value, try await transaction.totalChanges() != before, transaction.movedFeeds)
     }
-    for feed in moved { commits(to: feed).send() }
+    // An erasure also moves a feed that only a later release, since rolled back, has.
+    for feed in moved { feedCommits[feed]?.send() }
     if changed { commits.send() }
     return value
   }
@@ -98,7 +101,13 @@ final class Store: Sendable {
       _ = try await connection.query(begin)
       let value: Value
       do {
-        value = try await body(Transaction(connection: connection, definition: definition))
+        value = try await body(
+          Transaction(
+            connection: connection,
+            definition: definition,
+            recordErased: recordErased
+          )
+        )
         _ = try await connection.query("COMMIT")
       } catch {
         await rollBack()
@@ -121,6 +130,8 @@ final class Store: Sendable {
 }
 
 enum StoreError: Error {
+  // The app has one feed, which keeps no removal to tell its phones that a record is gone.
+  case cannotErase
   case missingVersion
   case missingFeed
   case unreadableRecord
