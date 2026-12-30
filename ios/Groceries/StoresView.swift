@@ -193,7 +193,7 @@ struct StoreFormView: View {
           .foregroundStyle(.muted)
       }
       if let storeID = model.storeID, let visits = model.visits {
-        VisitsSection(storeID: storeID, history: visits) { model.day(of: $0) }
+        VisitsSection(storeID: storeID, history: visits) { model.when($0) }
       }
       if !model.isNew {
         Section {

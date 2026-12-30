@@ -409,38 +409,43 @@ it was last bought and by whom, such as "Last bought Dec 12 by Sam". Its
 details show how many times it was bought, the typical gap between purchases,
 such as "About every 9 days", and every purchase, newest first.
 
-Each purchase there shows both names and both days, more simply when they match
-(owner, 2026-12-24). The wording and the rules below it are the agent's:
+Each purchase there takes two lines, for who added the item and who checked it
+off, each with [when](#who-added-each-entry-and-when--2026-12-16). When both were
+on one day, the second line shows only its time (owner, 2026-12-30):
 
 ```text
-Added by Sam                            Dec 21
-Checked off by Alex                     Today
+Added by Sam              Yesterday, 9:12 PM
+Checked off by Alex           Today, 5:48 PM
 
-Added by Sam, checked off by Alex       Dec 15
-
-Added and checked off by Sam            Dec 6
+Added by Sam                 Dec 19, 9:03 AM
+Checked off by Sam                   6:10 PM
 ```
 
-- **Different days** always take two lines, even for one person, since each day
-  needs its label.
+The rest is the agent's:
+
 - **The same day** is by the phone's calendar, as the days shown are.
-- **The same person** is the same member, on whichever of their phones.
 - **Without a recorded add,** a purchase shows only its "Checked off by" line.
   Those from before adds were recorded have none, except an item's latest, whose
   cleared entry still held it.
+- **Remembered items** keeps the day alone, since the time is in the details.
 
 **Why:** The owner wants to see when each item was last bought, how often,
 who buys it, and who added it. The typical gap is the median of the gaps
-between purchases (agent), so one long gap doesn't skew it.
+between purchases (agent), so one long gap doesn't skew it. At first, a purchase
+showed only days, and one line when both were on one day, which had no room for
+two times.
 [jubishop/groceries#123](https://github.com/jubishop/groceries/issues/123)
-records the decisions about adds.
+records the decisions about adds, and
+[jubishop/groceries#204](https://github.com/jubishop/groceries/issues/204) those
+about times.
 
 ### Visits to each store — 2026-12-24
 
 **Decision:** A store's page, which Store Details leads to, lists the
 household's visits there, newest first, below how many there were and how often.
-Each shows its day, who went, and how many items were bought, and opens to list
-them. The owner decided four more things:
+Each shows [when](#who-added-each-entry-and-when--2026-12-16) the household
+arrived, who went, and how many items were bought, and opens to list them. The
+owner decided six more things, the last two on 2026-12-30:
 
 - **Opening the app in a store is a visit,** whether or not anything is checked
   off.
@@ -449,11 +454,14 @@ them. The owner decided four more things:
   home.
 - **Items checked off later join the visit** through the end of the next day.
 - **The list is on the store's page,** rather than on a screen of its own.
+- **A visit's time is its arrival:** when the app first found either member's
+  phone in the store that day. It shows no departure, nor when Clear cart ran.
+- **Two trips to a store on one day are one visit,** with the first arrival's
+  time. Each item's own time tells the trips apart.
 
 The rest is the agent's:
 
-- **Days** go by the phone's calendar, as an item's history does. Two trips to a
-  store on one day are one visit.
+- **Days** go by the phone's calendar, as an item's history does.
 - **Which visit a purchase joins:** of the purchases naming the store, each
   joins the store's last visit before its check-off, if that was the same day or
   the day before. Otherwise it joins one later the same day. One with neither
@@ -466,10 +474,11 @@ The rest is the agent's:
   past midnight.
 - **Items appear once Clear cart runs,** since that records the purchases. Until
   then, and when nothing was bought, the visit says "No items" and doesn't open.
-- **An opened visit** is titled with its day. It lists each item's image and
-  name, and who checked it off, in the order they were checked off. Tapping an
-  item opens its details. Edits to the store that aren't saved yet stay in its
-  form meanwhile.
+- **An opened visit** is titled with its day and time. It lists each item's
+  image and name, who checked it off, and at what time, in the order they were
+  checked off. One checked off on another day than the visit shows that day too,
+  since a time alone would read as the visit's day. Tapping an item opens its
+  details. Edits to the store that aren't saved yet stay in its form meanwhile.
 - **Each item shows once,** even if checked off twice for that visit, by whoever
   did first. A renamed item shows under its present name. A forgotten one keeps
   its name and clip art, but doesn't open.
@@ -491,19 +500,35 @@ only that, not the locations in the
 open the app in the store only to read the list, and check everything off at
 home, so neither depends on the other.
 
+An arrival is the time of a visit because Clear cart's would be wrong whenever
+the cart is cleared at home or late, and a visit with nothing bought has none.
+
 The accepted costs are that opening the app while passing within about 150
 meters of a store counts as a visit, as it already switches the list to the
 store's view, and that someone who doesn't open the app in the store, or closes
-it before it finds the phone, isn't listed.
-[jubishop/groceries#125](https://github.com/jubishop/groceries/issues/125)
-records the decisions, and the [app guide](ios-app.md#visits-to-a-store) says how
+it before it finds the phone, isn't listed. An arrival is also as late as the
+first time someone opens the app in the store, and for a trip from before
+arrivals were recorded, it is the first check-off.
+[jubishop/groceries#125](https://github.com/jubishop/groceries/issues/125) and
+[jubishop/groceries#204](https://github.com/jubishop/groceries/issues/204)
+record the decisions, and the [app guide](ios-app.md#visits-to-a-store) says how
 the app works the visits out.
 
 ### Who added each entry, and when — 2026-12-16
 
-**Decision:** Each entry shows who added it and the date it was added.
+**Decision:** Each entry on the list shows who added it, and the day and time it
+was added (owner, 2026-12-30), such as "Sam · Today, 8:15 AM". In the cart it
+shows [who checked it off](#in-cart-and-clear-cart--2026-12-16) instead.
 
-**Why:** The owner asked for both; no further reason was recorded.
+Every time in the app reads that way (agent): the day as Today, Yesterday, or a
+date, with its year when that isn't this one, then the hour and minute, in the
+phone's time zone and its 12- or 24-hour setting.
+
+**Why:** The owner wants the specific time that an item was added and checked
+off and that a store was visited, not only the day. The records already held
+those, so past ones show their times too.
+[jubishop/groceries#204](https://github.com/jubishop/groceries/issues/204)
+records the decisions.
 
 ### In cart and Clear cart — 2026-12-16
 
@@ -512,6 +537,11 @@ group. Clear cart removes the entries there, records their purchases, and the
 household still remembers their items. Swiping an entry, on the list or in the
 cart, offers Remove, which takes it off without recording a purchase or asking
 first (agent, 2026-12-21).
+
+An entry in the cart shows who checked it off and when, such as "Alex · Today,
+5:48 PM", instead of who added it (owner, 2026-12-30), since that time shows
+nowhere else until Clear cart records the purchase. Clear cart's own time is
+neither recorded nor shown.
 
 **Why:** Checked entries stay out of the way but are easy to uncheck after a
 mistaken tap, and cleared items stay available to autocomplete and re-add.
@@ -527,6 +557,8 @@ owner decided the second and that rows leave together. The rest is the agent's:
 
 - **Only the row waits.** The check-off is saved and synced at the tap, with that
   tap's time and store, and In cart counts the entry at once.
+- **The row keeps saying who added the entry** until it leaves, so its text
+  doesn't change under a finger (2026-12-30).
 - **Tapping the circle again** during the wait unchecks the entry in place.
 - **Rows don't leave under a finger:** the wait lasts while someone touches the
   list or drags an entry. A tap or touch during the fade brings the rows back.

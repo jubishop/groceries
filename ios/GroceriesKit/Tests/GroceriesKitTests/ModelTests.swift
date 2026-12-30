@@ -331,9 +331,12 @@ struct ModelTests {
       let purchases = try #require(twice.history?.purchases)
       try #require(purchases.map(\.boughtAt) == [time.now, first])
       #expect(purchases.map(\.boughtBy) == ["Alex", "Alex"])
+      let now = time.now.formatted(.dateTime.hour().minute())
       #expect(
-        twice.lines(of: purchases[0])
-          == [PurchaseLine(text: "Added and checked off by Alex", day: .today)]
+        twice.lines(of: purchases[0]) == [
+          PurchaseLine(text: "Added by Alex", when: "Today, \(now)"),
+          PurchaseLine(text: "Checked off by Alex", when: now),
+        ]
       )
     }
   }
@@ -419,10 +422,10 @@ struct RelativeDayTests {
   }
 
   @Test func lowercasesTodayAndYesterdayInASentence() throws {
-    #expect(RelativeDay.today.text == "Today")
+    #expect(RelativeDay.today.text() == "Today")
     #expect(RelativeDay.today.inSentence == "today")
     #expect(RelativeDay.yesterday.inSentence == "yesterday")
     let earlier = try date("2026-12-14T12:00:00-08:00")
-    #expect(RelativeDay.thisYear(earlier).inSentence == RelativeDay.thisYear(earlier).text)
+    #expect(RelativeDay.thisYear(earlier).inSentence == RelativeDay.thisYear(earlier).text())
   }
 }

@@ -111,8 +111,10 @@ final class ScreenshotTests: XCTestCase {
     app.scroll(timesVisited, to: 200)
     try capture("visits")
 
-    app.buttons["Oct 3"].tap()
-    XCTAssertTrue(app.navigationBars["Oct 3"].waitForExistence(timeout: 10))
+    let visit = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Oct 3,'")).firstMatch
+    let arrival = visit.label
+    visit.tap()
+    XCTAssertTrue(app.navigationBars[arrival].waitForExistence(timeout: 10))
     try capture("visit")
   }
 

@@ -114,10 +114,8 @@ public final class StoreFormModel: Identifiable {
     )
   }
 
-  // A visit's day, as of now.
-  public func day(of visit: Visit) -> RelativeDay {
-    RelativeDay(visit.day, now: household.time.now())
-  }
+  // A visit's day, as of now, and the time of its arrival.
+  public func when(_ visit: Visit) -> String { household.rowTimes.text(visit.arrival) }
 
   public var isNew: Bool { storeID == nil }
 

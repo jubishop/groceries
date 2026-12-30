@@ -151,7 +151,7 @@ public final class ItemDetailsModel {
 
   // What a purchase's row says, as of now.
   public func lines(of purchase: Purchase) -> [PurchaseLine] {
-    purchase.lines(now: household.time.now())
+    purchase.lines(household.rowTimes)
   }
 
   public var canSave: Bool {

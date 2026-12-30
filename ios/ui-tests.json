@@ -19,11 +19,13 @@
       "ios/Groceries/TextColors.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/CartMove.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/CheckedRows.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/EntryCredit.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ListContents.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ListModel.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Purchase*",
       "ios/GroceriesKit/Sources/GroceriesKit/RelativeDay.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/RowTimes.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ShownEntry.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Trip.swift",
       "shared/Sources/GroceriesSync/Names.swift"
@@ -64,12 +66,14 @@
       "shared/Sources/GroceriesSync/Member.swift"
     ],
     "MemoryTests": [
+      "ios/Groceries/DetailLayout.swift",
       "ios/Groceries/KeyboardSafety.swift",
       "ios/Groceries/RememberedItemsView.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/FakeServer.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/ListEdits.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Purchase*",
       "ios/GroceriesKit/Sources/GroceriesKit/RememberedItemsModel.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/RowTimes.swift",
       "shared/Sources/GroceriesSync/Names.swift"
     ],
     "RouteTests": [
@@ -112,10 +116,12 @@
       "shared/Sources/GroceriesSync/SyncLimits.swift"
     ],
     "VisitTests": [
+      "ios/Groceries/DetailLayout.swift",
       "ios/Groceries/VisitsView.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Milliseconds.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/RecordValues.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/RelativeDay.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/RowTimes.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/StoreFinder.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Trip.swift",
       "ios/GroceriesKit/Sources/GroceriesKit/Visit*"

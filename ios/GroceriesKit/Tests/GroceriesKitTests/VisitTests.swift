@@ -193,7 +193,8 @@ struct VisitTests {
     }
   }
 
-  // Two trips on one day are one visit. It leaves out what names another store, or none.
+  // Two trips on one day are one visit, with the first's arrival. It leaves out what names another
+  // store, or none.
   @Test func twoTripsOnOneDayAreOneVisit() async throws {
     try await withShoppers { alex, sam in
       let market = try #require(alex.storeID(alex.market))
@@ -202,10 +203,12 @@ struct VisitTests {
       try await sam.leave()
       try sam.shop(["Tea"], apart: 60)
       try await sam.clearCart()
+      var arrivals: [Date] = []
       for (hour, store, name) in [
         (10, alex.market, "Milk"), (12, alex.bakery, "Bread"), (17, alex.market, "Eggs"),
       ] {
         try alex.time.wait(until: hour, on: 0)
+        arrivals.append(alex.time.now)
         try await alex.enter(store)
         try alex.shop([name], apart: 60)
         try await alex.clearCart()
@@ -214,8 +217,27 @@ struct VisitTests {
       #expect(try alex.household.purchases().count == 4)
       let visits = try alex.household.visits(to: market)
       #expect(visits.map { $0.items.map(\.name) } == [["Milk", "Eggs"]])
+      #expect(visits.map(\.arrival) == [arrivals[0]])
       let others = try alex.household.visits(to: bakery)
       #expect(others.map { $0.items.map(\.name) } == [["Bread"]])
+    }
+  }
+
+  // A visit's time is when either member first arrived that day, whichever phone syncs first, though
+  // nothing was bought. An earlier arrival leaves it the same visit.
+  @Test func aVisitBeginsWhenTheFirstMemberArrives() throws {
+    try withHousehold { household, time in
+      let market = try household.addStore("Market")
+      try time.wait(until: 18, on: 1)
+      try household.see(try household.member(), in: market, at: time.now)
+      let alone = try #require(try household.visits(to: market).first)
+      #expect(alone.arrival == time.now)
+      let earlier = time.now.addingTimeInterval(-720)
+      try household.see(otherMember, in: market, at: earlier)
+      let visits = try household.visits(to: market)
+      #expect(visits.map(\.arrival) == [earlier])
+      #expect(visits.map(\.id) == [alone.id])
+      #expect(visits.map(\.itemCount) == ["No items"])
     }
   }
 

@@ -8,6 +8,8 @@ import GroceriesSync
 public struct Visit: Identifiable, Hashable, Sendable {
   // When the day started, by the phone's calendar.
   public let day: Date
+  // When a phone was first found in the store that day.
+  public let arrival: Date
   // The names of the members whose phones were found, in alphabetical order.
   public let members: [String]
   // What the household checked off for the visit, in the order it did.
@@ -36,16 +38,23 @@ public struct VisitItem: Identifiable, Hashable, Sendable, Named {
   public let image: ItemImage
   // The name of the member who checked it off, or nil for anyone but the two members.
   public let checkedOffBy: String?
+  public let checkedOffAt: Date
   // Whether the household still remembers it, and so has details of it to open.
   public let isRemembered: Bool
 
   // Its name, art, and photo, given the addresses of the photos this phone holds. A forgotten item
   // keeps only its name and art.
-  fileprivate init(_ item: SyncRecord, checkedOffBy: String?, holding photos: Set<String>) {
+  fileprivate init(
+    _ item: SyncRecord,
+    checkedOffBy: String?,
+    at checkedOffAt: Date,
+    holding photos: Set<String>
+  ) {
     id = item.id
     name = item.string(.name)
     image = ItemImage(item, holding: item.deleted ? [] : photos)
     self.checkedOffBy = checkedOffBy
+    self.checkedOffAt = checkedOffAt
     isRemembered = !item.deleted
   }
 }
@@ -155,7 +164,7 @@ extension Household {
         let item = itemsByID[renames.present(bought, boughtAt: time)]
       else { continue }
       days[visit]
-        .add(VisitItem(item, checkedOffBy: names.name(boughtBy), holding: photos), at: time)
+        .add(VisitItem(item, checkedOffBy: names.name(boughtBy), at: date, holding: photos))
     }
     return VisitHistory(visits: days.reversed().map { $0.visit(names) })
   }
@@ -183,7 +192,7 @@ private struct VisitDay {
   let start: Int
   // When each member's phone was first found there that day.
   private(set) var found: [Member: Int] = [:]
-  private var items: [(item: VisitItem, time: Int)] = []
+  private var items: [VisitItem] = []
 
   init(day: Date, start: Int) {
     self.day = day
@@ -196,17 +205,20 @@ private struct VisitDay {
   }
 
   // Adds an item, which counts once, by whoever checked it off first.
-  mutating func add(_ item: VisitItem, at time: Int) {
-    if items.contains(where: { $0.item.id == item.id }) { return }
-    items.append((item, time))
+  mutating func add(_ item: VisitItem) {
+    if items.contains(where: { $0.id == item.id }) { return }
+    items.append(item)
   }
 
   func visit(_ names: MemberNames) -> Visit {
     Visit(
       day: day,
+      arrival: Date(milliseconds: start),
       members: found.keys.map { names[$0] }.sorted(using: .localizedStandard),
-      items: items.sorted { $0.time == $1.time ? byName($0.item, $1.item) : $0.time < $1.time }
-        .map(\.item)
+      items: items.sorted {
+        $0.checkedOffAt == $1.checkedOffAt
+          ? byName($0, $1) : $0.checkedOffAt < $1.checkedOffAt
+      }
     )
   }
 }

@@ -22,8 +22,8 @@ final class EntryTests: XCTestCase {
     XCTAssertGreaterThan(cart.frame.minY, app.entry("Eggs").frame.maxY)
 
     cart.tap()
-    XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
-    try app.performGroceriesAudit()
+    XCTAssertTrue(app.cartEntry("Milk").waitForExistence(timeout: 10))
+    try app.performGroceriesAudit(pushedOff: ["Clear Cart"])
     app.backToListButton("Milk").tap()
     XCTAssertTrue(cart.waitForNonExistence(timeout: 10))
     XCTAssertTrue(app.cartButton("Milk").exists)
@@ -43,7 +43,7 @@ final class EntryTests: XCTestCase {
     let cart = app.buttons["In Cart (1)"]
     XCTAssertTrue(cart.waitForExistence(timeout: 10))
     XCTAssertEqual(app.entryNames, ["Milk", "Eggs"])
-    try app.performGroceriesAudit()
+    try app.performGroceriesAudit(pushedOff: ["In Cart (1)", "Clear Cart"])
 
     app.backToListButton("Milk").tap()
     XCTAssertTrue(cart.waitForNonExistence(timeout: 10))
@@ -122,10 +122,10 @@ final class EntryTests: XCTestCase {
     let cart = app.buttons["In Cart (1)"]
     XCTAssertTrue(cart.exists)
     cart.tap()
-    XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
-    app.entry("Eggs").swipeLeft()
+    XCTAssertTrue(app.cartEntry("Eggs").waitForExistence(timeout: 10))
+    app.cartEntry("Eggs").swipeLeft()
     app.buttons["Remove"].tap()
-    XCTAssertTrue(app.entry("Eggs").waitForNonExistence(timeout: 10))
+    XCTAssertTrue(app.cartEntry("Eggs").waitForNonExistence(timeout: 10))
     XCTAssertTrue(cart.waitForNonExistence(timeout: 10))
     XCTAssertFalse(app.buttons["Clear Cart"].exists)
     XCTAssertTrue(app.entry("Bread").exists)
@@ -183,10 +183,11 @@ final class EntryTests: XCTestCase {
     XCTAssertEqual(field.text, "Add Item")
   }
 
-  // Entries read Today, Yesterday, then a calendar date, and adding an entry in the cart moves it
-  // back to the list as a new addition.
+  // Entries read Today, Yesterday, then a calendar date, each with the time they were added. In the
+  // cart they read who checked them off and when instead, until they are moved back. Adding an entry in
+  // the cart moves it back as a new addition.
   @MainActor
-  func testEntriesShowWhenTheyWereAdded() throws {
+  func testEntriesShowWhenTheyWereAddedAndCheckedOff() throws {
     let added = try XCTUnwrap(
       Calendar.current.date(from: DateComponents(year: 2026, month: 6, day: 1, hour: 12))
     )
@@ -195,26 +196,34 @@ final class EntryTests: XCTestCase {
     app.addItem("Milk")
     app.addItem("Eggs")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
-    XCTAssertTrue(app.entry("Milk").text.hasSuffix("Added by Alex, Today"))
+    XCTAssertEqual(app.entry("Milk").text, "Added by Alex, Today, \(added.rowTime)")
 
     app.terminate()
     let nextDay = XCUIApplication.groceries(fresh: false, now: added.addingTimeInterval(86_400))
     XCTAssertTrue(nextDay.entry("Milk").waitForExistence(timeout: 10))
-    XCTAssertTrue(nextDay.entry("Milk").text.hasSuffix("Added by Alex, Yesterday"))
+    XCTAssertEqual(nextDay.entry("Milk").text, "Added by Alex, Yesterday, \(added.rowTime)")
 
     nextDay.terminate()
-    let later = added.addingTimeInterval(30 * 86_400)
+    let later = added.addingTimeInterval(30 * 86_400 + 3_600)
     let app2 = XCUIApplication.groceries(fresh: false, now: later)
     XCTAssertTrue(app2.entry("Milk").waitForExistence(timeout: 10))
-    let date = added.formatted(.dateTime.month(.abbreviated).day())
-    XCTAssertTrue(app2.entry("Milk").text.hasSuffix("Added by Alex, \(date)"))
+    let add = "Added by Alex, \(added.rowDayAndTime)"
+    XCTAssertEqual(app2.entry("Milk").text, add)
+
+    app2.checkOff("Milk")
+    app2.buttons["In Cart (1)"].tap()
+    XCTAssertTrue(
+      app2.cartEntry("Milk").waitForValue("Checked off by Alex, Today, \(later.rowTime)")
+    )
+    app2.backToListButton("Milk").tap()
+    XCTAssertTrue(app2.entry("Milk").waitForValue(add))
 
     app2.cartButton("Milk").tap()
     XCTAssertTrue(app2.buttons["In Cart (1)"].waitForExistence(timeout: 10))
     app2.addItem("Milk")
     XCTAssertTrue(app2.buttons["In Cart (1)"].waitForNonExistence(timeout: 10))
-    XCTAssertTrue(app2.entry("Milk").text.hasSuffix("Added by Alex, Today"))
-    XCTAssertTrue(app2.entry("Eggs").text.hasSuffix("Added by Alex, \(date)"))
+    XCTAssertEqual(app2.entry("Milk").text, "Added by Alex, Today, \(later.rowTime)")
+    XCTAssertEqual(app2.entry("Eggs").text, add)
     // A new addition goes after the entries added before it.
     XCTAssertGreaterThan(app2.entry("Milk").frame.minY, app2.entry("Eggs").frame.minY)
   }

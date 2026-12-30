@@ -350,9 +350,10 @@ public final class ListModel {
     }
   }
 
-  // The day an entry was added, as of now.
-  public func day(of entry: Entry) -> RelativeDay {
-    RelativeDay(entry.addedAt, now: household.time.now())
+  // What an entry's row says, as of now. A row that is still on the list says who added the entry,
+  // even once it is checked off, so its text doesn't change under the person's finger.
+  public func credit(for entry: Entry, inCart: Bool) -> EntryCredit {
+    EntryCredit(entry, inCart: inCart, times: household.rowTimes)
   }
 
   private func finishAdding(_ outcome: AddOutcome) {

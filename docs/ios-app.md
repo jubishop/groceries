@@ -329,6 +329,28 @@ To check it with the real Core Location, run Dev without
 `GROCERIES_SAMPLE_PLACES` and move the Simulator with
 `xcrun simctl location "$udid" set <latitude>,<longitude>`.
 
+## Days and times in rows
+
+Rows say when things happened as the
+[product brief](product-brief.md#who-added-each-entry-and-when--2026-12-16)
+decided, in GroceriesKit:
+
+- **`RowTimes`** gives a day with its time, or the time alone beside something of
+  the same day, as an item's history and an opened visit do. It takes the phone's
+  calendar, time zone, and 12- or 24-hour setting, and its hours and minutes come
+  from the system's format style. `Household.rowTimes` is one as of now.
+- **`RelativeDay`** is the day alone, which only Remembered Items shows.
+- **`EntryCredit`** is what an entry's row says: who added it, or in the cart, who
+  checked it off.
+
+An unchanged list doesn't render again, so each row reads its text in a
+`TimelineView` that updates every minute, as when the app returns after midnight.
+
+In the app target, `DetailLayout` puts a detail, such as a time, beside a row's
+text, and `DetailLine` keeps the detail whole while the text wraps. Where the text
+would have less than its `room`, as beside a date with its year at a large text
+size, the details go below, so no word breaks.
+
 ## Checking entries off
 
 A checked entry's row stays on the list for a second, then fades, as the
@@ -414,7 +436,8 @@ and 52 percent instead. In an optimized build on a Mac, learning a route from
 
 ## Visits to a store
 
-A store's page lists the days the household was there, as the
+A store's page lists the days the household was there, each with the time it
+arrived, as the
 [product brief](product-brief.md#visits-to-each-store--2026-12-24) decided.
 `Household.visits` works them out from the [synced records](sync-design.md#visits).
 
@@ -432,6 +455,9 @@ A store's page lists the days the household was there, as the
   through the end of the next day. One made while the app was still finding its
   member's phone, up to five minutes before it did, joins the visit that began
   then, unless its own day already had one, as when someone shops past midnight.
+- **Arrival:** a visit's time is its day's first sighting, by either member. The
+  day alone identifies the visit, so an earlier sighting that syncs in later
+  changes the time of an open visit and doesn't close it.
 - **The gap** is between days, whatever the times on them, so visits on two days
   in a row are a day apart.
 - **Screens:** `StoreFormModel` follows the visits beside the form's fields,
