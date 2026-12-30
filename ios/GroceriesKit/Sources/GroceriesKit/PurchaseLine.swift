@@ -1,29 +1,20 @@
 import Foundation
 
-// A line of a purchase in its item's history: what happened, such as "Added by Sam", and the day.
+// A line of a purchase in its item's history: what happened, such as "Added by Sam", and when.
 public struct PurchaseLine: Hashable, Sendable {
   public let text: String
-  public let day: RelativeDay
+  public let when: String
 }
 
 extension Purchase {
-  // Who added the item and who checked it off, each on a line with its day, or in one sentence when
-  // both were on one day. Without a recorded add, only who checked it off.
-  public func lines(now: Date, calendar: Calendar = .current) -> [PurchaseLine] {
-    let buyer = boughtBy ?? "someone"
-    let checkedOff = PurchaseLine(
-      text: "Checked off by \(buyer)",
-      day: RelativeDay(boughtAt, now: now, calendar: calendar)
-    )
-    guard let added else { return [checkedOff] }
-    let adder = added.by ?? "someone"
-    guard calendar.isDate(added.at, inSameDayAs: boughtAt) else {
-      let day = RelativeDay(added.at, now: now, calendar: calendar)
-      return [PurchaseLine(text: "Added by \(adder)", day: day), checkedOff]
-    }
-    let text =
-      added.byBuyer
-      ? "Added and checked off by \(buyer)" : "Added by \(adder), checked off by \(buyer)"
-    return [PurchaseLine(text: text, day: checkedOff.day)]
+  // Who added the item and who checked it off, each on a line with its day and time. The second leaves
+  // out the day when both were on one. Without a recorded add, only who checked it off.
+  func lines(_ times: RowTimes) -> [PurchaseLine] {
+    let checkedOff = "Checked off by \(boughtBy ?? "someone")"
+    guard let added else { return [PurchaseLine(text: checkedOff, when: times.text(boughtAt))] }
+    return [
+      PurchaseLine(text: "Added by \(added.by ?? "someone")", when: times.text(added.at)),
+      PurchaseLine(text: checkedOff, when: times.text(boughtAt, beside: added.at)),
+    ]
   }
 }

@@ -123,7 +123,7 @@ struct OnePersonTests {
           #expect(visits.map { $0.items.map(\.name) } == [["Milk", "Eggs"]])
           let purchase = try #require(try phone.history(of: eggs)?.purchases.first)
           #expect(purchase.boughtBy == "Ann")
-          #expect(purchase.added?.byBuyer == true)
+          #expect(purchase.added?.by == "Ann")
           #expect(phone.reporter.reported.isEmpty)
         }
       }

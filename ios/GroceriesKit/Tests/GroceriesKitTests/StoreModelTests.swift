@@ -178,8 +178,8 @@ struct StoreModelTests {
     }
   }
 
-  // An existing store's form lists the visits there, each with its day, and follows new ones while it
-  // keeps what the person has changed. A new store's has none.
+  // An existing store's form lists the visits there, each with its day and time, and follows new ones
+  // while it keeps what the person has changed. A new store's has none.
   @Test func aStoresFormShowsItsVisits() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let time = FakeTime()
@@ -195,19 +195,22 @@ struct StoreModelTests {
       form.start()
       #expect(form.visits == VisitHistory(visits: []))
       form.name = "Corner Grocer"
+      let first = time.now.formatted(.dateTime.hour().minute())
       try household.recordSighting(Stay(store: id, time: milliseconds(time.now)))
       await until { form.visits?.visits.count == 1 }
       try time.wait(until: 9, on: 1)
       try household.recordSighting(Stay(store: id, time: milliseconds(time.now)))
       await until { form.visits?.visits.count == 2 }
-      #expect(form.visits?.visits.map { form.day(of: $0) } == [.today, .yesterday])
+      let second = time.now.formatted(.dateTime.hour().minute())
+      #expect(form.visits?.visits.map(form.when) == ["Today, \(second)", "Yesterday, \(first)"])
       #expect(form.name == "Corner Grocer")
       #expect(form.canSave)
     }
   }
 
-  // An opened visit is titled with its day, as of now, and follows its items until the store is
-  // deleted.
+  // An opened visit is titled with its day, as of now, and the time of its arrival, and follows its
+  // items until the store is deleted. Each item has the time it was checked off, with the day too when
+  // that isn't the visit's.
   @Test func anOpenedVisitFollowsItsItems() async throws {
     try await withAsyncTemporaryDirectory { directory in
       let time = FakeTime()
@@ -215,20 +218,36 @@ struct StoreModelTests {
       try household.choose(.owner)
       let store = try household.addStore("Corner Market")
       try household.recordSighting(Stay(store: store, time: milliseconds(time.now)))
+      let arrivedAt = time.now
+      let arrival = arrivedAt.formatted(.dateTime.hour().minute())
+      time.advance(by: 600)
       try household.add("Milk")
       let milk = RecordID.item(name: "Milk")
       try household.setInCart(milk, true, in: store)
       try household.clearCart([milk])
+      let milkTime = time.now.formatted(.dateTime.hour().minute())
       let day = try #require(try household.visits(to: store).first).day
       let model = VisitModel(household: household, storeID: store, day: day)
       #expect(model.state == .loading)
       model.start()
-      #expect(model.items == ["Milk"])
-      #expect(model.title == "Today")
+      #expect(model.items == ["Milk, \(milkTime)"])
+      #expect(model.title == "Today, \(arrival)")
       try time.wait(until: 9, on: 1)
-      #expect(model.title == "Yesterday")
+      #expect(model.title == "Yesterday, \(arrival)")
+      try household.add("Eggs")
+      let eggs = RecordID.item(name: "Eggs")
+      try household.setInCart(eggs, true, in: store)
+      try household.clearCart([eggs])
+      let eggsTime = time.now.formatted(.dateTime.hour().minute())
+      await until { model.items == ["Milk, \(milkTime)", "Eggs, Today, \(eggsTime)"] }
       _ = try household.editItem(milk, name: "Oat Milk")
-      await until { model.items == ["Oat Milk"] }
+      await until { model.items == ["Oat Milk, \(milkTime)", "Eggs, Today, \(eggsTime)"] }
+      // The other member's phone was there first, and syncs only now.
+      let earlier = arrivedAt.addingTimeInterval(-300)
+      try household.see(otherMember, in: store, at: earlier)
+      await until {
+        model.title == "Yesterday, \(earlier.formatted(.dateTime.hour().minute()))"
+      }
       try household.deleteStore(store)
       await until { model.state == .missing }
       #expect(model.failure == nil)
@@ -500,9 +519,9 @@ struct PlaceSearchTests {
 }
 
 extension VisitModel {
-  // The names of the items shown, or nil while there are none to show.
+  // The items shown, each with when it was checked off, or nil while there are none to show.
   fileprivate var items: [String]? {
     guard case .shown(let visit) = state else { return nil }
-    return visit.items.map(\.name)
+    return visit.items.map { "\($0.name), \(when($0, in: visit))" }
   }
 }

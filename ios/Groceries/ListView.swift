@@ -73,7 +73,7 @@ struct ListView: View {
         addSection
         Section {
           ForEach(model.rows) { entry in
-            row(entry, inCart: model.isChecked(entry))
+            row(entry, inCart: false)
               .opacity(model.isFading(entry) ? 0 : 1)
               .animation(
                 .easeOut(duration: ListModel.fade / .seconds(1)),
@@ -121,16 +121,18 @@ struct ListView: View {
     }
   }
 
-  // An entry on the list or in the cart, which a swipe removes.
+  // An entry on the list or in the cart, which a swipe removes. One just checked off is still on the
+  // list, and only its circle changes there.
   private func row(_ entry: Entry, inCart: Bool) -> some View {
-    EntryRow(
+    let isChecked = inCart || model.isChecked(entry)
+    return EntryRow(
       entry: entry,
-      day: { model.day(of: entry) },
-      inCart: inCart,
-      moves: inCart ? [] : model.moves(of: entry),
+      credit: { model.credit(for: entry, inCart: inCart) },
+      isChecked: isChecked,
+      moves: isChecked ? [] : model.moves(of: entry),
       move: { model.move(entry, $0) }
     ) {
-      model.setInCart(entry, !inCart)
+      model.setInCart(entry, !isChecked)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button("Remove", systemImage: "minus.circle", role: .destructive) { model.remove(entry) }
@@ -234,36 +236,39 @@ struct ListView: View {
 }
 
 // An entry: a circle that moves it to the cart or back, filled while it is there, and its item's
-// image, name, and note, who added it, and when, which opens the item's details.
+// image, name, and note, and who added it or checked it off, and when, which opens the item's details.
 private struct EntryRow: View {
   let entry: Entry
-  // The day it was added, as of now.
-  let day: () -> RelativeDay
-  let inCart: Bool
+  // Who added it or checked it off, and when, as of now.
+  let credit: () -> EntryCredit
+  let isChecked: Bool
   // How VoiceOver can move it, which has no dragging.
   let moves: [ListModel.Move]
   let move: (ListModel.Move) -> Void
   let toggle: () -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     // An unchanged list doesn't render again, so the row reads the day each minute, as when the app
     // returns after midnight.
     TimelineView(.everyMinute) { _ in
-      row(day())
+      row(credit())
     }
   }
 
-  private func row(_ day: RelativeDay) -> some View {
+  private func row(_ credit: EntryCredit) -> some View {
     HStack(spacing: 4) {
       Button(action: toggle) {
-        Image(systemName: inCart ? "checkmark.circle.fill" : "circle")
-          .foregroundStyle(inCart ? Color.accentColor : .muted)
+        Image(systemName: isChecked ? "checkmark.circle.fill" : "circle")
+          .foregroundStyle(isChecked ? Color.accentColor : .muted)
           .imageScale(.large)
           .frame(minWidth: 44, minHeight: 44)
           .contentShape(.rect)
       }
       .buttonStyle(.borderless)
-      .accessibilityLabel(inCart ? "Move \(entry.name) Back to List" : "Move \(entry.name) to Cart")
+      .accessibilityLabel(
+        isChecked ? "Move \(entry.name) Back to List" : "Move \(entry.name) to Cart"
+      )
       NavigationLink(value: Destination.item(entry.id)) {
         HStack(spacing: 12) {
           ItemImageView(image: entry.image, side: ItemImageView.rowSide)
@@ -275,7 +280,7 @@ private struct EntryRow: View {
                 .font(.subheadline)
                 .foregroundStyle(.muted)
             }
-            Text("\(entry.addedBy ?? "Someone") \u{00B7} \(day.text)")
+            Text(shown(credit))
               .font(.footnote)
               .foregroundStyle(.muted)
           }
@@ -283,7 +288,7 @@ private struct EntryRow: View {
       }
       .accessibilityElement(children: .combine)
       .accessibilityLabel(entry.name)
-      .accessibilityValue(details(day))
+      .accessibilityValue(entry.note.isEmpty ? credit.spoken : "\(entry.note). \(credit.spoken)")
       .accessibilityHint("Shows its details.")
       .accessibilityActions {
         ForEach(moves, id: \.self) { step in
@@ -293,6 +298,12 @@ private struct EntryRow: View {
     }
   }
 
+  // A time's space doesn't break, which keeps "8:15 AM" whole. At the largest text sizes the row has no
+  // room for that and would break it inside "AM".
+  private func shown(_ credit: EntryCredit) -> String {
+    typeSize.isAccessibilitySize ? credit.text.replacing("\u{202F}", with: " ") : credit.text
+  }
+
   private func title(_ move: ListModel.Move) -> String {
     switch move {
     case .up: "Move Up"
@@ -300,11 +311,6 @@ private struct EntryRow: View {
     case .toTop: "Move to Top"
     case .toBottom: "Move to Bottom"
     }
-  }
-
-  private func details(_ day: RelativeDay) -> String {
-    let added = "Added by \(entry.addedBy ?? "someone"), \(day.text)"
-    return entry.note.isEmpty ? added : "\(entry.note). \(added)"
   }
 }
 

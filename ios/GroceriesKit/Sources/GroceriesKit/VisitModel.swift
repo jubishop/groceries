@@ -3,7 +3,7 @@ import Foundation
 import GRDB
 import Observation
 
-// An opened visit to a store: what the household bought, and who checked each item off.
+// An opened visit to a store: what the household bought, who checked each item off, and when.
 @MainActor
 @Observable
 public final class VisitModel {
@@ -44,6 +44,16 @@ public final class VisitModel {
     )
   }
 
-  // The visit's day, as of now.
-  public var title: String { RelativeDay(day, now: household.time.now()).text }
+  // The visit's day, as of now, and the time of its arrival, or the day alone while no visit shows.
+  public var title: String {
+    guard case .shown(let visit) = state else {
+      return RelativeDay(day, now: household.time.now()).text()
+    }
+    return household.rowTimes.text(visit.arrival)
+  }
+
+  // The time an item was checked off, with its day only when that isn't the visit's.
+  public func when(_ item: VisitItem, in visit: Visit) -> String {
+    household.rowTimes.text(item.checkedOffAt, beside: visit.arrival)
+  }
 }

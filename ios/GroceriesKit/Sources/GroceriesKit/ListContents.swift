@@ -25,8 +25,6 @@ public struct Purchase: Identifiable, Hashable, Sendable {
     // The name of the member who added it, or nil for anyone but the two members.
     public let by: String?
     public let at: Date
-    // Whether that is who bought it.
-    public let byBuyer: Bool
   }
 }
 
@@ -54,6 +52,14 @@ public struct Entry: Identifiable, Hashable, Sendable, Named {
   // The name of the member who added it, or nil for anyone but the two members.
   public let addedBy: String?
   public let addedAt: Date
+  // Nil while it is on the list.
+  public let checkedOff: CheckOff?
+
+  public struct CheckOff: Hashable, Sendable {
+    // The name of the member who checked it off, or nil for anyone but the two members.
+    public let by: String?
+    public let at: Date
+  }
 }
 
 // What the list shows: the entries on it and those in the cart, in the view of the store it shows,
@@ -122,13 +128,21 @@ extension Household {
       let shown = store?.shows(itemStores) ?? true
       let image = ItemImage(item, holding: photos)
       if let record = entriesByID[item.id] {
+        var checkedOff: Entry.CheckOff?
+        if record.bool(.checked), let time = record.integer(.cartedAt) {
+          checkedOff = Entry.CheckOff(
+            by: names.name(record.id(.cartedBy)),
+            at: Date(milliseconds: time)
+          )
+        }
         let entry = Entry(
           id: item.id,
           name: item.string(.name),
           note: item.string(.note),
           image: image,
           addedBy: names.name(record.id(.addedBy)),
-          addedAt: Date(milliseconds: record.integer(.addedAt) ?? 0)
+          addedAt: Date(milliseconds: record.integer(.addedAt) ?? 0),
+          checkedOff: checkedOff
         )
         if record.bool(.checked) {
           placement = .inCart
@@ -218,11 +232,7 @@ extension Household {
       let buy = Buy(record)
       var added: Purchase.Addition?
       if let add = adds[buy] {
-        added = Purchase.Addition(
-          by: names.name(add.member),
-          at: Date(milliseconds: add.time),
-          byBuyer: add.member == buy.member
-        )
+        added = Purchase.Addition(by: names.name(add.member), at: Date(milliseconds: add.time))
       }
       return Purchase(
         id: record.id,

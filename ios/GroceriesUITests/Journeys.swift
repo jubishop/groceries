@@ -174,15 +174,22 @@ extension XCUIApplication {
     navigationBars.buttons.element(boundBy: 0).tap()
   }
 
-  // An entry's row, whose value reads its note, who added it, and when, and which opens its
-  // details.
+  // An entry's row on the list, whose value reads its note, who added it, and when, and which opens
+  // its details.
   @MainActor
   func entry(_ name: String) -> XCUIElement {
     buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS 'Added by'", name))
       .firstMatch
   }
 
-  // The names of the entries on screen, from the top.
+  // An entry's row in the cart, whose value reads who checked it off, and when, instead.
+  @MainActor
+  func cartEntry(_ name: String) -> XCUIElement {
+    buttons.matching(NSPredicate(format: "label == %@ AND value CONTAINS 'Checked off by'", name))
+      .firstMatch
+  }
+
+  // The names of the entries on the list on screen, from the top.
   @MainActor
   var entryNames: [String] {
     buttons.matching(NSPredicate(format: "value CONTAINS 'Added by'")).allElementsBoundByIndex
@@ -231,6 +238,16 @@ extension XCUIApplication {
     for name in names { checkOff(name) }
     buttons["Clear Cart"].tap()
     XCTAssertTrue(buttons["Clear Cart"].waitForNonExistence(timeout: 10))
+  }
+}
+
+extension Date {
+  // The time as rows show it, such as "5:48 PM".
+  var rowTime: String { formatted(.dateTime.hour().minute()) }
+
+  // The day and time as rows show them later in the year, such as "Dec 19, 5:48 PM".
+  var rowDayAndTime: String {
+    "\(formatted(.dateTime.month(.abbreviated).day())), \(rowTime)"
   }
 }
 

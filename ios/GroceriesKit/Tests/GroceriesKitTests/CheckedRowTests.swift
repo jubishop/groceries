@@ -317,6 +317,38 @@ struct CheckedRowTests {
     }
   }
 
+  // On the list, an entry says who added it and when, even while its checked row waits there. In the
+  // cart, it says who checked it off and when, until it is moved back.
+  @Test func anEntrySaysWhoAddedItOrInTheCartWhoCheckedItOff() async throws {
+    try await withShoppers { alex, sam in
+      try sam.household.add("Milk")
+      try alex.phone.sync(with: sam.phone)
+      let added = "Yesterday, \(sam.time.now.formatted(.dateTime.hour().minute()))"
+      alex.time.advance(by: 86_400 + 3_600)
+      let checkedOff = "Today, \(alex.time.now.formatted(.dateTime.hour().minute()))"
+      @MainActor func expectOnList(at sourceLocation: SourceLocation = #_sourceLocation) throws {
+        let credit = alex.list.credit(for: try #require(alex.list.rows.first), inCart: false)
+        #expect(credit.text == "Sam \u{00B7} \(added)", sourceLocation: sourceLocation)
+        #expect(credit.spoken == "Added by Sam, \(added)", sourceLocation: sourceLocation)
+      }
+      try await alex.expectRows(["Milk"])
+      try expectOnList()
+
+      try alex.tapCircle("Milk")
+      try await alex.expectRows(["[x] Milk"])
+      try expectOnList()
+      let inCart = try #require(alex.list.contents?.inCart.first)
+      let credit = alex.list.credit(for: inCart, inCart: true)
+      #expect(credit.text == "Alex \u{00B7} \(checkedOff)")
+      #expect(credit.spoken == "Checked off by Alex, \(checkedOff)")
+
+      alex.list.setInCart(inCart, false)
+      try await alex.expectRows(["Milk"])
+      #expect(alex.list.contents?.onList.map(\.checkedOff) == [nil])
+      try expectOnList()
+    }
+  }
+
   // Waiting rows don't count among the entries that dragging and VoiceOver move, though one can be
   // dropped beside them.
   @Test func movingAnEntryPassesOverWaitingRows() async throws {
