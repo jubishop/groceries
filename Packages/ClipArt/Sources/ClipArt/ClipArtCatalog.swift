@@ -43,9 +43,10 @@ public struct ClipArtCatalog: Equatable, Sendable {
   private let drawings: [String: Drawing]
   // Each drawing in the categories but the fallback, with the words of its name and of each synonym.
   private let terms: [Terms]
-  // Those drawings by each name and synonym, its words run together. A name outranks a synonym, and
-  // otherwise the first in the catalog wins.
-  private let listed: [String: Drawing]
+  // Those drawings by each name and synonym, its words run together: as the catalog writes them, and
+  // without their plurals. A name outranks a synonym, and otherwise the first in the catalog wins.
+  private let written: [String: Drawing]
+  private let singular: [String: Drawing]
 
   // `fallback` is the key of the drawing to show when nothing fits, for an app whose sets name none,
   // or one that doesn't suit it.
@@ -99,10 +100,13 @@ public struct ClipArtCatalog: Equatable, Sendable {
     self.categories = categories
     self.fallback = fallback
     self.drawings = drawings
-    terms = categories.flatMap(\.drawings).filter { $0 != fallback }.map(Terms.init)
-    let names = terms.map { ($0.name.joined(), $0.drawing) }
-    let synonyms = terms.flatMap { term in term.synonyms.map { ($0.joined(), term.drawing) } }
-    listed = Dictionary(names + synonyms) { first, _ in first }
+    let shown = categories.flatMap(\.drawings).filter { $0 != fallback }
+    terms = shown.map(Terms.init)
+    let names = shown.map { (Self.words($0.name), $0) }
+    let synonyms = shown.flatMap { drawing in drawing.synonyms.map { (Self.words($0), drawing) } }
+    let listed = names + synonyms
+    written = Dictionary(listed.map { ($0.joined(), $1) }) { first, _ in first }
+    singular = Dictionary(listed.map { (Self.withoutPlurals($0), $1) }) { first, _ in first }
   }
 
   // The drawings limited to what expires, for an app that tracks expiration dates: its categories, its
@@ -147,11 +151,15 @@ public struct ClipArtCatalog: Equatable, Sendable {
     }
   }
 
-  // The drawing whose name or synonym is this text, regardless of case, accents, spacing, and plurals.
+  // The drawing whose name or synonym is this text, regardless of case, accents, and spacing, or else
+  // of plurals too: "Roses" are flowers, though "rose" is a wine, and "Apple" is apples.
   public func named(_ text: String) -> Drawing? {
-    let words = Self.singularWords(text)
-    guard !words.isEmpty else { return nil }
-    return listed[words.joined()]
+    let words = Self.words(text)
+    return words.isEmpty ? nil : listed(words)
+  }
+
+  private func listed(_ words: some Collection<String>) -> Drawing? {
+    written[words.joined()] ?? singular[Self.withoutPlurals(words)]
   }
 
   // A drawing, and the words of a text that are its name or a synonym, as the text has them.
@@ -171,7 +179,7 @@ public struct ClipArtCatalog: Equatable, Sendable {
   }
 
   private func match(_ words: ArraySlice<String>) -> Listed? {
-    listed[words.map(Self.singular).joined()].map { ($0, words.joined(separator: " ")) }
+    listed(words).map { ($0, words.joined(separator: " ")) }
   }
 
   // Whether the text ends in this term, regardless of case, accents, and punctuation.
@@ -200,6 +208,10 @@ public struct ClipArtCatalog: Equatable, Sendable {
   }
 
   private static func singularWords(_ text: String) -> [String] { words(text).map(singular) }
+
+  private static func withoutPlurals(_ words: some Collection<String>) -> String {
+    words.map(singular).joined()
+  }
 
   // A word without its English plural ending, near enough to match names that differ by it.
   private static func singular(_ word: String) -> String {
