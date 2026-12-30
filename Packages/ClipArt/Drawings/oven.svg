@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E6EAEE"/>
+      <stop offset="1" stop-color="#95A1AC"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <linearGradient id="slate" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8C98A4"/>
+      <stop offset="1" stop-color="#56626E"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFAE45"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E7AE6C"/>
+      <stop offset="1" stop-color="#B56E32"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(0.5 -7.5)">
+    <rect x="34" y="52" width="188" height="176" rx="12" fill="url(#white)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M34 96 L 34 64 Q 34 52 46 52 L 210 52 Q 222 52 222 64 L 222 96 Z" fill="url(#metal)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="url(#red)" stroke="#9E2420" stroke-width="4" stroke-linejoin="round">
+      <circle cx="62" cy="74" r="11"/>
+      <circle cx="94" cy="74" r="11"/>
+      <circle cx="162" cy="74" r="11"/>
+      <circle cx="194" cy="74" r="11"/>
+    </g>
+    <rect x="114" y="66" width="28" height="16" rx="4" fill="#2A4F8F" stroke="#17315F" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M46 46 L 46 36 L 110 36 L 110 46 M146 46 L 146 36 L 210 36 L 210 46" fill="none" stroke="#7D8995" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="26" y="44" width="204" height="14" rx="7" fill="url(#metal)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="56" y="128" width="144" height="78" rx="9" fill="url(#slate)" stroke="#333D47" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M58 176 C 90 164 166 164 198 176 L 198 196 Q 198 204 190 204 L 66 204 Q 58 204 58 196 Z" fill="url(#orange)"/>
+    <path d="M94 186 C 94 152 162 152 162 186 Z" fill="url(#wood)" stroke="#7A4520" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M66 187 L 190 187" fill="none" stroke="#D3DAE0" stroke-width="5" stroke-linecap="round"/>
+    <rect x="56" y="128" width="144" height="78" rx="9" fill="none" stroke="#333D47" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M72 158 L 90 140" fill="none" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+    <path d="M60 112 L 196 112" fill="none" stroke="#67727D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M60 112 L 196 112" fill="none" stroke="#E6EAEE" stroke-width="4" stroke-linecap="round"/>
+    <path d="M50 228 L 72 228 L 70 238 L 52 238 Z M184 228 L 206 228 L 204 238 L 186 238 Z" fill="#717D89" stroke="#333D47" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+</svg>

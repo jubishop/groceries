@@ -25,7 +25,7 @@ choice replaces.
 | --- | --- |
 | `groceries` | Food and drink |
 | `household` | Supplies such as cleaning, personal care, baby, and pet items, and jobs around the home |
-| `universal` | Things any app might picture, such as travel and places; empty until [its first drawings](https://github.com/jubishop/project-starter/issues/327) |
+| `universal` | Things any app might picture, such as travel, places, and a calendar |
 
 The app's `.project-starter.json` lists its sets, those that suit it best first:
 
@@ -62,8 +62,9 @@ has one of its drawings.
 
    It reads every drawing, so the target sets
    `ENABLE_USER_SCRIPT_SANDBOXING = NO`. The phase makes `ClipArt.bundle`, an
-   asset catalog of the drawings beside `catalog.json`, which adds about 12 MB
-   to the app for `groceries` and `household`.
+   asset catalog of the drawings beside `catalog.json`, which adds about 13 MB
+   to the app for `groceries` and `household`, or 4 MB for `universal` and
+   `household`.
 4. **Read it from the app:**
 
    ```swift
@@ -82,7 +83,7 @@ has one of its drawings.
    Image(decorative: catalog.drawing(key).key, bundle: .clipArt)
    ```
 
-   An app without the `groceries` set also names a
+   An app with neither `groceries` nor `universal` also names a
    [fallback](#using-the-drawings) there.
 5. **Test the built app** in a hosted test, since only a build shows that the
    app holds the drawings: for each drawing in the catalog's categories,
@@ -100,9 +101,10 @@ app's other production code does.
 - **Store a drawing's `key`,** which never changes. `drawing(_:)` returns the
   fallback for an empty key, or one that this build lacks.
 - **Have a fallback that suits the app.** The `groceries` set names a grocery
-  bag. An app whose sets name none, or one that doesn't suit it, gives a
-  drawing's key, as in `ClipArtCatalog(contentsOf: file, fallback: "light-bulbs")`;
-  without either, that throws. No name matches the fallback's drawing.
+  bag, and `universal` a checklist. An app whose sets name none, or one that
+  doesn't suit it, gives a drawing's key, as in
+  `ClipArtCatalog(contentsOf: file, fallback: "light-bulbs")`; without either,
+  that throws. No name matches the fallback's drawing.
 - **Offer only what expires** with `catalog.expiring`, for an app that tracks
   expiration dates. Its categories, its searches, and an `ArtPicker` made with
   it hold only food, drink, and other things whose package usually has an
@@ -151,7 +153,7 @@ steps above then ask whether a picture of the drawing suits the name rather than
 whether the item is a kind of it.
 
 Item names never leave the phone. Listed as the model sees drawings, the catalog
-of `groceries` and `household` with its synonyms is about 6,800 tokens of the
+of `groceries` and `household` with its synonyms is about 7,100 tokens of the
 on-device model's 8,192, and given even its names alone the model chose poorly,
 so it never sees the whole set. On 2026-12-23, on macOS 27.0.1, 310 made-up
 entries, chosen to be hard, were brands, foods named with a flavor, and names

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8FD16A"/>
+      <stop offset="1" stop-color="#4E9F38"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFAE45"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(24.4 10.8) scale(0.856)">
+    <g transform="rotate(34 128 128)">
+      <path d="M128 0 L 128 160" fill="none" stroke="#7A4520" stroke-width="18.7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 0 L 128 160" fill="none" stroke="#D69858" stroke-width="8.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M124 14 L 124 100" fill="none" stroke="#FFFFFF" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+      <path d="M128 156 L 62 222 L 60 236 M128 156 L 86 226 L 84 240 M128 156 L 109 228 L 108 242 M128 156 L 147 228 L 148 242 M128 156 L 170 226 L 172 240 M128 156 L 194 222 L 196 236" fill="none" stroke="#3B7A2A" stroke-width="15.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M128 156 L 62 222 L 60 236 M128 156 L 86 226 L 84 240 M128 156 L 109 228 L 108 242 M128 156 L 147 228 L 148 242 M128 156 L 170 226 L 172 240 M128 156 L 194 222 L 196 236" fill="none" stroke="#8FD16A" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M92 192 C 112 200 144 200 164 192" fill="none" stroke="#3B7A2A" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M116 142 L 140 142 L 146 168 L 110 168 Z" fill="url(#leaf)" stroke="#3B7A2A" stroke-width="5.8" stroke-linejoin="round"/>
+    </g>
+    <g transform="rotate(-18 186 180)">
+      <path d="M186 226 C 154 214 146 178 186 142 C 226 178 218 214 186 226 Z" fill="url(#orange)" stroke="#A84F08" stroke-width="5.8" stroke-linejoin="round"/>
+      <path d="M186 238 L 186 164 M186 204 L 170 190 M186 204 L 202 190" fill="none" stroke="#A84F08" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <g transform="rotate(30 218 130)">
+      <path d="M218 154 C 196 146 192 124 218 100 C 244 124 240 146 218 154 Z" fill="url(#red)" stroke="#9E2420" stroke-width="5.8" stroke-linejoin="round"/>
+      <path d="M218 162 L 218 118" fill="none" stroke="#9E2420" stroke-width="4.7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

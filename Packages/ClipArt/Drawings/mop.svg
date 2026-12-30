@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8BE8DA"/>
+      <stop offset="1" stop-color="#1FA595"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(2.7 21) scale(0.87)">
+    <g transform="rotate(20 150 120)">
+      <path d="M150 2 L 150 132" fill="none" stroke="#7A4520" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M150 2 L 150 132" fill="none" stroke="#D69858" stroke-width="9.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M146 20 L 146 90" fill="none" stroke="#FFFFFF" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+      <path d="M112 142 C 100 176 92 204 84 226 C 92 236 102 236 108 226 C 112 238 124 238 130 228 C 134 240 146 240 150 228 C 154 240 168 240 172 228 C 178 238 190 238 194 226 C 200 234 210 234 216 224 C 208 200 200 176 188 142 Z" fill="url(#white)" stroke="#8E9AA6" stroke-width="5.7" stroke-linejoin="round"/>
+      <path d="M126 158 C 120 184 114 206 108 224 M142 158 C 138 184 134 208 130 226 M158 158 C 162 184 166 208 170 226 M174 158 C 180 184 186 206 194 224" fill="none" stroke="#8E9AA6" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+      <rect x="106" y="126" width="88" height="26" rx="11" fill="url(#blue)" stroke="#185A9A" stroke-width="5.7" stroke-linejoin="round"/>
+      <path d="M118 135 L 146 135" fill="none" stroke="#FFFFFF" stroke-width="5.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+    </g>
+    <path d="M144 164 L 236 164 L 226 230 Q 224 238 216 238 L 164 238 Q 156 238 154 230 Z" fill="url(#teal)" stroke="#136F64" stroke-width="5.7" stroke-linejoin="round"/>
+    <path d="M234 170 L 224 230 Q 222 236 216 236 L 186 236 C 212 224 228 200 234 170 Z" fill="#136F64" opacity="0.25"/>
+    <ellipse cx="190" cy="164" rx="47" ry="13" fill="#1FA595" stroke="#136F64" stroke-width="5.7" stroke-linejoin="round"/>
+    <path d="M148 168 C 152 132 228 132 232 168" fill="none" stroke="#67727D" stroke-width="6.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M162 186 L 166 212" fill="none" stroke="#FFFFFF" stroke-width="6.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+  </g>
+</svg>
