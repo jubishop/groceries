@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E6EAEE"/>
+      <stop offset="1" stop-color="#95A1AC"/>
+    </linearGradient>
+    <radialGradient id="slateRound" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#8C98A4"/>
+      <stop offset="1" stop-color="#56626E"/>
+    </radialGradient>
+  </defs>
+  <g transform="translate(4.5 13.7) scale(0.968)">
+    <path d="M92 60 C 78 46 106 38 92 20 M128 52 C 114 38 142 30 128 12 M164 60 C 150 46 178 38 164 20" fill="none" stroke="#A9B5C0" stroke-width="8.3" stroke-linecap="round"/>
+    <path d="M46 126 L 26 126 L 26 154 L 46 154" fill="none" stroke="#67727D" stroke-width="17.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M46 126 L 26 126 L 26 154 L 46 154" fill="none" stroke="#CAD0D7" stroke-width="8.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M210 126 L 230 126 L 230 154 L 210 154" fill="none" stroke="#67727D" stroke-width="17.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M210 126 L 230 126 L 230 154 L 210 154" fill="none" stroke="#CAD0D7" stroke-width="8.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M42 110 L 214 110 L 214 196 Q 214 226 184 226 L 72 226 Q 42 226 42 196 Z" fill="url(#red)" stroke="#9E2420" stroke-width="5.2" stroke-linejoin="round"/>
+    <path d="M212 116 L 212 196 Q 212 224 184 224 L 110 224 C 170 214 204 176 212 116 Z" fill="#9E2420" opacity="0.3"/>
+    <path d="M50 104 C 56 76 94 72 128 72 C 162 72 200 76 206 104 Z" fill="url(#red)" stroke="#9E2420" stroke-width="5.2" stroke-linejoin="round"/>
+    <rect x="32" y="98" width="192" height="20" rx="10" fill="url(#metal)" stroke="#67727D" stroke-width="5.2" stroke-linejoin="round"/>
+    <circle cx="128" cy="68" r="12" fill="url(#slateRound)" stroke="#333D47" stroke-width="5.2" stroke-linejoin="round"/>
+    <path d="M58 136 L 58 186" fill="none" stroke="#FFFFFF" stroke-width="8.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+    <path d="M76 90 C 84 84 96 82 108 82" fill="none" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+  </g>
+</svg>

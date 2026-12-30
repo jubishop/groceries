@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="white" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#D6DCE2"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+    <radialGradient id="metalRound" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#E6EAEE"/>
+      <stop offset="1" stop-color="#95A1AC"/>
+    </radialGradient>
+    <radialGradient id="orangeRound" cx="0.38" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#FFAE45"/>
+      <stop offset="1" stop-color="#E5700F"/>
+    </radialGradient>
+    <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5B86C4"/>
+      <stop offset="1" stop-color="#2A4F8F"/>
+    </linearGradient>
+  </defs>
+  <rect x="34" y="20" width="188" height="212" rx="16" fill="url(#white)" stroke="#8E9AA6" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M220 80 L 220 216 Q 220 230 206 230 L 110 230 C 172 216 212 160 220 80 Z" fill="#8E9AA6" opacity="0.25"/>
+  <path d="M36 72 L 220 72" fill="none" stroke="#8E9AA6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="52" y="36" width="54" height="22" rx="6" fill="url(#blue)" stroke="#185A9A" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="154" cy="47" r="11" fill="url(#metalRound)" stroke="#67727D" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="190" cy="47" r="11" fill="url(#orangeRound)" stroke="#A84F08" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="128" cy="150" r="64" fill="url(#metalRound)" stroke="#67727D" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="128" cy="150" r="47" fill="url(#navy)" stroke="#17315F" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M84 146 C 98 134 112 156 128 146 C 144 136 158 156 172 144 A 45 45 0 0 1 84 146 Z" fill="url(#blue)"/>
+  <path d="M82 144 C 98 134 112 156 128 146 C 144 136 158 156 174 144" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+  <circle cx="112" cy="126" r="8" fill="#C2F1F8" stroke="#2E7F99" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="140" cy="118" r="6" fill="#C2F1F8" stroke="#2E7F99" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="138" cy="170" r="7" fill="#C2F1F8" stroke="#2E7F99" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="128" cy="150" r="47" fill="none" stroke="#17315F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M78 132 C 82 118 90 108 102 102" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
+</svg>

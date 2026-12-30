@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="red" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F26B5B"/>
+      <stop offset="1" stop-color="#C9302C"/>
+    </linearGradient>
+    <linearGradient id="yellow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE27A"/>
+      <stop offset="1" stop-color="#F2B825"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9AD3F7"/>
+      <stop offset="1" stop-color="#3D9BE9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(14.7 15.6) scale(0.899)">
+    <g transform="rotate(32 128 128)">
+      <path d="M116 2 L 116 140" fill="none" stroke="#7A4520" stroke-width="18.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M116 2 L 116 140" fill="none" stroke="#D69858" stroke-width="8.9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M84 138 Q 84 126 96 126 L 136 126 Q 148 126 148 138 L 150 158 L 82 158 Z" fill="url(#red)" stroke="#9E2420" stroke-width="5.6" stroke-linejoin="round"/>
+      <path d="M82 158 L 150 158 C 154 190 166 214 174 234 L 58 234 C 66 214 78 190 82 158 Z" fill="url(#yellow)" stroke="#B9820F" stroke-width="5.6" stroke-linejoin="round"/>
+      <path d="M100 164 C 98 190 92 212 86 230 M116 164 L 116 230 M132 164 C 134 190 140 212 146 230" fill="none" stroke="#B9820F" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+      <path d="M82 176 L 150 176" fill="none" stroke="#9E2420" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M112 20 L 112 90" fill="none" stroke="#FFFFFF" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+    </g>
+    <path d="M146 176 L 234 176 L 240 222 Q 240 230 232 230 L 148 230 Q 140 230 140 222 Z" fill="url(#blue)" stroke="#185A9A" stroke-width="5.6" stroke-linejoin="round"/>
+    <path d="M152 176 L 228 176 L 230 206 L 150 206 Z" fill="#3D9BE9" stroke="#185A9A" stroke-width="4.4" stroke-linejoin="round"/>
+    <rect x="180" y="150" width="20" height="30" rx="7" fill="url(#blue)" stroke="#185A9A" stroke-width="5.6" stroke-linejoin="round"/>
+    <path d="M154 220 L 192 220" fill="none" stroke="#FFFFFF" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+  </g>
+</svg>
