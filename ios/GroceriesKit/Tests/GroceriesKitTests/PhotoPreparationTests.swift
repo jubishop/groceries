@@ -56,7 +56,7 @@ struct SquareCropTests {
 struct PhotoPreparationTests {
   // The picture's thirds are red, green, and blue, so a square from its middle third is green.
   @Test func cropsToTheSquare() async throws {
-    let picture = try picture(900, 300)
+    let picture = try await picture(900, 300)
     let photo = try await PhotoPreparation.photo(
       from: picture,
       cropped: SquareCrop(width: 900, height: 300)
@@ -75,7 +75,7 @@ struct PhotoPreparationTests {
   }
 
   @Test func fitsTheServersLimits() async throws {
-    let picture = try picture(2_400, 2_000, noise: true)
+    let picture = try await picture(2_400, 2_000, noise: true)
     let photo = try await PhotoPreparation.photo(
       from: picture,
       cropped: SquareCrop(width: 2_400, height: 2_000)
@@ -94,7 +94,7 @@ struct PhotoPreparationTests {
 
   // A photo taken with the phone upright is stored sideways, with its orientation beside it.
   @Test func opensAPictureUpright() async throws {
-    let sideways = try file(try picture(900, 300), orientation: .right)
+    let sideways = try await file(picture(900, 300), orientation: .right)
     let image = try await PhotoPreparation.open(sideways)
     #expect(image.width == 300)
     #expect(image.height == 900)
@@ -104,7 +104,7 @@ struct PhotoPreparationTests {
   }
 
   @Test func dropsWhereThePictureWasTaken() async throws {
-    let taken = try file(try picture(300, 300))
+    let taken = try await file(picture(300, 300))
     #expect(try properties(of: taken)[kCGImagePropertyGPSDictionary] != nil)
     let image = try await PhotoPreparation.open(taken)
     let photo = try await PhotoPreparation.photo(
