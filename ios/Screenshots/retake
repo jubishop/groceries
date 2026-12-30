@@ -16,6 +16,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 
 SCREENSHOTS = Path(__file__).resolve().parent
 ROOT = SCREENSHOTS.parents[1]
@@ -103,18 +104,18 @@ def keep(bundles, folder):
 def main():
     argparse.ArgumentParser(prog="ios/Screenshots/retake", description=__doc__,
                             formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
-    maker = subprocess.Popen([ROOT / "bin/new-simulator", "groceries-screenshots", "--device-type", DEVICE],
-                             stdout=subprocess.PIPE, text=True)
     udid = None
     try:
-        try:
-            maker.wait()
-        finally:
+        # Stops wait until the UDID is read, so that none can come between the maker's end and that.
+        with stops.held():
+            maker = subprocess.Popen([ROOT / "bin/new-simulator", "groceries-screenshots", "--device-type", DEVICE],
+                                     stdout=subprocess.PIPE, text=True)
+            while maker.poll() is None and not stops.State.stopped:
+                time.sleep(0.1)
             # Let a stopped bin/new-simulator finish, so that it deletes its clone or prints which it is. subprocess.run
-            # would kill it instead, and leave the clone behind. A stop that first comes now waits for the UDID.
-            with stops.held():
-                maker.terminate()
-                udid = maker.communicate()[0].strip()
+            # would kill it instead, and leave the clone behind.
+            maker.terminate()
+            udid = maker.communicate()[0].strip()
         if maker.returncode:
             raise subprocess.CalledProcessError(maker.returncode, maker.args)
         bundles = take(udid)

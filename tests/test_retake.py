@@ -43,6 +43,9 @@ try:
     with stops.held():
         SIMULATOR.touch()
         reach("cloning")
+    if AT == "cloning":
+        # As slow as making a template, so that only a stop ends it in time.
+        time.sleep(300)
     with stops.held():
         print("UDID", flush=True)
         reach("printed")
@@ -56,6 +59,29 @@ except KeyboardInterrupt:
     if AT == "cloning":
         SIMULATOR.unlink()
     sys.exit(130)
+"""
+# Runs retake, and sends it a stop at its first line after bin/new-simulator's end.
+STOP_ONCE_MADE = """\
+import runpy
+import signal
+import sys
+
+RETAKE = sys.argv.pop(1)
+
+
+def trace(frame, event, _argument):
+    if frame.f_code.co_filename != RETAKE:
+        return None
+    maker = frame.f_locals.get("maker")
+    if event == "line" and maker and maker.returncode is not None:
+        sys.settrace(None)
+        print("stopped", flush=True)
+        signal.raise_signal(signal.SIGTERM)
+    return trace
+
+
+sys.settrace(trace)
+runpy.run_path(RETAKE, run_name="__main__")
 """
 # Deleting a booted Simulator takes seconds, and ending simctl meanwhile leaves it.
 XCRUN = """\
@@ -97,12 +123,13 @@ class RetakeTests(unittest.TestCase):
         path.write_text(text)
         path.chmod(0o755)
 
-    def start(self, **environment):
+    def start(self, *wrapper, **environment):
         environment = {**os.environ, "PATH": f"{self.tools}:{os.environ['PATH']}", "PYTHONDONTWRITEBYTECODE": "1",
                        "SIMULATOR": str(self.simulator), "REACHED": str(self.reached), **environment}
-        process = subprocess.Popen([sys.executable, self.checkout / "ios/Screenshots/retake"], env=environment,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True,
+        process = subprocess.Popen([sys.executable, *wrapper, self.checkout / "ios/Screenshots/retake"],
+                                   env=environment, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                    start_new_session=True)
+        self.addCleanup(process.stdout.close)
         self.addCleanup(process.stderr.close)
         self.addCleanup(process.wait)
         self.addCleanup(process.kill)
@@ -124,6 +151,13 @@ class RetakeTests(unittest.TestCase):
                     error = process.communicate(timeout=HANG_SECONDS)[1]
                     self.assertEqual(process.returncode, 130, error)
                     self.assertFalse(self.simulator.exists(), "The Simulator was left")
+
+    def test_a_stop_between_the_makers_end_and_the_read_of_its_udid_leaves_none(self):
+        process = self.start("-c", STOP_ONCE_MADE)
+        output, error = process.communicate(timeout=HANG_SECONDS)
+        self.assertEqual(output, "stopped\n", error)
+        self.assertEqual(process.returncode, 130, error)
+        self.assertFalse(self.simulator.exists(), "The Simulator was left")
 
     def test_a_failing_xcodebuild_is_named(self):
         process = self.start(SDKROOT="/example/sdk")
