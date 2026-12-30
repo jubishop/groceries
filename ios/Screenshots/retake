@@ -104,26 +104,24 @@ def keep(bundles, folder):
 def main():
     argparse.ArgumentParser(prog="ios/Screenshots/retake", description=__doc__,
                             formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
-    udid = None
-    try:
-        # Stops wait until the UDID is read, so that none can come between the maker's end and that.
-        with stops.held():
-            maker = subprocess.Popen([ROOT / "bin/new-simulator", "groceries-screenshots", "--device-type", DEVICE],
-                                     stdout=subprocess.PIPE, text=True)
-            while maker.poll() is None and not stops.State.stopped:
-                time.sleep(0.1)
-            # Let a stopped bin/new-simulator finish, so that it deletes its clone or prints which it is. subprocess.run
-            # would kill it instead, and leave the clone behind.
-            maker.terminate()
-            udid = maker.communicate()[0].strip()
-        if maker.returncode:
-            raise subprocess.CalledProcessError(maker.returncode, maker.args)
-        bundles = take(udid)
-        with tempfile.TemporaryDirectory() as folder:
-            keep(bundles, Path(folder))
-    finally:
-        if udid:
-            simulators.delete_unfinished(udid)
+    # Stops wait from the Simulator's making until its deletion ends, except during the work between.
+    with stops.held():
+        maker = subprocess.Popen([ROOT / "bin/new-simulator", "groceries-screenshots", "--device-type", DEVICE],
+                                 stdout=subprocess.PIPE, text=True)
+        while maker.poll() is None and not stops.State.stopped:
+            time.sleep(0.1)
+        # Let a stopped bin/new-simulator finish, so that it deletes its clone or prints which it is. subprocess.run
+        # would kill it instead, and leave the clone behind.
+        maker.terminate()
+        udid = maker.communicate()[0].strip()
+        try:
+            if maker.returncode:
+                raise subprocess.CalledProcessError(maker.returncode, maker.args)
+            with tempfile.TemporaryDirectory() as folder, stops.released():
+                keep(take(udid), Path(folder))
+        finally:
+            if udid:
+                simulators.delete_unfinished(udid)
 
 
 if __name__ == "__main__":
