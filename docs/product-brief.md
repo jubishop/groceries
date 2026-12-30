@@ -360,8 +360,14 @@ suggestions from remembered items as the name is typed. A details button
 beside the name field opens a form for the name, image, note, and stores,
 which adds the item with them. Tapping any entry edits its item's details.
 
+Pressing Return always closes the keyboard, even when it adds nothing because
+the field is empty or the name is too long, which leaves the text there. Tapping
+a suggestion closes it too. So each item added in a row takes a tap on the field
+first, where the keyboard once stayed for the next item (owner, 2026-12-29).
+
 **Why:** The owner gave no reason beyond the decision. Suggestions rank items
 by how often they were bought, then by name (agent), so staples come first.
+Return is the obvious way to put away a keyboard that covers half the list.
 
 ### An image for every item — 2026-12-16
 
