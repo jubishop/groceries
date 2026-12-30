@@ -104,18 +104,25 @@ public struct PhoneStore: Sendable {
   // Merges records as sync does those it pulls, which nothing sends back. An app's tests and
   // samples use it to have another phone's records arrive.
   public func receive(_ records: [SyncRecord]) throws {
-    _ = try writer.write { db in try Self.receive(records, in: db) }
+    _ = try writer.write { [definition] db in try Self.receive(records, in: db, of: definition) }
   }
 
   // Merges pulled records and raises `latest` past them, and returns those that changed anything,
-  // with only what did.
+  // with only what did. One that the phone erased stays gone while that waits to reach the server,
+  // whose answer gives the phone its whole copy if the record is kept.
   @discardableResult
-  static func receive(_ records: [SyncRecord], in db: Database) throws -> [SyncRecord] {
+  static func receive(
+    _ records: [SyncRecord],
+    in db: Database,
+    of definition: SyncDefinition
+  ) throws -> [SyncRecord] {
     var state = try SyncState.fetch(db)
+    let erased = try Outbox.erased(db, in: definition)
     var news: [SyncRecord] = []
     for record in records {
-      if let changed = try RecordColumns.merge(record, in: db) { news.append(changed) }
       state?.latest.observe(record)
+      guard !erased.contains(record.key) else { continue }
+      if let changed = try RecordColumns.merge(record, in: db) { news.append(changed) }
     }
     try state?.save(db)
     return news
@@ -140,6 +147,9 @@ public struct PhoneStore: Sendable {
   // for sync to push, and raises `latest`. Every local edit goes through here, so each reaches the
   // server. One no person made, such as a guess the app filled in, isn't counted among the edits
   // that wait to sync, and hurries nothing.
+  //
+  // What the action erases goes once its writes are in, and leaves out any write to a record that
+  // still waits to be erased, since nothing brings one back but the server's refusal.
   @discardableResult
   public func edit<Result>(
     byPerson: Bool = true,
@@ -153,15 +163,31 @@ public struct PhoneStore: Sendable {
       // When feeds differ, the clock before each edit's stays unused, for `Outbox.placeholder`.
       if definition.feeds.haveRule { _ = state.latest.next(now: now, phone: state.phoneID) }
       let clock = state.latest.next(now: now, phone: state.phoneID)
-      var edit = RecordEdit(db: db, clock: clock, member: member, now: now)
+      var edit = RecordEdit(
+        db: db,
+        clock: clock,
+        member: member,
+        now: now,
+        canErase: definition.feeds.haveRule
+      )
       let result = try body(&edit)
-      let writes = edit.writes
+      let erased = try Outbox.erased(db, in: definition)
+      let writes = edit.writes.filter { !erased.contains($0.key) }
       for write in writes {
         try RecordColumns.merge(write, in: db)
         state.latest.observe(write)
       }
       if !writes.isEmpty { try state.save(db) }
-      try Outbox.append(writes, byPerson: byPerson, in: db, of: definition)
+      try Outbox.append(
+        writes,
+        erasing: edit.erasures,
+        byPerson: byPerson,
+        in: db,
+        of: definition
+      )
+      // The writes to them that wait still go, since what the server lets the phone erase can hang on
+      // them, such as on the one that deleted a record.
+      for key in edit.erasures.joined() { try RecordColumns.delete(key, in: db) }
       return result
     }
   }
@@ -170,6 +196,11 @@ public struct PhoneStore: Sendable {
 // One user action's writes, all stamped with its clock except those given another, such as
 // immutable fields and guesses, which take the zero clock.
 public struct RecordEdit {
+  public enum Failure: Error, Equatable {
+    // One unit can erase only so many records, `SyncLimits.pushRecords`.
+    case tooManyErased
+  }
+
   // The edit's own transaction, for reads and for the app's own tables.
   public let db: Database
   public let clock: SyncClock
@@ -179,12 +210,17 @@ public struct RecordEdit {
   public let now: Int
   private var order: [RecordKey] = []
   private var records: [RecordKey: SyncRecord] = [:]
+  // The units of records that the action erases, in order.
+  private(set) var erasures: [[RecordKey]] = []
+  // Whether the app has a rule for its feeds, without which nothing would tell the other phones.
+  private let canErase: Bool
 
-  init(db: Database, clock: SyncClock, member: UUID, now: Int) {
+  init(db: Database, clock: SyncClock, member: UUID, now: Int, canErase: Bool) {
     self.db = db
     self.clock = clock
     self.member = member
     self.now = now
+    self.canErase = canErase
   }
 
   // The phone the edit was made on.
@@ -239,6 +275,21 @@ public struct RecordEdit {
     item: UUID
   ) {
     change(type, id, field, clock) { [clock] items in items[item] = .removed(clock) }
+  }
+
+  // Erases records for good, whether or not the phone holds them, as one unit that the server takes
+  // up in one transaction. They leave the phone with the edit, and the server and the other phones
+  // once it syncs, unless the server's app refuses the unit or keeps some of it, which then comes
+  // back. The app sees them in this order. Nothing can use their IDs again.
+  public mutating func erase(_ unit: [RecordKey]) throws {
+    precondition(canErase, "An app with one feed can't erase a record")
+    var seen: Set<RecordKey> = []
+    let unit = unit.filter { seen.insert($0).inserted }
+    for key in unit {
+      precondition(!key.type.isApart, "A \(key.type.rawValue) waits in a queue of the app's own")
+    }
+    guard unit.count <= SyncLimits.pushRecords else { throw Failure.tooManyErased }
+    if !unit.isEmpty { erasures.append(unit) }
   }
 
   // Changes what the action writes of a record.

@@ -114,6 +114,53 @@ extension Transaction {
     }
   }
 
+  // Erases records for good, from the server and, as each syncs, from every phone. Each feed that
+  // carries one gets its removal instead, which stays, so that when a phone pushes the record again,
+  // the server stores nothing. The app hears of each. Nothing comes of a record that the server
+  // doesn't have. It needs a write transaction, and an app with a rule for its feeds.
+  public func erase(_ keys: [RecordKey]) async throws {
+    try await erase(keys, askedBy: nil)
+  }
+
+  func erase(_ keys: [RecordKey], askedBy arrival: Arrival?) async throws {
+    guard feeds.haveRule else { throw StoreError.cannotErase }
+    var erased: [SyncRecord] = []
+    for key in keys {
+      guard let record = try await record(key.type, key.id) else { continue }
+      let name: [SQLiteData] = [.text(key.type.rawValue), .text(key.id.uuidString)]
+      // Every feed that the database has, since one that this release doesn't know, as after a
+      // deployment that rolled back, would be left with an entry for a record that is gone.
+      let carriers = try await execute(
+        """
+        SELECT feed FROM entries
+        WHERE feed IN (SELECT name FROM feeds) AND type = ? AND id = ? AND removed = 0
+        """,
+        name
+      )
+      for row in carriers {
+        guard let feed = row.column("feed")?.string else { throw StoreError.unreadableRecord }
+        try await enter(key, in: feed, removed: true)
+      }
+      try await execute("DELETE FROM records WHERE type = ? AND id = ?", name)
+      erased.append(record)
+    }
+    for record in erased {
+      try await recordErased(RecordErasure(record: record, arrival: arrival), self)
+    }
+  }
+
+  // Drops the entries of an erased record from every feed but one, whose removal goes on saying that
+  // it was erased. Only for a record that no phone can have pulled from the others.
+  func forget(_ key: RecordKey, exceptIn feed: String) async throws {
+    try await execute(
+      """
+      DELETE FROM entries
+      WHERE feed IN (SELECT name FROM feeds WHERE name != ?) AND type = ? AND id = ?
+      """,
+      [.text(feed), .text(key.type.rawValue), .text(key.id.uuidString)]
+    )
+  }
+
   // Whether a record that isn't stored was erased, which leaves its removal in each feed that carried
   // it. A record that the server never held, or that a restored backup lacks, has no entry in any
   // feed, and one that a feed only stopped carrying is still stored. With one feed, nothing tells.

@@ -1,5 +1,6 @@
 // The limits of the requests themselves. A field's own are part of its kind.
 public enum SyncLimits {
+  // Of the records of one push, and apart from them, of those that it erases.
   public static let pushRecords = 500
   public static let pushBytes = 1_048_576
   // The entries of one page, removals included.

@@ -8,6 +8,10 @@ import GRDB
 // photo it lacks, so a write that sets a photo this phone hasn't uploaded waits in a row of its own
 // until it has, and holds up nothing else. When feeds differ, the server holds no photo there until
 // then.
+//
+// What an edit erased waits here too, each unit in a row of its own after the writes made before it,
+// until a server answers it. Until then the phone keeps those records out, whatever it pulls, but
+// holds their photos and the writes that set them, since the server's app can keep a record.
 public enum Outbox {
   enum Failure: Error, Equatable {
     case unreadableRow(seq: Int64)
@@ -27,14 +31,16 @@ public enum Outbox {
 
   // Appends one edit's writes. Those that no person made, such as a guess the app filled in, are
   // edit 0, which the app leaves out of the count and syncs with less urgency. Other phones still
-  // need them, so they go with everything else as the person leaves the app.
+  // need them, so they go with everything else as the person leaves the app. The units it erased
+  // follow its writes.
   static func append(
     _ writes: [SyncRecord],
+    erasing units: [[RecordKey]] = [],
     byPerson: Bool = true,
     in db: Database,
     of definition: SyncDefinition
   ) throws {
-    guard !writes.isEmpty else { return }
+    guard !writes.isEmpty || !units.isEmpty else { return }
     var edit = 0
     if byPerson {
       edit = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(edit), 0) + 1 FROM outbox") ?? 1
@@ -51,6 +57,13 @@ public enum Outbox {
       }
       if !rest.fields.isEmpty { try insert(rest, edit: edit, photo: nil, in: db) }
       for (address, write) in waiting { try insert(write, edit: edit, photo: address, in: db) }
+    }
+    for unit in units {
+      let row = ErasureRow(
+        erased: unit.map { WireKey($0) },
+        photos: try photos(of: unit, db, in: definition)
+      )
+      try insert(row, edit: edit, photo: nil, in: db)
     }
   }
 
@@ -79,7 +92,16 @@ public enum Outbox {
     photo: String?,
     in db: Database
   ) throws {
-    let record = String(decoding: try SyncJSON.encode(WireRecord(write)), as: UTF8.self)
+    try insert(WireRecord(write), edit: edit, photo: photo, in: db)
+  }
+
+  private static func insert(
+    _ content: some Encodable,
+    edit: Int,
+    photo: String?,
+    in db: Database
+  ) throws {
+    let record = String(decoding: try SyncJSON.encode(content), as: UTF8.self)
     try db.execute(
       sql: "INSERT INTO outbox (edit, record, photo) VALUES (?, ?, ?)",
       arguments: [edit, record, photo]
@@ -112,26 +134,130 @@ public enum Outbox {
     try Int64.fetchOne(db, sql: "SELECT MAX(seq) FROM outbox") ?? 0
   }
 
-  // The oldest writes that wait for no photo and fit in one push.
+  // What a row of the units that edits erased holds in place of a write: the unit's records, and the
+  // photos that they named.
+  private struct ErasureRow: Codable {
+    var erased: [WireKey]
+    var photos: [String]
+  }
+
+  private struct Erasure {
+    let row: Int64
+    let unit: [RecordKey]
+    let photos: [String]
+  }
+
+  // Which rows hold a unit rather than a write.
+  private static let holdsErasure = "json_type(record, '$.erased') IS NOT NULL"
+
+  // Every record that waits to be erased. An app with one feed erases none.
+  static func erased(_ db: Database, in definition: SyncDefinition) throws -> Set<RecordKey> {
+    Set(try erasures(db, in: definition).flatMap(\.unit))
+  }
+
+  // The photos that the records waiting to be erased named, which the phone keeps meanwhile.
+  static func erasedPhotos(_ db: Database, in definition: SyncDefinition) throws -> Set<String> {
+    Set(try erasures(db, in: definition).flatMap(\.photos))
+  }
+
+  // The photos that a unit's records name as an edit erases them, with those of a unit that already
+  // waits and took any of the same records off the phone.
+  private static func photos(
+    of unit: [RecordKey],
+    _ db: Database,
+    in definition: SyncDefinition
+  ) throws -> [String] {
+    let keys = Set(unit)
+    var photos: Set<String> = []
+    for key in keys {
+      photos.formUnion(try RecordColumns.fetch(key.type, id: key.id, in: db)?.photos ?? [])
+    }
+    for other in try erasures(db, in: definition) where !keys.isDisjoint(with: other.unit) {
+      photos.formUnion(other.photos)
+    }
+    return photos.sorted()
+  }
+
+  // The units that wait to be erased, oldest first.
+  private static func erasures(
+    _ db: Database,
+    in definition: SyncDefinition
+  ) throws -> [Erasure] {
+    guard definition.feeds.haveRule else { return [] }
+    return try Row.fetchAll(
+      db,
+      sql: "SELECT seq, record FROM outbox WHERE \(holdsErasure) ORDER BY seq"
+    )
+    .map { try erasure($0, in: definition) }
+  }
+
+  private static func erasure(_ row: Row, in definition: SyncDefinition) throws -> Erasure {
+    let text: String = row["record"]
+    let held = try SyncJSON.decode(ErasureRow.self, from: Data(text.utf8))
+    let unit = try held.erased.map { wire in
+      guard let key = RecordKey(type: wire.type, id: wire.id, in: definition) else {
+        throw Failure.unreadableRow(seq: row["seq"])
+      }
+      return key
+    }
+    return Erasure(row: row["seq"], unit: unit, photos: held.photos)
+  }
+
+  // Removes the unit in a row, and returns its records.
+  static func takeErasure(
+    _ row: Int64,
+    _ db: Database,
+    in definition: SyncDefinition
+  ) throws -> [RecordKey] {
+    let taken = try erasures(db, in: definition).first { $0.row == row }
+    try remove([row], in: db)
+    return taken?.unit ?? []
+  }
+
+  // Puts the units that name any of these records after every row there is, such as a write that the
+  // server refused and is to get again before it erases the record.
+  static func moveErasures(
+    of keys: Set<RecordKey>,
+    in db: Database,
+    of definition: SyncDefinition
+  ) throws {
+    for erasure in try erasures(db, in: definition) where !keys.isDisjoint(with: erasure.unit) {
+      try db.execute(
+        sql: """
+          INSERT INTO outbox (edit, record, photo)
+          SELECT edit, record, photo FROM outbox WHERE seq = ?
+          """,
+        arguments: [erasure.row]
+      )
+      try remove([erasure.row], in: db)
+    }
+  }
+
+  // The oldest writes that wait for no photo and fit in one push, and what was erased after them.
   struct Batch {
     var push: PushBatch
     // The rows the writes come from.
     var rows: [Int64] = []
-    // Those that a person made, as they made them.
+    // The rows of the units erased, in the push's order.
+    var erasures: [Int64] = []
+    // The writes that a person made, as they made them.
     var edits: [SyncRecord] = []
   }
 
-  // The next batch through the row `newest`, or nil when there are no writes.
+  // The next batch through the row `newest`, or nil when there is nothing to send. It leaves out the
+  // rows in `passed`. The server erases what a push names once it has merged the push's writes, so a
+  // write made after an erasure waits for the next batch.
   static func nextBatch(
     _ db: Database,
     in definition: SyncDefinition,
     through newest: Int64,
+    passing passed: Set<Int64> = [],
     cursor: String?
   ) throws -> Batch? {
     let ready = try Row.fetchCursor(
       db,
       sql: """
-        SELECT seq, edit, record FROM outbox
+        SELECT seq, edit, record, \(holdsErasure) AS isErasure FROM outbox
         WHERE seq <= ? AND (photo IS NULL OR photo NOT IN \(waitingPhotos))
         ORDER BY seq
         """,
@@ -140,12 +266,18 @@ public enum Outbox {
     var batch = Batch(push: try PushBatch(cursor: cursor))
     while let row = try ready.next() {
       let seq: Int64 = row["seq"]
+      if passed.contains(seq) { continue }
+      if row["isErasure"] {
+        guard try batch.push.add(erasing: try erasure(row, in: definition).unit) else { break }
+        batch.erasures.append(seq)
+        continue
+      }
       let write = try write(row, in: definition)
-      guard try batch.push.add(write) else { break }
+      guard batch.erasures.isEmpty, try batch.push.add(write) else { break }
       batch.rows.append(seq)
       if row["edit"] != 0 { batch.edits.append(write) }
     }
-    return batch.rows.isEmpty ? nil : batch
+    return batch.push.isEmpty ? nil : batch
   }
 
   private static func write(_ row: Row, in definition: SyncDefinition) throws -> SyncRecord {
@@ -200,6 +332,23 @@ public enum Outbox {
     return taken
   }
 
+  // The writes that set a record's photos.
+  static func photoWrites(
+    of key: RecordKey,
+    _ db: Database,
+    in definition: SyncDefinition
+  ) throws -> [SyncRecord] {
+    try Row.fetchAll(
+      db,
+      sql: """
+        SELECT seq, record FROM outbox WHERE photo IS NOT NULL
+          AND json_extract(record, '$.type') = ? AND json_extract(record, '$.id') = ?
+        """,
+      arguments: [key.type.rawValue, key.id.uuidString]
+    )
+    .map { try write($0, in: definition) }
+  }
+
   // Removes the writes that set a record's photos.
   static func removePhotos(of key: RecordKey, in db: Database) throws {
     try db.execute(
@@ -213,13 +362,14 @@ public enum Outbox {
 }
 
 // The records of one push, within the server's limits of records and bytes, with writes to the
-// same record merged into one by the shared merge.
+// same record merged into one by the shared merge, and the units of records that it erases.
 public struct PushBatch: Sendable {
   let cursor: String?
   private let byteLimit: Int
   private var order: [RecordKey] = []
   private var records: [RecordKey: SyncRecord] = [:]
   private var sizes: [RecordKey: Int] = [:]
+  private var erasures: [[RecordKey]] = []
   // The encoded request's size so far.
   private var bytes: Int
 
@@ -235,12 +385,21 @@ public struct PushBatch: Sendable {
     bytes = try SyncJSON.encode(PushRequest(cursor: cursor, records: [])).count
   }
 
-  public var isEmpty: Bool { order.isEmpty }
+  public var isEmpty: Bool { order.isEmpty && erasures.isEmpty }
 
+  // How many records it writes.
   public var count: Int { order.count }
 
   public var request: PushRequest {
-    PushRequest(cursor: cursor, records: order.compactMap { records[$0] }.map(WireRecord.init))
+    PushRequest(
+      cursor: cursor,
+      records: order.compactMap { records[$0] }.map(WireRecord.init),
+      erasures: erasures.isEmpty ? nil : erasures.map(Self.wire)
+    )
+  }
+
+  private static func wire(_ unit: [RecordKey]) -> WireErasure {
+    WireErasure(records: unit.map { WireKey($0) })
   }
 
   func record(_ key: RecordKey) -> SyncRecord? { records[key] }
@@ -265,6 +424,19 @@ public struct PushBatch: Sendable {
     if previous == nil { order.append(key) }
     records[key] = merged
     sizes[key] = size
+    bytes += added
+    return true
+  }
+
+  // Adds a unit of records to erase, and returns whether it fit. An empty batch takes any.
+  mutating func add(erasing unit: [RecordKey]) throws -> Bool {
+    // The first comes under a key of its own, and the rest each after a comma.
+    let added =
+      try SyncJSON.encode(Self.wire(unit)).count
+      + (erasures.isEmpty ? #","erasures":[]"#.utf8.count : 1)
+    let count = erasures.reduce(unit.count) { $0 + $1.count }
+    if !isEmpty, count > SyncLimits.pushRecords || bytes + added > byteLimit { return false }
+    erasures.append(unit)
     bytes += added
     return true
   }

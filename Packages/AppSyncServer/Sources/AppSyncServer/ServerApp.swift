@@ -22,6 +22,21 @@ public protocol ServerApp: Sendable {
   // records. Throwing rolls back the whole push.
   func recordChanged(_ change: RecordChange, in transaction: Transaction) async throws
 
+  // Decides what goes of a unit of records that a phone erased, in the transaction of the push that
+  // asks, once the push's own records are merged. It returns those of the request's records to erase
+  // for good, or none to refuse the unit, and the phone gets back the rest. It can read records and
+  // use the app's own tables, but must not change records. Throwing rolls back the whole push. Unless
+  // the app says otherwise, a phone can erase nothing.
+  func recordsToErase(
+    _ request: ErasureRequest,
+    in transaction: Transaction
+  ) async throws -> [SyncRecord]
+
+  // Called for each record erased, by a phone or by the server's own code, in the same transaction,
+  // once it and whatever goes with it are gone, for the app to drop its own rows about it. Throwing
+  // rolls back the transaction.
+  func recordErased(_ erasure: RecordErasure, in transaction: Transaction) async throws
+
   // Keeps a pushed record of a type kept apart from the feeds, in the push's transaction. A phone
   // may push one again, which must add nothing. Throwing a `RejectionReason`, before it writes
   // anything, refuses that record alone, and any other error rolls back the whole push.
@@ -38,6 +53,11 @@ public protocol ServerApp: Sendable {
 extension ServerApp {
   public var retiredTypes: Set<String> { [] }
   public func recordChanged(_ change: RecordChange, in transaction: Transaction) async throws {}
+  public func recordsToErase(
+    _ request: ErasureRequest,
+    in transaction: Transaction
+  ) async throws -> [SyncRecord] { [] }
+  public func recordErased(_ erasure: RecordErasure, in transaction: Transaction) async throws {}
   public func keep(
     _ record: SyncRecord,
     from arrival: Arrival,
@@ -64,6 +84,24 @@ public struct RecordChange: Sendable {
   // The fields the phone pushed, with their clocks, including any that lost to the server's.
   public let pushed: SyncRecord
   public let arrival: Arrival
+}
+
+// The records that a phone erased as one unit, as the server holds them now.
+public struct ErasureRequest: Sendable {
+  // Every record that the phone named, in its order.
+  public let asked: [RecordKey]
+  // The server's copies of those that can go, in the same order. It leaves out a record that the
+  // server doesn't have, and one that the phone's feed doesn't carry, as when someone else hid it.
+  public let records: [SyncRecord]
+  public let arrival: Arrival
+}
+
+// A record that was erased.
+public struct RecordErasure: Sendable {
+  // The server's last copy.
+  public let record: SyncRecord
+  // The push that asked, or nil when the server's own code erased the record.
+  public let arrival: Arrival?
 }
 
 // The running server, as an app's routes and services use it.

@@ -103,11 +103,9 @@ public final class ServerLink: HTTPTransport {
     var body: ByteBuffer?
     if var data = request.httpBody {
       if !unknown.isEmpty, url.path() == SyncAPI.Path.records {
-        let push = try JSONDecoder().decode(PushRequest.self, from: data)
-        data = try JSONEncoder()
-          .encode(
-            PushRequest(cursor: push.cursor, records: push.records.map { $0.without(unknown) })
-          )
+        var push = try JSONDecoder().decode(PushRequest.self, from: data)
+        push.records = push.records.map { $0.without(unknown) }
+        data = try JSONEncoder().encode(push)
       }
       body = ByteBuffer(bytes: data)
     }
