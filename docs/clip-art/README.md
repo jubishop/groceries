@@ -131,7 +131,9 @@ app's other production code does.
 `ArtPicker` uses the first of these that finds a drawing:
 
 1. The drawing whose name or a synonym is the item's name, whatever its case,
-   accents, spacing, and plurals. This asks the model nothing.
+   accents, and spacing. One that matches with its plurals as written comes
+   before one that matches without them, so roses are flowers, though a rose is a
+   wine. This asks the model nothing.
 2. The drawing whose name or a synonym is the model's plain name for the
    product, such as diapers for a brand of them.
 3. When the item's name ends in a name or synonym, the first of these that the

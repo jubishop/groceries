@@ -1,5 +1,5 @@
 {
-  "revision": 2,
+  "revision": 3,
   "fallback": "grocery-bag",
   "shopping": true,
   "categories": [
