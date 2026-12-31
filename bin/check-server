@@ -39,7 +39,7 @@ except ModuleNotFoundError as error:
 
 ROOT = app.ROOT
 OUTPUT = app.XCODE_OUTPUT / "check-server"
-# What decides a pass besides the packages, the app-sync settings, and what app.toolchain() names.
+# What decides a pass besides the packages, the app-sync settings, the macOS version, and what app.toolchain() names.
 CHECK_FILES = ("bin/check-server", "bin/smoke-server")
 LOCAL_PACKAGE = re.compile(r'\.package\([^)]*\bpath:\s*"([^"]+)"')
 SMOKE_MINUTES = 5
@@ -87,10 +87,11 @@ def build(package, product):
 def check():
     if not shutil.which("xcodebuild", path=app.environment().get("PATH")):
         raise tests.CheckFailure("bin/check-server needs macOS with Xcode.")
-    # The server runs on this Mac, so a pass depends on its macOS, as one of tests on My Mac does.
-    tools = app.toolchain({"destinations": [app.MY_MAC]})
-    if not tools:
+    tools, macos = app.toolchain(), app.run_text("sw_vers", "-productVersion")
+    if not tools or not macos:
         raise tests.CheckFailure("bin/check-server could not read the selected Xcode's or macOS's version.")
+    # The server runs on this Mac itself, so a pass depends on its macOS too.
+    tools = f"{tools}; macOS {macos}"
     key = pass_key()
     if not app.passed(key, tools) and slots.hold_checkout(
             app.git("rev-parse", "--path-format=absolute", "--git-dir").strip(),
