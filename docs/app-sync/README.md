@@ -371,10 +371,11 @@ fi
 ```
 
 It skips both steps, naming the pass it reuses, when they passed in the last
-seven days, in any worktree, for the same Xcode, macOS, and check scripts, the
-same `app-sync` settings, and the same committed files: the server's package,
-the local packages it builds on, `bin/smoke-server`, and `bin/check-server`.
-Markdown doesn't count. So a change only to the app builds no server.
+seven days, in any worktree, for the same Xcode, macOS, and check scripts
+except `bin/format-swift`, the same `app-sync` settings, and the same committed
+files: the server's package, the local packages it builds on,
+`bin/smoke-server`, and `bin/check-server`. Markdown doesn't count. So a change
+only to the app builds no server.
 
 It builds in the folder where `bin/check-ios` tests the same package, so neither
 compiles again what the other did. Its logs are in `.build/xcode/check-server/`.

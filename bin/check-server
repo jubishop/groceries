@@ -12,8 +12,8 @@ It needs the ios-app bundle, whose modules run its steps and keep its passes. It
 same package's tests, in .build/xcode/packages/, so neither compiles again what the other did, under one of the Mac's
 build slots where a wrapper limits builds. Its logs are in .build/xcode/check-server/.
 
-A pass counts for 7 days, in every worktree, for the same Xcode, macOS, and check scripts, app-sync settings, and
-committed files: the server's package, the local packages it builds on, bin/smoke-server, and this script.
+A pass counts for 7 days, in every worktree, for the same Xcode, macOS, and check scripts but bin/format-swift, app-sync
+settings, and committed files: the server's package, the local packages it builds on, bin/smoke-server, and this script.
 See docs/app-sync/README.md#checking-the-server-on-a-mac.
 """
 import hashlib
@@ -62,7 +62,7 @@ def pass_key():
     """Identify what a pass covers besides the toolchain, or return None when that isn't all committed."""
     settings = bundle_settings("app-sync", "serverPackage", "serverProduct")
     key = app.working_key({"checkedPaths": [*package_folders(settings["serverPackage"]), *CHECK_FILES,
-                                            ":(exclude,glob)**/*.md"]})
+                                            ":(exclude,glob)**/*.md"]}, formatter=False)
     # A key means that the settings match HEAD too. They count by themselves, since each sync changes others beside them.
     return key and hashlib.sha256(f"{key}\n{json.dumps(settings, sort_keys=True)}".encode()).hexdigest()
 
@@ -87,7 +87,7 @@ def build(package, product):
 def check():
     if not shutil.which("xcodebuild", path=app.environment().get("PATH")):
         raise tests.CheckFailure("bin/check-server needs macOS with Xcode.")
-    tools, macos = app.toolchain(), app.run_text("sw_vers", "-productVersion")
+    tools, macos = app.toolchain(formatter=False), app.run_text("sw_vers", "-productVersion")
     if not tools or not macos:
         raise tests.CheckFailure("bin/check-server could not read the selected Xcode's or macOS's version.")
     # The server runs on this Mac itself, so a pass depends on its macOS too.
