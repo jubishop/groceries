@@ -67,6 +67,13 @@ def pass_key():
     return key and hashlib.sha256(f"{key}\n{json.dumps(settings, sort_keys=True)}".encode()).hexdigest()
 
 
+def toolchain():
+    """Name what a pass depends on besides what its key covers, or return None when a version can't be read."""
+    # The server runs on this Mac itself, so a pass depends on its macOS too.
+    tools, macos = app.toolchain(formatter=False), app.run_text("sw_vers", "-productVersion")
+    return f"{tools}; macOS {macos}" if tools and macos else None
+
+
 def build(package, product):
     """Build the server's product and return its path."""
     # bin/check-ios's folder for this package, and its compiler flag.
@@ -87,17 +94,16 @@ def build(package, product):
 def check():
     if not shutil.which("xcodebuild", path=app.environment().get("PATH")):
         raise tests.CheckFailure("bin/check-server needs macOS with Xcode.")
-    tools, macos = app.toolchain(formatter=False), app.run_text("sw_vers", "-productVersion")
-    if not tools or not macos:
+    tools = toolchain()
+    if not tools:
         raise tests.CheckFailure("bin/check-server could not read the selected Xcode's or macOS's version.")
-    # The server runs on this Mac itself, so a pass depends on its macOS too.
-    tools = f"{tools}; macOS {macos}"
     key = pass_key()
     if not app.passed(key, tools) and slots.hold_checkout(
             app.git("rev-parse", "--path-format=absolute", "--git-dir").strip(),
             str(app.XCODE_OUTPUT.relative_to(ROOT))):
-        # The run it waited for may have recorded a pass, and the files may have changed meanwhile.
-        key = pass_key()
+        # The run it waited for may have recorded a pass, and a commit, such as a sync, may have changed what this
+        # process has read or loaded: the files, the settings, or the check scripts.
+        tests.start_over()
     earlier = app.passed(key, tools)
     if earlier:
         print(f"The server's build and smoke test already passed for the files they read with {tools} at "
@@ -110,9 +116,9 @@ def check():
     tests.checked("Server smoke test", [sys.executable, str(ROOT / "bin/smoke-server"), str(binary)],
                   OUTPUT / "smoke-test.log", SMOKE_MINUTES)
     print(f"The server built with no warnings and passed its smoke test. Logs: {OUTPUT}", flush=True)
-    if not key or pass_key() != key:
-        print("This pass is not recorded, since the files it covers differ from HEAD or changed during the check.",
-              flush=True)
+    if not key or pass_key() != key or toolchain() != tools:
+        print("This pass is not recorded, since the files it covers differ from HEAD, or they, the check scripts, "
+              "Xcode, or macOS changed during the check.", flush=True)
         return
     try:
         app.record(key, tools, OUTPUT)
