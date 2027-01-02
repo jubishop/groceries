@@ -6,7 +6,7 @@ import Testing
 
 @testable import GroceriesKit
 
-// Which store a tap in All counts for once the phone has left one.
+// Which store a tap on the Main List counts for once the phone has left one.
 @MainActor
 @Suite(.timeLimit(.minutes(5)))
 struct LastStoreTests {
@@ -19,10 +19,11 @@ struct LastStoreTests {
     case theDayAfter
   }
 
-  // A tap in All counts for the store the phone was last in through the end of the next day, even if
-  // the app closes meanwhile. The list is back in All, and the purchase names the store too.
+  // A tap on the Main List counts for the store the phone was last in through the end of the next
+  // day, even if the app closes meanwhile. The list is back on the Main List, and the purchase
+  // names the store too.
   @Test(arguments: Moment.allCases, [false, true])
-  func aTapInAllCountsForTheStoreJustLeft(moment: Moment, relaunches: Bool) async throws {
+  func aTapOnTheMainListCountsForTheStoreJustLeft(moment: Moment, relaunches: Bool) async throws {
     try await withShoppers { alex, _ in
       let market = try #require(alex.storeID(alex.market))
       try alex.add(["Milk"])
@@ -92,7 +93,7 @@ struct LastStoreTests {
   }
 
   // A tap in a store's view names that store, even just after leaving another. It isn't a visit, so
-  // All still counts for the store left.
+  // a tap on the Main List still counts for the store left.
   @Test func aStoresViewWinsOverTheStoreJustLeft() async throws {
     try await withShoppers { alex, _ in
       let market = try #require(alex.storeID(alex.market))
@@ -132,8 +133,9 @@ struct LastStoreTests {
     case notAllowed
   }
 
-  // A tap in All before the app has found the phone counts for the store just left, unless it must
-  // have been made in the one found next. What matters is when the tap was made, not the look.
+  // A tap on the Main List before the app has found the phone counts for the store just left,
+  // unless it must have been made in the one found next. What matters is when the tap was made, not
+  // the look.
   @Test(arguments: Look.allCases, [false, true])
   func aTapBeforeTheAppFindsThePhoneCountsForTheStoreJustLeft(
     look: Look,

@@ -4,7 +4,7 @@ import GroceriesSync
 
 // Where the list shows an entry as the person acts on it, which the event about that holds.
 struct ShownEntry {
-  // The store whose view the list shows, or nil for All.
+  // The store whose view the list shows, or nil for the Main List.
   let view: UUID?
   // Its place from the top of its section, the list or the cart, and how many entries that shows.
   let place: Int
@@ -42,9 +42,10 @@ public struct AddSource: Sendable {
 enum StoreRule: String {
   // The store whose view the list showed.
   case view
-  // In All, the store the phone was in, or the last one it was in, until the time for that ends.
+  // On the Main List, the store the phone was in, or the last one it was in, until the time for
+  // that ends.
   case inStore, lastStore
-  // In All before the app had found the phone, which settles it later.
+  // On the Main List before the app had found the phone, which settles it later.
   case waiting
   // Nothing: the phone was in no store, and in none before in time.
   case none

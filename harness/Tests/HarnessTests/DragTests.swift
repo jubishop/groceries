@@ -9,17 +9,19 @@ import Testing
 
 @testable import GroceriesKit
 
-// Both phones show the same orders after either one's person drags items in All or a store's view.
+// Both phones show the same orders after either one's person drags items on the Main List or in a
+// store's view.
 struct DragTests {
   private static let names = ["Apples", "Bread", "Cheese", "Dill"]
 
-  // The other phone follows a drag in All, which carries into the stores that are part of it. A trip
-  // there that follows the store's list leaves it, and one against the list ends it there.
+  // The other phone follows a drag on the Main List, which carries into the stores that are part of
+  // it. A trip there that follows the store's list leaves it, and one against the list ends it
+  // there.
   @Test(arguments: [
     (["Cheese", "Apples", "Dill"], ["Cheese", "Bread", "Apples", "Dill"]),
     (["Dill", "Apples"], ["Dill", "Cheese", "Bread", "Apples"]),
   ])
-  func bothPhonesFollowADragInAll(walk: [String], after: [String]) async throws {
+  func bothPhonesFollowADragOnTheMainList(walk: [String], after: [String]) async throws {
     let all = ["Apples", "Dill", "Bread", "Cheese"]
     try await withList { server, ann, ben, costco, corner in
       try ann.drag("Dill", to: all)
@@ -52,8 +54,8 @@ struct DragTests {
     }
   }
 
-  // Each phone drags an item in All while offline. Both hold, wherever each phone's own put the other
-  // item. Of two drags of one item, the later holds.
+  // Each phone drags an item on the Main List while offline. Both hold, wherever each phone's own
+  // put the other item. Of two drags of one item, the later holds.
   @Test(arguments: [false, true])
   func bothDragWhileOffline(theSameItem: Bool) async throws {
     try await withList { server, ann, ben, costco, _ in
@@ -110,7 +112,7 @@ struct DragTests {
 
   // Runs `body` with the names on both phones' lists, in a household that has been to a corner shop
   // twice, where it picked up three of them in the order they are named, and once to Costco, where it
-  // went the other way. Both are part of All, which follows the corner shop.
+  // went the other way. Both are part of the Main List, which follows the corner shop.
   private func withList(
     _ body:
       @Sendable (TestServer, TestPhone, TestPhone, _ costco: UUID, _ corner: UUID) async throws ->
@@ -159,7 +161,8 @@ struct DragTests {
 }
 
 extension TestPhone {
-  // Drags an item in a store's view, or in All for nil, which then shows the names in this order.
+  // Drags an item in a store's view, or on the Main List for nil, which then shows the names in
+  // this order.
   fileprivate func drag(_ name: String, to order: [String], in store: UUID? = nil) throws {
     #expect(try view(of: store).filter { $0 != name } == order.filter { $0 != name })
     try household.drag(

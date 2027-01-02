@@ -84,7 +84,7 @@ public struct ListContents: Equatable, Sendable {
   public let remembered: [RememberedItem]
   // By name.
   public let stores: [Store]
-  // The store whose view the list shows, or nil for All, which shows every entry on the list.
+  // The store whose view the list shows, or nil for the Main List.
   public let store: Store?
   // The latest drag of each phone, so contents change when a view was rearranged.
   let latestDrags: [SyncClock]
@@ -118,8 +118,8 @@ public struct PurchaseHistory: Equatable, Sendable {
 
 extension Household {
   // The list's contents. An entry counts only while it and its item are live, and entries are in the
-  // order they were added. A store's view shows only the entries on the list that its store shows; the
-  // cart and an item's place on the list stay the same in every view.
+  // order they were added. The Main List and each store's view show only some of the entries on the
+  // list, by their items' stores; the cart and an item's place on the list stay the same in all.
   func contents(_ db: Database) throws -> ListContents {
     let stores = try Self.stores(db)
     let store = try Self.listStore(db, among: stores)
@@ -145,7 +145,7 @@ extension Household {
     for item in items {
       var placement = Placement.remembered
       let itemStores = Self.effectiveStores(of: item, among: stores)
-      let shown = store?.shows(itemStores) ?? true
+      let shown = store?.shows(itemStores) ?? stores.mainListShows(itemStores)
       let image = ItemImage(item, holding: photos)
       if let record = entriesByID[item.id] {
         var checkedOff: Entry.CheckOff?

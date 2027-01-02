@@ -10,10 +10,10 @@ import Testing
 @MainActor
 @Suite(.timeLimit(.minutes(5)))
 struct ListMoveTests {
-  // The case that matters most: a new item starts at the bottom of All, and someone drags it to where
-  // it belongs. It holds that place through the first trip with it, while others are checked off, the
-  // one it was put under among them, and while the app closes and opens again. Then the store's route
-  // knows it.
+  // The case that matters most: a new item starts at the bottom of the Main List, and someone drags
+  // it to where it belongs. It holds that place through the first trip with it, while others are
+  // checked off, the one it was put under among them, and while the app closes and opens again.
+  // Then the store's route knows it.
   @Test func aNewItemHoldsItsPlaceThroughTheFirstTrip() async throws {
     try await withShoppers { alex, sam in
       try await alex.enter(alex.market)
@@ -55,9 +55,9 @@ struct ListMoveTests {
     }
   }
 
-  // All holds still during a trip too. It takes its order up as it opens with nothing in the cart, and
-  // an entry that comes back to the list returns to its place.
-  @Test func allHoldsStillDuringATrip() async throws {
+  // The Main List holds still during a trip too. It takes its order up as it opens with nothing in
+  // the cart, and an entry that comes back to the list returns to its place.
+  @Test func theMainListHoldsStillDuringATrip() async throws {
     try await withShoppers { alex, sam in
       try sync(alex.phone, sam.phone)
       try alex.add(["Bread", "Eggs", "Milk"])
@@ -81,9 +81,9 @@ struct ListMoveTests {
     }
   }
 
-  // All shows the other phone's drag at once, moving nothing else, even during a trip. A store's view
-  // takes it up the next time it opens, which returning to the app counts as.
-  @Test func anotherPhonesDragShowsInAllAtOnceAndInAStoreAsItOpens() async throws {
+  // The Main List shows the other phone's drag at once, moving nothing else, even during a trip. A
+  // store's view takes it up the next time it opens, which returning to the app counts as.
+  @Test func anotherPhonesDragShowsOnTheMainListAtOnceAndInAStoreAsItOpens() async throws {
     try await withShoppers { alex, sam in
       try alex.add(["Bread", "Eggs", "Jam", "Milk"])
       try sync(alex.phone, sam.phone)

@@ -5,14 +5,14 @@ import Foundation
 import GRDB
 import GroceriesSync
 
-// The orders that All and the stores' views show the list in, learned from the purchases and drags
-// this phone holds, so phones that hold the same show the same.
+// The orders that the Main List and the stores' views show the list in, learned from the purchases
+// and drags this phone holds, so phones that hold the same show the same.
 //
-// Each store learns from its own trips and the drags in its own view. All learns from the drags made
-// in it and from the trips to the stores that are part of it, those that show items with no store.
-// Where they disagree, it follows the one the household shops most. In turn, a store that is part of
-// All takes from it whatever its own trips and drags leave open, and the place of each item dragged
-// there, until a trip shows otherwise.
+// Each store learns from its own trips and the drags in its own view. The Main List learns from the
+// drags made in it and from the trips to the stores that are part of it, those that show items with
+// no store. Where they disagree, it follows the one the household shops most. In turn, a store that
+// is part of the Main List takes from it whatever its own trips and drags leave open, and the place
+// of each item dragged there, until a trip shows otherwise.
 struct ListOrders {
   // The order of a view's entries, and those that nothing has placed in it, which come last.
   struct Arrangement: Equatable {
@@ -20,27 +20,28 @@ struct ListOrders {
     let unplaced: Set<UUID>
   }
 
-  // How much more than All's store another store's trips must count for All to follow that one.
+  // How much more than the Main List's store another store's trips must count for the Main List to
+  // follow that one.
   static let takeover = 1.5
 
   // The live items, by the number that trips and drags know each by.
   private let items: [UUID]
   private let numbers: [UUID: Int]
   private let names: [String]
-  // The stores that are part of All, each with the items its view shows.
+  // The stores that are part of the Main List, each with the items its view shows.
   private let parts: [UUID: Set<Int>]
   // Each store's trips, from first to last.
   private let trips: [UUID: [Trip]]
-  // The trips to the stores that are part of All, from first to last, each with the store that All
-  // follows once it ends.
+  // The trips to the stores that are part of the Main List, from first to last, each with the store
+  // that the Main List follows once it ends.
   private let partTrips: [(trip: Trip, leader: UUID)]
-  // By the store whose view they were made in, or nil for All, from first to last.
+  // By the store whose view they were made in, or nil for the Main List, from first to last.
   private let drags: [UUID?: [Drag]]
   // When items were on the list.
   private let stays: [Stay]
   private var carries = Carries()
-  // What following each trip since the first drag in All found, by a digest of all it depends on, or
-  // nil when that is just what the phone keeps already.
+  // What following each trip since the first drag on the Main List found, by a digest of all it
+  // depends on, or nil when that is just what the phone keeps already.
   private(set) var newOutcomes: [String: TripOutcome]?
   // The latest drag of each phone, which is what a view that takes them all up has seen.
   let latestDrags: [SyncClock]
@@ -54,7 +55,8 @@ struct ListOrders {
     let until: Int
   }
 
-  // What the trips to a store did with the places that drags in All gave items in its view.
+  // What the trips to a store did with the places that drags on the Main List gave items in its
+  // view.
   private struct Carries {
     // When a trip picked an item up out of its place on the store's list, by store and item.
     var ended: [UUID: [Int: Int]] = [:]
@@ -168,7 +170,9 @@ struct ListOrders {
     return latest.values.sorted { $0.phone.uuidString < $1.phone.uuidString }
   }
 
-  // The order that a store's view, or All for nil, shows these entries in as it opens.
+  // The order that a store's view, or the Main List for nil, shows these entries in as it opens. The
+  // Main List's is worked out for the whole list, which the stores that are part of it go by, and
+  // leaves out the other entries only then, so the views agree.
   func arrangement(of entries: Set<UUID>, in store: UUID?) -> Arrangement {
     let list = sortedByAddition(
       stays.filter { $0.until == .max }.map { ($0.item, $0.added ?? 0) }
@@ -176,22 +180,23 @@ struct ListOrders {
     let shown = list.filter { entries.contains(items[$0]) }
     let view = view(of: shown, in: store, list: list, at: Moment())
     return Arrangement(
-      order: view.order.map { items[$0] },
-      unplaced: Set(view.unplaced.map { items[$0] })
+      order: view.order.map { items[$0] }.filter(entries.contains),
+      unplaced: Set(view.unplaced.map { items[$0] }).intersection(entries)
     )
   }
 
   // The items that drags have placed in a view, each with the drag's clock: those dragged there, and in
-  // a store that is part of All, also those whose drag in All still holds there.
+  // a store that is part of the Main List, also those whose drag on the Main List still holds
+  // there.
   func dragged(in store: UUID?) -> [(item: UUID, clock: SyncClock)] {
     var dragged = drags[store] ?? []
     if let store, parts[store] != nil { dragged += carried(to: store, at: Moment()) }
     return dragged.map { (items[$0.item], $0.clock) }
   }
 
-  // The trips from first to last, by when they ended, each with the store that All follows from then
-  // on: the one whose trips count the most, though another must be well ahead to take over, so
-  // alternating between two stores doesn't switch All back and forth.
+  // The trips from first to last, by when they ended, each with the store that the Main List
+  // follows from then on: the one whose trips count the most, though another must be well ahead to
+  // take over, so alternating between two stores doesn't switch the Main List back and forth.
   private static func led(_ trips: [Trip]) -> [(trip: Trip, leader: UUID)] {
     var counts: [UUID: Double] = [:]
     var leader: UUID?
@@ -223,7 +228,7 @@ struct ListOrders {
   }
 
   private func view(of shown: [Int], in store: UUID?, list: [Int], at moment: Moment) -> View {
-    guard let store else { return all(list, at: moment) }
+    guard let store else { return mainList(list, at: moment) }
     let trips = (trips[store] ?? []).prefix { $0.end < moment.trips }
     let learned = LearnedOrder(
       of: items.count,
@@ -232,34 +237,34 @@ struct ListOrders {
       confirmed: (carries.confirmed[store] ?? []).filter { $0.time < moment.trips }.map(\.lesson)
     )
     guard parts[store] != nil else { return Self.view(of: shown, by: learned) }
-    let all = all(list, at: moment)
+    let main = mainList(list, at: moment)
     let isShown = Set(shown)
     let carried = carried(to: store, at: moment).filter { isShown.contains($0.item) }
     let moving = Set(carried.map(\.item))
-    var order = learned.sorted(all.order.filter(isShown.contains))
-    // An item the store's trips and drags say nothing of goes where All has it.
-    for (index, item) in all.order.enumerated()
+    var order = learned.sorted(main.order.filter(isShown.contains))
+    // An item the store's trips and drags say nothing of goes where the Main List has it.
+    for (index, item) in main.order.enumerated()
     where isShown.contains(item) && !learned.knows(item) && !moving.contains(item)
-      && all.learned.knows(item)
+      && main.learned.knows(item)
     {
       let isAnchor = { (other: Int) in !moving.contains(other) }
       if !order.place(
         item,
-        after: all.order[..<index].reversed().filter(isAnchor),
-        orBefore: all.order[(index + 1)...].filter(isAnchor)
+        after: main.order[..<index].reversed().filter(isAnchor),
+        orBefore: main.order[(index + 1)...].filter(isAnchor)
       ) {
         order.append(item)
       }
     }
-    let unplaced = shown.filter { !learned.knows($0) && !all.learned.knows($0) }
+    let unplaced = shown.filter { !learned.knows($0) && !main.learned.knows($0) }
     order += unplaced
     for (item, above, below) in places(of: carried, in: store, at: moment) {
       if order.place(item, after: above, orBefore: below) { continue }
-      let index = all.order.firstIndex(of: item) ?? all.order.endIndex
+      let index = main.order.firstIndex(of: item) ?? main.order.endIndex
       if !order.place(
         item,
-        after: all.order[..<index].reversed(),
-        orBefore: all.order[index...].dropFirst()
+        after: main.order[..<index].reversed(),
+        orBefore: main.order[index...].dropFirst()
       ) {
         order.append(item)
       }
@@ -267,7 +272,7 @@ struct ListOrders {
     return View(order: order, unplaced: unplaced, learned: learned)
   }
 
-  private func all(_ list: [Int], at moment: Moment) -> View {
+  private func mainList(_ list: [Int], at moment: Moment) -> View {
     let trips = partTrips.prefix { $0.trip.end < moment.trips }
     var tiers: [[Trip]] = []
     if let leader = trips.last?.leader {
@@ -290,8 +295,8 @@ struct ListOrders {
     return View(order: learned.sorted(items) + unplaced, unplaced: unplaced, learned: learned)
   }
 
-  // The drags in All whose places a store that is part of it keeps: those that no trip there has
-  // ended, and no later drag in its own view has replaced.
+  // The drags on the Main List whose places a store that is part of it keeps: those that no trip
+  // there has ended, and no later drag in its own view has replaced.
   private func carried(to store: UUID, at moment: Moment) -> [Drag] {
     let own = (drags[store] ?? []).filter { $0.clock.time < moment.drags }
     return (drags[nil] ?? [])
@@ -302,8 +307,9 @@ struct ListOrders {
       }
   }
 
-  // Where a store's view puts the items that drags in All placed, in the order to put them there:
-  // right after the item each was put under, or where a later drag in the store's view showed it.
+  // Where a store's view puts the items that drags on the Main List placed, in the order to put
+  // them there: right after the item each was put under, or where a later drag in the store's view
+  // showed it.
   private func places(
     of carried: [Drag],
     in store: UUID,
@@ -326,9 +332,9 @@ struct ListOrders {
       .map { ($0.item, $0.above, $0.below) }
   }
 
-  // Follows each trip to a store that is part of All, and keeps what it did with the drags in All
-  // before it. A trip's outcome depends only on what came before its end, so one already known stands
-  // while none of that has changed.
+  // Follows each trip to a store that is part of the Main List, and keeps what it did with the
+  // drags on the Main List before it. A trip's outcome depends only on what came before its end, so
+  // one already known stands while none of that has changed.
   private mutating func followTrips(known: [String: TripOutcome]) {
     let dragged = drags[nil] ?? []
     let clocks = Dictionary(uniqueKeysWithValues: dragged.map { ($0.item, $0.clock) })
@@ -382,9 +388,10 @@ struct ListOrders {
     if outcomes != known { newOutcomes = outcomes }
   }
 
-  // Compares a trip with the order the store's view showed, for the items whose drags in All still
-  // held there. One picked up out of its place ends its drag, while two picked up in their places teach
-  // the store's own route their order, unless a later drag there has `replaced` the one in All.
+  // Compares a trip with the order the store's view showed, for the items whose drags on the Main
+  // List still held there. One picked up out of its place ends its drag, while two picked up in
+  // their places teach the store's own route their order, unless a later drag there has `replaced`
+  // the one on the Main List.
   private func follow(_ trip: Trip, _ dragged: [Drag], replaced: Set<Int>) -> TripOutcome {
     let all = (drags[nil] ?? []) + (drags[trip.store] ?? [])
     let start = stayed(at: trip.start, on: trip)
@@ -479,8 +486,8 @@ struct ListOrders {
   }
 }
 
-// What following a trip to a store found of the drags in All that held there. The phone keeps it, so
-// that opening a view follows only the trips since.
+// What following a trip to a store found of the drags on the Main List that held there. The phone
+// keeps it, so that opening a view follows only the trips since.
 struct TripOutcome: Codable, Equatable {
   struct Pair: Codable, Equatable {
     let first: UUID

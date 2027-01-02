@@ -4,9 +4,9 @@ import Foundation
 import GRDB
 import GroceriesSync
 
-// The order All or a store's view last showed its entries in, those of its items in the cart included,
-// and which drags it had taken up. Only this phone keeps it, in the database, so a view holds still
-// through a trip even if the app is closed.
+// The order the Main List or a store's view last showed its entries in, those of its items in the
+// cart included, and which drags it had taken up. Only this phone keeps it, in the database, so a
+// view holds still through a trip even if the app is closed.
 struct ViewOrder: Equatable {
   var entries: [UUID]
   // The latest drag of each phone that the view had taken up.
@@ -17,7 +17,7 @@ struct ViewOrder: Equatable {
     drags.contains { $0.phone == clock.phone && $0 >= clock }
   }
 
-  // `store` is nil for All.
+  // `store` is nil for the Main List.
   static func fetch(_ store: UUID?, _ db: Database) throws -> ViewOrder? {
     let sql = "SELECT entries, drags FROM viewOrder WHERE store = ?"
     guard let row = try Row.fetchOne(db, sql: sql, arguments: [key(store)]) else { return nil }
@@ -49,6 +49,7 @@ struct ViewOrder: Equatable {
     try db.execute(sql: "DELETE FROM viewOrder")
   }
 
+  // The Main List's stays `all`, its first name, which phones hold.
   private static func key(_ store: UUID?) -> String { store?.uuidString ?? "all" }
 
   // Takes up the drags made since, and the entries that weren't there, without moving any others.
@@ -80,7 +81,7 @@ extension Household {
   // The contents with their entries in the order their view shows them, which it keeps for the next
   // time. As the view opens with none of its items in the cart, it takes its order up afresh. Otherwise
   // the entries it showed last time stay in that order, whatever else comes or goes, except for the
-  // items dragged since: All shows those at once, and a store's view as it opens.
+  // items dragged since: the Main List shows those at once, and a store's view as it opens.
   func arranged(_ contents: ListContents, opening: Bool) throws -> ListContents {
     let store = contents.store?.id
     let ids = Set(contents.order)
@@ -128,9 +129,10 @@ extension Household {
     return arranged
   }
 
-  // Moves an entry on the list to where the person dragged it in a view, All for nil, and records the
-  // drag, which teaches the view the order it shows now. `order` has every entry it shows on the list.
-  // One already gone from the list, as when another phone cleared it, stays gone.
+  // Moves an entry on the list to where the person dragged it in a view, the Main List for nil, and
+  // records the drag, which teaches the view the order it shows now. `order` has every entry it
+  // shows on the list. One already gone from the list, as when another phone cleared it, stays
+  // gone.
   func drag(
     _ id: UUID,
     in store: UUID?,

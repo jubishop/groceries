@@ -16,9 +16,9 @@ struct ListEventTests {
   enum CheckingOff: CaseIterable {
     // The view of a store the phone isn't in.
     case inAStoresView
-    case inAllInTheStore
-    case inAllAfterLeaving
-    case inAllBeforeThePhoneWasFound
+    case onTheMainListInTheStore
+    case onTheMainListAfterLeaving
+    case onTheMainListBeforeThePhoneWasFound
     case withNoStore
   }
 
@@ -32,9 +32,9 @@ struct ListEventTests {
       if checkingOff != .withNoStore { try await alex.enter(alex.market) }
       switch checkingOff {
       case .inAStoresView: try await alex.pick(alex.bakery)
-      case .inAllInTheStore: try await alex.pick(nil)
-      case .inAllAfterLeaving, .withNoStore: try await alex.leave()
-      case .inAllBeforeThePhoneWasFound:
+      case .onTheMainListInTheStore: try await alex.pick(nil)
+      case .onTheMainListAfterLeaving, .withNoStore: try await alex.leave()
+      case .onTheMainListBeforeThePhoneWasFound:
         try await alex.leave()
         alex.finder.close()
         alex.finder.open()
@@ -48,9 +48,9 @@ struct ListEventTests {
       let (rule, store): (String, UUID?) =
         switch checkingOff {
         case .inAStoresView: ("view", bakery)
-        case .inAllInTheStore: ("inStore", market)
-        case .inAllAfterLeaving: ("lastStore", market)
-        case .inAllBeforeThePhoneWasFound: ("waiting", nil)
+        case .onTheMainListInTheStore: ("inStore", market)
+        case .onTheMainListAfterLeaving: ("lastStore", market)
+        case .onTheMainListBeforeThePhoneWasFound: ("waiting", nil)
         case .withNoStore: ("none", nil)
         }
       #expect(event["rule"]?.text == rule)

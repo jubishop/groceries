@@ -6,7 +6,8 @@ final class StoreFinderTests: XCTestCase {
   }
 
   // In a store, the list shows its view. A view picked there stays, through a launch too, and once
-  // the phone has left, the list shows All. A phone that can't tell where it is changes nothing.
+  // the phone has left, the list shows the Main List. A phone that can't tell where it is changes
+  // nothing.
   @MainActor
   func testTheListFollowsTheStoreThePhoneIsIn() throws {
     let app = XCUIApplication.groceries()
@@ -18,7 +19,7 @@ final class StoreFinderTests: XCTestCase {
     app.terminate()
     let inside = XCUIApplication.groceries(fresh: false, location: XCUIApplication.valleyGrocers)
     XCTAssertTrue(inside.navigationBars["Valley Grocers"].waitForExistence(timeout: 10))
-    inside.pickView("All")
+    inside.pickView("Main List")
 
     inside.terminate()
     let again = XCUIApplication.groceries(fresh: false, location: XCUIApplication.valleyGrocers)

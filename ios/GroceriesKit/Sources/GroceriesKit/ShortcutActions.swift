@@ -35,8 +35,8 @@ public final class ShortcutActions {
     self.launch = launch
   }
 
-  // Adds items to the list by name, as typing each in All does, all of them or none. It doesn't
-  // wait for the server, which gets them in the background.
+  // Adds items to the list by name, as typing each on the Main List does, all of them or none. It
+  // doesn't wait for the server, which gets them in the background.
   public func addItems(_ names: [String]) throws(Failure) -> AddedItems {
     // The phone may have been unlocked for the first time since it restarted.
     launch.open()

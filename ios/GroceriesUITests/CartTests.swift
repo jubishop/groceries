@@ -53,7 +53,7 @@ final class CartTests: XCTestCase {
     app.pickView("Corner Market")
     app.addItem("Milk")
     app.checkOff("Milk")
-    app.pickView("All")
+    app.pickView("Main List")
     try auditCart(app)
     app.terminate()
     try auditCart(.groceries(fresh: false, textSize: .accessibilityExtraExtraExtraLarge))

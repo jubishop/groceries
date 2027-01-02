@@ -35,7 +35,8 @@ struct RouteTripTests {
       try await alex.expect(["Eggs", "Bread", "Jam"])
       alex.list.reopen()
       try await alex.expect(["Eggs", "Bread", "Jam"])
-      // All, which hasn't shown anything since the last trip, follows what it has learned.
+      // The Main List, which hasn't shown anything since the last trip, follows what it has
+      // learned.
       alex.list.show(nil)
       try await alex.expect(["Jam", "Bread", "Eggs"])
       alex.list.show(try #require(alex.list.contents?.stores.first { $0.name == "Market" }))
@@ -186,10 +187,10 @@ struct RouteTripTests {
     }
   }
 
-  // In All, a tap names the store the phone is in, or none before it has been in one, and no later
-  // look changes that either.
+  // On the Main List, a tap names the store the phone is in, or none before it has been in one, and
+  // no later look changes that either.
   @Test(arguments: [false, true])
-  func aTapInAllNamesTheStoreThePhoneIsIn(inStore: Bool) async throws {
+  func aTapOnTheMainListNamesTheStoreThePhoneIsIn(inStore: Bool) async throws {
     try await withShoppers { alex, _ in
       let market = try #require(alex.storeID(alex.market))
       let expected = inStore ? market : nil
@@ -220,8 +221,8 @@ struct RouteTripTests {
     case inNoStore
   }
 
-  // A tap in All right after opening the app comes before the app has found the phone. It takes the
-  // store found next only when it must have been made there.
+  // A tap on the Main List right after opening the app comes before the app has found the phone. It
+  // takes the store found next only when it must have been made there.
   @Test(arguments: Finding.allCases)
   func aTapBeforeTheAppFindsThePhoneWaitsForIt(finding: Finding) async throws {
     try await withShoppers { alex, _ in

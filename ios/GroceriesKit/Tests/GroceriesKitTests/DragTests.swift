@@ -7,11 +7,11 @@ import Testing
 
 @testable import GroceriesKit
 
-// The orders that trips and drags give All and the stores' views, each as it opens. Each letter is an
-// item.
+// The orders that trips and drags give the Main List and the stores' views, each as it opens. Each
+// letter is an item.
 struct DragTests {
-  // All remembers where an item goes. One it doesn't know goes at the end.
-  @Test func anItemAddedAgainReturnsToItsPlaceInAll() throws {
+  // The Main List remembers where an item goes. One it doesn't know goes at the end.
+  @Test func anItemAddedAgainReturnsToItsPlaceOnTheMainList() throws {
     try withAisles { aisles in
       try aisles.add("ABC")
       try aisles.drag("C", to: "ACB")
@@ -22,7 +22,7 @@ struct DragTests {
     }
   }
 
-  @Test func allLearnsFromTripsToTheStoresThatArePartOfIt() throws {
+  @Test func theMainListLearnsFromTripsToTheStoresThatArePartOfIt() throws {
     try withAisles { aisles in
       try aisles.trip(.hardware, "BCA")
       try aisles.add("ABC")
@@ -36,9 +36,10 @@ struct DragTests {
     }
   }
 
-  // An item dragged in All goes right after the one it was put under in each store that is part of
-  // All, where every other item keeps that store's order. A store that isn't takes nothing.
-  @Test func aDragInAllCarriesIntoItsStores() throws {
+  // An item dragged on the Main List goes right after the one it was put under in each store that
+  // is part of the Main List, where every other item keeps that store's order. A store that isn't
+  // takes nothing.
+  @Test func aDragOnTheMainListCarriesIntoItsStores() throws {
     try withAisles { aisles in
       for _ in 0..<3 { try aisles.trip(.market, "EDCBA") }
       try aisles.trip(.bakery, "ABCDE")
@@ -59,7 +60,7 @@ struct DragTests {
   }
 
   // It takes its place in a view held for a trip too, which moves nothing else.
-  @Test func aDragInAllCarriesIntoATripUnderWay() throws {
+  @Test func aDragOnTheMainListCarriesIntoATripUnderWay() throws {
     try withAisles { aisles in
       try aisles.trip(.bakery, "ABCDE")
       for _ in 0..<3 { try aisles.trip(.market, "EDCBA") }
@@ -91,9 +92,9 @@ struct DragTests {
     }
   }
 
-  // The trip follows the store's list, on which olive oil and tahini come before the bananas that All
-  // has first. It never ends the drag in All, however often it is taken.
-  @Test func tripsThatFollowAStoresListKeepADragInAll() throws {
+  // The trip follows the store's list, on which olive oil and tahini come before the bananas that
+  // the Main List has first. It never ends the drag on the Main List, however often it is taken.
+  @Test func tripsThatFollowAStoresListKeepADragOnTheMainList() throws {
     try withAisles { aisles in
       for _ in 0..<12 { try aisles.trip(.market, "BO") }
       try aisles.trip(.bakery, "OB")
@@ -111,9 +112,9 @@ struct DragTests {
     }
   }
 
-  // Nor do trips that follow the list in the store All follows, where a drag in its own view put the
-  // bananas last.
-  @Test func tripsToTheStoreAllFollowsKeepADragInAll() throws {
+  // Nor do trips that follow the list in the store the Main List follows, where a drag in its own
+  // view put the bananas last.
+  @Test func tripsToTheStoreTheMainListFollowsKeepADragOnTheMainList() throws {
     try withAisles { aisles in
       try aisles.add("BOT")
       try aisles.drag("B", to: "OTB", in: .market)
@@ -129,8 +130,9 @@ struct DragTests {
     }
   }
 
-  // Nor do they let the trips' order of the items around the dragged one come before the drag in All.
-  @Test func tripsThatFollowAStoresListKeepItsItemsApartInAll() throws {
+  // Nor do they let the trips' order of the items around the dragged one come before the drag on
+  // the Main List.
+  @Test func tripsThatFollowAStoresListKeepItsItemsApartOnTheMainList() throws {
     try withAisles { aisles in
       try aisles.add("ABC")
       try aisles.drag("C", to: "ACB")
@@ -147,7 +149,7 @@ struct DragTests {
   // Nor do they undo the drag through an item off the list once three trips that count have picked the
   // dragged one up. Three that count do turn it around.
   @Test(arguments: ["QD", "DB"])
-  func tripsThatFollowAStoresListDoNotUndoADragInAll(odd: String) throws {
+  func tripsThatFollowAStoresListDoNotUndoADragOnTheMainList(odd: String) throws {
     try withAisles { aisles in
       for _ in 0..<5 { try aisles.trip(.market, "BXD") }
       try aisles.add("BD")
@@ -166,7 +168,7 @@ struct DragTests {
     }
   }
 
-  // Nor through an item that an earlier drag in All put between the two.
+  // Nor through an item that an earlier drag on the Main List put between the two.
   @Test func tripsThatFollowAStoresListDoNotUndoADragThroughAnEarlierOne() throws {
     try withAisles { aisles in
       try aisles.add("ABC")
@@ -182,8 +184,8 @@ struct DragTests {
     }
   }
 
-  // One trip that picks the item up out of its place ends the drag there, and in no other store. All
-  // keeps it until three have.
+  // One trip that picks the item up out of its place ends the drag there, and in no other store.
+  // The Main List keeps it until three have.
   @Test func aTripAgainstTheListEndsADragInThatStoreOnly() throws {
     try withAisles { aisles in
       for _ in 0..<2 { try aisles.trip(.market, "ABCD") }
@@ -221,8 +223,9 @@ struct DragTests {
     }
   }
 
-  // Only trips to the store All follows overturn a drag in it, unless they say nothing of an item.
-  @Test func tripsToAnotherStoreDoNotOverturnADragInAll() throws {
+  // Only trips to the store the Main List follows overturn a drag in it, unless they say nothing of
+  // an item.
+  @Test func tripsToAnotherStoreDoNotOverturnADragOnTheMainList() throws {
     try withAisles { aisles in
       for _ in 0..<9 { try aisles.trip(.market, "ABC") }
       try aisles.add("ABC")
@@ -240,9 +243,9 @@ struct DragTests {
     }
   }
 
-  // Of the stores that are part of All, it follows the one the household shops most, and the other
-  // fills in what that one's trips leave open.
-  @Test func allFollowsTheStoreShoppedMost() throws {
+  // Of the stores that are part of the Main List, it follows the one the household shops most, and
+  // the other fills in what that one's trips leave open.
+  @Test func theMainListFollowsTheStoreShoppedMost() throws {
     try withAisles { aisles in
       for _ in 0..<2 {
         try aisles.trip(.market, "ABC")
@@ -256,7 +259,8 @@ struct DragTests {
     }
   }
 
-  // Alternating between two stores keeps All with one, until the other is far enough ahead.
+  // Alternating between two stores keeps the Main List with one, until the other is far enough
+  // ahead.
   @Test func anotherStoreTakesOverOnceItIsWellAhead() throws {
     try withAisles { aisles in
       for _ in 0..<4 {
@@ -277,9 +281,9 @@ struct DragTests {
     }
   }
 
-  // An item a store has never sold goes where All has it, and items whose order its trips leave open
-  // follow All, in the stores that are part of it.
-  @Test func aStoreFollowsAllWhereItsRouteIsOpen() throws {
+  // An item a store has never sold goes where the Main List has it, and items whose order its trips
+  // leave open follow the Main List, in the stores that are part of it.
+  @Test func aStoreFollowsTheMainListWhereItsRouteIsOpen() throws {
     try withAisles { aisles in
       for store in [Aisles.Place.bakery, .hardware] {
         try aisles.trip(store, "AB")
@@ -292,8 +296,8 @@ struct DragTests {
     }
   }
 
-  // A drag in a store's view changes neither All nor another store, and takes over from the place that
-  // an earlier drag in All gave the item.
+  // A drag in a store's view changes neither the Main List nor another store, and takes over from
+  // the place that an earlier drag on the Main List gave the item.
   @Test(arguments: [Aisles.Place.market, .hardware])
   func aDragInAStoresViewStaysThere(store: Aisles.Place) throws {
     try withAisles { aisles in
@@ -307,7 +311,7 @@ struct DragTests {
       try aisles.add("ABCD")
       #expect(try aisles.order(store) == "DABC")
       #expect(try aisles.order() == "ADBC")
-      // A later one in All takes over again, where it carries.
+      // A later one on the Main List takes over again, where it carries.
       try aisles.drag("D", to: "ABCD")
       #expect(try aisles.order(store) == (store == .market ? "ABCD" : "DABC"))
     }
@@ -352,7 +356,7 @@ struct DragTests {
   }
 
   // Trips that leave a dragged item out reorder the items on either side of it once three trips have
-  // picked it up, the first of them out of its place, which ends a drag in All there.
+  // picked it up, the first of them out of its place, which ends a drag on the Main List there.
   @Test(arguments: [nil, Aisles.Place.market, .hardware], [2, 3])
   func tripsReorderTheItemsAroundADraggedOne(view: Aisles.Place?, pickups: Int) throws {
     try withAisles { aisles in
@@ -432,8 +436,8 @@ struct DragTests {
     }
   }
 
-  // A drag next to an item that All placed doesn't move that one back.
-  @Test func aDragInAStoresViewKeepsWhatAllPlaced() throws {
+  // A drag next to an item that the Main List placed doesn't move that one back.
+  @Test func aDragInAStoresViewKeepsWhatTheMainListPlaced() throws {
     try withAisles { aisles in
       for _ in 0..<3 { try aisles.trip(.market, "ABCDE") }
       try aisles.add("ABCDE")
@@ -444,7 +448,8 @@ struct DragTests {
     }
   }
 
-  // Turning Show Items with No Store on or off decides whether a store shares with All what it learns.
+  // Turning Show Items with No Store on or off decides whether a store shares with the Main List
+  // what it learns.
   @Test func theSettingDecidesWhatAStoreShares() throws {
     try withAisles { aisles in
       try aisles.trip(.hardware, "CBA")
@@ -456,6 +461,32 @@ struct DragTests {
       #expect(try aisles.order(.hardware) == "ACB")
       try aisles.share(.hardware, false)
       #expect(try aisles.order(.hardware) == "CBA")
+    }
+  }
+
+  // The Main List's order, what it keeps of that, and what a drag there records leave out an item
+  // only for a store that isn't part of it, whose own view keeps its order. The item returns to the
+  // place it was taught once the Main List shows it again.
+  @Test func theMainListsOrderLeavesOutWhatItDoesNotShow() throws {
+    try withAisles { aisles in
+      try aisles.trip(.hardware, "DCBA")
+      try aisles.add("ABCD")
+      try aisles.drag("D", to: "ADBC")
+      #expect(try aisles.order(.hardware) == "DCBA")
+      try aisles.mark("D", for: [.hardware])
+      try aisles.mark("B", for: [.hardware, .market])
+      try aisles.add("E", at: .hardware)
+      #expect(try aisles.order() == "ABC")
+      #expect(try aisles.lastShown() == "ABC")
+      #expect(try aisles.order(.hardware) == "DCBAE")
+
+      try aisles.drag("C", to: "ACB")
+      #expect(try aisles.lastDrag(of: "C") == "ACB")
+      #expect(try aisles.order() == "ACB")
+      #expect(try aisles.order(.market) == "ACB")
+      #expect(try aisles.order(.hardware) == "DCBAE")
+      try aisles.mark("D", for: [.market])
+      #expect(try aisles.order() == "ADCB")
     }
   }
 
@@ -513,7 +544,7 @@ struct DragTests {
   }
 
   // Whatever the household does, opening a view right after a drag there shows the order it left, and
-  // no trip that picks items up in the order the store's view shows ends a drag in All.
+  // no trip that picks items up in the order the store's view shows ends a drag on the Main List.
   @Test(arguments: 0..<12)
   func dragsHoldThroughAnything(seed: Int) throws {
     var random = SplitMix64(seed: UInt64(seed))
@@ -548,8 +579,8 @@ struct DragTests {
   }
 }
 
-// A household whose items are letters, with a market and a bakery that are part of All, and a hardware
-// store that isn't. Its trips are a day apart, and its members tap a minute apart.
+// A household whose items are letters, with a market and a bakery that are part of the Main List,
+// and a hardware store that isn't. Its trips are a day apart, and its members tap a minute apart.
 struct Aisles {
   enum Place: String, CaseIterable {
     case market
@@ -574,12 +605,14 @@ struct Aisles {
     try share(.hardware, false)
   }
 
-  // Has the store show items with no store or not, which makes it part of All.
+  // Has the store show items with no store or not, which makes it part of the Main List.
   func share(_ place: Place, _ shares: Bool) throws {
-    let store = try #require(try household.contents().stores.first { $0.id == stores[place] })
-    var draft = store.draft
-    draft.includesItemsWithoutStores = shares
-    try household.editStore(store.id, from: store.draft, to: draft)
+    try household.setIncludesItemsWithoutStores(try #require(stores[place]), shares)
+  }
+
+  // Marks an item with these stores and no others.
+  func mark(_ name: Character, for places: [Place]) throws {
+    _ = try household.editItem(Self.id(name), stores: Set(places.compactMap(store)))
   }
 
   // Adds items a second apart. A new one is for every store, so each store's view shows it, or for the
@@ -596,11 +629,28 @@ struct Aisles {
     }
   }
 
-  // The entries on the list, in the order that a store's view, or All for nil, opens with.
+  // The entries on the list, in the order that a store's view, or the Main List for nil, opens
+  // with.
   func order(_ place: Place? = nil) throws -> String {
     try household.showStore(store(place))
     let contents = try household.contents()
     return try household.arranged(contents, opening: true).onList.map(\.name).joined()
+  }
+
+  // The order the Main List last showed, as the phone keeps it.
+  func lastShown() throws -> String {
+    try names(try household.store.read { db in try ViewOrder.fetch(nil, db) }?.entries ?? [])
+  }
+
+  // The order that the last drag of an item on the Main List recorded.
+  func lastDrag(of name: Character) throws -> String {
+    let drag = try household.record(.drag, RecordID.drag(of: Self.id(name), in: nil))
+    return try names(drag?.ids(.order) ?? [])
+  }
+
+  private func names(_ items: [UUID]) throws -> String {
+    let remembered = try household.contents().remembered
+    return items.compactMap { id in remembered.first { $0.id == id }?.name }.joined()
   }
 
   // Drags an item in a view, which then shows the order given.
@@ -635,7 +685,8 @@ struct Aisles {
     time.advance(by: 86_400)
   }
 
-  // The items whose drag in All holds in the stores that are part of it, each after its store's name.
+  // The items whose drag on the Main List holds in the stores that are part of it, each after its
+  // store's name.
   func held() throws -> Set<String> {
     let (orders, names) = try household.store.read { db in
       let items = try RecordColumns.fetchAll(.item, in: db)
@@ -644,19 +695,20 @@ struct Aisles {
         Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0.string(.name)) })
       )
     }
-    let inAll = Dictionary(
+    let onMainList = Dictionary(
       uniqueKeysWithValues: orders.dragged(in: nil).map { ($0.item, $0.clock) }
     )
     var held: Set<String> = []
     for place in [Place.market, .bakery] {
-      for (item, clock) in orders.dragged(in: stores[place]) where inAll[item] == clock {
+      for (item, clock) in orders.dragged(in: stores[place]) where onMainList[item] == clock {
         held.insert(place.rawValue + (names[item] ?? ""))
       }
     }
     return held
   }
 
-  // What the phone keeps of each trip since the first drag in All, once All has opened.
+  // What the phone keeps of each trip since the first drag on the Main List, once the Main List has
+  // opened.
   func keptOutcomes() throws -> Set<String> {
     _ = try order()
     return Set(try household.store.read { db in try TripOutcome.fetchAll(db) }.keys)

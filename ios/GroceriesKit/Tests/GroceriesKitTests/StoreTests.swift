@@ -35,6 +35,16 @@ extension Household {
     )
   }
 
+  // Turns a store's Show Items with No Store on or off.
+  func setIncludesItemsWithoutStores(_ id: UUID, _ includes: Bool) throws {
+    guard let store = try stores().first(where: { $0.id == id }) else {
+      throw Household.Failure.storeMissing
+    }
+    var draft = store.draft
+    draft.includesItemsWithoutStores = includes
+    try editStore(id, from: store.draft, to: draft)
+  }
+
   // The names of the entries on the list and in the cart, in the view it shows.
   func shown() throws -> (onList: [String], inCart: [String]) {
     let contents = try contents()
@@ -173,11 +183,42 @@ struct StoreViewTests {
     return (market, bakery)
   }
 
-  @Test func allShowsEveryEntryWhateverItsStores() throws {
+  // The Main List shows the items with no store, deleted ones aside, and those marked with at least
+  // one store whose view includes the items with no store.
+  @Test func theMainListLeavesOutItemsOnlyForStoresWhoseSettingIsOff() throws {
+    try withHousehold { household, _ in
+      let (market, bakery) = try stock(household)
+      let closed = try household.addStore("Closed", includesItemsWithoutStores: false)
+      try household.add("Jam", stores: [closed])
+      #expect(try household.contents().store == nil)
+      #expect(try household.shown().onList == ["Eggs", "Milk", "Salt"])
+      try household.deleteStore(closed)
+      #expect(try household.shown().onList == ["Eggs", "Jam", "Milk", "Salt"])
+
+      // With no store whose setting is on, only the items with no store are left.
+      try household.setIncludesItemsWithoutStores(market, false)
+      #expect(try household.shown().onList == ["Jam", "Salt"])
+      try household.setIncludesItemsWithoutStores(bakery, true)
+      #expect(try household.shown().onList == ["Bread", "Eggs", "Jam", "Salt"])
+
+      _ = try household.editItem(RecordID.item(name: "Bread"), stores: [market])
+      _ = try household.editItem(RecordID.item(name: "Milk"), stores: [market, bakery])
+      #expect(try household.shown().onList == ["Eggs", "Jam", "Milk", "Salt"])
+      _ = try household.editItem(RecordID.item(name: "Bread"), stores: [])
+      #expect(try household.shown().onList == ["Bread", "Eggs", "Jam", "Milk", "Salt"])
+    }
+  }
+
+  // The cart and an item's place on the list stay the same there, whatever it leaves out.
+  @Test func theMainListShowsTheWholeCart() throws {
     try withHousehold { household, _ in
       try stock(household)
-      #expect(try household.contents().store == nil)
-      #expect(try household.shown().onList == ["Bread", "Eggs", "Milk", "Salt"])
+      try household.setInCart(RecordID.item(name: "Bread"), true)
+      #expect(try household.shown() == (["Eggs", "Milk", "Salt"], ["Bread"]))
+      try household.setInCart(RecordID.item(name: "Bread"), false)
+      #expect(try household.shown() == (["Eggs", "Milk", "Salt"], []))
+      let bread = try household.contents().remembered.first { $0.name == "Bread" }
+      #expect(bread?.placement == .onList)
     }
   }
 
@@ -194,15 +235,9 @@ struct StoreViewTests {
       #expect(try household.shown() == (["Bread", "Eggs"], ["Milk"]))
 
       // Turning the setting over changes the view both ways.
-      let draft = try household.store(named: "Bakery").draft
-      var includes = draft
-      includes.includesItemsWithoutStores = true
-      try household.editStore(bakery, from: draft, to: includes)
+      try household.setIncludesItemsWithoutStores(bakery, true)
       #expect(try household.shown() == (["Bread", "Eggs", "Salt"], ["Milk"]))
-      let marketDraft = try household.store(named: "Market").draft
-      var excludes = marketDraft
-      excludes.includesItemsWithoutStores = false
-      try household.editStore(market, from: marketDraft, to: excludes)
+      try household.setIncludesItemsWithoutStores(market, false)
       try household.showStore(market)
       #expect(try household.shown() == (["Eggs"], ["Milk"]))
     }
@@ -220,7 +255,7 @@ struct StoreViewTests {
     }
   }
 
-  @Test func thePhoneRemembersTheViewAndFallsBackToAllWhenItsStoreIsDeleted() throws {
+  @Test func thePhoneRemembersTheViewAndFallsBackToTheMainListWhenItsStoreIsDeleted() throws {
     try withTemporaryDirectory { directory in
       let time = FakeTime()
       let household = try Household(database: AppDatabase(directory: directory), time: time.source)
@@ -238,13 +273,13 @@ struct StoreViewTests {
     }
   }
 
-  // Deleting a store removes it from every item: those left with no store show in All and in the
-  // views of stores that include items with no store.
+  // Deleting a store removes it from every item: those left with no store show on the Main List and
+  // in the views of stores that include items with no store.
   @Test func deletingAStoreRemovesItFromEveryItem() throws {
     try withHousehold { household, _ in
       let (market, bakery) = try stock(household)
       try household.deleteStore(market)
-      #expect(try household.shown().onList == ["Bread", "Eggs", "Milk", "Salt"])
+      #expect(try household.shown().onList == ["Milk", "Salt"])
       let milk = try #require(try household.contents().remembered.first { $0.name == "Milk" })
       #expect(milk.stores.isEmpty)
       try household.showStore(bakery)
@@ -334,7 +369,7 @@ struct StoreTaggingTests {
     }
   }
 
-  @Test func inAllANewItemGetsNoStore() throws {
+  @Test func onTheMainListANewItemGetsNoStore() throws {
     try withHousehold { household, _ in
       try household.addStore("Market")
       try household.add("Milk")

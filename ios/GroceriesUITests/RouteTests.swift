@@ -6,7 +6,8 @@ final class RouteTests: XCTestCase {
   }
 
   // A trip through a store teaches its view the order things were picked up in, which it shows the
-  // next time, with new items last. All learns that order too, since the store is part of it.
+  // next time, with new items last. The Main List learns that order too, since the store is part of
+  // it.
   @MainActor
   func testAStoresViewFollowsTheLastTrip() throws {
     let away = XCUIApplication.groceries()
@@ -26,7 +27,7 @@ final class RouteTests: XCTestCase {
     for name in ["Tea", "Bread", "Milk", "Eggs"] { app.addItem(name) }
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
     XCTAssertEqual(app.entryNames, ["Eggs", "Milk", "Bread", "Tea"])
-    app.pickView("All")
+    app.pickView("Main List")
     XCTAssertEqual(app.entryNames, ["Eggs", "Milk", "Bread", "Tea"])
   }
 }

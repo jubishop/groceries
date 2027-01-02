@@ -111,9 +111,9 @@ struct OpenPhoneTests {
     }
   }
 
-  // Ann checks Milk off in All where no look finds her phone, and puts it away 20 seconds later, which
-  // settles the check-off for the store the phone was last in. Ben clears the cart before she opens the
-  // app again.
+  // Ann checks Milk off on the Main List where no look finds her phone, and puts it away 20 seconds
+  // later, which settles the check-off for the store the phone was last in. Ben clears the cart
+  // before she opens the app again.
   @Test func aStoreSettledOnLeavingReachesThePurchase() async throws {
     try await withOpenPhones { ann, ben, _ in
       let market = try ann.phone.household.addStore(Self.market)

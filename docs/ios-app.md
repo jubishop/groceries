@@ -143,9 +143,9 @@ Its `records` migration shapes the database as
   made them, until a push reaches the server.
 
 The `phoneSettings` migration adds a one-row table of what only this phone
-keeps and never syncs: the store whose view the list shows, or null for All.
-The `storeFinding` migration adds whether the person picked that view and the
-app has found the phone since, and
+keeps and never syncs: the store whose view the list shows, or null for the Main
+List. The `storeFinding` migration adds whether the person picked that view and
+the app has found the phone since, and
 [the store the phone was last found in](#the-store-the-phone-is-in), or null for
 none. It also added a switch for finding the store, which `alwaysFindingStore`
 drops. The `lastStore` migration adds
@@ -388,30 +388,32 @@ decided.
 
 - **Recording the store:** a tap that moves an entry into the cart in a store's
   view records that store, wherever the phone is, and no later look changes it.
-  In All, it records the store the phone is in or was last in. Clear cart copies
-  either to the purchase.
+  On the Main List, it records the store the phone is in or was last in. Clear
+  cart copies either to the purchase.
 - **The store the phone was last in:** each look that finds the phone in a store
   saves that store and the time in `phoneSettings`, as `lastStay`. It outlasts
   leaving the store and the app closing, and only a look that finds the phone in
-  a store replaces it. Taps in All count for it through the end of the next day,
-  by the phone's calendar, and for none after that or once the store is deleted.
-- **Taps in All before the phone is found:** people often open the app, tap an
-  item, and put the phone away before the app has found it. So a tap made in All
-  while the app doesn't know where the phone is waits, in `waitingMove`, for the
-  next look that finds it, even if iOS ends the app meanwhile. Someone can
-  also tap at home or in the car and then arrive, so the tap takes the store
-  found only when it was so soon before the look that nobody driving 35 miles an
-  hour could have come from outside the store's region since. That is at most 10
-  seconds, and less the nearer the phone is to the region's edge or the rougher
-  its location, which can be up to 100 meters off. Any other such tap counts for
-  the store the phone was last in before that look, if made in time. The look
-  settles the waiting taps before it saves the store it found, so when the app
-  ends in between, the next look can't take that store for the one before. A look
-  that can't find the phone settles the taps more than 10 seconds old the same
-  way, since no store found later can be theirs. So does leaving the app, which
-  cuts a look short, so none pile up. Once the app has found the phone, a tap in
-  All goes by the last look, up to half a minute old, or longer while looks
-  fail, so one just after coming to a store can still count for the one before.
+  a store replaces it. Taps on the Main List count for it through the end of the
+  next day, by the phone's calendar, and for none after that or once the store
+  is deleted.
+- **Taps on the Main List before the phone is found:** people often open the
+  app, tap an item, and put the phone away before the app has found it. So a tap
+  made on the Main List while the app doesn't know where the phone is waits, in
+  `waitingMove`, for the next look that finds it, even if iOS ends the app
+  meanwhile. Someone can also tap at home or in the car and then arrive, so the
+  tap takes the store found only when it was so soon before the look that nobody
+  driving 35 miles an hour could have come from outside the store's region
+  since. That is at most 10 seconds, and less the nearer the phone is to the
+  region's edge or the rougher its location, which can be up to 100 meters off.
+  Any other such tap counts for the store the phone was last in before that
+  look, if made in time. The look settles the waiting taps before it saves the
+  store it found, so when the app ends in between, the next look can't take that
+  store for the one before. A look that can't find the phone settles the taps
+  more than 10 seconds old the same way, since no store found later can be
+  theirs. So does leaving the app, which cuts a look short, so none pile up.
+  Once the app has found the phone, a tap on the Main List goes by the last
+  look, up to half a minute old, or longer while looks fail, so one just after
+  coming to a store can still count for the one before.
 - **Trips:** a store's route learns from the purchases that name the store,
   whoever made them. A trip is the purchases there without a pause of
   more than 2 hours, in the order of the times the phones recorded, however
@@ -451,8 +453,8 @@ arrived, as the
   next look tries again.
 - **Earlier trips:** each phone filled in only its own member's as it updated,
   since only that phone knew where it was. Check-offs made at home in a store's
-  view, or in All the day after a trip, by a build that named a store for them
-  but recorded no sightings, count as visits too.
+  view, or on the Main List the day after a trip, by a build that named a store
+  for them but recorded no sightings, count as visits too.
 - **Joining a visit:** a purchase joins the last visit that began before it by
   the rule for [the store the phone was last in](#the-route-through-a-store),
   through the end of the next day. One made while the app was still finding its
@@ -469,8 +471,8 @@ arrived, as the
 
 ## The order of the list
 
-All and each store's view show the list in an order of their own, as the
-[product brief](product-brief.md#arranging-the-list--2026-12-24) decided.
+The Main List and each store's view show the list in an order of their own, as
+the [product brief](product-brief.md#arranging-the-list--2026-12-24) decided.
 `ListOrders` works each out from the [synced records](sync-design.md#order), and
 `LearnedOrder` settles what trips and drags say in one view.
 
@@ -506,47 +508,55 @@ All and each store's view show the list in an order of their own, as the
   without any settles after all that later trips say. So trips from before a drag
   can't undo it through an earlier one. Of two items dragged on phones that hadn't
   seen each other's drags, what each drag says of the others comes first.
-- **All:** `ListOrders` replays the trips to the stores that show the items with
-  no store, and All follows the one whose trips count the most, until another's
-  count 1.5 times as much. Its trips settle the order first, and the other
-  stores' trips what is left open. They decide a drag's pair only when All's
-  store has never sold one of the two. A trip counts against a drag in All, and
-  toward the three that it comes first for, only once one in that store has
-  picked the item up out of its place on the store's list. Earlier ones can't
-  undo it through a third item either: once it no longer comes first, what only
-  they say of its item settles after what the rest say.
-- **A store that is part of All:** where its own trips and drags leave two items
-  open, All's order decides, and an item it has never sold goes after the nearest
-  one above it in All that its view shows, or else before the nearest below. Each
-  item dragged in All then goes right after the item it was put under, in the
-  order of the drags, or by the same rule when the view doesn't show that one. It
-  goes where the last drag in the store's own view showed it, if that is later.
-- **When a drag in All ends in a store:** `ListOrders` replays each trip there
-  since the drag, and compares it with the order the store's view gave the items
-  on the list as the trip began, worked out from the records as of then. The
-  first trip that picks up the dragged item and another the other way ends it
-  there. Two picked up in that order teach the store's route as a drag there
-  would. An item dragged again leaves no record of where it was before, so an
-  earlier trip is compared as if it hadn't been dragged by then. In rare cases
-  that ends another item's drag there, or brings one back.
-- **Kept outcomes:** what a trip did with the drags in All depends only on what
-  came before its end, so the phone keeps it in `tripOutcome`, by a digest of all
-  of that, and opening a view follows only the trips that changed. Any change to
-  how trips are followed or orders learned must raise the digest's `version`.
+- **The Main List:** `ListOrders` replays the trips to the stores that show the
+  items with no store, and the Main List follows the one whose trips count the
+  most, until another's count 1.5 times as much. Its trips settle the order
+  first, and the other stores' trips what is left open. They decide a drag's
+  pair only when the Main List's store has never sold one of the two. A trip
+  counts against a drag on the Main List, and toward the three that it comes
+  first for, only once one in that store has picked the item up out of its place
+  on the store's list. Earlier ones can't undo it through a third item either:
+  once it no longer comes first, what only they say of its item settles after
+  what the rest say.
+- **What the Main List leaves out:** its order is worked out for every entry on
+  the list, as the stores that are part of it take it up, and only then leaves
+  out the entries it [doesn't show](product-brief.md#what-the-main-list-shows--2027-01-01).
+  So it agrees with those stores' views, and which entries it shows changes
+  neither what it has learned nor how trips are followed.
+- **A store that is part of the Main List:** where its own trips and drags leave
+  two items open, the Main List's order decides, and an item it has never sold
+  goes after the nearest one above it on the Main List that its view shows, or
+  else before the nearest below. Each item dragged on the Main List then goes
+  right after the item it was put under, in the order of the drags, or by the
+  same rule when the view doesn't show that one. It goes where the last drag in
+  the store's own view showed it, if that is later.
+- **When a drag on the Main List ends in a store:** `ListOrders` replays each
+  trip there since the drag, and compares it with the order the store's view
+  gave the items on the list as the trip began, worked out from the records as
+  of then. The first trip that picks up the dragged item and another the other
+  way ends it there. Two picked up in that order teach the store's route as a
+  drag there would. An item dragged again leaves no record of where it was
+  before, so an earlier trip is compared as if it hadn't been dragged by then.
+  In rare cases that ends another item's drag there, or brings one back.
+- **Kept outcomes:** what a trip did with the drags on the Main List depends
+  only on what came before its end, so the phone keeps it in `tripOutcome`, by a
+  digest of all of that, and opening a view follows only the trips that changed.
+  Any change to how trips are followed or orders learned must raise the digest's
+  `version`.
 - **Showing it:** a view sorts as it opens with none of its own items in the
   cart, which returning to the app counts as, and after Clear cart. Otherwise its
   entries hold still: `viewOrder` keeps the order it last showed, those of its
   items in the cart included, through a launch too. Moving an entry into the cart
   or back moves no other. Nor does a new one, or one dragged on the other phone,
-  which goes next to the entry it would follow if the view were sorted now. All
-  takes such a drag up at once, and a store's view as it opens.
+  which goes next to the entry it would follow if the view were sorted now. The
+  Main List takes such a drag up at once, and a store's view as it opens.
 
 On 2026-12-24, in an optimized build on a Mac, opening a view took 17 ms for a
-household with 150 items, 100 trips of 25 items to three stores, and 25 drags in
-All, or 23 ms after a new trip, and reading the list's contents 30 ms. With
-twice the trips and items, opening took 34 ms, or 53 ms after a new trip.
-Dragging an item in All again has the next opening follow every trip since its
-last drag there, which took up to 350 ms.
+household with 150 items, 100 trips of 25 items to three stores, and 25 drags on
+the Main List, or 23 ms after a new trip, and reading the list's contents 30 ms.
+With twice the trips and items, opening took 34 ms, or 53 ms after a new trip.
+Dragging an item on the Main List again has the next opening follow every trip
+since its last drag there, which took up to 350 ms.
 
 ## Item images
 

@@ -107,8 +107,8 @@ extension XCUIApplication {
     XCTAssertTrue(buttons["Store Details"].waitForExistence(timeout: 10))
   }
 
-  // A view in the open store menu, All or a store's, whose label also says when a store is marked as
-  // showing the items with no store.
+  // A view in the open store menu, the Main List or a store's, whose label also says when a store
+  // is marked as showing the items with no store.
   @MainActor
   func storeChoice(_ name: String) -> XCUIElement {
     buttons.matching(NSPredicate(format: "label IN %@", [name, markedStore(name)])).firstMatch
@@ -156,7 +156,7 @@ extension XCUIApplication {
     XCTAssertTrue(navigationBars["Groceries"].waitForExistence(timeout: 10))
   }
 
-  // Shows the list in a store's view, or in All, from the store menu.
+  // Shows a store's view, or the Main List, from the store menu.
   @MainActor
   func pickView(_ name: String) {
     openStoreMenu()
@@ -164,7 +164,7 @@ extension XCUIApplication {
     XCTAssertTrue(choice.waitForExistence(timeout: 10), name)
     choice.tap()
     XCTAssertTrue(
-      navigationBars[name == "All" ? "Groceries" : name].waitForExistence(timeout: 10),
+      navigationBars[name == "Main List" ? "Groceries" : name].waitForExistence(timeout: 10),
       name
     )
   }
