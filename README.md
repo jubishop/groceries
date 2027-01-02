@@ -12,7 +12,7 @@ the whole app, with more pictures.
 
 <p align="center">
   <img src="ios/Screenshots/store.png" width="24%" alt="The list in one store's view, in the order the household walks that store">
-  <img src="ios/Screenshots/store-menu.png" width="24%" alt="The menu that switches the list between All and each store">
+  <img src="ios/Screenshots/store-menu.png" width="24%" alt="The menu that switches between the Main List and each store">
   <img src="ios/Screenshots/suggestions.png" width="24%" alt="Suggestions from remembered items while typing">
   <img src="ios/Screenshots/item.png" width="24%" alt="An item's photo, note, and stores">
 </p>

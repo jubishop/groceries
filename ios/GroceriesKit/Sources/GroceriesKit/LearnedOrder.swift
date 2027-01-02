@@ -16,7 +16,8 @@ struct LearnedOrder: Equatable, Sendable {
       // phone dragged one offline. So it showed that item where it no longer was, and what else either
       // drag says comes first.
       case outdatedDrag
-      // The drag was made in All, and a trip to the store then picked them up in this order.
+      // The drag was made on the Main List, and a trip to the store then picked them up in this
+      // order.
       case trip
     }
 
@@ -41,8 +42,8 @@ struct LearnedOrder: Equatable, Sendable {
   private let order: Precedence
 
   // Learns from trips, in tiers of which each only fills in what those before it leave open, from
-  // drags in the view, and from what trips confirmed of the drags made in All. A trip that takes two
-  // items against a drag counts against it only where `counts` says so.
+  // drags in the view, and from what trips confirmed of the drags made on the Main List. A trip
+  // that takes two items against a drag counts against it only where `counts` says so.
   //
   // A drag sets aside what earlier trips say of the dragged item and each item the view showed. Those
   // pairs go the way that the drag and the trips since leave them. They come first, the latest drag's

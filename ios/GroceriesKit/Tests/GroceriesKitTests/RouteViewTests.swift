@@ -13,24 +13,24 @@ import Testing
 struct RouteViewTests {
   enum CheckingOff: CaseIterable {
     case inTheStoresView
-    case inAllAtTheStore
+    case onTheMainListAtTheStore
     // In the store's view, by a phone that wasn't there.
     case inTheStoresViewAtHome
-    // In All, once the phone has left the store.
-    case inAllAfterward
+    // On the Main List, once the phone has left the store.
+    case onTheMainListAfterward
   }
 
   // Taps teach the order they are made in, however quickly they follow each other. New items come
-  // last. All learns it too, and so does another store that is part of All, until it has a route of its
-  // own.
+  // last. The Main List learns it too, and so does another store that is part of the Main List,
+  // until it has a route of its own.
   @Test(arguments: CheckingOff.allCases)
   func aViewFollowsTheRouteOneMemberWalks(checkingOff: CheckingOff) async throws {
     try await withShoppers { alex, _ in
       try await alex.enter(checkingOff == .inTheStoresViewAtHome ? nil : alex.market)
       switch checkingOff {
       case .inTheStoresView, .inTheStoresViewAtHome: try await alex.pick(alex.market)
-      case .inAllAtTheStore: try await alex.pick(nil)
-      case .inAllAfterward: try await alex.leave()
+      case .onTheMainListAtTheStore: try await alex.pick(nil)
+      case .onTheMainListAfterward: try await alex.leave()
       }
       try alex.shop(["Eggs", "Milk", "Bread"], apart: 0.3)
       try await alex.clearCart()
@@ -52,9 +52,9 @@ struct RouteViewTests {
     }
   }
 
-  // Taps in All teach nothing while the phone hasn't been in a store, or can't say.
+  // Taps on the Main List teach nothing while the phone hasn't been in a store, or can't say.
   @Test(arguments: [false, true])
-  func tapsInAllAwayFromStoresTeachNothing(locationOff: Bool) async throws {
+  func tapsOnTheMainListAwayFromStoresTeachNothing(locationOff: Bool) async throws {
     try await withShoppers { alex, _ in
       if locationOff { alex.declineLocation() } else { try await alex.enter(nil) }
       for _ in 0..<3 {
@@ -289,7 +289,7 @@ final class Shopper {
 
   func leave() async throws { try await enter(nil) }
 
-  // Picks the view of a store, or for nil, All.
+  // Picks the view of a store, or for nil, the Main List.
   func pick(_ store: Coordinate?) async throws {
     try finder.show(store.flatMap(storeID))
     try await showChanges()

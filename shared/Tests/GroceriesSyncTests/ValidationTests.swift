@@ -391,9 +391,9 @@ struct ValidationTests {
     let current = record(.drag, id, zero, fields)
     #expect(Self.reason(current, against: nil) == nil)
     #expect(Self.reason(record(.drag, UUID(), zero, fields), against: nil) == .idNotDerived)
-    let inAll = record(.drag, id, zero, [.itemID: .id(Self.milk), .draggedIn: .null])
-    #expect(Self.reason(inAll, against: nil) == .idNotDerived)
-    #expect(Self.reason(inAll, against: current) == .immutableChanged)
+    let onMainList = record(.drag, id, zero, [.itemID: .id(Self.milk), .draggedIn: .null])
+    #expect(Self.reason(onMainList, against: nil) == .idNotDerived)
+    #expect(Self.reason(onMainList, against: current) == .immutableChanged)
     let nowhere = record(
       .drag,
       RecordID.drag(of: Self.milk, in: nil),

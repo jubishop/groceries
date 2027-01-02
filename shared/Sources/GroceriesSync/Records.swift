@@ -83,7 +83,7 @@ extension RecordType {
     "drag",
     [
       .itemID: .immutable(.id),
-      // Null for All.
+      // Null for the Main List.
       .draggedIn: .immutable(.optional(.id)),
       .order: .mutable(.idList),
       .seen: .mutable(.clocks),

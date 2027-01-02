@@ -80,19 +80,21 @@ records.
 and a setting for whether its view includes items with no store. Anyone can
 add, edit, or delete a store, and deleting one removes it from every item.
 Each remembered item can be marked with the stores that carry it. A picker on
-the list switches between All, which shows every entry, and each store's
-view, which shows the items marked with that store, and the items with no
-store when its setting includes them. The cart is
+the list switches between
+[the Main List](#what-the-main-list-shows--2027-01-01) and each store's view,
+which shows the items marked with that store, and the items with no store when
+its setting includes them. The cart is
 [the same in every view](#in-cart-and-clear-cart--2026-12-16). A new item added
 in a store's view is marked with that store, while an item the household
 remembers keeps its own stores. The address is optional, chosen from an Apple
 Maps search that also gives its coordinates; a new store's view includes items
 with no store; and each phone remembers the last view picked (all three agent).
 
-In the picker's menu, All sits alone above the stores, and All's icon marks each
-store whose view includes items with no store. Store Details, last, opens the
-Stores screen (all 2026-12-24). At the accessibility text sizes, where iOS shows
-no icons in a menu, words under the store's name mark it instead (agent).
+In the picker's menu, the Main List sits alone above the stores, and the Main
+List's icon marks each store whose view includes items with no store. Store
+Details, last, opens the Stores screen (all 2026-12-24). At the accessibility
+text sizes, where iOS shows no icons in a menu, words under the store's name
+mark it instead (agent).
 
 **Why:** Shopping at one store, the owner wants to see only what that store
 carries. The owner first chose stores per list, then household stores the
@@ -103,6 +105,41 @@ line of text under the name. The address lets the phone tell
 no separate reason for the setting.
 [jubishop/groceries#9](https://github.com/jubishop/groceries/issues/9)
 builds the store screens and views.
+
+### What the Main List shows — 2027-01-01
+
+**Decision:** The Main List shows the items with no store, and those marked with
+at least one store whose Show Items with No Store setting is on. An item only
+for stores with the setting off, such as a warehouse club, shows only in their
+views. An item for both kinds of store shows on the Main List as usual. While
+the Main List shows, the screen's title is Groceries.
+
+Adding an item there that it leaves out, such as one the household remembers as
+sold only at the club, keeps the item's stores. A note under Add Item names each
+store whose list it went on, such as "Cat food was added to the Corner Market
+and Hilltop Bakery lists." [The cart](#in-cart-and-clear-cart--2026-12-16) is
+the same there as in every view. The rest is the agent's:
+
+- **Items with no store always show,** even when no store has the setting on.
+  Deleted stores don't count, so an item left with none shows.
+- **The other notes:** "Cat food is already on the Corner Market list." when it
+  was there, and "Cat food is back on the Corner Market list." when it is moved
+  back from the cart.
+- **The setting explains itself:** a line under it says that it also puts the
+  store's items on the Main List, and has the two learn the order of items from
+  each other.
+- **Order:** an entry that the Main List leaves out has no place in
+  [its order](#arranging-the-list--2026-12-24), and a drag there teaches only
+  the entries shown. What drags and trips have taught stays, for when the item
+  shows there again.
+- **Siri** still says only that an item was added or already on the list.
+
+**Why:** The owner keeps one store's shopping apart by turning its setting off,
+and expects an item added in its view to show only there. At first this view
+showed every entry and was named All, which stopped being true once it left some
+out.
+[jubishop/groceries#210](https://github.com/jubishop/groceries/issues/210)
+records the decisions.
 
 ### Address search around the person — 2026-12-21
 
@@ -127,7 +164,7 @@ from a short name.
 ### The store the phone is in — 2026-12-22
 
 **Decision:** In one of the household's stores, the list shows that store's
-view, and once the phone leaves, All. This is
+view, and once the phone leaves, the Main List. This is
 [always on](#precise-location-is-required--2026-12-24). The rest is the agent's:
 
 - **While the app is open:** it finds the store on launch, on returning to the
@@ -190,9 +227,9 @@ more things on 2026-12-24:
 
 - **Tap order always counts,** however quickly one tap follows the last.
 - **A tap in a store's view teaches that store's route,** wherever the phone is.
-- **A tap in All counts for the store the phone was last in,** through the end
-  of the next day, unless the phone comes to another store. The list still goes
-  back to All as the phone leaves.
+- **A tap on the Main List counts for the store the phone was last in,** through
+  the end of the next day, unless the phone comes to another store. The list
+  still goes back to the Main List as the phone leaves.
 - **Clear cart counts wherever it is tapped,** and changes nothing about which
   store a trip teaches.
 - **Who taps doesn't matter to the route.** A trip is everything the household
@@ -205,17 +242,17 @@ more things on 2026-12-24:
 The rest is the agent's:
 
 - **Which store a tap teaches:** in a store's view, that store, at once, even
-  while the phone is in another or has just left one. In All, the store the
-  phone [is in](#the-store-the-phone-is-in--2026-12-22) or was last in, or none.
-  A tap in All before the app has found the phone counts for the store found
-  next only when it must have been made there, so one made at home or on the way
-  there counts for the store before, if any.
+  while the phone is in another or has just left one. On the Main List, the
+  store the phone [is in](#the-store-the-phone-is-in--2026-12-22) or was last
+  in, or none. A tap on the Main List before the app has found the phone counts
+  for the store found next only when it must have been made there, so one made
+  at home or on the way there counts for the store before, if any.
 - **How long the last store counts:** through the end of the day after the last
   look that found the phone there, by the phone's calendar, even if the app
   closes meanwhile. Coming to another store ends that for good. A store where
   the app wasn't open doesn't count, since it never looks in the background.
-- **Each phone goes by its own visits,** so a tap in All on a phone that wasn't
-  at the store names none.
+- **Each phone goes by its own visits,** so a tap on the Main List on a phone
+  that wasn't at the store names none.
 - **One shared walk is one trip,** both in deciding the usual order and in how
   earlier trips fade. The two phones' times are compared as recorded, since
   iPhones set their clocks automatically.
@@ -223,9 +260,9 @@ The rest is the agent's:
   among several changes nothing. Where trips contradict each other about several
   items, the surest pairs win. Items whose order is unclear, as when trips went
   both ways, and items never picked up in that store go
-  [where All has them](#arranging-the-list--2026-12-24) in a store that is part
-  of All. In any other store, the first stay in the order they were added, and
-  the second come last.
+  [where the Main List has them](#arranging-the-list--2026-12-24) in a store
+  that is part of the Main List. In any other store, the first stay in the order
+  they were added, and the second come last.
 - **It holds still during a trip:** the order changes only once Clear cart runs,
   or as the view opens with none of its own items in the cart, even if the app is
   closed meanwhile. Another store's cart doesn't hold it. An item added during a
@@ -242,13 +279,13 @@ them up, sometimes all at once while in line to leave, and sometimes afterward.
 The accepted cost is that a batch checked off in no useful order teaches a
 wrong one until later trips outweigh it.
 
-A tap in All away from a store first named none, so most of those made at home
-after a trip taught nothing. Someone may also open the app in the store only to
-read the list, and check everything off that evening or the next day. The owner
-chose this over keeping the store's view up after leaving, which would mark each
-new item added meanwhile with that store. The accepted cost is that a tap in All
-in that time for something bought elsewhere counts as bought at that store, as
-it already does while in the store.
+A tap on the Main List away from a store first named none, so most of those made
+at home after a trip taught nothing. Someone may also open the app in the store
+only to read the list, and check everything off that evening or the next day.
+The owner chose this over keeping the store's view up after leaving, which would
+mark each new item added meanwhile with that store. The accepted cost is that a
+tap on the Main List in that time for something bought elsewhere counts as
+bought at that store, as it already does while in the store.
 
 At first, too, two items were compared only when one member tapped both on one
 trip, which kept the route right when the members split up. They don't: they
@@ -268,12 +305,12 @@ route.
 
 ### Arranging the list — 2026-12-24
 
-**Decision:** Long pressing an entry on the list and dragging it moves it, in
-All and in every store's view. All remembers an order of its own, as each store
-has its [route](#the-route-through-each-store--2026-12-21), and drags teach
-both, so an item needs placing about once. A store whose view includes the items
-with no store is **part of All**, and shares what it learns with it. The owner
-decided the rest of this list:
+**Decision:** Long pressing an entry on the list and dragging it moves it, on
+the Main List and in every store's view. The Main List remembers an order of its
+own, as each store has its [route](#the-route-through-each-store--2026-12-21),
+and drags teach both, so an item needs placing about once. A store whose view
+includes the items with no store is **part of the Main List**, and shares what
+it learns with it. The owner decided the rest of this list:
 
 - **Check-offs are the main teacher.** Drags correct what they taught rather
   than outlast it.
@@ -282,61 +319,62 @@ decided the rest of this list:
 - **A drag in a store's view wins at once,** however many earlier trips say
   otherwise. Later trips still count, so one odd trip changes nothing, but
   picking the items up the other way time after time changes the route back.
-- **All remembers where each item goes,** so one added again returns to its
-  place, and only one All doesn't know goes at the end. Drags in All teach it,
-  and so do trips to the stores that are part of it.
-- **Where those stores disagree, All follows the one the household shops most.**
-  The others only fill in what its trips leave open.
-- **A drag in All carries into the stores that are part of it,** for the dragged
-  item only: it goes right after the item it was put under, and everything else
-  keeps that store's order.
-- **A trip that follows a store's own list never ends a drag in All,** even where
-  All's order differs. Only one that picks the item up out of its place on that
-  list does.
-- **A store that isn't part of All** takes nothing from it and teaches it
-  nothing.
+- **The Main List remembers where each item goes,** so one added again returns
+  to its place, and only one the Main List doesn't know goes at the end. Drags
+  on the Main List teach it, and so do trips to the stores that are part of it.
+- **Where those stores disagree, the Main List follows the one the household
+  shops most.** The others only fill in what its trips leave open.
+- **A drag on the Main List carries into the stores that are part of it,** for
+  the dragged item only: it goes right after the item it was put under, and
+  everything else keeps that store's order.
+- **A trip that follows a store's own list never ends a drag on the Main List,**
+  even where the Main List's order differs. Only one that picks the item up out
+  of its place on that list does.
+- **A store that isn't part of the Main List** takes nothing from it and teaches
+  it nothing.
 
 The rest is the agent's:
 
-- **How long a drag in All holds in a store:** until a trip there picks up the
-  item and another against the order of the store's view, even if the item is
-  cleared and added again meanwhile. Two items picked up in that order teach the
-  store's route as a drag there would.
+- **How long a drag on the Main List holds in a store:** until a trip there
+  picks up the item and another against the order of the store's view, even if
+  the item is cleared and added again meanwhile. Two items picked up in that
+  order teach the store's route as a drag there would.
 - **What a drag counts for:** it sets aside what earlier trips say of the item
   and each other one shown, and counts as two trips, so it takes three later
   trips to turn it around.
-- **Which store All follows:** the one with the most trips, recent ones counting
-  more. Another takes over once its trips count half as much again, so
-  alternating between two stores doesn't switch All back and forth.
+- **Which store the Main List follows:** the one with the most trips, recent
+  ones counting more. Another takes over once its trips count half as much
+  again, so alternating between two stores doesn't switch the Main List back and
+  forth.
 - **The latest drag wins** on both phones. One in a store's view changes neither
-  All nor another store, and replaces the place an earlier one in All gave the
-  item there.
-- **All holds still during a trip** as the stores' views do. All shows the other
-  phone's drag at once, and a store's view the next time it opens, even with
-  items in the cart.
+  the Main List nor another store, and replaces the place an earlier one on the
+  Main List gave the item there.
+- **The Main List holds still during a trip** as the stores' views do. The Main
+  List shows the other phone's drag at once, and a store's view the next time it
+  opens, even with items in the cart.
 - **No undo:** a drag moves one item, so dragging it back fixes a mistake.
 - **The In cart group can't be rearranged.** An entry moved back to the list
   returns to its place.
 - **VoiceOver** offers to move an entry up, down, to the top, or to the bottom.
 
-**Why:** One member nearly always adds items in All, arranges them there, and
-wants that order at the store. In the order they were added, they would have to
-rearrange it every week. The learned route also couldn't place an item never
-picked up in a store, and took several trips to unlearn a wrong order. What
-matters most in the long run is a new item, which someone drags from the bottom
-of All to where it belongs while planning, and which has to hold that place
-through the first trip with it.
+**Why:** One member nearly always adds items on the Main List, arranges them
+there, and wants that order at the store. In the order they were added, they
+would have to rearrange it every week. The learned route also couldn't place an
+item never picked up in a store, and took several trips to unlearn a wrong
+order. What matters most in the long run is a new item, which someone drags from
+the bottom of the Main List to where it belongs while planning, and which has to
+hold that place through the first trip with it.
 
 The owner chose following the store shopped most over counting every store's
-trips alike, which can leave All matching no store. In a simulation of 40 trips
-to two stores with unrelated layouts, All then matched its closest store in 94
-to 96 percent of pairs rather than 76 to 92, and fewer pairs swapped after each
-trip. The accepted cost is that where that store has few trips with two items,
-those outweigh many at another store.
+trips alike, which can leave the Main List matching no store. In a simulation of
+40 trips to two stores with unrelated layouts, the Main List then matched its
+closest store in 94 to 96 percent of pairs rather than 76 to 92, and fewer pairs
+swapped after each trip. The accepted cost is that where that store has few
+trips with two items, those outweigh many at another store.
 
 [jubishop/groceries#117](https://github.com/jubishop/groceries/issues/117)
 records the decisions, which replace the earlier ones that the list had nothing
-to drag and that All kept the order entries were added in. The
+to drag and that the Main List kept the order entries were added in. The
 [app guide](ios-app.md#the-order-of-the-list) says how the app works the orders
 out.
 
@@ -546,8 +584,8 @@ purchase still records its own check-off's member, time, and store. The rest is
 the agent's:
 
 - **The store is the one the check-off names,** not the stores the item is marked
-  with: the store whose view it was tapped in, or in All, the one the phone
-  [was in or last in](#the-route-through-each-store--2026-12-21).
+  with: the store whose view it was tapped in, or on the Main List, the one the
+  phone [was in or last in](#the-route-through-each-store--2026-12-21).
 - **No Store comes last.** It holds check-offs that name no store or a deleted
   one, and those still waiting for the phone to be found, which move to their
   store once it is settled.
@@ -556,7 +594,8 @@ the agent's:
 - **Headings show even for one store,** but not when every entry would be under
   No Store, as in a household without any.
 - **Moving an entry back** to a list that the view doesn't show says so, with the
-  notice that adding one there gives.
+  notice that adding one there gives, or on the Main List,
+  [one of its own](#what-the-main-list-shows--2027-01-01).
 
 An entry in the cart shows who checked it off and when, such as "Alex · Today,
 5:48 PM", instead of who added it (owner, 2026-12-30), since that time shows
@@ -637,9 +676,9 @@ and works only in builds for internal testers. An Add Items shortcut on the same
 action asks what to add, for Spotlight and the Action button. The rest is the
 agent's:
 
-- **Like typing in All:** an item the household remembers comes back with its
-  note, photo, and stores, and a new one belongs to no store and starts with a
-  capital, as the keyboard would give it.
+- **Like typing on the Main List:** an item the household remembers comes back
+  with its note, photo, and stores, and a new one belongs to no store and starts
+  with a capital, as the keyboard would give it.
 - **All or none:** a name given twice is added once, and if any name is empty
   or too long, nothing is added.
 - **Names only:** Siri is told to leave amounts out, so "two gallons of milk"

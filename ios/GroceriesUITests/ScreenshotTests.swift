@@ -18,7 +18,7 @@ final class ScreenshotTests: XCTestCase {
     XCTAssertTrue(CFPreferencesAppSynchronize("com.apple.Accessibility" as CFString))
   }
 
-  // The list in All and in two stores' views, the menu that switches between them, and suggestions.
+  // The Main List and two stores' views, the menu that switches between them, and suggestions.
   @MainActor
   func testList() throws {
     let app = openShowcase()
@@ -33,7 +33,7 @@ final class ScreenshotTests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Corner Market"].waitForExistence(timeout: 10))
     try capture("other-store")
 
-    app.pickView("All")
+    app.pickView("Main List")
     app.textFields["Add Item"].tap()
     app.textFields["Add Item"].typeText("ch")
     XCTAssertTrue(app.buttons["Add Cherry tomatoes"].waitForExistence(timeout: 10))

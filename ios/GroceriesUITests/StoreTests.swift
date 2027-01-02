@@ -33,7 +33,10 @@ final class StoreTests: XCTestCase {
     XCTAssertEqual(app.textFields["Name"].text, "Corner Market")
     XCTAssertEqual(app.buttons["Change Address"].text, "1 Main Street, Springfield")
     try app.performGroceriesAudit(
-      pushedOff: ["This also has the store and All learn the order of items from each other."]
+      pushedOff: [
+        "This also puts the store's items on the Main List, and has the two learn the order of "
+          + "items from each other."
+      ]
     )
     app.navigationBars.buttons["Add"].tap()
 
@@ -79,9 +82,10 @@ final class StoreTests: XCTestCase {
     try app.performGroceriesAudit()
   }
 
-  // A store's view shows its items and, while its setting says so, those with no store. New items
-  // added in it are marked with it, the phone remembers the view, and deleting the store returns
-  // the list to All.
+  // A store's view shows its items and, while its setting says so, those with no store. The setting
+  // also decides whether the Main List shows the store's items. New items added in the view are
+  // marked with the store, the phone remembers the view, and deleting the store returns the list to
+  // the Main List.
   @MainActor
   func testAStoresViewShowsItsItemsAndMarksNewOnes() throws {
     let app = XCUIApplication.groceries()
@@ -112,6 +116,21 @@ final class StoreTests: XCTestCase {
     XCTAssertFalse(app.entry("Salt").exists)
     try app.performGroceriesAudit()
 
+    // An item only for that store shows in its view and not on the Main List, which says where it is.
+    app.addItem("Eggs")
+    XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
+    app.pickView("Main List")
+    XCTAssertTrue(app.entry("Salt").waitForExistence(timeout: 10))
+    XCTAssertFalse(app.entry("Eggs").exists)
+    XCTAssertFalse(app.entry("Milk").exists)
+    app.addItem("eggs")
+    let note = app.staticTexts["Eggs is already on the Corner Market list."]
+    XCTAssertTrue(note.waitForExistence(timeout: 10))
+    XCTAssertFalse(app.entry("Eggs").exists)
+    try app.performGroceriesAudit()
+    app.pickView("Corner Market")
+    XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
+
     app.terminate()
     let again = XCUIApplication.groceries(fresh: false)
     XCTAssertTrue(again.navigationBars["Corner Market"].waitForExistence(timeout: 10))
@@ -131,21 +150,22 @@ final class StoreTests: XCTestCase {
     XCTAssertTrue(again.entry("Salt").exists)
   }
 
-  // The store menu lists All apart from the stores, which come under a heading, and gives All's icon
-  // to each store whose view also shows the items with no store, as the store's setting says.
+  // The store menu lists the Main List apart from the stores, which come under a heading, and gives
+  // the Main List's icon to each store whose view also shows the items with no store, as the
+  // store's setting says.
   @MainActor
   func testTheStoreMenuMarksTheStoresThatShowItemsWithNoStore() throws {
     let app = XCUIApplication.groceries()
     app.choose("Alex")
     app.openStoreMenu()
-    let all = app.buttons["All"]
+    let main = app.buttons["Main List"]
     let heading = app.staticTexts["Stores"]
     let details = app.buttons["Store Details"]
-    XCTAssertTrue(all.images["list.bullet"].exists)
+    XCTAssertTrue(main.images["list.bullet"].exists)
     XCTAssertFalse(heading.exists)
-    XCTAssertLessThan(all.frame.maxY, details.frame.minY)
+    XCTAssertLessThan(main.frame.maxY, details.frame.minY)
     try app.performGroceriesAudit()
-    all.tap()
+    main.tap()
     app.addItem("Salt")
     XCTAssertTrue(app.entry("Salt").waitForExistence(timeout: 10))
     app.addStore("Corner Market")
@@ -155,11 +175,11 @@ final class StoreTests: XCTestCase {
     let market = app.storeChoice("Corner Market")
     let grocers = app.storeChoice("Valley Grocers")
     app.openStoreMenu()
-    XCTAssertLessThan(all.frame.maxY, heading.frame.minY)
+    XCTAssertLessThan(main.frame.maxY, heading.frame.minY)
     XCTAssertLessThan(heading.frame.maxY, market.frame.minY)
     XCTAssertLessThan(market.frame.maxY, grocers.frame.minY)
     XCTAssertLessThan(grocers.frame.maxY, details.frame.minY)
-    XCTAssertTrue(all.isSelected)
+    XCTAssertTrue(main.isSelected)
     XCTAssertEqual(market.label, app.markedStore("Corner Market"))
     XCTAssertTrue(market.images["list.bullet"].exists)
     XCTAssertEqual(grocers.label, "Valley Grocers")
@@ -171,10 +191,10 @@ final class StoreTests: XCTestCase {
     app.pickView("Valley Grocers")
     XCTAssertTrue(app.entry("Salt").waitForNonExistence(timeout: 10))
     app.openStoreMenu()
-    XCTAssertFalse(all.isSelected)
+    XCTAssertFalse(main.isSelected)
     XCTAssertFalse(market.isSelected)
     XCTAssertTrue(grocers.isSelected)
-    all.tap()
+    main.tap()
     XCTAssertTrue(app.navigationBars["Groceries"].waitForExistence(timeout: 10))
     XCTAssertTrue(app.entry("Salt").waitForExistence(timeout: 10))
 
@@ -206,13 +226,14 @@ final class StoreTests: XCTestCase {
     let grocers = large.buttons["Valley Grocers, Includes items with no store"]
     XCTAssertTrue(grocers.waitForExistence(timeout: 10))
     XCTAssertTrue(large.buttons["Corner Market"].exists)
-    XCTAssertFalse(large.buttons["All"].images["list.bullet"].exists)
+    XCTAssertFalse(large.buttons["Main List"].images["list.bullet"].exists)
     try large.performGroceriesAudit()
     grocers.tap()
     XCTAssertTrue(large.navigationBars["Valley Grocers"].waitForExistence(timeout: 10))
   }
 
-  // The details form marks a new item with the stores picked, and in All a new item has none.
+  // The details form marks a new item with the stores picked, and on the Main List a new item has
+  // none.
   @MainActor
   func testTheDetailsFormMarksAnItemsStores() throws {
     let app = XCUIApplication.groceries()
@@ -243,7 +264,7 @@ final class StoreTests: XCTestCase {
     XCTAssertTrue(app.entry("Eggs").waitForExistence(timeout: 10))
     XCTAssertFalse(app.entry("Bread").exists)
     try app.performGroceriesAudit()
-    app.pickView("All")
+    app.pickView("Main List")
     XCTAssertTrue(app.entry("Bread").waitForExistence(timeout: 10))
     XCTAssertTrue(app.entry("Eggs").exists)
   }

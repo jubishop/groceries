@@ -14,8 +14,9 @@ extension RecordID {
     derived(key: "purchase:\(itemID.uuidString):\(member.uuidString):\(time)")
   }
 
-  // A drag's ID, from the item dragged and the store whose view it was dragged in, or nil for All, so
-  // dragging an item again in a view replaces its last drag there.
+  // A drag's ID, from the item dragged and the store whose view it was dragged in, or nil for the
+  // Main List, whose key stays `all`. So dragging an item again in a view replaces its last drag
+  // there.
   public static func drag(of itemID: UUID, in store: UUID?) -> UUID {
     derived(key: "drag:\(store?.uuidString ?? "all"):\(itemID.uuidString)")
   }

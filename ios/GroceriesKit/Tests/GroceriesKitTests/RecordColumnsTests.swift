@@ -64,7 +64,7 @@ struct RecordColumnsTests {
           .seen: .clocks([clock]),
         ]
       )
-      let dragInAll = record(
+      let dragOnMainList = record(
         .drag,
         RecordID.drag(of: item.id, in: nil),
         clock,
@@ -79,8 +79,8 @@ struct RecordColumnsTests {
           .foundAt: .integer(1_765_931_234_000),
         ]
       )
-      try household.receive(item, entry, store, purchase, drag, dragInAll, sighting)
-      for saved in [item, entry, store, purchase, drag, dragInAll, sighting] {
+      try household.receive(item, entry, store, purchase, drag, dragOnMainList, sighting)
+      for saved in [item, entry, store, purchase, drag, dragOnMainList, sighting] {
         #expect(try household.record(saved.type, saved.id) == saved)
       }
       // The kinds that may also be null, with values.

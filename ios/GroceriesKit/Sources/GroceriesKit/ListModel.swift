@@ -5,9 +5,9 @@ import GRDB
 import GroceriesSync
 import Observation
 
-// The household's list: its entries in All or one store's view, its cart, adding items by name with
-// suggestions from what the household remembers or through a details form, checking entries off,
-// removing them, and Clear cart.
+// The household's list: its entries on the Main List or in one store's view, its cart, adding items
+// by name with suggestions from what the household remembers or through a details form, checking
+// entries off, removing them, and Clear cart.
 @MainActor
 @Observable
 public final class ListModel {
@@ -16,11 +16,33 @@ public final class ListModel {
     case shown(ListContents)
   }
 
+  // What a note under the add field says of an item, by its name.
   public enum Notice: Equatable {
     // Adding an item already on the list, unchecked, didn't add it again, and the view shows it.
     case alreadyOnList(String)
     // The item is on the list, but the store whose view the list shows leaves it out.
     case outsideView(String, store: String)
+    // The item is on the list, but the Main List leaves it out. Only these stores' views show it.
+    case onStoreLists(String, stores: [String], Arrival)
+
+    // How the item came to be on the list.
+    public enum Arrival: Equatable, Sendable {
+      case added
+      // It was there before the person added it.
+      case already
+      // The person moved it back from the cart.
+      case back
+    }
+
+    public var text: String {
+      switch self {
+      case .alreadyOnList(let name): "\(name) is already on the list."
+      case .outsideView(let name, let store):
+        "\(name) is on the list but isn't marked for \(store)."
+      case .onStoreLists(let name, let stores, let arrival):
+        "\(name) \(arrival.verb) the \(stores.listed) \(stores.count == 1 ? "list" : "lists")."
+      }
+    }
   }
 
   // A way to move an entry without dragging it, as VoiceOver offers.
@@ -95,7 +117,10 @@ public final class ListModel {
       let id = RecordID.item(name: name)
       if !contents.onList.contains(where: { $0.id == id }) { notice = nil }
     case .outsideView(let name, _):
-      notice = outsideView(RecordID.item(name: name))
+      // Once the Main List shows, a note about a store's view has nothing left to say.
+      notice = contents.store == nil ? nil : outsideView(RecordID.item(name: name), .already)
+    case .onStoreLists(let name, _, let arrival):
+      notice = outsideView(RecordID.item(name: name), arrival)
     case nil:
       break
     }
@@ -156,14 +181,14 @@ public final class ListModel {
     return contents.onList.filter { !isChecked($0) }
   }
 
-  // The store whose view the list shows, or nil for All.
+  // The store whose view the list shows, or nil for the Main List.
   public var store: Store? {
     guard case .shown(let contents) = state else { return nil }
     return contents.store
   }
 
-  // Shows the list in the store's view the person picked, or in All for nil, which clears a notice
-  // about the last view.
+  // Shows the list in the store's view the person picked, or the Main List for nil, which clears a
+  // notice about the last view.
   public func show(_ store: Store?) {
     notice = nil
     perform { try storeFinder.show(store?.id) }
@@ -318,7 +343,7 @@ public final class ListModel {
         ? try storeFinder.moveToCart(entry.id, viewing: store?.id, from: shown(entry))
         : try household.setInCart(entry.id, false, from: shown(entry))
       checkedRows.tap(entry.id, checked: inCart, at: clock)
-      if !inCart, let outside = outsideView(entry.id) { notice = outside }
+      if !inCart, let outside = outsideView(entry.id, .back) { notice = outside }
     }
   }
 
@@ -360,21 +385,23 @@ public final class ListModel {
   private func finishAdding(_ outcome: AddOutcome) {
     draft = ""
     switch outcome {
-    case .added(let id): notice = outsideView(id)
+    case .added(let id): notice = outsideView(id, .added)
     case .alreadyOnList(let name):
-      notice = outsideView(RecordID.item(name: name)) ?? .alreadyOnList(name)
+      notice = outsideView(RecordID.item(name: name), .already) ?? .alreadyOnList(name)
     }
   }
 
-  // Says so when the store whose view the list shows leaves out an item on the list, such as one
-  // just added or moved back from the cart.
-  private func outsideView(_ id: UUID) -> Notice? {
+  // Says so when the view leaves out an item on the list, such as one just added or moved back from
+  // the cart, and on the Main List, which stores' views show it instead.
+  private func outsideView(_ id: UUID, _ arrival: Notice.Arrival) -> Notice? {
     do {
       let contents = try household.store.read(household.contents)
-      guard let store = contents.store, !contents.onList.contains(where: { $0.id == id }),
+      guard !contents.onList.contains(where: { $0.id == id }),
         let item = contents.remembered.first(where: { $0.id == id }), item.placement == .onList
       else { return nil }
-      return .outsideView(item.name, store: store.name)
+      if let store = contents.store { return .outsideView(item.name, store: store.name) }
+      let stores = contents.stores.filter { item.stores.contains($0.id) }.map(\.name)
+      return .onStoreLists(item.name, stores: stores, arrival)
     } catch {
       failure = household.screens.describe(error)
       return nil
@@ -386,6 +413,16 @@ public final class ListModel {
       try change()
     } catch {
       failure = household.screens.describe(error)
+    }
+  }
+}
+
+extension ListModel.Notice.Arrival {
+  fileprivate var verb: String {
+    switch self {
+    case .added: "was added to"
+    case .already: "is already on"
+    case .back: "is back on"
     }
   }
 }
@@ -410,7 +447,7 @@ public final class AddItemModel: Identifiable {
   public var failure: String?
   public var screens: ScreenTrail { household.screens }
   private let household: Household
-  // The store whose view the list shows, or nil for All.
+  // The store whose view the list shows, or nil for the Main List.
   private let viewed: Store?
   // What the add keeps unless the person edits it: the remembered item's note, stores, and image, or
   // for any other name, no note, the viewed store, and the art of an item forgotten by that name.

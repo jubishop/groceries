@@ -261,7 +261,12 @@ struct EntryTests {
       let photo = String(repeating: "b", count: 64)
       let clock = SyncClock(time: 1, counter: 0, phone: otherMember)
       try household.receive(
-        record(.store, storeID, clock, [.name: .string("Costco")]),
+        record(
+          .store,
+          storeID,
+          clock,
+          [.name: .string("Costco"), .includesItemsWithoutStores: .bool(true)]
+        ),
         record(.item, milk, clock, [.photo: .string(photo)])
       )
       try household.add("Milk", note: "2%", stores: [storeID])

@@ -2,8 +2,8 @@ import AppSync
 import Foundation
 import GroceriesSync
 
-// The last time someone dragged an item in a view, All or a store's, with the order the view showed
-// once they had. Items are numbers, as `ListOrders` counts them.
+// The last time someone dragged an item in a view, the Main List or a store's, with the order the
+// view showed once they had. Items are numbers, as `ListOrders` counts them.
 struct Drag: Comparable, Sendable {
   let item: Int
   let clock: SyncClock

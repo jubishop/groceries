@@ -17,7 +17,7 @@ private func north(_ meters: Double) -> Coordinate { townPlace(north: meters) }
 @MainActor
 @Suite(.timeLimit(.minutes(5)))
 struct StoreFinderTests {
-  @Test func enteringAStoreShowsItsViewAndLeavingShowsAll() async throws {
+  @Test func enteringAStoreShowsItsViewAndLeavingShowsTheMainList() async throws {
     try await withTown { town in
       town.finder.open()
       try await town.expect(in: nil, showing: nil)
@@ -88,7 +88,7 @@ struct StoreFinderTests {
       try await town.expect(in: town.market, showing: town.market)
       try town.pick(nil)
       try await town.move(to: north(20))
-      // The store is known in the All view too.
+      // The store is known on the Main List too.
       try town.expectNow(in: town.market, showing: nil)
 
       town.relaunch()
@@ -246,8 +246,9 @@ struct StoreFinderTests {
     }
   }
 
-  // The phone left the store while the app was closed, so the list shows All as the app opens.
-  @Test func leavingWhileTheAppIsClosedShowsAll() async throws {
+  // The phone left the store while the app was closed, so the list shows the Main List as the app
+  // opens.
+  @Test func leavingWhileTheAppIsClosedShowsTheMainList() async throws {
     try await withTown(CarriedPhone(.at(market))) { town in
       town.finder.open()
       try await town.expect(in: town.market, showing: town.market)

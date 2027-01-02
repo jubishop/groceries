@@ -56,9 +56,9 @@ extension Household {
     }
   }
 
-  // Adds items to the list by name in one edit, as one request to Siri does, each as `add` does in
-  // All. A name given again, whatever its case, is added once, and an invalid one keeps every other
-  // off the list too.
+  // Adds items to the list by name in one edit, as one request to Siri does, each as `add` does on
+  // the Main List. A name given again, whatever its case, is added once, and an invalid one keeps
+  // every other off the list too.
   func add(_ texts: [String]) throws -> AddedItems {
     var seen: Set<UUID> = []
     let names = try texts.map(Self.itemName)
@@ -274,7 +274,7 @@ extension Household {
   // purchase of each, crediting whoever moved it into the cart, at the time they did, in the store
   // that move named, and keeping who added it and when. The household still remembers their items. It
   // ends the trip, so every view takes its order up again. `viewed` is the store whose view the list
-  // shows, or nil for All, and `left` the entries it shows on the list.
+  // shows, or nil for the Main List, and `left` the entries it shows on the list.
   public func clearCart(_ ids: [UUID], viewing viewed: UUID? = nil, leaving left: [UUID] = [])
     throws
   {

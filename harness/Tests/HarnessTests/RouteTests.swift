@@ -104,8 +104,8 @@ extension TestPhone {
     try household.setInCart(RecordID.item(name: name), true, in: store)
   }
 
-  // Opens a store's view, or All for nil, and gives the names of the entries on the list as it shows
-  // them.
+  // Opens a store's view, or the Main List for nil, and gives the names of the entries on the list
+  // as it shows them.
   func view(of store: UUID?) throws -> [String] {
     try household.showStore(store)
     let shown = try household.arranged(try visible(), opening: true)

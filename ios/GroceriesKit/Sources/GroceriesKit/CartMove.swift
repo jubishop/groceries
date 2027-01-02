@@ -4,9 +4,9 @@ import Foundation
 import GRDB
 import GroceriesSync
 
-// A move of an entry into the cart, made in All by this phone, that waits for a look to find the
-// phone, which tells the store it counts for. Only this phone keeps it, in the database, so it still
-// waits after iOS ends the app.
+// A move of an entry into the cart, made on the Main List by this phone, that waits for a look to
+// find the phone, which tells the store it counts for. Only this phone keeps it, in the database,
+// so it still waits after iOS ends the app.
 struct CartMove: Equatable {
   let entry: UUID
   let clock: SyncClock
