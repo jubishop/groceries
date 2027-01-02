@@ -15,7 +15,8 @@ final class SyncTests: XCTestCase {
     XCTAssertFalse(app.syncNotice().waitForExistence(timeout: 3))
   }
 
-  // Offline, the list works as ever, and a bar says how many edits wait to sync.
+  // Offline, the list works as ever, and a bar says how many edits wait to sync, below every screen
+  // that opens over the list, such as an item's and the one that its form opens.
   @MainActor
   func testAnOfflinePhoneShowsItsWaitingEdits() throws {
     let app = XCUIApplication.groceries(server: "offline")
@@ -23,8 +24,15 @@ final class SyncTests: XCTestCase {
     XCTAssertTrue(app.syncNotice("Offline").waitForExistence(timeout: 10))
     app.addItem("Milk")
     XCTAssertTrue(app.entry("Milk").waitForExistence(timeout: 10))
-    XCTAssertTrue(app.syncNotice("1 edit waiting to sync").waitForExistence(timeout: 10))
+    let notice = app.syncNotice("1 edit waiting to sync")
+    XCTAssertTrue(notice.waitForExistence(timeout: 10))
     try app.performGroceriesAudit()
+    app.entry("Milk").tap()
+    XCTAssertTrue(app.itemImage.waitForExistence(timeout: 10))
+    XCTAssertTrue(notice.waitForExistence(timeout: 10))
+    app.changeImage("Choose Clip Art")
+    XCTAssertTrue(app.navigationBars["Clip Art"].waitForExistence(timeout: 10))
+    XCTAssertTrue(notice.waitForExistence(timeout: 10))
   }
 
   // While a photo can't get through, edits sync, and the bar says only that the photo waits.
