@@ -110,15 +110,23 @@ private struct PhaseView: View {
     }
   }
 
+  // The sync notice is below the navigation stack rather than an inset of it, which would leave no
+  // room on the stack's screens and cover the end of each.
   private var home: some View {
-    HomeView(
-      household: app.household,
-      placeSearch: app.placeSearch,
-      storeFinder: app.storeFinder,
-      feedback: app.feedback,
-      checkedWait: app.checkedWait,
-      sync: sync
-    )
+    VStack(spacing: 0) {
+      HomeView(
+        household: app.household,
+        placeSearch: app.placeSearch,
+        storeFinder: app.storeFinder,
+        feedback: app.feedback,
+        checkedWait: app.checkedWait
+      )
+      if let notice = sync.notice {
+        // Gets the height its text needs, which can be over half the screen at the largest size.
+        SyncNoticeBar(notice: notice)
+          .layoutPriority(1)
+      }
+    }
   }
 
   private func openSettings() {
@@ -159,7 +167,6 @@ private struct HomeView: View {
   let storeFinder: StoreFinder
   let feedback: (any FeedbackSender)?
   let checkedWait: Duration?
-  let sync: SyncModel
   @State private var path: [Destination] = []
 
   var body: some View {
@@ -167,10 +174,8 @@ private struct HomeView: View {
       ListView(household: household, storeFinder: storeFinder, checkedWait: checkedWait) {
         path.append($0)
       }
-      .syncNotice(sync)
       .navigationDestination(for: Destination.self) { destination in
         screen(destination) { path.contains(destination) }
-          .syncNotice(sync)
       }
     }
     .keyboardSafeNavigation(path)

@@ -902,8 +902,10 @@ phase runs it, so either fails the build before Swift compiles.
 - **Bars at the bottom of the screen:** in the iOS 27.3 Simulator, a
   `safeAreaInset` on a `NavigationStack` leaves no room on the screens inside it.
   A list ends under the bar, as Clear Cart did while the phone was offline, and a
-  bar that a screen adds itself goes under it. So each screen inside the stack
-  has the sync notice, through `syncNotice(_:)`.
+  bar that a screen adds itself goes under it. So the sync notice is below the
+  stack in a `VStack`, which ends every screen above it, those that a form opens
+  included. It has layout priority there, since a `VStack` first offers it only
+  half the height, which clips its text at the largest size.
 - **Keyboard deadlock:** iOS 26 and 27 can deadlock an app that brings its
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's

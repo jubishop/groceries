@@ -29,16 +29,6 @@ struct SyncNoticeBar: View {
 }
 
 extension View {
-  // Shows the sync notice below a screen of a navigation stack, whose content then ends above it. Under
-  // a bar below the stack itself, the end of each screen would be out of reach.
-  func syncNotice(_ sync: SyncModel) -> some View {
-    safeAreaInset(edge: .bottom, spacing: 0) {
-      if let notice = sync.notice {
-        SyncNoticeBar(notice: notice)
-      }
-    }
-  }
-
   // The size of a bar fixed to the bottom of the screen, across its width.
   func bottomBar() -> some View {
     padding(.horizontal)
