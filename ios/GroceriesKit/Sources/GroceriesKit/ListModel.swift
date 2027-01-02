@@ -16,12 +16,12 @@ public final class ListModel {
     case shown(ListContents)
   }
 
-  // What a note under the add field says of an item, by its name.
+  // What a notice says of an item, by its name.
   public enum Notice: Equatable {
     // Adding an item already on the list, unchecked, didn't add it again, and the view shows it.
     case alreadyOnList(String)
     // The item is on the list, but the store whose view the list shows leaves it out.
-    case outsideView(String, store: String)
+    case outsideView(String, store: String, Arrival)
     // The item is on the list, but the Main List leaves it out. Only these stores' views show it.
     case onStoreLists(String, stores: [String], Arrival)
 
@@ -37,10 +37,19 @@ public final class ListModel {
     public var text: String {
       switch self {
       case .alreadyOnList(let name): "\(name) is already on the list."
-      case .outsideView(let name, let store):
+      case .outsideView(let name, let store, _):
         "\(name) is on the list but isn't marked for \(store)."
       case .onStoreLists(let name, let stores, let arrival):
         "\(name) \(arrival.verb) the \(stores.listed) \(stores.count == 1 ? "list" : "lists")."
+      }
+    }
+
+    // Whether it is of an entry moved back from the cart, which is at the bottom of the list, where the
+    // add field is out of sight.
+    public var isFromCart: Bool {
+      switch self {
+      case .alreadyOnList: false
+      case .outsideView(_, _, let arrival), .onStoreLists(_, _, let arrival): arrival == .back
       }
     }
   }
@@ -105,20 +114,23 @@ public final class ListModel {
   }
 
   // Shows new contents. A notice goes once it stops being true, as when the person marks an item the
-  // view left out with the store, or removes one already on the list.
+  // view left out with the store, or removes one already on the list. One of an entry moved back from
+  // the cart also goes as the view changes.
   private func update(_ contents: ListContents) {
     if isDragging {
       waiting = contents
       return
     }
-    show(contents, opening: state == .loading || contents.store?.id != store?.id)
+    let isOtherView = contents.store?.id != store?.id
+    show(contents, opening: state == .loading || isOtherView)
+    if isOtherView { dropCartNotice() }
     switch notice {
     case .alreadyOnList(let name):
       let id = RecordID.item(name: name)
       if !contents.onList.contains(where: { $0.id == id }) { notice = nil }
-    case .outsideView(let name, _):
+    case .outsideView(let name, _, let arrival):
       // Once the Main List shows, a note about a store's view has nothing left to say.
-      notice = contents.store == nil ? nil : outsideView(RecordID.item(name: name), .already)
+      notice = contents.store == nil ? nil : outsideView(RecordID.item(name: name), arrival)
     case .onStoreLists(let name, _, let arrival):
       notice = outsideView(RecordID.item(name: name), arrival)
     case nil:
@@ -335,7 +347,8 @@ public final class ListModel {
   }
 
   // Checks an entry off, which is in the cart and saved at once though its row stays for a while, or
-  // moves it back to the list, and says so when the view leaves it out there.
+  // moves it back to the list, and says so when the view leaves it out there. Either takes the place of
+  // what was said of the last one moved back.
   public func setInCart(_ entry: Entry, _ inCart: Bool) {
     perform {
       let clock =
@@ -343,8 +356,13 @@ public final class ListModel {
         ? try storeFinder.moveToCart(entry.id, viewing: store?.id, from: shown(entry))
         : try household.setInCart(entry.id, false, from: shown(entry))
       checkedRows.tap(entry.id, checked: inCart, at: clock)
+      dropCartNotice()
       if !inCart, let outside = outsideView(entry.id, .back) { notice = outside }
     }
+  }
+
+  private func dropCartNotice() {
+    if notice?.isFromCart == true { notice = nil }
   }
 
   // Where the list shows an entry.
@@ -399,7 +417,7 @@ public final class ListModel {
       guard !contents.onList.contains(where: { $0.id == id }),
         let item = contents.remembered.first(where: { $0.id == id }), item.placement == .onList
       else { return nil }
-      if let store = contents.store { return .outsideView(item.name, store: store.name) }
+      if let store = contents.store { return .outsideView(item.name, store: store.name, arrival) }
       let stores = contents.stores.filter { item.stores.contains($0.id) }.map(\.name)
       return .onStoreLists(item.name, stores: stores, arrival)
     } catch {

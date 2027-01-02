@@ -5,7 +5,7 @@ import SwiftUI
 // an add field with suggestions from what the household remembers and a details button, the entries
 // on the list, which a long press picks up to drag, and a collapsed In Cart group at the bottom
 // with Clear Cart, the same in every view. An entry just checked off keeps its row a moment, then
-// fades.
+// fades. A bar at the bottom of the screen says so when the view leaves out one moved back.
 struct ListView: View {
   @State private var model: ListModel
   @State private var cartExpanded = false
@@ -123,7 +123,35 @@ struct ListView: View {
         }
       }
       .gesture(TouchFollower { model.setTouching($0) })
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        if let cartNotice {
+          // The accessibility audit takes a material's uneven shades for the text's color, so this is
+          // solid.
+          Text(cartNotice)
+            .font(.subheadline)
+            .bottomBar()
+            .background(Color(uiColor: .secondarySystemBackground))
+            .overlay(alignment: .top) { Divider() }
+        }
+      }
+      .onChange(of: cartNotice) {
+        if let cartNotice { announce(cartNotice) }
+      }
     }
+  }
+
+  // What the bar says of an entry moved back from the cart.
+  private var cartNotice: String? {
+    guard let notice = model.notice, notice.isFromCart else { return nil }
+    return notice.text
+  }
+
+  // Has VoiceOver say it in full. At the default priority, what VoiceOver reads as the entry's row
+  // leaves the cart would cut it off.
+  private func announce(_ text: String) {
+    var announcement = AttributedString(text)
+    announcement.accessibilitySpeechAnnouncementPriority = .high
+    AccessibilityNotification.Announcement(announcement).post()
   }
 
   // A store's name over what was checked off for it, or "No Store".
@@ -235,7 +263,7 @@ struct ListView: View {
         .accessibilityLabel("Add \(item.name)")
       }
     } footer: {
-      if let notice = model.notice {
+      if let notice = model.notice, !notice.isFromCart {
         Text(notice.text)
           .foregroundStyle(.muted)
       }

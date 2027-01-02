@@ -21,12 +21,19 @@ struct SyncNoticeBar: View {
       }
       Spacer(minLength: 0)
     }
-    .padding(.horizontal)
-    .padding(.vertical, 10)
-    .frame(maxWidth: .infinity)
+    .bottomBar()
     .background(.bar)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("Sync Notice")
+  }
+}
+
+extension View {
+  // The size of a bar fixed to the bottom of the screen, across its width.
+  func bottomBar() -> some View {
+    padding(.horizontal)
+      .padding(.vertical, 10)
+      .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 

@@ -596,6 +596,11 @@ the agent's:
 - **Moving an entry back** to a list that the view doesn't show says so, with the
   notice that adding one there gives, or on the Main List,
   [one of its own](#what-the-main-list-shows--2027-01-01).
+- **That notice is in a bar fixed to the bottom of the screen,** above the one
+  that says the phone is offline, since In cart can be far below the add field,
+  where the notices from adding show. VoiceOver announces it. It goes once it
+  stops being true, the view changes, or the person edits the add field or adds,
+  checks off, or moves back an entry, so it doesn't stay over the list.
 
 An entry in the cart shows who checked it off and when, such as "Alex · Today,
 5:48 PM", instead of who added it (owner, 2026-12-30), since that time shows

@@ -110,17 +110,21 @@ private struct PhaseView: View {
     }
   }
 
+  // The sync notice is below the navigation stack rather than an inset of it, which would leave no
+  // room on the stack's screens and cover the end of each.
   private var home: some View {
-    HomeView(
-      household: app.household,
-      placeSearch: app.placeSearch,
-      storeFinder: app.storeFinder,
-      feedback: app.feedback,
-      checkedWait: app.checkedWait
-    )
-    .safeAreaInset(edge: .bottom, spacing: 0) {
+    VStack(spacing: 0) {
+      HomeView(
+        household: app.household,
+        placeSearch: app.placeSearch,
+        storeFinder: app.storeFinder,
+        feedback: app.feedback,
+        checkedWait: app.checkedWait
+      )
       if let notice = sync.notice {
+        // Gets the height its text needs, which can be over half the screen at the largest size.
         SyncNoticeBar(notice: notice)
+          .layoutPriority(1)
       }
     }
   }

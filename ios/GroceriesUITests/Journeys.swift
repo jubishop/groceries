@@ -169,6 +169,13 @@ extension XCUIApplication {
     )
   }
 
+  // Scrolls down until an element shows, which a list makes only as it nears the screen.
+  @MainActor
+  func reveal(_ element: XCUIElement) {
+    for _ in 0..<10 where !(element.exists && element.isHittable) { swipeUp() }
+    XCTAssertTrue(element.isHittable)
+  }
+
   @MainActor
   func goBack() {
     navigationBars.buttons.element(boundBy: 0).tap()
