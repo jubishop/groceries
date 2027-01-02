@@ -4,9 +4,9 @@ import Foundation
 import GRDB
 import GroceriesSync
 
-// The order All or a store's view last showed its entries in, those in the cart included, and which
-// drags it had taken up. Only this phone keeps it, in the database, so a view holds still through a
-// trip even if the app is closed.
+// The order All or a store's view last showed its entries in, those of its items in the cart included,
+// and which drags it had taken up. Only this phone keeps it, in the database, so a view holds still
+// through a trip even if the app is closed.
 struct ViewOrder: Equatable {
   var entries: [UUID]
   // The latest drag of each phone that the view had taken up.
@@ -78,19 +78,19 @@ struct ViewOrder: Equatable {
 
 extension Household {
   // The contents with their entries in the order their view shows them, which it keeps for the next
-  // time. As the view opens with nothing in the cart, it takes its order up afresh. Otherwise the
-  // entries it showed last time stay in that order, whatever else comes or goes, except for the items
-  // dragged since: All shows those at once, and a store's view as it opens.
+  // time. As the view opens with none of its items in the cart, it takes its order up afresh. Otherwise
+  // the entries it showed last time stay in that order, whatever else comes or goes, except for the
+  // items dragged since: All shows those at once, and a store's view as it opens.
   func arranged(_ contents: ListContents, opening: Bool) throws -> ListContents {
     let store = contents.store?.id
-    let ids = Set((contents.onList + contents.inCart).map(\.id))
+    let ids = Set(contents.order)
     let last = try self.store.read { db in try ViewOrder.fetch(store, db) }
     let takesDrags = opening || store == nil
     var order = last ?? ViewOrder(entries: [], drags: [])
     var outcomes: [String: TripOutcome]?
     var sorting: EventDetails?
     order.entries.removeAll { !ids.contains($0) }
-    let isHeld = last != nil && !(opening && contents.inCart.isEmpty)
+    let isHeld = last != nil && !(opening && contents.ownInCart.isEmpty)
     if !isHeld || order.entries.count < ids.count
       || (takesDrags && order.drags != contents.latestDrags)
     {

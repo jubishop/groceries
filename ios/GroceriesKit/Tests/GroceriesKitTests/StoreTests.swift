@@ -181,33 +181,30 @@ struct StoreViewTests {
     }
   }
 
-  // A store's view shows the entries whose item has the store, and those with no store only when
-  // its setting includes them, in the list and in the cart alike.
+  // A store's view shows the entries on the list whose item has the store, and those with no store only
+  // when its setting includes them. The cart is the same in every view.
   @Test func aStoresViewShowsItsItemsAndItemsWithNoStoreWhenItsSettingSays() throws {
     try withHousehold { household, _ in
       let (market, bakery) = try stock(household)
-      try household.setInCart(RecordID.item(name: "Eggs"), true)
-      try household.setInCart(RecordID.item(name: "Salt"), true)
+      try household.setInCart(RecordID.item(name: "Milk"), true)
       try household.showStore(market)
       #expect(try household.contents().store?.name == "Market")
-      #expect(try household.shown().onList == ["Milk"])
-      #expect(try household.shown().inCart == ["Eggs", "Salt"])
+      #expect(try household.shown() == (["Eggs", "Salt"], ["Milk"]))
       try household.showStore(bakery)
-      #expect(try household.shown().onList == ["Bread"])
-      #expect(try household.shown().inCart == ["Eggs"])
+      #expect(try household.shown() == (["Bread", "Eggs"], ["Milk"]))
 
       // Turning the setting over changes the view both ways.
       let draft = try household.store(named: "Bakery").draft
       var includes = draft
       includes.includesItemsWithoutStores = true
       try household.editStore(bakery, from: draft, to: includes)
-      #expect(try household.shown().inCart == ["Eggs", "Salt"])
+      #expect(try household.shown() == (["Bread", "Eggs", "Salt"], ["Milk"]))
       let marketDraft = try household.store(named: "Market").draft
       var excludes = marketDraft
       excludes.includesItemsWithoutStores = false
       try household.editStore(market, from: marketDraft, to: excludes)
       try household.showStore(market)
-      #expect(try household.shown().inCart == ["Eggs"])
+      #expect(try household.shown() == (["Eggs"], ["Milk"]))
     }
   }
 

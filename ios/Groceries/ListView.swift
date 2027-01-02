@@ -4,7 +4,7 @@ import SwiftUI
 // The household's list, in All or one store's view, which a menu picks and the title names: an add
 // field with suggestions from what the household remembers and a details button, the entries on
 // the list, which a long press picks up to drag, and a collapsed In Cart group at the bottom with
-// Clear Cart. An entry just checked off keeps its row a moment, then fades.
+// Clear Cart, the same in every view. An entry just checked off keeps its row a moment, then fades.
 struct ListView: View {
   @State private var model: ListModel
   @State private var cartExpanded = false
@@ -85,8 +85,11 @@ struct ListView: View {
         if !contents.inCart.isEmpty {
           Section {
             DisclosureGroup(isExpanded: $cartExpanded) {
-              ForEach(contents.inCart) { entry in
-                row(entry, inCart: true)
+              ForEach(contents.cart) { group in
+                if let heading = group.heading { cartHeading(heading) }
+                ForEach(group.entries) { entry in
+                  row(entry, inCart: true)
+                }
               }
             } label: {
               Text("In Cart (\(contents.inCart.count))")
@@ -119,6 +122,15 @@ struct ListView: View {
       }
       .gesture(TouchFollower { model.setTouching($0) })
     }
+  }
+
+  // A store's name over what was checked off for it, or "No Store".
+  private func cartHeading(_ name: String) -> some View {
+    Text(name)
+      .font(.subheadline.weight(.semibold))
+      .foregroundStyle(.muted)
+      .accessibilityAddTraits(.isHeader)
+      .listRowSeparator(.hidden, edges: .bottom)
   }
 
   // An entry on the list or in the cart, which a swipe removes. One just checked off is still on the

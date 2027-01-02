@@ -370,8 +370,8 @@ for every live item whose [history](#purchases) holds purchases made at its
 clock's time under the item's ID, so a renamed item keeps its place.
 
 What no drag or trip has ordered shows in the order it was added, by `addedAt`,
-then by name. The cart shows in that order too, and stores and remembered items
-show by name.
+then by name. The cart shows each store's entries in that order too, and stores
+and remembered items show by name.
 
 ### Visits
 

@@ -82,11 +82,12 @@ add, edit, or delete a store, and deleting one removes it from every item.
 Each remembered item can be marked with the stores that carry it. A picker on
 the list switches between All, which shows every entry, and each store's
 view, which shows the items marked with that store, and the items with no
-store when its setting includes them. A new item added in a store's view is
-marked with that store, while an item the household remembers keeps its own
-stores. The address is optional, chosen from an Apple Maps search that also
-gives its coordinates; a new store's view includes items with no store; and
-each phone remembers the last view picked (all three agent).
+store when its setting includes them. The cart is
+[the same in every view](#in-cart-and-clear-cart--2026-12-16). A new item added
+in a store's view is marked with that store, while an item the household
+remembers keeps its own stores. The address is optional, chosen from an Apple
+Maps search that also gives its coordinates; a new store's view includes items
+with no store; and each phone remembers the last view picked (all three agent).
 
 In the picker's menu, All sits alone above the stores, and All's icon marks each
 store whose view includes items with no store. Store Details, last, opens the
@@ -226,9 +227,9 @@ The rest is the agent's:
   of All. In any other store, the first stay in the order they were added, and
   the second come last.
 - **It holds still during a trip:** the order changes only once Clear cart runs,
-  or as the view opens with nothing in the cart, even if the app is closed
-  meanwhile. An item added during a trip takes its place on the route without
-  moving the others.
+  or as the view opens with none of its own items in the cart, even if the app is
+  closed meanwhile. Another store's cart doesn't hold it. An item added during a
+  trip takes its place on the route without moving the others.
 - **Everything else keeps its order:** the In cart group and Remembered items.
   Purchases from before this shipped name no store, so they teach nothing.
 
@@ -538,6 +539,25 @@ household still remembers their items. Swiping an entry, on the list or in the
 cart, offers Remove, which takes it off without recording a purchase or asking
 first (agent, 2026-12-21).
 
+The household has one cart, the same in every view (owner, 2027-01-01). In cart
+lists every checked-off entry, whichever view the list shows, under the name of
+the store it was bought at, and Clear cart clears all of it from any view. Each
+purchase still records its own check-off's member, time, and store. The rest is
+the agent's:
+
+- **The store is the one the check-off names,** not the stores the item is marked
+  with: the store whose view it was tapped in, or in All, the one the phone
+  [was in or last in](#the-route-through-each-store--2026-12-21).
+- **No Store comes last.** It holds check-offs that name no store or a deleted
+  one, and those still waiting for the phone to be found, which move to their
+  store once it is settled.
+- **Order:** stores by name, as in the store menu, and the entries in each by
+  when they were added.
+- **Headings show even for one store,** but not when every entry would be under
+  No Store, as in a household without any.
+- **Moving an entry back** to a list that the view doesn't show says so, with the
+  notice that adding one there gives.
+
 An entry in the cart shows who checked it off and when, such as "Alex · Today,
 5:48 PM", instead of who added it (owner, 2026-12-30), since that time shows
 nowhere else until Clear cart records the purchase. Clear cart's own time is
@@ -549,6 +569,13 @@ Tapping an entry edits its details, so a separate circle moves it to the cart
 (agent). Without Remove, an entry added by mistake or no longer wanted could
 leave the list only with a false purchase or by forgetting its item, and
 adding the name again brings a removed entry back (agent).
+
+At first, a store's view showed and cleared only the checked entries whose items
+it shows, so a cart left from one store could be out of sight in another's view,
+with its purchases unrecorded. The owner chose headings from mockups over a store
+line on each row, and over the store's name beside who checked the entry off.
+[jubishop/groceries#209](https://github.com/jubishop/groceries/issues/209)
+records the decisions.
 
 **How a checked entry leaves the list, 2026-12-28:** its circle fills at once and
 its row stays in place. One second after the last tap on a circle, every checked

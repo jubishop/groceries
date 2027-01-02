@@ -48,7 +48,7 @@ final class ScreenshotTests: XCTestCase {
     let cart = app.staticTexts["In Cart (3)"]
     app.reveal(cart)
     cart.tap()
-    XCTAssertTrue(app.backToListButton("Spinach").waitForExistence(timeout: 10))
+    app.reveal(app.backToListButton("Spinach"))
     app.reveal(app.buttons["Clear Cart"])
     app.swipeUp()
     try capture("cart")

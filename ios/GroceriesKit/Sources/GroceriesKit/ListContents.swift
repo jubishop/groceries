@@ -59,27 +59,46 @@ public struct Entry: Identifiable, Hashable, Sendable, Named {
     // The name of the member who checked it off, or nil for anyone but the two members.
     public let by: String?
     public let at: Date
+    // The store it names, which may be deleted, or nil for none.
+    let store: UUID?
   }
 }
 
-// What the list shows: the entries on it and those in the cart, in the view of the store it shows,
+// The entries in the cart that were checked off for one store, or for none.
+public struct CartGroup: Identifiable, Hashable, Sendable {
+  // The store's ID, or nil for the entries whose check-offs name no store, or a deleted one.
+  public let id: UUID?
+  // The store's name or "No Store", or nil when no entry in the cart names a store.
+  public let heading: String?
+  // In the order they were added.
+  public let entries: [Entry]
+}
+
+// What the list shows: the entries on it, in the view of the store it shows, the household's cart,
 // the items the household remembers, and the household's stores.
 public struct ListContents: Equatable, Sendable {
   // In the order they were added, or as `ListModel` shows them, in the view's own order.
   public private(set) var onList: [Entry]
-  public let inCart: [Entry]
+  // The same in every view: by store name, with the entries that name no store last.
+  public let cart: [CartGroup]
   public let remembered: [RememberedItem]
   // By name.
   public let stores: [Store]
-  // The store whose view the list shows, or nil for All, which shows every entry.
+  // The store whose view the list shows, or nil for All, which shows every entry on the list.
   public let store: Store?
   // The latest drag of each phone, so contents change when a view was rearranged.
   let latestDrags: [SyncClock]
-  // The clock of the edit that last checked each entry the view shows off, or moved it back.
+  // The clock of the edit that last checked each entry off, or moved it back.
   let checks: [UUID: SyncClock]
-  // Every entry the view shows, those in the cart included, in the view's own order once `ListModel`
-  // shows them.
+  // Every entry whose item the view shows, those in the cart included, in the view's own order once
+  // `ListModel` shows them.
   private(set) var order: [UUID]
+
+  // The entries in the cart, as it shows them.
+  public var inCart: [Entry] { cart.flatMap(\.entries) }
+
+  // The entries in the cart whose items the view shows, which alone keep its order still.
+  var ownInCart: Set<UUID> { Set(inCart.map(\.id)).intersection(order) }
 
   // Puts the entries on the list in an order that has every entry the view shows.
   mutating func arrange(_ order: [UUID]) {
@@ -99,8 +118,8 @@ public struct PurchaseHistory: Equatable, Sendable {
 
 extension Household {
   // The list's contents. An entry counts only while it and its item are live, and entries are in the
-  // order they were added. A store's view shows only the entries its store shows; an item's
-  // place on the list stays the same in every view.
+  // order they were added. A store's view shows only the entries on the list that its store shows; the
+  // cart and an item's place on the list stay the same in every view.
   func contents(_ db: Database) throws -> ListContents {
     let stores = try Self.stores(db)
     let store = try Self.listStore(db, among: stores)
@@ -122,6 +141,7 @@ extension Household {
     var inCart: [Entry] = []
     var remembered: [RememberedItem] = []
     var checks: [UUID: SyncClock] = [:]
+    var shownInView: Set<UUID> = []
     for item in items {
       var placement = Placement.remembered
       let itemStores = Self.effectiveStores(of: item, among: stores)
@@ -132,7 +152,8 @@ extension Household {
         if record.bool(.checked), let time = record.integer(.cartedAt) {
           checkedOff = Entry.CheckOff(
             by: names.name(record.id(.cartedBy)),
-            at: Date(milliseconds: time)
+            at: Date(milliseconds: time),
+            store: record.cartedIn
           )
         }
         let entry = Entry(
@@ -146,12 +167,13 @@ extension Household {
         )
         if record.bool(.checked) {
           placement = .inCart
-          if shown { inCart.append(entry) }
+          inCart.append(entry)
         } else {
           placement = .onList
           if shown { onList.append(entry) }
         }
-        if shown { checks[item.id] = record.fields[.checked]?.clock }
+        if shown { shownInView.insert(item.id) }
+        checks[item.id] = record.fields[.checked]?.clock
       }
       let sources = renames.sources(of: item.id)
       let history = history(sources.keys.flatMap { purchases[$0] ?? [] }, from: sources)
@@ -172,14 +194,33 @@ extension Household {
     inCart.sort(by: Self.byAddition)
     return ListContents(
       onList: onList,
-      inCart: inCart,
+      cart: Self.groups(inCart, among: stores),
       remembered: remembered.sorted(by: byName),
       stores: stores,
       store: store,
       latestDrags: try ListOrders.latestDrags(db),
       checks: checks,
-      order: (onList + inCart).map(\.id)
+      order: (onList + inCart).map(\.id).filter(shownInView.contains)
     )
+  }
+
+  // The entries in the cart by the store that each one's check-off names, in the order of `stores`.
+  private static func groups(_ inCart: [Entry], among stores: [Store]) -> [CartGroup] {
+    let live = Set(stores.map(\.id))
+    let byStore = Dictionary(grouping: inCart) { entry -> UUID? in
+      guard let store = entry.checkedOff?.store, live.contains(store) else { return nil }
+      return store
+    }
+    var groups: [CartGroup] = []
+    for store in stores {
+      guard let entries = byStore[store.id] else { continue }
+      groups.append(CartGroup(id: store.id, heading: store.name, entries: entries))
+    }
+    if let others = byStore[nil] {
+      let heading = groups.isEmpty ? nil : "No Store"
+      groups.append(CartGroup(id: nil, heading: heading, entries: others))
+    }
+    return groups
   }
 
   // The remembered item, or nil when it is forgotten or unknown.

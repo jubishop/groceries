@@ -108,12 +108,12 @@ final class CheckedRows {
 
   // Follows the list's contents as they change in one view.
   func follow(_ contents: ListContents, after last: ListContents) {
-    let inCart = Set(contents.inCart.map(\.id))
+    let inCart = contents.ownInCart
     var checkedElsewhere = last.onList.map(\.id).filter { inCart.contains($0) && !contains($0) }
     for (id, circle) in circles {
       if let clock = contents.checks[id], let tap = circle.tap, clock < tap { continue }
       if !inCart.contains(id) {
-        // It is back on the list, or gone.
+        // It is back on the list, gone, or no longer in the view.
         circles[id] = nil
       } else if case .unchecked = circle {
         checkedElsewhere.append(id)
