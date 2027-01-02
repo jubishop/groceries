@@ -271,7 +271,8 @@ records it runs on.
   when one is set, and `/etc/groceries/backup.env` the backup and alert
   settings. Recovery copies of both are in the owner's
   `~/.config/groceries`, and vps-infra's alert settings sync keeps
-  `backup.env`'s alert lines current in both places.
+  `backup.env`'s alert lines current in both places. Commit and push a change
+  to either copy in the home repository, which tracks them, without printing it.
 
 ### Restoring a backup
 
