@@ -628,10 +628,6 @@ A record on the wire:
   with reason `PHOTO_MISSING`. The response lists each
   rejection as `{"type", "id", "reason", "current"}`, where `current` is the
   server's copy or `null`.
-- **Records of members:** builds through 23 kept each member's name in a
-  `member` record, and still push it. The server drops those without rejecting
-  them, since a phone deletes its copy of a rejected record, and those builds
-  would then ask for the person's name again.
 - **Pull:** without `after`, the pull starts from the beginning. The response
   is `{"changes": [...], "cursor": "...", "more": true|false}`, with at most
   500 records. When `more` is false, the cursor names `head` as read in the

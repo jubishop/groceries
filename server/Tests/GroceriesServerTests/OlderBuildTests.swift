@@ -10,26 +10,21 @@ import SQLiteNIO
 import Synchronization
 import Testing
 
-// Builds through 23 kept each member's name in a record of its own, and registered it before
-// anything else.
+// Builds through 23 kept each member's name in a record of its own, which no later build has.
 struct OlderBuildTests {
-  // A rejection would have the phone delete its own copy, and ask for the person's name again.
-  @Test func anOlderBuildsMemberRecordIsDroppedAndNotRejected() async throws {
+  @Test func aMemberRecordIsRejectedAsAnUnknownType() async throws {
     try await withServer { client in
       let phone = Phone(client: client)
-      let before = try await phone.pull().headers[.eTag]
       let member = WireRecord(
         type: "member",
         id: phone.member.id.uuidString,
         fields: ["name": WireField(value: .string("Ann"), clock: phone.clock(1_000).description)]
       )
-      let alone = try await phone.push(wire: [member])
-      #expect(try alone.decode(PushResponse.self).rejections.isEmpty)
-      #expect(try await phone.pull().headers[.eTag] == before)
-
       let store = WireRecord(Records.store(name: "Costco", clock: phone.clock(2_000)))
-      let both = try await phone.push(wire: [member, store])
-      #expect(try both.decode(PushResponse.self).rejections.isEmpty)
+      let push = try await phone.push(wire: [member, store])
+      let rejections = try push.decode(PushResponse.self).rejections
+      #expect(rejections.map(\.type) == ["member"])
+      #expect(rejections.map(\.reason) == [.unknownType])
       let pull = try await phone.pull().decode(PullResponse.self)
       #expect(pull.changes.map(\.type) == ["store"])
     }

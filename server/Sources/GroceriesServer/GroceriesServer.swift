@@ -11,10 +11,6 @@ public struct GroceriesServer: ServerApp {
 
   public let definition = groceries
 
-  // The records that held members' names, which builds through 23 push. Every later build holds the
-  // names itself. An older one would ask for its person's name again if the server rejected them.
-  public let retiredTypes: Set<String> = ["member"]
-
   public let migrations: [Migration] = [
     .syncTables,
     // `events` as phones recorded them, and `writes`, each write that a merge took, as it arrived.
