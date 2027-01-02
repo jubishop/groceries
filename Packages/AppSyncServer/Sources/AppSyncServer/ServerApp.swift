@@ -13,10 +13,6 @@ public protocol ServerApp: Sendable {
   // migration.
   var migrations: [Migration] { get }
 
-  // Record types that older builds still push and nothing wants. The server skips them without a
-  // rejection, since a phone deletes its copy of a record the server rejects.
-  var retiredTypes: Set<String> { get }
-
   // Called for each record a push changes, in the push's transaction, once the record and its feed
   // entries are saved. It can read records and use the app's own tables, but must not change
   // records. Throwing rolls back the whole push.
@@ -51,7 +47,6 @@ public protocol ServerApp: Sendable {
 }
 
 extension ServerApp {
-  public var retiredTypes: Set<String> { [] }
   public func recordChanged(_ change: RecordChange, in transaction: Transaction) async throws {}
   public func recordsToErase(
     _ request: ErasureRequest,
