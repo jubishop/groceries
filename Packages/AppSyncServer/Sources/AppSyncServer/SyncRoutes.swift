@@ -39,7 +39,7 @@ struct SyncRoutes<App: ServerApp>: Sendable {
       var rejections: [Rejection] = []
       // What the server lacked until this push.
       var added: Set<RecordKey> = []
-      for wire in body.records where !app.retiredTypes.contains(wire.type) {
+      for wire in body.records {
         let record: SyncRecord
         let current: SyncRecord?
         do {
@@ -110,7 +110,7 @@ struct SyncRoutes<App: ServerApp>: Sendable {
   private func keys(of unit: WireErasure) -> [RecordKey]? {
     var keys: [RecordKey] = []
     var seen: Set<RecordKey> = []
-    for wire in unit.records where !app.retiredTypes.contains(wire.type) {
+    for wire in unit.records {
       guard let key = RecordKey(type: wire.type, id: wire.id, in: app.definition) else {
         return nil
       }

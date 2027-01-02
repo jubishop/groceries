@@ -286,8 +286,7 @@ has room for the rest, each off by default:
   and then once a day, as the server's own sweep of unused photos does, which
   sleeps by the same clock.
 - **`keep`** takes records [kept apart](#records-kept-apart), or refuses one by
-  throwing a `RejectionReason`, and **`retiredTypes`** names types that older
-  builds still push, which the server drops without a rejection.
+  throwing a `RejectionReason`.
 
 Any code given a `Transaction` can read records with `record` and `records`, but
 only a push changes them, and code outside a push's hooks can
