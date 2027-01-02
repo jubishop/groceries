@@ -166,12 +166,12 @@ Every record has a type and a UUID, and fields that follow these rules:
   milliseconds since the epoch on the adding phone. Moving the entry into the
   cart writes `checked: true` with `cartedBy` and `cartedAt`, the member and
   time it moved, and `cartedIn`, the ID of the store whose view it was moved in,
-  or for a move in All, of the store the phone was in or
+  or for a move on the Main List, of the store the phone was in or
   [last in](product-brief.md#the-route-through-each-store--2026-12-21), if any.
   Moving it back writes only `checked: false` and `cartedIn: null`. A phone that
-  finds out only afterward which store a move in All counts for adds `cartedIn`
-  with the move's own clock. `cartedIn` counts only while its clock is
-  `cartedAt`'s, since a later move that named no store, as any by an older
+  finds out only afterward which store a move on the Main List counts for adds
+  `cartedIn` with the move's own clock. `cartedIn` counts only while its clock
+  is `cartedAt`'s, since a later move that named no store, as any by an older
   build, leaves the last one's behind. Removing an entry writes only
   `deleted: true`, recording no purchase. Clear cart deletes the entries it
   clears, and adding the item again brings its entry back.
@@ -183,10 +183,11 @@ Every record has a type and a UUID, and fields that follow these rules:
   older build.
 - **Drag:** the last time someone dragged an item in one view, as
   [Order](#order) describes. `draggedIn` is the ID of the store whose view it
-  was, or `null` for All, and `order` the IDs of the items on the list, as the
-  view showed them after the drag. `seen` is the latest drag of each phone that
-  the view had taken up by then, in any view: their clocks, sorted by phone.
-  Dragging the item there again replaces both. A drag is never deleted.
+  was, or `null` for the Main List, and `order` the IDs of the items on the
+  list, as the view showed them after the drag. `seen` is the latest drag of
+  each phone that the view had taken up by then, in any view: their clocks,
+  sorted by phone. Dragging the item there again replaces both. A drag is never
+  deleted.
 - **Sighting:** a store that a member's phone was found in, for the store's
   [visits](#visits). `storeID` is the store's ID, `memberID` the member's, and
   `foundAt` milliseconds since the epoch on that phone. Each phone writes only
@@ -211,7 +212,7 @@ Phones make every ID:
   hash: the first 16 bytes of the SHA-256 of a UTF-8 key, with the version
   and variant bits set. An item's key is `item:<normalized name>`, a
   purchase's is `purchase:<itemID>:<boughtBy>:<boughtAt>`, a drag's is
-  `drag:<draggedIn>:<itemID>`, with `all` for All, a sighting's is
+  `drag:<draggedIn>:<itemID>`, with `all` for the Main List, a sighting's is
   `sighting:<storeID>:<memberID>:<foundAt>`, and an event's is
   `event:<session>:<number>`, with UUIDs in uppercase and numbers and times in
   decimal digits.
@@ -310,8 +311,8 @@ The ID leaves out `boughtIn`, which a phone may not know, as with an older
 build. A purchase whose move named no store has no `boughtIn` at all, rather
 than `null`, so when one copy of a purchase names the store and another doesn't,
 the merge keeps the store, whichever comes first. A phone that finds out only
-after Clear cart which store a move of its own in All counts for adds it to the
-purchase the same way.
+after Clear cart which store a move of its own on the Main List counts for adds
+it to the purchase the same way.
 
 An item's history is every purchase made under its own ID, and what the history
 of each item renamed into it held at the rename: the purchases made under that
@@ -354,7 +355,7 @@ add it moved a new clock.
 ### Order
 
 No record holds the order a view shows. Each phone works out
-[the order of All and of each store's view](ios-app.md#the-order-of-the-list)
+[the order of the Main List and of each store's view](ios-app.md#the-order-of-the-list)
 from the purchases that name stores, the drags, the times items were on the
 list, and which stores show the items with no store. It depends on nothing else,
 such as the date or what a phone showed before, so phones that hold the same
@@ -402,7 +403,8 @@ as events, and the server keeps them in a table of its own.
 - **Details** are in `payload`, which the server stores without reading, so a new
   kind of event, or a new detail, needs no server change. A detail that doesn't
   apply is left out. Durations are in milliseconds, IDs are the records', and a
-  `view` is the ID of the store whose view the list showed, or absent for All.
+  `view` is the ID of the store whose view the list showed, or absent for the
+  Main List.
 - **On the phone,** an event about an edit is written in the edit's transaction,
   and any other off the calling thread. One that can't be written is dropped, and
   only the error's domain and code are logged. They wait in `waitingEvent`, a
@@ -497,12 +499,14 @@ the delete was in flight:
   item left with none has no store.
 - A store view shows the entries whose item has that store among its
   effective stores, and, when the store's `includesItemsWithoutStores` is
-  true, those whose item has no store.
+  true, those whose item has no store. The Main List shows the entries whose
+  item has no store, or has among its effective stores one whose
+  `includesItemsWithoutStores` is true.
 - A purchase counts toward every live item whose [history](#purchases) holds
   it, whether or not the item it was bought as is live.
-- A deleted store has no view to show its route in, and All learns nothing from
-  it. It has no page to show its visits on either. The purchases, drags, and
-  sightings that name it stay.
+- A deleted store has no view to show its route in, and the Main List learns
+  nothing from it. It has no page to show its visits on either. The purchases,
+  drags, and sightings that name it stay.
 - An `addedBy` or `boughtBy` naming anyone but the two members, as release
   checks once left in production, shows as Someone. A sighting of anyone else
   is no visit.
@@ -966,9 +970,9 @@ Its scenarios cover each row of the [merge outcomes](#merge-rules), plus:
   leaving the app ending its held pull.
 - A [route](#order) both phones worked out alike, and one learned beside an
   older build that records no store, before and after that build is updated.
-- The [orders](#order) both phones work out after a drag in All, one in a store's
-  view, and one on each phone while offline, and beside an older build that
-  doesn't know drags, before and after that build is updated.
+- The [orders](#order) both phones work out after a drag on the Main List, one
+  in a store's view, and one on each phone while offline, and beside an older
+  build that doesn't know drags, before and after that build is updated.
 - One phone's [events](#events--2026-12-24) reaching the server, two drags of one
   item made offline as two, and the other phone's pulls neither carrying them nor
   waking for them.

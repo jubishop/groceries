@@ -6,11 +6,11 @@ import GroceriesSync
 import Observation
 import os
 
-// Finds which store the phone is in, and has the list show that store's view, then All after they
-// leave. It takes the phone's location as the app comes to the front and every so often while it is
-// open, never in the background, and the app shows no list without the permission for it. A view the
-// person picks stays until they leave the store or come to another, and none changes while they are
-// using the list.
+// Finds which store the phone is in, and has the list show that store's view, then the Main List
+// after they leave. It takes the phone's location as the app comes to the front and every so often
+// while it is open, never in the background, and the app shows no list without the permission for
+// it. A view the person picks stays until they leave the store or come to another, and none changes
+// while they are using the list.
 @MainActor
 @Observable
 public final class StoreFinder {
@@ -49,13 +49,13 @@ public final class StoreFinder {
   nonisolated static let calm = Duration.seconds(5)
   // How fast someone can be coming to a store, in meters a second, which is about 35 miles an hour.
   nonisolated static let arrivalSpeed = 15.0
-  // How long before a look a move made in All can have been made in the store it finds, at most, in
-  // milliseconds: as long as coming from the region's edge to its middle takes.
+  // How long before a look a move made on the Main List can have been made in the store it finds,
+  // at most, in milliseconds: as long as coming from the region's edge to its middle takes.
   nonisolated static let longestWait = Int(regionRadius / arrivalSpeed * 1000)
 
   // A view that the person's use of the list holds back.
   struct HeldView {
-    // The store whose view it is, or nil for All.
+    // The store whose view it is, or nil for the Main List.
     let store: UUID?
     // When a look first found it, in milliseconds since the Unix epoch.
     let since: Int
@@ -117,7 +117,7 @@ public final class StoreFinder {
     }
   }
 
-  // Shows the list in the view the person picked: a store's, or All for nil.
+  // Shows the list in the view the person picked: a store's, or the Main List for nil.
   func show(_ store: UUID?) throws {
     // What the last look found is from before the pick, so it must not count as found since.
     if let finding { try settle(finding) }
@@ -127,11 +127,12 @@ public final class StoreFinder {
   }
 
   // Moves an entry to the cart in the view the list shows. In a store's view, the move names that
-  // store, wherever the phone is. In All, for nil, it names the store the phone is in, or was last in
-  // until the time for that ends. People often open the app, tap an item, and put the phone away
-  // before the app has found it, so a move made in All meanwhile waits for the next look that finds
-  // the phone, which can be in another store by now, or until the move is too old to have been made
-  // where a later one finds it, once a look fails or the app leaves the screen. Returns the edit's clock.
+  // store, wherever the phone is. On the Main List, for nil, it names the store the phone is in, or
+  // was last in until the time for that ends. People often open the app, tap an item, and put the
+  // phone away before the app has found it, so a move made on the Main List meanwhile waits for the
+  // next look that finds the phone, which can be in another store by now, or until the move is too
+  // old to have been made where a later one finds it, once a look fails or the app leaves the
+  // screen. Returns the edit's clock.
   @discardableResult
   func moveToCart(
     _ entry: UUID,
@@ -400,9 +401,9 @@ extension Household {
   }
 
   // Takes where the phone is, and returns the store it is in. Coming to a store shows its view, and
-  // leaving for none shows All, unless the person has picked a view since the app last found the
-  // phone. While the phone stays in one store, the view stays as it is.
-  // The event about a view that changes tells how long the person's use of the list held it back.
+  // leaving for none shows the Main List, unless the person has picked a view since the app last
+  // found the phone. While the phone stays in one store, the view stays as it is. The event about a
+  // view that changes tells how long the person's use of the list held it back.
   func place(at fix: PhoneFix?, held: StoreFinder.HeldView? = nil) throws -> UUID? {
     let now = time.milliseconds
     return try store.writer.write { db in

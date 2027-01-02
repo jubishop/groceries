@@ -305,7 +305,106 @@ struct StoreModelTests {
       model.show(nil)
       #expect(model.notice == nil)
       await until { model.store == nil }
-      #expect(try household.shown().onList == ["Milk", "Bread"])
+      #expect(try household.shown().onList == ["Bread"])
+    }
+  }
+
+  // On the Main List, adding an item that only some stores' lists show, or moving one back from the
+  // cart, names those lists. An item that the Main List shows needs no such note.
+  @Test func theMainListSaysWhichStoresListsAnItemWentOn() throws {
+    try withHousehold { household, _ in
+      let grocers = try household.addStore("Valley Grocers")
+      let bakery = try household.addStore("Hilltop Bakery", includesItemsWithoutStores: false)
+      let market = try household.addStore("Corner Market", includesItemsWithoutStores: false)
+      let old = try household.addStore("Old Market", includesItemsWithoutStores: false)
+      let items: [(name: String, stores: Set<UUID>)] = [
+        ("Cat food", [market, old]), ("Rolls", [bakery, market]), ("Milk", [grocers, market]),
+        ("Salt", []), ("Jam", [old]),
+      ]
+      for (name, stores) in items {
+        try household.add(name, stores: stores)
+        try household.removeEntry(RecordID.item(name: name))
+      }
+      try household.deleteStore(old)
+      let model = ListModel(household: household)
+      model.start()
+      let notes: [(name: String, added: String?, already: String, back: String?)] = [
+        (
+          "cat food", "Cat food was added to the Corner Market list.",
+          "Cat food is already on the Corner Market list.",
+          "Cat food is back on the Corner Market list."
+        ),
+        (
+          "Rolls", "Rolls was added to the Corner Market and Hilltop Bakery lists.",
+          "Rolls is already on the Corner Market and Hilltop Bakery lists.",
+          "Rolls is back on the Corner Market and Hilltop Bakery lists."
+        ),
+        ("Milk", nil, "Milk is already on the list.", nil),
+        ("Salt", nil, "Salt is already on the list.", nil),
+        ("Jam", nil, "Jam is already on the list.", nil),
+      ]
+      for (name, added, already, back) in notes {
+        for note in [added, already] {
+          model.draft = name
+          model.add()
+          #expect(model.notice?.text == note)
+        }
+        model.show(nil)
+        #expect(model.notice == nil)
+        let id = RecordID.item(name: name)
+        try household.setInCart(id, true)
+        let entry = try #require(try household.contents().inCart.first { $0.id == id })
+        model.setInCart(entry, false)
+        #expect(model.notice?.text == back)
+      }
+
+      // So does adding a new item with its stores picked.
+      model.draft = "Bagels"
+      model.openDetails()
+      let details = try #require(model.details)
+      details.stores = [bakery]
+      details.add()
+      #expect(model.notice?.text == "Bagels was added to the Hilltop Bakery list.")
+      #expect(model.failure == nil)
+    }
+  }
+
+  // An entry joins the Main List or leaves it as soon as its item's stores change, or a store's
+  // setting does, and a note that it went on another list goes once the Main List shows it.
+  @Test func anEntryJoinsAndLeavesTheMainListAtOnce() async throws {
+    try await withShoppers { alex, _ in
+      let market = try #require(alex.storeID(alex.market))
+      let bakery = try #require(alex.storeID(alex.bakery))
+      let bread = RecordID.item(name: "Bread")
+      try alex.add(["Apples", "Bread", "Milk"])
+      _ = try alex.household.editItem(bread, stores: [bakery])
+      try await alex.expect(["Apples", "Bread", "Milk"])
+      try alex.drag("Bread", before: "Apples")
+      try await alex.expect(["Bread", "Apples", "Milk"])
+      try alex.household.setIncludesItemsWithoutStores(bakery, false)
+      try await alex.expect(["Apples", "Milk"])
+      alex.list.draft = "Bread"
+      alex.list.add()
+      let note = ListModel.Notice.onStoreLists("Bread", stores: ["Bakery"], .already)
+      #expect(alex.list.notice == note)
+      // A change that leaves it off the Main List keeps the note.
+      try alex.add(["Salt"])
+      try await alex.expect(["Apples", "Milk", "Salt"])
+      #expect(alex.list.notice == note)
+      // It comes back to where it was dragged.
+      try alex.household.setIncludesItemsWithoutStores(bakery, true)
+      try await alex.expect(["Bread", "Apples", "Milk", "Salt"])
+      #expect(alex.list.notice == nil)
+
+      try alex.household.setIncludesItemsWithoutStores(bakery, false)
+      try await alex.expect(["Apples", "Milk", "Salt"])
+      _ = try alex.household.editItem(bread, stores: [bakery, market])
+      try await alex.expect(["Bread", "Apples", "Milk", "Salt"])
+      _ = try alex.household.editItem(bread, stores: [bakery])
+      try await alex.expect(["Apples", "Milk", "Salt"])
+      _ = try alex.household.editItem(bread, stores: [])
+      try await alex.expect(["Bread", "Apples", "Milk", "Salt"])
+      #expect(alex.list.failure == nil)
     }
   }
 

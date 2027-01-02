@@ -1,10 +1,11 @@
 import GroceriesKit
 import SwiftUI
 
-// The household's list, in All or one store's view, which a menu picks and the title names: an add
-// field with suggestions from what the household remembers and a details button, the entries on
-// the list, which a long press picks up to drag, and a collapsed In Cart group at the bottom with
-// Clear Cart, the same in every view. An entry just checked off keeps its row a moment, then fades.
+// The household's list, the Main List or one store's view, which a menu picks and the title names:
+// an add field with suggestions from what the household remembers and a details button, the entries
+// on the list, which a long press picks up to drag, and a collapsed In Cart group at the bottom
+// with Clear Cart, the same in every view. An entry just checked off keeps its row a moment, then
+// fades.
 struct ListView: View {
   @State private var model: ListModel
   @State private var cartExpanded = false
@@ -12,6 +13,7 @@ struct ListView: View {
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.dynamicTypeSize) private var textSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  private static let mainList = "Main List"
   // Shows a screen above the list.
   private let open: (Destination) -> Void
 
@@ -151,14 +153,14 @@ struct ListView: View {
     }
   }
 
-  // Picks All or a store's view, and opens the Stores screen. All's icon also marks each store whose
-  // view shows the items with no store. Each choice is a toggle, since a menu's inline picker drops
-  // its sections' headings.
+  // Picks the Main List or a store's view, and opens the Stores screen. The Main List's icon also
+  // marks each store whose view shows the items with no store. Each choice is a toggle, since a
+  // menu's inline picker drops its sections' headings.
   private var storeMenu: some View {
     Menu {
       if case .shown(let contents) = model.state {
         Section {
-          viewChoice(nil) { Label("All", systemImage: "list.bullet") }
+          viewChoice(nil) { Label(Self.mainList, systemImage: "list.bullet") }
         }
         if !contents.stores.isEmpty {
           Section("Stores") {
@@ -172,10 +174,10 @@ struct ListView: View {
     } label: {
       Label("Store", systemImage: "storefront")
     }
-    .accessibilityValue(model.store?.name ?? "All")
+    .accessibilityValue(model.store?.name ?? Self.mainList)
   }
 
-  // Picks a store's view, or All for nil, with a checkmark while the list shows it.
+  // Picks a store's view, or the Main List for nil, with a checkmark while the list shows it.
   private func viewChoice(_ store: Store?, label: () -> some View) -> some View {
     Toggle(
       isOn: Binding(get: { model.store == store }, set: { _ in model.show(store) }),
@@ -233,15 +235,9 @@ struct ListView: View {
         .accessibilityLabel("Add \(item.name)")
       }
     } footer: {
-      switch model.notice {
-      case .alreadyOnList(let name):
-        Text("\(name) is already on the list.")
+      if let notice = model.notice {
+        Text(notice.text)
           .foregroundStyle(.muted)
-      case .outsideView(let name, let store):
-        Text("\(name) is on the list but isn't marked for \(store).")
-          .foregroundStyle(.muted)
-      case nil:
-        EmptyView()
       }
     }
   }

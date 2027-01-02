@@ -138,8 +138,8 @@ struct CartTests {
     }
   }
 
-  // A check-off made in All before the app finds the phone names no store until it does, then moves
-  // to that store's group.
+  // A check-off made on the Main List before the app finds the phone names no store until it does,
+  // then moves to that store's group.
   @Test func aCheckOffMovesToItsStoreOnceThatIsSettled() async throws {
     try await withShoppers { alex, _ in
       try alex.add(["Milk", "Bread"])

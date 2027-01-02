@@ -217,7 +217,7 @@ struct AppDatabaseTests {
   }
 
   // A phone that updates keeps its view and the store it was found in. Nothing tells when that was, so
-  // its next look starts the time that check-offs in All count for the store.
+  // its next look starts the time that check-offs on the Main List count for the store.
   @Test func updatingToTheLastStoreKeepsThePhonesSettings() throws {
     try withTemporaryDirectory { directory in
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

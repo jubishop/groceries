@@ -5,10 +5,10 @@ final class DragTests: XCTestCase {
     continueAfterFailure = false
   }
 
-  // Dragging an entry in All moves it, and it stays there after a relaunch. Tapping, swiping, and
-  // scrolling a row still work.
+  // Dragging an entry on the Main List moves it, and it stays there after a relaunch. Tapping,
+  // swiping, and scrolling a row still work.
   @MainActor
-  func testAnEntryDraggedInAllStaysThere() throws {
+  func testAnEntryDraggedOnTheMainListStaysThere() throws {
     let app = XCUIApplication.groceries()
     app.choose("Alex")
     for name in ["Milk", "Eggs", "Bread", "Tea"] { app.addItem(name) }
@@ -46,8 +46,8 @@ final class DragTests: XCTestCase {
     )
   }
 
-  // Dragging an entry in a store's view moves it there and not in All, and it stays there after a
-  // relaunch.
+  // Dragging an entry in a store's view moves it there and not on the Main List, and it stays there
+  // after a relaunch.
   @MainActor
   func testAnEntryDraggedInAStoresViewStaysThere() throws {
     let app = XCUIApplication.groceries()
@@ -58,7 +58,7 @@ final class DragTests: XCTestCase {
     app.pickView("Market")
     app.drag("Bread", onto: "Milk")
     app.waitForEntries(["Bread", "Milk", "Eggs"])
-    app.pickView("All")
+    app.pickView("Main List")
     app.waitForEntries(["Milk", "Eggs", "Bread"])
 
     app.terminate()

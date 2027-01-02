@@ -113,8 +113,8 @@ struct StoreFormView: View {
         Button("Cancel", role: .cancel) {}
       } message: { _ in
         Text(
-          "Groceries removes it from every item. Items left with no store show in All and in the "
-            + "stores that show items with no store."
+          "Groceries removes it from every item. Items left with no store show on the Main List "
+            + "and in the stores that show items with no store."
         )
       }
       .failureAlert($model.failure)
@@ -189,8 +189,11 @@ struct StoreFormView: View {
       Section {
         Toggle("Show Items with No Store", isOn: $model.includesItemsWithoutStores)
       } footer: {
-        Text("This also has the store and All learn the order of items from each other.")
-          .foregroundStyle(.muted)
+        Text(
+          "This also puts the store's items on the Main List, and has the two learn the order of "
+            + "items from each other."
+        )
+        .foregroundStyle(.muted)
       }
       if let storeID = model.storeID, let visits = model.visits {
         VisitsSection(storeID: storeID, history: visits) { model.when($0) }

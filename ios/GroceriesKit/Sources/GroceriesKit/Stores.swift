@@ -61,6 +61,14 @@ public struct Store: Identifiable, Hashable, Sendable, Named {
   }
 }
 
+extension [Store] {
+  // Whether the Main List shows an item with these effective stores: one with none, or with at least
+  // one store whose view includes the items with no store.
+  func mainListShows(_ itemStores: Set<UUID>) -> Bool {
+    itemStores.isEmpty || contains { $0.includesItemsWithoutStores && $0.shows(itemStores) }
+  }
+}
+
 // A store as its form edits it.
 public struct StoreDraft: Equatable, Sendable {
   public var name: String
@@ -141,8 +149,8 @@ extension Household {
     }
   }
 
-  // Shows the list in the view the person picked: a store's, or All for nil. Only this phone
-  // remembers it.
+  // Shows the list in the view the person picked: a store's, or the Main List for nil. Only this
+  // phone remembers it.
   public func showStore(_ id: UUID?) throws {
     try store.writer.write { db in
       var settings = try PhoneSettings.fetch(db)
@@ -166,7 +174,7 @@ extension Household {
       .sorted(by: byName)
   }
 
-  // The store whose view the list shows, or nil for All, as when the store was deleted.
+  // The store whose view the list shows, or nil for the Main List, as when the store was deleted.
   static func listStore(_ db: Database, among stores: [Store]) throws -> Store? {
     guard let id = try PhoneSettings.fetch(db).listStore else { return nil }
     return stores.first { $0.id == id }

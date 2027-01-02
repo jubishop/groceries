@@ -10,8 +10,9 @@ struct Stay: Equatable {
   // Milliseconds since the Unix epoch.
   let time: Int
 
-  // The store that a move into the cart made in All at this time counts for: this one through the end
-  // of the next day, then none. People often check off what they bought only after the trip.
+  // The store that a move into the cart made on the Main List at this time counts for: this one
+  // through the end of the next day, then none. People often check off what they bought only after
+  // the trip.
   func store(at moveTime: Int, calendar: Calendar = .current) -> UUID? {
     let day = calendar.startOfDay(for: Date(milliseconds: time))
     guard let end = calendar.date(byAdding: .day, value: 2, to: day),
@@ -34,7 +35,7 @@ struct PhoneSettings: Equatable {
     case kept
   }
 
-  // The store whose view the list last showed, or nil for All.
+  // The store whose view the list last showed, or nil for the Main List.
   var listStore: UUID?
   var viewPick = ViewPick.none
   // The store the phone was last found in, or nil for none.
