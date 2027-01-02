@@ -209,13 +209,6 @@ final class ScreenshotTests: XCTestCase {
 }
 
 extension XCUIApplication {
-  // Scrolls down until an element shows, which a list makes only as it nears the screen.
-  @MainActor
-  fileprivate func reveal(_ element: XCUIElement) {
-    for _ in 0..<10 where !(element.exists && element.isHittable) { swipeUp() }
-    XCTAssertTrue(element.isHittable)
-  }
-
   // Scrolls so that an element's top is this far down the screen, in points, to the pixel. The list
   // stays put for a drag's first 10 points. A faster drag can lose more, and a short one flings it.
   @MainActor

@@ -888,6 +888,10 @@ phase runs it, so either fails the build before Swift compiles.
   From iOS 27.3 it also flags `ContentUnavailableView`'s own description color,
   so give each description the `.muted` style. That rules out
   `ContentUnavailableView.search`, which writes its own description.
+  A translucent bar fails it too, for the rows that show through it and for its
+  own text, which the bar's uneven shades can confuse even with nothing behind
+  it. So give a bar whose text an audit checks a solid color, and audit a list
+  before it scrolls under the navigation bar.
 - **Contrast during a search:** in the iOS 27.3 Simulator, while a
   `searchable` field is active, the contrast check passes the searched screen's
   text however pale: it passed 1.6:1, but failed 2.1:1 there without the
@@ -895,6 +899,11 @@ phase runs it, so either fails the build before Swift compiles.
   text in or over a scroll view. Measure such text with the UI tests'
   `labelContrast()`, as `ImageTests` does for the Clip Art screen's empty
   search.
+- **Bars at the bottom of the screen:** in the iOS 27.3 Simulator, a
+  `safeAreaInset` on a `NavigationStack` leaves no room on the screens inside it.
+  A list ends under the bar, as Clear Cart did while the phone was offline, and a
+  bar that a screen adds itself goes under it. So each screen inside the stack
+  has the sync notice, through `syncNotice(_:)`.
 - **Keyboard deadlock:** iOS 26 and 27 can deadlock an app that brings its
   keyboard back while SwiftUI animates, as when a sheet closes over a focused
   text field. Screenr's

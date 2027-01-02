@@ -116,13 +116,9 @@ private struct PhaseView: View {
       placeSearch: app.placeSearch,
       storeFinder: app.storeFinder,
       feedback: app.feedback,
-      checkedWait: app.checkedWait
+      checkedWait: app.checkedWait,
+      sync: sync
     )
-    .safeAreaInset(edge: .bottom, spacing: 0) {
-      if let notice = sync.notice {
-        SyncNoticeBar(notice: notice)
-      }
-    }
   }
 
   private func openSettings() {
@@ -163,6 +159,7 @@ private struct HomeView: View {
   let storeFinder: StoreFinder
   let feedback: (any FeedbackSender)?
   let checkedWait: Duration?
+  let sync: SyncModel
   @State private var path: [Destination] = []
 
   var body: some View {
@@ -170,8 +167,10 @@ private struct HomeView: View {
       ListView(household: household, storeFinder: storeFinder, checkedWait: checkedWait) {
         path.append($0)
       }
+      .syncNotice(sync)
       .navigationDestination(for: Destination.self) { destination in
         screen(destination) { path.contains(destination) }
+          .syncNotice(sync)
       }
     }
     .keyboardSafeNavigation(path)

@@ -94,7 +94,7 @@ struct CartTests {
       for name in ["Milk", "Salt"] { try alex.tap(name) }
       try await alex.pick(alex.bakery)
       for (name, notice) in [
-        ("Salt", nil), ("Milk", ListModel.Notice.outsideView("Milk", store: "Bakery")),
+        ("Salt", nil), ("Milk", ListModel.Notice.outsideView("Milk", store: "Bakery", .back)),
       ] {
         let entry = try #require(alex.list.contents?.inCart.first { $0.name == name })
         alex.list.setInCart(entry, false)
@@ -102,6 +102,75 @@ struct CartTests {
         try await alex.expect(["Salt"])
         #expect(alex.list.notice == notice)
       }
+    }
+  }
+
+  // What takes away the notice of an entry moved back from the cart.
+  enum End: CaseIterable {
+    case notTrue, otherView, mainList, typing, adding, checkingOff, movingBack, movingBackAnother
+  }
+
+  // The notice of an entry moved back from the cart stays through other changes, and goes once it is no
+  // longer true, the view changes, or the person edits the add field or adds, checks off, or moves
+  // back an entry. One that the view also leaves out has a notice of its own.
+  @Test(arguments: End.allCases)
+  func theNoticeOfAnEntryMovedBackGoes(at end: End) async throws {
+    try await withShoppers { alex, _ in
+      let market = try #require(alex.storeID(alex.market))
+      let butcher = try alex.household.addStore("Butcher", includesItemsWithoutStores: false)
+      for name in ["Milk", "Eggs"] { try alex.household.add(name, stores: [market]) }
+      try alex.add(["Salt", "Rice"])
+      try await alex.pick(alex.market)
+      for name in ["Milk", "Eggs", "Salt"] { try alex.tap(name) }
+      try await alex.pick(alex.bakery)
+      @MainActor func moveBack(_ name: String) throws {
+        let entry = try #require(alex.list.contents?.inCart.first { $0.name == name })
+        alex.list.setInCart(entry, false)
+      }
+      try moveBack("Milk")
+      let notice = ListModel.Notice.outsideView("Milk", store: "Bakery", .back)
+      #expect(alex.list.notice == notice)
+      #expect(notice.isFromCart)
+      try alex.household.add("Jam")
+      try await alex.expect(["Rice", "Jam"])
+      #expect(alex.list.notice == notice)
+
+      switch end {
+      case .notTrue: _ = try alex.household.editItem(Self.milk, stores: [])
+      // As when the app finds the phone in another store.
+      case .otherView: try alex.household.showStore(butcher)
+      case .mainList: try alex.household.showStore(nil)
+      case .typing: alex.list.draft = "B"
+      case .adding:
+        alex.list.openDetails()
+        let details = try #require(alex.list.details)
+        details.name = "Bread"
+        details.add()
+      case .checkingOff: try alex.tap("Rice")
+      case .movingBack: try moveBack("Salt")
+      case .movingBackAnother: try moveBack("Eggs")
+      }
+      try await alex.showChanges()
+      let next = ListModel.Notice.outsideView("Eggs", store: "Bakery", .back)
+      #expect(alex.list.notice == (end == .movingBackAnother ? next : nil))
+      #expect(alex.list.failure == nil)
+    }
+  }
+
+  // A notice from adding stays as the person checks off entries and moves them back.
+  @Test func aNoticeFromAddingStaysThroughTheCart() async throws {
+    try await withShoppers { alex, _ in
+      try alex.add(["Milk", "Salt"])
+      try await alex.expect(["Milk", "Salt"])
+      alex.list.draft = "Milk"
+      alex.list.add()
+      #expect(alex.list.notice?.isFromCart == false)
+      try alex.tap("Salt")
+      try await alex.showChanges()
+      let salt = try #require(alex.list.contents?.inCart.first)
+      alex.list.setInCart(salt, false)
+      try await alex.showChanges()
+      #expect(alex.list.notice == .alreadyOnList("Milk"))
     }
   }
 

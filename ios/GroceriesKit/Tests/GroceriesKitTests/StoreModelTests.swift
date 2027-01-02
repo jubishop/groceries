@@ -293,12 +293,12 @@ struct StoreModelTests {
 
       model.draft = "bread"
       model.add()
-      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      #expect(model.notice == .outsideView("Bread", store: "Market", .added))
       #expect(try household.shown().onList == ["Milk"])
       // Adding it again says so too, since the view doesn't show it, unlike an item it shows.
       model.draft = "Bread"
       model.add()
-      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      #expect(model.notice == .outsideView("Bread", store: "Market", .already))
       model.draft = "milk"
       model.add()
       #expect(model.notice == .alreadyOnList("Milk"))
@@ -421,7 +421,7 @@ struct StoreModelTests {
       model.draft = "bre"
       let suggestion = try #require(model.suggestions.first)
       model.add(suggestion)
-      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      #expect(model.notice == .outsideView("Bread", store: "Market", .added))
       #expect(try household.record(.item, RecordID.item(name: "Bread"))?.ids(.stores) == [bakery])
     }
   }
@@ -441,11 +441,11 @@ struct StoreModelTests {
       model.start()
       model.draft = "Bread"
       model.add()
-      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      #expect(model.notice == .outsideView("Bread", store: "Market", .already))
       // A change that leaves the item outside the view keeps the notice.
       try household.add("Milk", viewing: market)
       await until { model.contents?.onList.map(\.name) == ["Milk"] }
-      #expect(model.notice == .outsideView("Bread", store: "Market"))
+      #expect(model.notice == .outsideView("Bread", store: "Market", .already))
       let details = ItemDetailsModel(household: household, itemID: RecordID.item(name: "Bread"))
       details.stores.insert(market)
       details.save()
@@ -454,7 +454,7 @@ struct StoreModelTests {
 
       model.draft = "Rolls"
       model.add()
-      #expect(model.notice == .outsideView("Rolls", store: "Market"))
+      #expect(model.notice == .outsideView("Rolls", store: "Market", .already))
       try household.setInCart(RecordID.item(name: "Rolls"), true)
       await until {
         model.contents?.remembered.first { $0.name == "Rolls" }?.placement == .inCart
