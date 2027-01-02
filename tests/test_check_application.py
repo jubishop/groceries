@@ -94,7 +94,7 @@ class ApplicationCheckTests(unittest.TestCase):
         self.tools = base / "tools"
         for folder in (self.checkout / "bin", self.checkout / "tests", self.tools):
             folder.mkdir(parents=True)
-        for name in ("check-application", "_ios_app.py", "_ios_step.py", "_checks.py", "_knowledge.py"):
+        for name in ("check-application", "run-swift", "_ios_app.py", "_ios_step.py", "_checks.py", "_knowledge.py"):
             shutil.copy2(SOURCE / "bin" / name, self.checkout / "bin")
         (self.checkout / "tests/test_nothing.py").write_text(
             "import unittest\n\n\nclass Nothing(unittest.TestCase):\n    def test_nothing(self):\n        pass\n")

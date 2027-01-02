@@ -39,9 +39,10 @@ On a Mac with Xcode, it then:
 
 Elsewhere, such as in GitHub Actions on Linux, it instead runs the
 [shared sync package](#shared-sync-package)'s and the
-[sync server](#sync-server)'s tests with `swift test`. It stops one of its own
-steps that outlasts its time limit, 15 minutes for a package's tests. Their logs
-are in `build/check/`.
+[sync server](#sync-server)'s tests with
+[`bin/run-swift test`](app-sync/README.md#swift-on-linux). It stops one of its
+own steps that outlasts its time limit, 15 minutes for a package's tests. Their
+logs are in `build/check/`.
 
 Hosted CI's `repository` job runs `bin/check --full` in the `swift:latest`
 container, so it checks neither formatting, since Xcode's `swift-format` is

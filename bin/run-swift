@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Run swift, and run it again when SwiftPM crashes as Swift 6.4.4's now and then does on Linux as it plans a build.
+
+Usage: bin/run-swift ARGUMENT ...
+
+It runs swift with these arguments, such as `bin/run-swift test --package-path server`, prints on its standard output
+all that swift prints, and ends with swift's status, or 128 plus the number of the signal that ended it.
+
+As Swift 6.4.4's SwiftPM plans a build, it reads other programs' output through libdispatch, which on Linux can use
+memory it has freed. SwiftPM then dies of signal 11 before it compiles or tests anything
+(https://github.com/swiftlang/swift-build/issues/1786). After that crash alone, this says so and runs swift again, 3
+times in all. A compile error, a failed test, or any other crash, such as one in the tests, ends it at once.
+"""
+import re
+import signal
+import subprocess
+import sys
+
+# The next Swift release, from which on nothing should need this command: 6.4.2 and 6.4.3 had libdispatch's fix,
+# https://github.com/swiftlang/swift-corelibs-libdispatch/pull/971, 6.4.4 was made without it, and the release/6.4.x
+# branch has it. Project Starter's test_run_swift.py fails once Linux has that release.
+FIXED_IN = (6, 4, 5)
+RUNS = 3
+# How a line begins that SwiftPM prints only once it has planned a build: "[Starting]", which it may leave out, or a
+# count of finished tasks, such as "[208 / 1494] Logging", with thin spaces. Before, a word precedes the count, as in
+# "[Planning 259 / 2330]", or a fetch's count has no spaces.
+BUILDING = re.compile(r"\[(?:Starting|\d+\s/\s\d+)\]|Build complete!")
+
+
+def run(arguments):
+    """Run swift, passing on its output. Return its status, and whether to run it again: it crashed in libdispatch as it
+    planned, and no stop came."""
+    planning, crashed_thread, in_libdispatch, stopped = True, False, False, False
+
+    def stop(number, _):
+        nonlocal stopped
+        stopped = True
+        # Ctrl-C reaches swift too.
+        if number == signal.SIGTERM:
+            process.terminate()
+
+    with subprocess.Popen(["swift", *arguments], stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as process:
+        # A stop is for swift, whose output this still passes on as it cleans up.
+        handlers = {number: signal.signal(number, stop) for number in (signal.SIGTERM, signal.SIGINT)}
+        for line in process.stdout:
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+            line = line.decode(errors="replace").strip()
+            if BUILDING.match(line):
+                planning = False
+            # The report shows every thread, and in any crash, the one that waits for events is in this function.
+            elif line.startswith("Thread ") and line.endswith(":"):
+                crashed_thread = line.endswith(" crashed:")
+            elif crashed_thread and " _dispatch_event_loop_drain " in line:
+                in_libdispatch = True
+    # Until the next run, a stop ends this command itself.
+    for number, handler in handlers.items():
+        signal.signal(number, handler)
+    crashed = process.returncode == -signal.SIGSEGV and planning and in_libdispatch
+    return process.returncode, crashed and not stopped
+
+
+def main():
+    arguments = sys.argv[1:]
+    if not arguments or arguments in (["-h"], ["--help"]):
+        print(__doc__.strip())
+        return 0 if arguments else 2
+    for number in range(1, RUNS + 1):
+        try:
+            status, rerun = run(arguments)
+        except FileNotFoundError:
+            print("Swift is required; see https://www.swift.org/install/.", file=sys.stderr)
+            return 127
+        if not rerun:
+            break
+        again = f"Running it again ({number + 1} of {RUNS})." if number < RUNS else f"It has now done so {RUNS} times."
+        print("SwiftPM crashed in libdispatch before it started to build "
+              f"(https://github.com/swiftlang/swift-build/issues/1786). {again}", flush=True)
+    return 128 - status if status < 0 else status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

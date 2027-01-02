@@ -1,7 +1,7 @@
 {
-  "version": "4.74.0",
+  "version": "4.75.0",
   "source": "https://github.com/jubishop/project-starter",
-  "ref": "v4.74.0",
+  "ref": "v4.75.0",
   "managed": {
     ".agents/scripts/sentry-cli/README.md": "9d6d4a9be11105d27ffa128533a1b070c3e47edc56ad11607dfe5ad70a30d978",
     ".agents/scripts/sentry-cli/close_sentry_issue.py": "fd762e6a3dc23eb004f805aadbdf9af3996c795367d24aee859e4ad197c98634",
@@ -548,7 +548,7 @@
     "Packages/ClipArt/catalog.json": "9e1b06bc1626a9fe1c625536668f10c1e260e5d51f02e5e08496ead26f9e118d",
     "bin/_app_store_connect.py": "75aab6ff6f76a62ffa89c40eb8fc430e69fc524d0f8a1478033de07fe6bb214d",
     "bin/_checks.py": "c18a22270cc6dc832bbf4c1ea4c4e4cce40c600bce61e0459b38cde33554a271",
-    "bin/_ios_app.py": "7f9d36871bd412576e1506516cfcf07d999cb47353c5371aed706c0178382ace",
+    "bin/_ios_app.py": "016d4f4d91bc6435273c36baa6f6ad3ecd0e9398817f2a3ee949b8ddaf3db65d",
     "bin/_ios_build_slot.py": "5fe0c76c6e9c904f47a737f5f796c973458b084a0ff508fba936097f2ddafddc",
     "bin/_ios_lane.py": "050adf2012ab3a64deda20fcfdda2d6d2e4b737d2928a0c336bc2327c11bd306",
     "bin/_ios_lane_host.py": "50e080a5e85fdafdbec8b7f0f88ee79e0cbdffc9f795bc54bd8dd02fcdafaca5",
@@ -568,7 +568,7 @@
     "bin/_sentry_events.py": "effe06fe5ca4ee48f4a324f166f5176ee93e01dd033dc863af3bedcdf3303c62",
     "bin/_vps_service.py": "2468ca013e1fc48a2d94b508bd6e8e297f1731aeeaddb55b568cf3aa71f579a6",
     "bin/appstore": "202f12ca8d99dd3cceb1ff52a56b0f276151bbd8fffc9bb221192b6818b8f703",
-    "bin/build-server": "c9601edf4a7e0a59713f0ad961134e58a20ad3371155c13c7bdf921c0e440226",
+    "bin/build-server": "39b753df839c490326c07e762f8dc9fa9ceb73a0f67de63a235f3e57b179e47a",
     "bin/check": "1eb794b0695f4840553f89d5be40060c58a749e9b3a261ac6992b5617c3ab57f",
     "bin/check-ios": "2296d224e0668ce21fd39c64d3cd053edd429335faafe3dd30edb774a8a8f6e4",
     "bin/check-server": "2f1e6f9400eb3a362be4388adfe6fbf39647fd59cf820432671b86945823a12b",
@@ -591,6 +591,7 @@
     "bin/prep-worktree": "b95e77ebc0ef3bae7d868f5e5bcdb35a05e94aa2695dfc5fd44117edc72f9294",
     "bin/qmd-index": "8e7de8dcc353a768878f52c9fa5b4b9bbfab6db00a0d229f55b7af3a6f008fc5",
     "bin/refresh-testflight": "cd08a726b1bda2409d60a8ac0e1e1ab52a6a8ad0797c5fe494a1eaa49df532ef",
+    "bin/run-swift": "dbd191489b600b8ecb890f84eb5bba6c3cae4265b19b3aa9961a089d6ed0010f",
     "bin/sentry-intake": "e6572a53acb3e3ca6a3caeb0f51c5914eea1fa07a29c7780077df642d2cca2c4",
     "bin/setup": "22a1ba1d1cf981957dad1fce20da692d276b864e5e1bf0aa9d70fcc336c6332b",
     "bin/shipit": "d7e695aedf2e92468a3a169abaa7208fcd3903fe516df24996fec01f52db3b2c",
@@ -600,7 +601,7 @@
     "bin/test-ios": "706aeadceaf2f13639061cdea94781144c7e3f29e474daf197eca9af3a63ab14",
     "bin/testflight": "0cb432e1c3e220eae5e6c835cdf0517f173e8479052b78bd6953e5ecc82c0aaa",
     "bin/version": "b9ba638b4d0314d51ea90fce6a50264879c5b1824d0b463143b65c5cf83ce39f",
-    "docs/app-sync/README.md": "d1035d1a348d0208140f1b51112afc554a004413a80204b3370869a8084b7a5b",
+    "docs/app-sync/README.md": "8d4aa5fba96033e432320d1441ad2a21349537a7c60547abc98e7a8429c56f7c",
     "docs/clip-art/README.md": "20047bdae3ad9d83135f8ef62b42d82a91b5f32b726847fdfb6e263357ac5cc3",
     "docs/foundation/README.md": "4f95b4ffa4b64103d895ef3b7a8c047dfd94aceab91da630df8a6d3b4775c0cc",
     "docs/foundation/engineering-policy.md": "83087ad0e3230a06a0d861e2338344b94dda5eeef0f71dcc8f480ffe511d9406",
@@ -1286,6 +1287,7 @@
     "bin/check-server",
     "bin/check-swift-results",
     "bin/format-swift",
+    "bin/run-swift",
     "bin/smoke-server"
   ],
   "syncCommitTrailers": {

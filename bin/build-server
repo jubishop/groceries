@@ -39,7 +39,8 @@ class BuildFailure(Exception):
 def output(*command):
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if result.returncode:
-        raise BuildFailure(f"{' '.join(command)} failed with status {result.returncode}:\n{result.stderr}")
+        raise BuildFailure(f"{' '.join(command)} failed with status {result.returncode}:\n"
+                           f"{result.stdout}{result.stderr}")
     return result.stdout
 
 
@@ -88,8 +89,8 @@ def build(package, product):
     print(f"==> Building {product} for {TARGET}", flush=True)
     # First, so that a build that fails leaves no earlier binary to take for its own.
     shutil.rmtree(OUTPUT, ignore_errors=True)
-    command = ["swift", "build", "--package-path", package, "--scratch-path", str(SCRATCH), "--swift-sdk", TARGET,
-               "--configuration", "release"]
+    command = [sys.executable, str(ROOT / "bin/run-swift"), "build", "--package-path", package, "--scratch-path",
+               str(SCRATCH), "--swift-sdk", TARGET, "--configuration", "release"]
     # Leaving out the debug information shrinks the binary several times over, and its symbols still name the
     # functions in a crash's backtrace.
     process = subprocess.Popen([*command, "--product", product, "-Xlinker", "--strip-debug"], cwd=ROOT,
@@ -107,7 +108,10 @@ def build(package, product):
         raise BuildFailure(f"The build failed with status {process.returncode}.")
     if warnings:
         raise BuildFailure("\n".join([*warnings, f"The build reported {len(warnings)} warning(s)."]))
-    binary = Path(output(*command, "--show-bin-path").strip()) / product
+    # This can crash as planning the build can. The path is the last line, after what run-swift says of a crash.
+    *crashes, folder = output(*command, "--show-bin-path").splitlines(keepends=True)
+    sys.stdout.writelines(crashes)
+    binary = Path(folder.strip()) / product
     revision = output("git", "rev-parse", "HEAD").strip()
     if output("git", "status", "--porcelain"):
         revision += "-dirty"

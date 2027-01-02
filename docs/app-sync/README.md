@@ -1,7 +1,8 @@
 # App sync
 
 Project Starter's `app-sync` bundle manages this page, `Packages/AppSync*/`,
-`bin/build-server`, `bin/check-server`, and `bin/smoke-server`; change them in
+`bin/build-server`, `bin/check-server`, `bin/run-swift`, and
+`bin/smoke-server`; change them in
 [Project Starter](https://github.com/jubishop/project-starter/tree/main/bundles/app-sync),
 not here. It keeps an app's records in step between the phones of a few fixed
 people and a small server of the app's own. A phone works offline on its own
@@ -354,6 +355,26 @@ The binary goes to `.build/server/`, beside the `REVISION` file that its reports
 name as their release; the `vps-service` bundle's
 `bin/package-release .build/server` packages both. `bin/smoke-server` also takes
 the path of another build of the server.
+
+### Swift on Linux
+
+On Linux, run Swift's builds and tests through `bin/run-swift`, such as the
+shared and server packages' tests in `bin/check-application`:
+
+```sh
+bin/run-swift test --package-path shared
+exec bin/run-swift test --package-path server
+```
+
+Swift 6.4.4's SwiftPM now and then dies of signal 11 there while it plans a
+build, before it compiles anything
+([swift-build#1786](https://github.com/swiftlang/swift-build/issues/1786)). The
+command runs `swift` with its arguments, and after that crash alone says so and
+runs it again, up to 3 times in all. A compile error, a failed test, or any
+other crash fails at once. `bin/build-server` uses it already. It needs Python,
+and prints all of Swift's output on its standard output. The next Swift release
+should fix the crash. A later release of this bundle then removes the command,
+and its follow-up says to run `swift` itself again.
 
 ### Checking the server on a Mac
 
