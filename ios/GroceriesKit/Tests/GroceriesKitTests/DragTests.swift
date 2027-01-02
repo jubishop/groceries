@@ -283,7 +283,7 @@ struct DragTests {
 
   // An item a store has never sold goes where the Main List has it, and items whose order its trips
   // leave open follow the Main List, in the stores that are part of it.
-  @Test func aStoreFollowsAllWhereItsRouteIsOpen() throws {
+  @Test func aStoreFollowsTheMainListWhereItsRouteIsOpen() throws {
     try withAisles { aisles in
       for store in [Aisles.Place.bakery, .hardware] {
         try aisles.trip(store, "AB")
@@ -437,7 +437,7 @@ struct DragTests {
   }
 
   // A drag next to an item that the Main List placed doesn't move that one back.
-  @Test func aDragInAStoresViewKeepsWhatAllPlaced() throws {
+  @Test func aDragInAStoresViewKeepsWhatTheMainListPlaced() throws {
     try withAisles { aisles in
       for _ in 0..<3 { try aisles.trip(.market, "ABCDE") }
       try aisles.add("ABCDE")
