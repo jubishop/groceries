@@ -66,16 +66,17 @@ open(os.environ["THREADS"], "a").close()
 threading.setprofile(first)
 """
 # Python loads this as it starts. Once the check has started its first package's tests, whose command has a
-# --scratch-path, it makes the file STARTED names and goes no further until a stop.
+# --scratch-path, it makes the file STARTED names and goes no further until a stop. bin/run-swift, which loads this too,
+# goes on: paused, it would end at the stop without reaping its swift, which a container may then keep as a zombie.
 START_HOOK = """
-import os, subprocess, time
+import os, subprocess, sys, time
 
 start = subprocess.Popen.__init__
 
 
 def pause_once_started(process, command, *arguments, **options):
     start(process, command, *arguments, **options)
-    if "--scratch-path" in command:
+    if "--scratch-path" in command and sys.orig_argv[1:] == ["bin/check-application"]:
         open(os.environ["STARTED"], "w").close()
         while True:
             time.sleep(0.05)
