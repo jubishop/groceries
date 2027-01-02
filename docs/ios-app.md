@@ -376,6 +376,9 @@ The edit is made at the tap, so the database, sync, and everything that reads
   list is out of use.
 - **Closing the gap:** rows first fade in place, and `departures` then has the
   list animate their removal, unless Reduce Motion is on.
+- **The cart's groups:** `ListContents.cart` holds the whole cart in every view,
+  grouped by the store that each check-off's `cartedIn` names. Only the entries
+  whose items the view shows, `ownInCart`, keep rows or hold its order still.
 
 ## The route through a store
 
@@ -530,13 +533,13 @@ All and each store's view show the list in an order of their own, as the
   came before its end, so the phone keeps it in `tripOutcome`, by a digest of all
   of that, and opening a view follows only the trips that changed. Any change to
   how trips are followed or orders learned must raise the digest's `version`.
-- **Showing it:** a view sorts as it opens with nothing in the cart, which
-  returning to the app counts as, and after Clear cart. Otherwise its entries
-  hold still: `viewOrder` keeps the order it last showed, those in the cart
-  included, through a launch too. Moving an entry into the cart or back moves no
-  other. Nor does a new one, or one dragged on the other phone, which goes next
-  to the entry it would follow if the view were sorted now. All takes such a drag
-  up at once, and a store's view as it opens.
+- **Showing it:** a view sorts as it opens with none of its own items in the
+  cart, which returning to the app counts as, and after Clear cart. Otherwise its
+  entries hold still: `viewOrder` keeps the order it last showed, those of its
+  items in the cart included, through a launch too. Moving an entry into the cart
+  or back moves no other. Nor does a new one, or one dragged on the other phone,
+  which goes next to the entry it would follow if the view were sorted now. All
+  takes such a drag up at once, and a store's view as it opens.
 
 On 2026-12-24, in an optimized build on a Mac, opening a view took 17 ms for a
 household with 150 items, 100 trips of 25 items to three stores, and 25 drags in

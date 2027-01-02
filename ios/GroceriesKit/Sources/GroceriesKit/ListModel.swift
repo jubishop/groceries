@@ -5,7 +5,7 @@ import GRDB
 import GroceriesSync
 import Observation
 
-// The household's list: its entries and cart in All or one store's view, adding items by name with
+// The household's list: its entries in All or one store's view, its cart, adding items by name with
 // suggestions from what the household remembers or through a details form, checking entries off,
 // removing them, and Clear cart.
 @MainActor
@@ -110,7 +110,7 @@ public final class ListModel {
 
   // Shows contents, with the entries on the list in the view's own order. They stay as they are during
   // a trip, whatever is tapped or synced, but for a drag, and take the order up again as the view opens
-  // with nothing in the cart, or after Clear cart.
+  // with none of its items in the cart, or after Clear cart.
   private func show(_ contents: ListContents, opening: Bool) {
     var contents = contents
     do {
@@ -310,7 +310,7 @@ public final class ListModel {
   }
 
   // Checks an entry off, which is in the cart and saved at once though its row stays for a while, or
-  // moves it back to the list.
+  // moves it back to the list, and says so when the view leaves it out there.
   public func setInCart(_ entry: Entry, _ inCart: Bool) {
     perform {
       let clock =
@@ -318,6 +318,7 @@ public final class ListModel {
         ? try storeFinder.moveToCart(entry.id, viewing: store?.id, from: shown(entry))
         : try household.setInCart(entry.id, false, from: shown(entry))
       checkedRows.tap(entry.id, checked: inCart, at: clock)
+      if !inCart, let outside = outsideView(entry.id) { notice = outside }
     }
   }
 
@@ -366,7 +367,7 @@ public final class ListModel {
   }
 
   // Says so when the store whose view the list shows leaves out an item on the list, such as one
-  // just added.
+  // just added or moved back from the cart.
   private func outsideView(_ id: UUID) -> Notice? {
     do {
       let contents = try household.store.read(household.contents)

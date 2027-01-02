@@ -33,7 +33,8 @@ the whole app, with more pictures.
 - **A picture for every item:** clip art picked on the phone, or your own photo.
 - **History:** when each item was bought, how often, and by whom, and each visit
   to a store with what was bought there.
-- **A cart:** checked items fold away until Clear Cart records them as bought.
+- **A cart:** checked items fold away, under the store each was bought at, until
+  Clear Cart records them as bought.
 
 <p align="center">
   <img src="ios/Screenshots/history.png" width="24%" alt="Every purchase of an item, and how often it's bought">

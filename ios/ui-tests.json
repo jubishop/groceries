@@ -5,6 +5,11 @@
     "LaunchTests"
   ],
   "covers": {
+    "CartTests": [
+      "ios/Groceries/ListView.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/ListContents.swift",
+      "ios/GroceriesKit/Sources/GroceriesKit/RecordValues.swift"
+    ],
     "DragTests": [
       "ios/Groceries/ListView.swift",
       "ios/Groceries/TouchFollower.swift",
